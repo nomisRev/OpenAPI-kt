@@ -59,12 +59,27 @@ A property, body, array item or component that is `{type: object}` stays `JsonEl
 `removed` and `target` are strings, numbers and arrays in responses (from the API's documentation, not from a
 test here). In a union the document lists the alternatives, so the branch is read as written.
 
+## An object of any JSON values is a `JsonObject` (`da0ddef8`)
+
+`additionalProperties: {}` was `Map<String, JsonElement>`, `additionalProperties: true` on an object with
+properties `JsonObject`. Both are `JsonObject` now (property, `additional`, array item, union case; the model
+stays `Model.Dictionary`, the rule is `Model.Dictionary.isAnyJsonObject` in `TypeMapping.kt`), and a union with a
+`{type: object}` and an `additionalProperties: {}` branch is one case. `Map<String, V>` is for values with a
+schema. Wire behaviour is unchanged (golden `client/any-json-map`, `AnyJsonMapRuntimeTest`). Changed: golden
+`client/discriminator-without-mapping` (8 `additional` properties); openai `RunGraderResponse.subRewards`,
+`modelGraderTokenUsagePerModel`, `Metadata.scores` and `Tool.Function.parameters`. In the corpus 242 schemas in
+27 documents have `additionalProperties: {}`. Not tested: a query or form parameter with
+`additionalProperties: {}`.
+
 ## Left open
 
 - A `$ref` branch to a component `Free: {type: object}` is `value class Free(val value: JsonElement)` and is
   still read as any kind.
 - `anyOf: [{$ref: X}, {type: object, nullable: true}]` (graph) is `CaseX` or `CaseJsonObject`: an `X` that
   fails to decode becomes the object case without an error. Whether that branch means `null` only is undecided.
+- Read in the code, not reproduced: an array whose items are a free-form object branch would be a `JsonArray`
+  (`TypeMapping.kt:31`); `AdditionalProperties.shape()` in `Union.kt` treats any-JSON values and `true` as
+  different shapes.
 - Found in the test harness, not traced: a golden directory whose name has a keyword segment (`-object-`) gets
   `object_` as the package of the models and ```object``` in `Api.kt` (`TestBalloonDsl.kt:191`); a path
   class and a model of one name overwrite each other's golden file.
