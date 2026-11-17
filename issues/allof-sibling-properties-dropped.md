@@ -3,8 +3,8 @@
 **Status:** the merge is fixed in `53414b10` (point 1 of "Correct final API", decided 2026-11-17): the keywords next
 to `allOf` are one more member, a named component keeps its own description and title (also a plain
 `allOf: [{$ref: X}]` alias), a contradicting redeclaration is the schema's own with a warning, and keywords that
-cannot be merged at all (`items` next to object members) are ignored with a warning. Open: the subtype relationship
-(point 2). Re-checked with `--filter`, before and after: windows.net:graphrbac compiles, 59 files (was 57), `User` has
+cannot be merged at all (`items` next to object members) are ignored with a warning. The subtype relationship (point
+2) is not planned, see there. Re-checked with `--filter`, before and after: windows.net:graphrbac compiles, 59 files (was 57), `User` has
 its 14 properties; figshare.com compiles, 100 files (was 98); shipengine.com and plaid.com compile with the required
 properties non-null; sendgrid.com, influxdata.com and appcenter.ms fail to compile on the same errors as before;
 personio.de, rebilly.com, gov.bc.ca:news and linode.com still stop in typed on the same earlier failures (personio on
@@ -91,29 +91,15 @@ subtypes of a mapped discriminator (`properties`, `required`, `additionalPropert
    )
    ```
 
-2. A named schema with one `$ref` base and properties of its own is a subtype of that base. A base without a
-   discriminator is generated as an interface with its properties, which its subtypes implement, whether or not the base
-   is also used as a value: a value typed as the base decodes to a class that is not exposed, a function named as the
-   base constructs one, and the base's serializer writes a generated subtype with the subtype's own serializer (a class
-   written by the caller is written with the base's properties).
-
-   ```kotlin
-   @Serializable(with = UserBase.Serializer::class)
-   public interface UserBase {
-     public val givenName: String?
-     public val surname: String?
-   }
-
-   public data class UserCreateParameters(
-     override val givenName: String? = null,
-     override val surname: String? = null,
-     public val accountEnabled: Boolean,
-     public val displayName: String,
-   ) : UserBase
-   ```
-
-   A base with a discriminator is a sealed hierarchy: with a mapping today, without one in
-   `discriminator-without-mapping-ignored` (graphrbac's `DirectoryObject` and its five subtypes).
+2. Considered and not planned (2026-11-17): generating a base without a discriminator as an interface that its
+   subtypes implement. The flat classes of point 1 read and write exactly what the document describes. Without a
+   discriminator a value typed as the base always decodes to the base, so the relationship adds nothing to decoding;
+   it would only allow sending a subtype where the base is expected and writing code over both. Against that: the
+   bases that are also values (300 of 608 in the corpus, over 2,127 subtypes in 93 documents; GitHub's `pull-request`
+   is one) would stop being data classes and lose `copy`, or the interface would need an invented name next to the
+   class. A base is a type of its own only where a value can be one of several schemas: with a discriminator, which is
+   a sealed hierarchy (with a mapping today, without one in `discriminator-without-mapping-ignored`: graphrbac's
+   `DirectoryObject` and its five subtypes).
 
 ## Left out, reported separately
 
