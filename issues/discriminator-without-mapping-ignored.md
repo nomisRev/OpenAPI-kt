@@ -1,6 +1,6 @@
 # A discriminator without `mapping` on an `allOf` base generates no hierarchy
 
-**Status:** fixed in `b0f88b5f` (decided 2026-11-17, see "Decided design"). A base with `properties`, a discriminator
+**Status:** fixed in `b0f88b5f` and `db1b4fb2` (decided 2026-11-17, see "Decided design"). A base with `properties`, a discriminator
 without a mapping, no `oneOf`/`anyOf` and at least one subtype is a sealed hierarchy: every subtype is a case under its
 schema name and the base itself is `Default`. Re-checked with `--filter`, before and after: windows.net:graphrbac (54
 files, was 59; `DirectoryObject` with 5 cases and `Default`), bitbucket.org (93, was 151; `Object` with 110 cases),
@@ -39,6 +39,12 @@ base decodes every subtype as the base, dropping its own properties.
   `pipeline_selector`, flat.io `UserDetails`).
 - The base selects by the confirmed tags, then by the schema names of the other cases, and `Default` for any other tag
   or none. `Default` has the base's properties, the discriminator among them, and its `additionalProperties`.
+- Since `db1b4fb2` an extension on the subtype confirms its tag too: the first of the setting
+  `discriminatorValueExtensions` (`RenderConfig` and the Gradle extension; `x-ms-discriminator-value` by default) that
+  the subtype's schema object or an inline `allOf` member of it carries, after the property's single value (which wins,
+  with a warning, when they differ) and before the base's enum. graphrbac's `ADGroup` is selected by `Group` and
+  `AppRoleAssignment` by its name (re-checked with `--filter`: compiles, 54 files); its interface no longer has
+  `objectType`, as two cases have no property for it.
 - Two cases that confirm one tag: neither is selected by it, with a warning. A confirmed tag that is another case's
   schema name selects the confirmed one, with a warning.
 
@@ -62,10 +68,12 @@ public sealed interface DirectoryObject {
 - What decodes differently than as flat classes: a value typed as the base whose tag is a subtype's name is decoded as
   that subtype, so it fails where it lacks a property the subtype requires; and an operation typed as a case with a
   confirmed tag rejects another tag or none.
-- A tag only an extension states (`x-ms-discriminator-value`: graphrbac's `ADGroup` is sent as `Group`, and decodes as
-  `Default` through the base): the next change.
+- The default of `discriminatorValueExtensions` is meant to become empty, with the census passing
+  `x-ms-discriminator-value` explicitly (`DefaultDiscriminatorValueExtensions`).
 - appcenter.ms writes its 67 schemas with the extension as `allOf` of an inline copy of the base, not a `$ref`: they
-  stay plain objects.
+  stay plain objects (re-checked with `--filter`: its sources and diagnostics are unchanged). An extension on an inline
+  member that has a discriminator of its own is the inlined parent's tag and is not read.
+- The Gradle plugin has no tests; the setting was checked with a scratch build (default, a custom name, empty).
 - Content predicates as a step between the schema names and `Default`: with `design-deterministic-union-deserializers`.
 - Two subtypes whose names differ only by case are two nested classes of one name (the same as in a mapped hierarchy).
 - A mapped base's `Default` lacks its free-form properties (`selfCase` takes the abstract properties); a subtype of a
