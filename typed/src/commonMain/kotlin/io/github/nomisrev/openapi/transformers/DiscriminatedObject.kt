@@ -39,8 +39,8 @@ import kotlin.collections.component2
  * The case of a discriminated hierarchy that the schema [name] (this) is, or `null` when it extends no discriminated
  * base. It is the case [toDiscriminatedObject] generates for it in its top-most discriminated base, the one furthest up
  * its `allOf`s (an intermediate parent with a discriminator of its own is a case of the top as well): named by its tag
- * in the mapping, or by its schema name when the mapping does not list it (the implicit mapping) or lists it under
- * several tags ([caseName]).
+ * in the mapping, or by its schema name when the mapping does not list it (the implicit mapping), lists it under
+ * several tags, or the base has no mapping ([caseName]).
  */
 @Suppress("UnsafeCallOnNullableType")
 context(scope: Registry.Scope)
@@ -55,7 +55,7 @@ suspend fun Schema.discriminatedSubtypeOrNull(context: SchemaContext, name: Stri
             .filter { visited.add(it.ref) }
     }
     val base = top ?: return null
-    val tags = base.peek().discriminator!!.mapping!!.filterValues { it == ref }.keys.toList()
+    val tags = base.peek().discriminator!!.mapping.orEmpty().filterValues { it == ref }.keys.toList()
     return NamingContext(
         NamingContext.Reference(base.ref.schemaName(), context),
         listOf(NamingContext.DiscriminatedObjectCase(caseName(tags, name)))
@@ -77,7 +77,9 @@ private fun tagProperty(tags: List<String>): ReferenceOr<Schema> =
 context(scope: Registry.Scope)
 suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.DiscriminatedObject {
     val discriminator = requireNotNull(schema.discriminator) { "Discriminator required for discriminated object" }
-    val mapping = requireNotNull(discriminator.mapping) { "Discriminator mapping required" }
+    // Without a mapping every tag is the schema name of a subtype, the implicit mapping (see [ImplicitMapping]).
+    val mapping = discriminator.mapping.orEmpty()
+    val implicit = mapping.isEmpty()
     require(this is ResolvedSchema.Reference) { "Expected reference for discriminated object" }
 
     val self = "#/components/schemas/${reference.name}"
@@ -88,10 +90,13 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
     val tagsOf = mappings.entries.groupBy({ it.value }, { it.key })
     val selfTags = mapping.filterValues { it == self }.keys.toList()
 
+    // A base without a mapping has cases that keep the discriminator property: the renderer exposes it when all do.
     val abstractProperties = properties(schema.properties!!, context)
-        .filter { [name, prop] -> prop.model !is Model.FreeFormJson && name != discriminator.propertyName }
+        .filter { [name, prop] -> prop.model !is Model.FreeFormJson && (implicit || name != discriminator.propertyName) }
 
     val overrides = mutableListOf<Model.DiscriminatedObject.PropertyOverride>()
+    // Without a mapping, the tag that confirms each case (by its name), or null for a case that does not confirm one.
+    val confirmedTags = mutableMapOf<String, String?>()
     val subtypes = tagsOf.map { [ref, tags] ->
         val mappedName = tags.joinToString("', '")
         val name = name.nest(NamingContext.DiscriminatedObjectCase(caseName(tags, ref.schemaName())))
@@ -112,7 +117,7 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
         val peekedProperties =
             peeked.properties.orEmpty().filter { [_, refOrSchema] -> refOrSchema.takeIf(context) != null }
 
-        val properties =
+        val merged =
             superProps.merge(peekedProperties) { property, inherited, declared ->
                 overrideProperty(
                     PropertyDeclaration(ref.schemaName(), declared),
@@ -120,7 +125,20 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
                     property,
                     overrides,
                 )
-            }.filter { [name, _] -> name != discriminator.propertyName }
+            }
+        // A case of a base without a mapping whose tag is not confirmed keeps the property, as its flat class has it.
+        val keepsTag = implicit && run {
+            val declaredBySubtype = discriminator.propertyName in peekedProperties ||
+                origins[discriminator.propertyName].let { it != null && it != reference.name }
+            val tag = confirmedTag(
+                ref.schemaName(),
+                merged[discriminator.propertyName]?.takeIf { declaredBySubtype },
+                schema.properties?.get(discriminator.propertyName),
+            )
+            confirmedTags[ref.schemaName()] = tag
+            tag == null
+        }
+        val properties = merged.filter { [name, _] -> name != discriminator.propertyName || keepsTag }
             .let { if (tags.size > 1) mapOf(discriminator.propertyName to tagProperty(tags)) + it else it }
 
         ResolvedSchema.Value(
@@ -139,10 +157,16 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
             }
     }
 
+    val implicitMapping = if (implicit) implicitMapping(confirmedTags) else null
+    val ownCase = when (implicitMapping) {
+        null -> selfCase(selfTags, discriminator.propertyName, abstractProperties, context)
+        else -> implicitDefaultCase(implicitMapping.default, context)
+    }
+
     return Model.DiscriminatedObject(
         name,
         abstractProperties,
-        listOfNotNull(selfCase(selfTags, discriminator.propertyName, abstractProperties, context)) + subtypes,
+        listOfNotNull(ownCase) + subtypes,
         description(),
         schema.title,
         discriminator.propertyName,
@@ -151,9 +175,78 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
         overrides.distinct(),
         caseTags = (tagsOf.mapKeys { [ref, tags] -> caseName(tags, ref.schemaName()) } +
             listOfNotNull(selfTags.takeIf { it.isNotEmpty() }?.let { selfCaseName(it) to it }))
-            .filterValues { it.size > 1 },
+            .filterValues { it.size > 1 } +
+            confirmedTags.mapNotNull { [case, tag] -> tag?.takeIf { it != case }?.let { case to listOf(it) } },
+        implicitMapping = implicitMapping,
     )
 }
+
+/**
+ * The tag that confirms the case of subtype [schemaName] of a base without a mapping, or null when its schemas leave
+ * the tag open. Every source of a confirmed tag is read here, in order:
+ *  - the one value of the discriminator property as the subtype declares it, [declared] (its declarations through its
+ *    `allOf` chain and next to `allOf` merged, null when only the base declares it): a single-value `enum` or a
+ *    `const`, which may differ from the schema name;
+ *  - the schema name, when the base declares the property, [inBase], as an `enum` (inline or a `$ref`) that lists it.
+ * A multi-value `enum` in the subtype is the type of its property, not a set of tags: it confirms nothing.
+ */
+context(scope: Registry.Scope)
+private suspend fun confirmedTag(
+    schemaName: String,
+    declared: ReferenceOr<Schema>?,
+    inBase: ReferenceOr<Schema>?,
+): String? =
+    declared?.peek()?.enumLikeValues()?.singleOrNull()
+        ?: schemaName.takeIf { inBase?.peek()?.enumLikeValues()?.contains(schemaName) == true }
+
+/**
+ * How a base without a mapping selects its cases, from the tag that confirms each ([confirmedTags], by case name; null
+ * for a case that confirms none), see [Model.DiscriminatedObject.ImplicitMapping]. Two cases that claim one tag are
+ * resolved best effort, with a warning: a confirmed tag wins over the schema name of an unconfirmed case, and a tag
+ * that several cases confirm selects none of them (the value goes on to the schema names, and to `Default`).
+ */
+context(scope: Registry.Scope)
+private fun ResolvedSchema.Reference.implicitMapping(
+    confirmedTags: Map<String, String?>,
+): Model.DiscriminatedObject.ImplicitMapping {
+    val unchecked = confirmedTags.filterValues { it == null }.keys
+    val casesByTag = confirmedTags.entries.mapNotNull { [case, tag] -> tag?.let { it to case } }
+        .groupBy({ it.first }, { it.second })
+    val ambiguous = casesByTag.filterValues { it.size > 1 }
+    ambiguous.forEach { [tag, cases] ->
+        val names = cases.dropLast(1).joinToString("', '") + "' and '" + cases.last()
+        scope.registry().warn(
+            "Discriminator of '${reference.name}' without mapping: '$names' ${if (cases.size == 2) "both" else "all"} " +
+                "have the tag '$tag'; the base selects ${if (cases.size == 2) "neither" else "none of them"} by it."
+        )
+    }
+    (casesByTag - ambiguous.keys).forEach { [tag, cases] ->
+        val case = cases.single()
+        if (tag != case && tag in unchecked) {
+            scope.registry().warn(
+                "Discriminator of '${reference.name}' without mapping: '$case' has the tag '$tag', which is also the " +
+                    "schema name of '$tag'; the base selects '$case' by it."
+            )
+        }
+    }
+    // The base's own case is `Default`, unless a subtype has that name (in any case, as Kotlin names differ by it).
+    val default = generateSequence(1) { it + 1 }
+        .map { if (it == 1) "Default" else "Default$it" }
+        .first { name -> confirmedTags.keys.none { it.equals(name, ignoreCase = true) } }
+    return Model.DiscriminatedObject.ImplicitMapping(default, unchecked, ambiguous.keys)
+}
+
+/**
+ * The case [caseName] of a base without a mapping that is the base itself, which every tag no subtype claims selects:
+ * the plain object the base is without subtypes, with all its properties (the discriminator too, as declared) and its
+ * `additionalProperties`, and nothing checked.
+ */
+context(scope: Registry.Scope)
+private suspend fun ResolvedSchema.Reference.implicitDefaultCase(caseName: String, context: SchemaContext): Model.Object =
+    ResolvedSchema.Value(
+        name.nest(NamingContext.DiscriminatedObjectCase(caseName)),
+        schema.copy(discriminator = null, description = null, title = null),
+    ).toObject(context, schema.properties!!)
 
 fun Schema.isEmpty(): Boolean =
     properties.isNullOrEmpty() &&
@@ -244,6 +337,19 @@ private suspend fun implicitSubtypes(base: String, mapped: Set<String>): Map<Str
         .filter { [_, ref] -> ref != base && ref !in mapped }
         .filter { [_, ref] -> ReferenceOr.Reference(ref).extends(ReferenceOr.Reference(base)) }
         .toMap()
+
+/**
+ * Whether a component schema extends [base] (a `$ref`) through `allOf`, also through intermediate parents: a base
+ * without a mapping is a hierarchy only then. Remembered per document, as every `allOf` walk asks it.
+ */
+context(scope: Registry.Scope)
+internal suspend fun hasSubtypes(base: String): Boolean =
+    scope.registry().hasSubtypes.getOrPut(base) {
+        scope.registry().openAPI.components.schemas.keys.any { name ->
+            val ref = "#/components/schemas/$name"
+            ref != base && ReferenceOr.Reference(ref).extends(ReferenceOr.Reference(base))
+        }
+    }
 
 /**
  * What this subtype (or intermediate parent) declares next to its [parent] in the hierarchy: every other `allOf`

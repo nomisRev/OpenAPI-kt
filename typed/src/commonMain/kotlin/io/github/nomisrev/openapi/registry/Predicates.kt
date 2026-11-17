@@ -8,6 +8,7 @@ import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.pipeline.plugins.composite.compositeTakesPrecedence
 import io.github.nomisrev.openapi.registry.ResolvedSchema.Reference
 import io.github.nomisrev.openapi.registry.ResolvedSchema.Value
+import io.github.nomisrev.openapi.transformers.hasSubtypes
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 
@@ -176,9 +177,18 @@ suspend fun ReferenceOr<Schema>.isObjectWithDiscriminator(): Boolean {
     }
 }
 
+/**
+ * Whether this schema, the component [ref], is the base of a discriminated hierarchy ([toDiscriminatedObject]): it has
+ * `properties` and a discriminator, and either a mapping whose schemas are the base or extend something through
+ * `allOf`, or no mapping (the implicit mapping, whose tags are schema names), no `oneOf`/`anyOf` that would select the
+ * value instead, and at least one component that extends it ([hasSubtypes]). A base without a mapping or subtypes is a
+ * plain object.
+ */
 context(ctx: Registry.Scope)
 private suspend fun Schema.isObjectWithDiscriminator(ref: String): Boolean = with(ctx) {
-    properties != null &&
+    if (properties != null && discriminator != null && discriminator?.mapping.isNullOrEmpty()) {
+        oneOf.isNullOrEmpty() && anyOf.isNullOrEmpty() && hasSubtypes("#/components/schemas/$ref")
+    } else properties != null &&
             discriminator?.mapping?.isNotEmpty() == true &&
             discriminator?.mapping?.all { [_, mappingName] ->
                 if (ref == mappingName.schemaName()) {

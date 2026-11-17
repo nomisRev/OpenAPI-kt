@@ -461,12 +461,36 @@ sealed interface Model {
          */
         val overriddenProperties: List<PropertyOverride> = emptyList(),
         /**
-         * The tags of each case that the mapping selects under several tags, by the case's name (the
-         * [NamingContext.DiscriminatedObjectCase] of its context). Such a case has the discriminator property, an enum
-         * of these tags, so that a value is written with its own; a case of one tag has neither, its name is its tag.
+         * The tags of each case whose tags are not just its name, by the case's name (the
+         * [NamingContext.DiscriminatedObjectCase] of its context): a case that the mapping selects under several tags,
+         * or a case of a base without a mapping whose confirmed tag is not its schema name ([ImplicitMapping]). A case
+         * of several tags has the discriminator property, an enum of these tags, so that a value is written with its
+         * own; a case of one tag has no property for it. A case not listed here is selected by its name.
          */
         val caseTags: Map<String, List<String>> = emptyMap(),
+        /**
+         * How a base whose discriminator has no mapping selects its cases, see [ImplicitMapping]; `null` for a base with
+         * a mapping, which selects each case by its tags and rejects any other tag.
+         */
+        val implicitMapping: ImplicitMapping? = null,
     ) : Model, ContextHolder {
+        /**
+         * A base without a mapping is selected by the implicit mapping: the tag is the schema name of a subtype. Each
+         * subtype is a case under its schema name. Its tag is confirmed when the schema says it (a single-value `enum`
+         * or `const` of the discriminator property, or the base's `enum` of it listing the schema name): such a case
+         * has no property for its tag, and its serializer writes and checks it, as a case of a mapping does.
+         * The cases in [unchecked] are not confirmed: they keep the discriminator property as an ordinary property,
+         * their serializer checks and writes no tag, and the base selects them by their name after every confirmed
+         * tag. [default] is the base's own case: it keeps the property too, and any other tag, or none, selects it.
+         * A tag in [ambiguousTags] is confirmed by several cases: the base selects none of them by it.
+         */
+        @Serializable
+        data class ImplicitMapping(
+            val default: String,
+            val unchecked: Set<String>,
+            val ambiguousTags: Set<String> = emptySet(),
+        )
+
         /**
          * Subtype [schema] redeclares [property], which it inherits from [parent] as [inherited], as [declared], and no
          * value satisfies both ([reason]). The subtype is generated with [declared]: an `allOf` requires a value to

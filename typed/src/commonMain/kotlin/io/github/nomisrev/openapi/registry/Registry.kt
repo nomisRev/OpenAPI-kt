@@ -40,6 +40,9 @@ class Registry(
     /** The pairs of `$ref`s being intersected, so the intersection of two recursive schemas fails instead of looping. */
     internal val intersecting: MutableSet<Set<String>> = mutableSetOf()
 
+    /** Whether a component extends the component `$ref` through `allOf`, by `$ref`: asked for every `allOf` walk. */
+    internal val hasSubtypes: MutableMap<String, Boolean> = mutableMapOf()
+
     @Suppress("RedundantSuspendModifier")
     private suspend fun remoteSchema(url: String): Schema =
         TODO("Remote schemas $url not supported yet.")

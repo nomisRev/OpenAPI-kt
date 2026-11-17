@@ -33,8 +33,15 @@ fun Model.DiscriminatedObject.toTypeSpec(
         renderAbstractProperty(jsonName, property, config, className.packageName)
     }
 
+    // A case of a base without a mapping that confirms no tag, and its `Default`, have no tags: they check nothing.
+    val implicit = implicitMapping
     val cases = subtypes.map { subtype ->
-        subtype to (caseTags[subtype.caseName()] ?: listOf(subtype.discriminatorValue()))
+        val name = subtype.caseName()
+        subtype to when {
+            implicit == null -> caseTags[name] ?: listOf(subtype.discriminatorValue())
+            name == implicit.default || name in implicit.unchecked -> emptyList()
+            else -> caseTags[name] ?: listOfNotNull(name)
+        }
     }
     val serializerName = freeNestedName("Serializer", cases.mapTo(mutableSetOf()) { [subtype, _] ->
         subtype.context.toClassName(config).simpleName
@@ -69,9 +76,10 @@ fun Model.DiscriminatedObject.toTypeSpec(
             subtype.toTypeSpec(
                 config = config,
                 parentInterface = className,
-                serialName = tags.singleOrNull() ?: subtype.discriminatorValue(),
+                serialName = tags.singleOrNull() ?: subtype.caseName().takeIf { implicit != null }
+                    ?: subtype.discriminatorValue(),
                 overridePropertyNames = abstractProperties.keys,
-                discriminatorTag = DiscriminatorTag(discriminator, tags),
+                discriminatorTag = DiscriminatorTag(discriminator, tags).takeIf { tags.isNotEmpty() },
             )
         }
         .forEach(builder::addType)
@@ -93,21 +101,36 @@ fun Model.DiscriminatedObject.toFileSpec(config: RenderConfig): FileSpec {
         .build()
 }
 
-/** Selects the case of a value by its tag; the case's serializer writes and checks the tag. */
+/**
+ * Selects the case of a value by its tag; the case's serializer writes and checks the tag. A base without a mapping
+ * ([Model.DiscriminatedObject.implicitMapping]) selects by the confirmed tags, then by the names of the cases that
+ * confirm none, and selects its `Default` for any other tag or none.
+ */
 private fun Model.DiscriminatedObject.baseSerializerTypeSpec(
     config: RenderConfig,
     name: String,
     className: ClassName,
     cases: List<Pair<Model.Object, List<String>>>,
 ): TypeSpec {
+    val implicit = implicitMapping
+    val branches = if (implicit == null) cases else {
+        val taken = implicit.ambiguousTags.toMutableSet()
+        val confirmed = cases.map { [subtype, tags] -> subtype to tags.filter(taken::add) }
+        val named = cases.filter { [subtype, _] -> subtype.caseName() in implicit.unchecked }
+            .map { [subtype, _] -> subtype to listOfNotNull(subtype.caseName()?.takeIf(taken::add)) }
+        (confirmed + named).filter { [_, tags] -> tags.isNotEmpty() }
+    }
     val select = CodeBlock.builder()
         .beginControlFlow(
-            "return when (val tag = element.%M(%S))",
-            MemberName(config.modelPackage.toPackageName(), DiscriminatorValueName),
-            discriminator,
+            "return when (%L)",
+            CodeBlock.of(
+                if (implicit == null) "val tag = element.%M(%S)" else "element.%M(%S)",
+                MemberName(config.modelPackage.toPackageName(), DiscriminatorValueName),
+                discriminator,
+            ),
         )
         .apply {
-            cases.forEach { [subtype, tags] ->
+            branches.forEach { [subtype, tags] ->
                 addStatement(
                     "%L -> %T.serializer()",
                     tags.joinToCode { CodeBlock.of("%S", it) },
@@ -115,11 +138,18 @@ private fun Model.DiscriminatedObject.baseSerializerTypeSpec(
                 )
             }
         }
-        .addStatement(
-            "else -> throw %T(%S + tag)",
-            SerializationExceptionType,
-            "'$discriminator' of ${className.simpleName} selects none of ${cases.flatMap { it.second }.joinToString(", ")}: ",
-        )
+        .apply {
+            val default = implicit?.let { subtypes.single { it.caseName() == implicit.default } }
+            if (default != null) {
+                addStatement("else -> %T.serializer()", default.context.toClassName(config))
+            } else {
+                addStatement(
+                    "else -> throw %T(%S + tag)",
+                    SerializationExceptionType,
+                    "'$discriminator' of ${className.simpleName} selects none of ${cases.flatMap { it.second }.joinToString(", ")}: ",
+                )
+            }
+        }
         .endControlFlow()
         .build()
     return TypeSpec.objectBuilder(name)
