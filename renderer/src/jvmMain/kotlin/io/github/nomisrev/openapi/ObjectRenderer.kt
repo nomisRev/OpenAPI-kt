@@ -357,21 +357,12 @@ private fun renderProperty(
 private fun Model.Object.renderAdditionalProperty(config: RenderConfig): RenderedAdditionalProperty? =
     when (val ap = additionalProperties) {
         is Model.Object.AdditionalProperties.Allowed ->
-            if (ap.value) {
-                val typeName = JsonObjectType.copy(nullable = true)
-                val parameter = ParameterSpec.builder("additional", typeName)
-                    .defaultValue(CodeBlock.of("null"))
-                    .build()
-                val property = PropertySpec.builder("additional", typeName)
-                    .initializer("additional")
-                    .build()
-                RenderedAdditionalProperty(
-                    RenderedProperty("additional", parameter, property, usesUuid = false),
-                    AdditionalPropertyKind.Json
-                )
-            } else {
-                null
-            }
+            if (ap.value) renderJsonObjectAdditionalProperty() else null
+
+        // Additional properties of any JSON are any JSON object, as `additionalProperties: true` is: the same
+        // `JsonObject`, decoded and encoded as they are.
+        is Model.Object.AdditionalProperties.Schema if (ap.value as? Model.FreeFormJson)?.isAnyJson == true ->
+            renderJsonObjectAdditionalProperty()
 
         is Model.Object.AdditionalProperties.Schema -> {
             val valueType = ap.value.toTypeName(config)
@@ -388,6 +379,20 @@ private fun Model.Object.renderAdditionalProperty(config: RenderConfig): Rendere
             )
         }
     }
+
+private fun renderJsonObjectAdditionalProperty(): RenderedAdditionalProperty {
+    val typeName = JsonObjectType.copy(nullable = true)
+    val parameter = ParameterSpec.builder("additional", typeName)
+        .defaultValue(CodeBlock.of("null"))
+        .build()
+    val property = PropertySpec.builder("additional", typeName)
+        .initializer("additional")
+        .build()
+    return RenderedAdditionalProperty(
+        RenderedProperty("additional", parameter, property, usesUuid = false),
+        AdditionalPropertyKind.Json
+    )
+}
 
 private fun serializerTypeSpec(
     config: RenderConfig,
@@ -578,7 +583,7 @@ internal fun Model.nonNullableSerializerCode(
                 )
             }
 
-        is Model.Dictionary -> CodeBlock.of(
+        is Model.Dictionary -> if (isAnyJsonObject) CodeBlock.of("%T.serializer()", JsonObjectType) else CodeBlock.of(
             "%M(%T.%M(), %L)",
             MapSerializerMember,
             String::class,

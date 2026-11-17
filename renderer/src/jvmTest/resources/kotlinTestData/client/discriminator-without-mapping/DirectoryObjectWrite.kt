@@ -3,7 +3,6 @@ package io.github.nomisrev.render.test.client.discriminator.without.mapping
 import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
-import kotlin.collections.Map
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -28,7 +27,7 @@ public sealed interface DirectoryObjectWrite {
   @Serializable(with = Default.Serializer::class)
   public data class Default(
     public val objectType: String,
-    public val additional: Map<String, JsonElement>? = null,
+    public val additional: JsonObject? = null,
   ) : DirectoryObjectWrite {
     public object Serializer : KSerializer<Default> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
@@ -43,7 +42,7 @@ public sealed interface DirectoryObjectWrite {
           }
         }
         value.additional?.forEach {
-          content[it.key] = json.encodeToJsonElement(JsonElement.serializer(), it.value)
+          content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
       }
@@ -53,9 +52,7 @@ public sealed interface DirectoryObjectWrite {
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
         val knownNames = setOf("objectType")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
-        val additional = (element - knownNames)
-          .mapValues { json.decodeFromJsonElement(JsonElement.serializer(), it.value) }
-          .ifEmpty { null }
+        val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
       }
     }
@@ -71,7 +68,7 @@ public sealed interface DirectoryObjectWrite {
     public val mail: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val displayName: String? = null,
-    public val additional: Map<String, JsonElement>? = null,
+    public val additional: JsonObject? = null,
   ) : DirectoryObjectWrite {
     public object Serializer : KSerializer<User> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
@@ -86,7 +83,7 @@ public sealed interface DirectoryObjectWrite {
           }
         }
         value.additional?.forEach {
-          content[it.key] = json.encodeToJsonElement(JsonElement.serializer(), it.value)
+          content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
       }
@@ -96,9 +93,7 @@ public sealed interface DirectoryObjectWrite {
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
         val knownNames = setOf("objectType", "mail", "displayName")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
-        val additional = (element - knownNames)
-          .mapValues { json.decodeFromJsonElement(JsonElement.serializer(), it.value) }
-          .ifEmpty { null }
+        val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
       }
     }
@@ -113,7 +108,7 @@ public sealed interface DirectoryObjectWrite {
     public val displayName: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val mailEnabled: Boolean? = null,
-    public val additional: Map<String, JsonElement>? = null,
+    public val additional: JsonObject? = null,
   ) : DirectoryObjectWrite {
     public object AdditionalPropertiesSerializer : KSerializer<ADGroup> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
@@ -128,7 +123,7 @@ public sealed interface DirectoryObjectWrite {
           }
         }
         value.additional?.forEach {
-          content[it.key] = json.encodeToJsonElement(JsonElement.serializer(), it.value)
+          content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
       }
@@ -138,9 +133,7 @@ public sealed interface DirectoryObjectWrite {
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
         val knownNames = setOf("displayName", "mailEnabled")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
-        val additional = (element - knownNames)
-          .mapValues { json.decodeFromJsonElement(JsonElement.serializer(), it.value) }
-          .ifEmpty { null }
+        val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
       }
     }
@@ -155,7 +148,7 @@ public sealed interface DirectoryObjectWrite {
   public data class Application(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val appId: String? = null,
-    public val additional: Map<String, JsonElement>? = null,
+    public val additional: JsonObject? = null,
   ) : DirectoryObjectWrite {
     public object AdditionalPropertiesSerializer : KSerializer<Application> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
@@ -170,7 +163,7 @@ public sealed interface DirectoryObjectWrite {
           }
         }
         value.additional?.forEach {
-          content[it.key] = json.encodeToJsonElement(JsonElement.serializer(), it.value)
+          content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
       }
@@ -180,9 +173,7 @@ public sealed interface DirectoryObjectWrite {
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
         val knownNames = setOf("appId")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
-        val additional = (element - knownNames)
-          .mapValues { json.decodeFromJsonElement(JsonElement.serializer(), it.value) }
-          .ifEmpty { null }
+        val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
       }
     }

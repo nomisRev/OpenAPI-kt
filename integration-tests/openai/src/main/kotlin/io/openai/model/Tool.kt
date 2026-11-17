@@ -45,7 +45,7 @@ public sealed interface Tool {
     public val name: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val description: Optional<String> = Optional.Absent,
-    public val parameters: Map<String, JsonElement>?,
+    public val parameters: JsonObject?,
     public val strict: Boolean?,
     @SerialName("defer_loading")
     @EncodeDefault(EncodeDefault.Mode.NEVER)

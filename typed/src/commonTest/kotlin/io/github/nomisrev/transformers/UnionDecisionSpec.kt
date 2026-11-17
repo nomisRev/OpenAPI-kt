@@ -307,15 +307,18 @@ val unionDecisionSpec by testSuite {
         assertEquals(emptyList(), warnings)
     }
 
-    test("a free-form object case and a map of any JSON admit the same objects") {
-        val [decision, warnings] = decision(
-            mapOf("U" to """{ "oneOf": [{ "type": "object", "additionalProperties": {} }, { "type": "object" }] }""")
+    test("a free-form object case and a map of any JSON admit the same objects, and are one case") {
+        val tree = tree(
+            mapOf(
+                "U" to """{ "oneOf": [{ "type": "object", "additionalProperties": {} }, { "type": "object" }, { "type": "string" }] }"""
+            )
         )
-        assertEquals(Ambiguous(listOf(0, 1), "both admit any object"), decision)
-        assertEquals(
-            listOf("Union 'U': cases 'Map<String, JsonElement>' and 'JsonObject' admit the same values (both admit any object)."),
-            warnings,
-        )
+        val union = tree.union()
+        assertEquals(2, union.cases.size)
+        assertTrue(union.cases[0].model is Model.Dictionary)
+        assertTrue(union.cases[1].model is Model.Primitive.String)
+        assertEquals(ByKind(mapOf(JsonKind.Object to Case(0), JsonKind.String to Case(1))), union.decision)
+        assertEquals(emptyList(), tree.unionWarnings())
     }
 
     test("the cases of a union that is a case are part of the decision, and select that case") {

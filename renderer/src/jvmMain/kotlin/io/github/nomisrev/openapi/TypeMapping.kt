@@ -32,7 +32,11 @@ fun Model.toTypeName(config: RenderConfig): TypeName = when (this) {
             else ListType.parameterizedBy(inner.toTypeName(config))
         }
 
-        is Model.Dictionary -> MapType.parameterizedBy(STRING, inner.toTypeName(config))
+        // Any JSON object is a `JsonObject`, like an array of any JSON is a `JsonArray`: a `Map` is for values with a
+        // schema of their own. `JsonObject` holds a JSON `null` as `JsonNull`, which encodes as the `null` it was.
+        is Model.Dictionary ->
+            if (isAnyJsonObject) JsonObjectType
+            else MapType.parameterizedBy(STRING, inner.toTypeName(config))
 
         is Model.Date -> LocalDateType
         is Model.DateTime -> InstantType

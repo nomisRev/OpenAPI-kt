@@ -274,6 +274,10 @@ sealed interface Model {
             require(!(isPrimitive && isObject)) { "A free-form JSON value is either a primitive or an object, not both" }
         }
 
+        /** Whether this is any JSON value: neither only a primitive ([isPrimitive]) nor only an object ([isObject]). */
+        val isAnyJson: Boolean
+            get() = !isPrimitive && !isObject
+
         // TODO support default values
         //     val value: JsonElement?
         //         get() = when (default) {
@@ -307,7 +311,15 @@ sealed interface Model {
         val constraint: Constraints.Object?,
         override val isNullable: Boolean,
         override val title: String?
-    ) : Model
+    ) : Model {
+        /**
+         * Whether the values are any JSON (`additionalProperties: {}`, nullable or not): any JSON object, rendered as a
+         * `kotlinx.serialization.json.JsonObject` like an array of any JSON is a `JsonArray`. A map of free-form
+         * objects or of a parameter's primitives has values of their own kind.
+         */
+        val isAnyJsonObject: Boolean
+            get() = (inner as? FreeFormJson)?.isAnyJson == true
+    }
 
     @SerialName("Object")
     @Serializable

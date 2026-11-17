@@ -62,7 +62,7 @@ class DiscriminatorWithoutMappingRuntimeTest {
                 DirectoryObjectRead.Default(
                     objectId = "4",
                     objectType = "Contact",
-                    additional = mapOf("extra" to JsonObject(mapOf("k" to JsonPrimitive(1)))),
+                    additional = JsonObject(mapOf("extra" to JsonObject(mapOf("k" to JsonPrimitive(1))))),
                 ),
             ),
             api(objects).directoryObjects.get(),

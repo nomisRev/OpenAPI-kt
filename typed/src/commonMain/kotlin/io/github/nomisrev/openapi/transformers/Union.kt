@@ -382,7 +382,8 @@ private fun Model.wireShape(): String = when (this) {
     is Model.Uuid -> "Uuid"
     is Model.FreeFormJson -> if (isObject) "JsonObject" else "Json"
     is Model.Collection -> "List<${inner.nestedShape()}>"
-    is Model.Dictionary -> "Map<${inner.nestedShape()}>"
+    // Any JSON object, which a free-form object branch admits too: both are a `JsonObject`, and one case.
+    is Model.Dictionary -> if (isAnyJsonObject) "JsonObject" else "Map<${inner.nestedShape()}>"
     is Model.Object -> "Object(${properties.entries.joinToString(",") { [name, property] ->
         "$name${if (property.isRequired) "!" else "?"}${if (property.model.isNullable) "~" else ""}:${property.model.wireShape()}"
     }};${additionalProperties.shape()};${isTransparentWrapper})"

@@ -4,19 +4,18 @@ import kotlin.Boolean
 import kotlin.Double
 import kotlin.Long
 import kotlin.String
-import kotlin.collections.Map
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class RunGraderResponse(
   public val reward: Double,
   public val metadata: Metadata,
   @SerialName("sub_rewards")
-  public val subRewards: Map<String, JsonElement>,
+  public val subRewards: JsonObject,
   @SerialName("model_grader_token_usage_per_model")
-  public val modelGraderTokenUsagePerModel: Map<String, JsonElement>,
+  public val modelGraderTokenUsagePerModel: JsonObject,
 ) {
   @Serializable
   public data class Metadata(
@@ -25,7 +24,7 @@ public data class RunGraderResponse(
     public val errors: Errors,
     @SerialName("execution_time")
     public val executionTime: Double,
-    public val scores: Map<String, JsonElement>,
+    public val scores: JsonObject,
     @SerialName("token_usage")
     public val tokenUsage: Long?,
     @SerialName("sampled_model_name")
