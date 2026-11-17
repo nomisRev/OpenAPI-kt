@@ -182,6 +182,16 @@ sixteenth (CI timing, like docusign.net and the two github.com:ghec documents). 
 `client-name-from-info-title-not-an-identifier` were re-checked with `--filter` after `0fc8ae5c` and compile, and no
 compile log of the census has a server class declared twice (the case `d758ac59` renames).
 
+An eighteenth census after `e1cbf0e7`, `c291f8a5`, `8a45c189` and `73cb10c5` (run 44064073462 at `5c8b6fac`; shard 4
+failed once on a Maven Central rate limit and was re-run): 1,375 generate and compile, 49 fail to compile, 5 compile not
+run, 3 time out, 67 fail in typed, 1 at render, 47 in `diagnostics`. Four of the five documents of
+`discriminator-mapping-without-base-entry` left typed: viator.com and just-eat.co.uk compile, twitter.com:current stops
+at compile on its 9 `inline-enum-list-default-qualifier` errors (`_2`), and microsoft.com:graph runs out of the 1 GB
+heap at render; rebilly.com still stops in typed. apple.com:sirikit-cloud-media compiles (60 files, was 41 with
+unresolved case classes) since `73cb10c5`. github.com:api.github.com.2022-11-28 compiles again with the same 387 files
+(CI timing); docusign.net and the two github.com:ghec documents still time out. None stops earlier, and no other
+document changed its file or diagnostic count.
+
 Not reported yet, found 2026-11-16: `allOf: [{$ref: X}, {readOnly: true}]` on a property does not leave it out of the write model (the merge drops `readOnly`); pinned in `RecursiveAllOfSpec` as "not resolved as the `$ref`" only.
 
 The tables below still carry the counts of the first census.
