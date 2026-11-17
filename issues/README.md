@@ -69,6 +69,7 @@ Read these numbers with three caveats:
 | [client-name-from-info-title-not-an-identifier](client-name-from-info-title-not-an-identifier.md) | `8272a0cc`, `0fc8ae5c`, `d758ac59` | no length cap on a name from a long title; `generateOpenApi` leaves the files of an earlier run, so a renamed client keeps its old root class next to the new one |
 | [discriminated-subtype-serializer-without-tag](discriminated-subtype-serializer-without-tag.md) | `8a45c189` | microsoft.com:graph was not re-run |
 | [discriminator-schema-mapped-under-several-tags](discriminator-schema-mapped-under-several-tags.md) | `73cb10c5` | an inline object property of a base that lists itself is generated inside its case (`discriminated-base-inline-property-class-in-case`, latent) |
+| [schema-extensions-dropped](schema-extensions-dropped.md) | `9277166f` | nothing reads a schema's extensions yet; nested schemas are compared with theirs; the document root still drops its own (`root-extensions-dropped`) |
 
 A second census after these commits (`exploration/build/census-2026-11-14b/`, taken before `01f1fe46` and
 `fde99b78`): 457 generate and compile (was 445), 541 fail to compile (was 555), 387 fail in typed (was 380), none
@@ -221,6 +222,9 @@ Counts are documents affected; see each report for how they were counted.
 | [render-with-diagnostics-throws-on-parameter-errors](render-with-diagnostics-throws-on-parameter-errors.md) | Parameter errors throw, form errors are returned; operations lose their body | 57 |
 | [allof-union-merge-drops-branches-silently](allof-union-merge-drops-branches-silently.md) | An `allOf` of a union drops branches that fail to merge (also wrongly, for an unsupported intersection) without a diagnostic; all failing is free-form JSON; cancellation is swallowed. Found 2026-11-16 | 0 today (latent) |
 | [allof-closed-object-merge-loses-closedness](allof-closed-object-merge-loses-closedness.md) | A closed object merged with an open one has the properties of both, without a warning; next to a typed `additionalProperties` the `false` is lost. Found 2026-11-16 | 4 |
+| [allof-sibling-properties-dropped](allof-sibling-properties-dropped.md) | `properties`, `required` and other keywords next to `allOf` are dropped: a subtype has its base's properties only (graphrbac `User`: 3 of 14). Found 2026-11-17 | 12 with properties (847), 189 schemas with `required` |
+| [inline-request-body-composite-members-dropped](inline-request-body-composite-members-dropped.md) | An inline `type: object` request body is generated without its `allOf` / `oneOf` / `anyOf` members. Found 2026-11-17 | not counted |
+| [union-sibling-properties-dropped](union-sibling-properties-dropped.md) | `properties` next to a `oneOf` / `anyOf` of real branches are in no case. Found 2026-11-17 | 49 schemas, 1 confirmed |
 
 ### 2. Regressions from this branch
 
