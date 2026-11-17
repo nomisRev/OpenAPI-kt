@@ -41,11 +41,15 @@ internal fun work(input: File, outputDirectory: File) = runBlocking {
     }
     val api = phase("parse") { OpenAPI.fromJson(input.readText()) }
     val tree = phase("typed") { runBlocking { api.toApiTree() } }
+    output.resolve("unions.json").writeText(unionCounts(tree).toString())
     val result = phase("render") {
         tree.renderWithDiagnostics(RenderConfig(targets = setOf(KmpTarget.JVM)))
     }
     output.resolve("diagnostics.json").writeText(JsonArray(result.diagnostics.map {
-        buildJsonObject { put("severity", it.severity.name); put("message", it.message) }
+        buildJsonObject {
+            put("severity", it.severity.name); put("message", it.message)
+            it.category?.let { category -> put("category", category) }
+        }
     }).toString())
     phase("diagnostics") {
         // Not `throwOnErrors`: its first line is the same for every document, and failures are grouped by first line.
@@ -61,5 +65,21 @@ internal fun work(input: File, outputDirectory: File) = runBlocking {
             "Duplicate generated files: ${names.groupingBy { it }.eachCount().filterValues { it > 1 }.keys}"
         }
         result.files.forEach { it.writeTo(output.resolve("sources")) }
+    }
+}
+
+/**
+ * The unions of the document by the kind of the root of their decision ([Model.Union.decision]), how many are
+ * ambiguous, and how many depend on the rules whose reading is not settled ([UnionDecisionRules]).
+ */
+internal fun unionCounts(tree: ApiTree): JsonObject {
+    val decisions = tree.unions().mapNotNull { it.decision }
+    return buildJsonObject {
+        put("total", decisions.size)
+        put("decisions", JsonObject(decisions.groupingBy { it::class.simpleName.orEmpty() }.eachCount().mapValues { JsonPrimitive(it.value) }))
+        put("ambiguous", decisions.count { it.isAmbiguous })
+        put("format_parsing", decisions.count { it.dependsOnFormatParsing })
+        put("free_form_fallback", decisions.count { it.dependsOnFreeFormFallback })
+        put("nested_union_flattening", decisions.count { it.dependsOnNestedUnionFlattening })
     }
 }

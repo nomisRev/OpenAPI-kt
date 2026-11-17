@@ -1,0 +1,460 @@
+package io.github.nomisrev.transformers
+
+import de.infix.testBalloon.framework.core.testSuite
+import io.github.nomisrev.openapi.AmbiguousUnionCategory
+import io.github.nomisrev.openapi.ApiTree
+import io.github.nomisrev.openapi.Model
+import io.github.nomisrev.openapi.NamingContext
+import io.github.nomisrev.openapi.UnionDecision
+import io.github.nomisrev.openapi.UnionDecision.Ambiguous
+import io.github.nomisrev.openapi.UnionDecision.ByEnum
+import io.github.nomisrev.openapi.UnionDecision.ByFirstElement
+import io.github.nomisrev.openapi.UnionDecision.ByFormat
+import io.github.nomisrev.openapi.UnionDecision.ByKey
+import io.github.nomisrev.openapi.UnionDecision.ByKind
+import io.github.nomisrev.openapi.UnionDecision.ByNumberShape
+import io.github.nomisrev.openapi.UnionDecision.ByProperty
+import io.github.nomisrev.openapi.UnionDecision.ByTag
+import io.github.nomisrev.openapi.UnionDecision.Case
+import io.github.nomisrev.openapi.UnionDecision.Fallback
+import io.github.nomisrev.openapi.UnionDecision.IntegerRange
+import io.github.nomisrev.openapi.UnionDecision.JsonKind
+import io.github.nomisrev.openapi.UnionDecision.Limit
+import io.github.nomisrev.openapi.UnionDecision.MostSpecific
+import io.github.nomisrev.openapi.UnionDecision.StringFormat
+import io.github.nomisrev.openapi.parser.OpenAPI
+import io.github.nomisrev.openapi.toApiTree
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Every union of the finished tree gets a decision ([Model.Union.decision]): a tree of checks on the JSON value whose
+ * leaves are its cases, so that one value always selects one case. The most specific case wins, for `oneOf` and
+ * `anyOf` alike. A value two cases admit is a warning of category [AmbiguousUnionCategory] only where the choice can be
+ * wrong: identical shapes, a case that is another plus optional properties, or the analysis stopping at its depth limit
+ * or at a cycle. An integral number between an integer and a number case, an empty array between two array cases and
+ * an object without the optional property that distinguishes two cases lose nothing and are no warning.
+ *
+ * Slice 1 of `issues/design-deterministic-union-deserializers.md`: analysis and diagnostics only, the generated code
+ * does not change.
+ */
+val unionDecisionSpec by testSuite {
+    fun ref(name: String): String = $$"""{ "$ref": "#/components/schemas/$$name" }"""
+
+    /** A document whose one operation responds with [root], so that [root] and what it refers to are generated. */
+    fun document(schemas: Map<String, String>, root: String): String = """
+        {
+          "openapi": "3.1.0",
+          "info": { "title": "test", "version": "1.0.0" },
+          "paths": { "/u": { "get": { "responses": { "200": { "description": "ok",
+            "content": { "application/json": { "schema": ${ref(root)} } } } } } } },
+          "components": { "schemas": { ${schemas.entries.joinToString(",\n") { [name, schema] -> "\"$name\": $schema" }} } }
+        }
+        """.trimIndent()
+
+    suspend fun tree(schemas: Map<String, String>, root: String = "U"): ApiTree =
+        OpenAPI.fromJson(document(schemas, root)).toApiTree()
+
+    fun ApiTree.union(name: String = "U"): Model.Union = models.filterIsInstance<Model.Union>().single {
+        (it.context.head as NamingContext.Reference).name == name && it.context.nested.isEmpty()
+    }
+
+    fun ApiTree.unionWarnings(): List<String> = warnings.filter { "admit the same values" in it }
+
+    suspend fun decision(schemas: Map<String, String>, root: String = "U"): Pair<UnionDecision?, List<String>> {
+        val tree = tree(schemas, root)
+        return tree.union(root).decision to tree.unionWarnings()
+    }
+
+    fun obj(required: List<String>, properties: String): String =
+        """{ "type": "object", "required": [${required.joinToString { "\"$it\"" }}], "properties": { $properties } }"""
+
+    val shapes = mapOf(
+        "Circle" to obj(listOf("radius"), """"radius": { "type": "number" }, "color": { "type": "string" }"""),
+        "Square" to obj(listOf("side"), """"side": { "type": "number" }, "color": { "type": "string" }"""),
+    )
+
+    test("cases of different JSON kinds are selected by the kind of the value") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [
+                  { "type": "string" }, { "type": "integer" },
+                  { "type": "object", "properties": { "a": { "type": "string" } } },
+                  { "type": "array", "items": { "type": "string" } }, { "type": "boolean" } ] }""",
+            )
+        )
+        assertEquals(
+            ByKind(
+                mapOf(
+                    JsonKind.String to Case(0),
+                    JsonKind.Number to Case(1),
+                    JsonKind.Object to Case(2),
+                    JsonKind.Array to Case(3),
+                    JsonKind.Boolean to Case(4),
+                )
+            ),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("a declared discriminator selects its cases by tag") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}], "discriminator": { "propertyName": "type",
+                  "mapping": { "a": "#/components/schemas/A", "b": "#/components/schemas/B" } } }""",
+                "A" to obj(listOf("type"), """"type": { "type": "string" }, "x": { "type": "string" }"""),
+                "B" to obj(listOf("type"), """"type": { "type": "string" }, "y": { "type": "string" }"""),
+            )
+        )
+        assertEquals(ByTag("type", mapOf("a" to Case(0), "b" to Case(1))), decision)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("objects are selected by a required key only one case declares") {
+        val [decision, warnings] = decision(shapes + ("U" to """{ "oneOf": [${ref("Circle")}, ${ref("Square")}] }"""))
+        assertEquals(ByKey(mapOf("radius" to Case(0), "side" to Case(1)), otherwise = null), decision)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("a key that several cases require and no other declares selects them, and only they can be ambiguous") {
+        // github.com `issue-event-for-issue`: `labeled` and `unlabeled` both require `label`, `assigned` `assignee`.
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Labeled")}, ${ref("Unlabeled")}, ${ref("Assigned")}] }""",
+                "Labeled" to obj(listOf("event", "label"), """"event": { "type": "string" }, "label": { "type": "string" }"""),
+                "Unlabeled" to obj(listOf("event", "label"), """"event": { "type": "string" }, "label": { "type": "string" }"""),
+                "Assigned" to obj(listOf("event", "assignee"), """"event": { "type": "string" }, "assignee": { "type": "string" }"""),
+            )
+        )
+        assertEquals(
+            ByKey(mapOf("label" to Ambiguous(listOf(0, 1), "identical shapes"), "assignee" to Case(2)), otherwise = null),
+            decision,
+        )
+        assertEquals(
+            listOf("Union 'U': cases 'Labeled' and 'Unlabeled' admit the same values (identical shapes)."),
+            warnings,
+        )
+    }
+
+    test("anyOf is decided like oneOf") {
+        val [oneOf, _] = decision(shapes + ("U" to """{ "oneOf": [${ref("Circle")}, ${ref("Square")}] }"""))
+        val [anyOf, warnings] = decision(shapes + ("U" to """{ "anyOf": [${ref("Circle")}, ${ref("Square")}] }"""))
+        assertEquals(oneOf, anyOf)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("linqr.app: a string in the enum's values selects the enum case, any other string the string case") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "anyOf": [${ref("Icon")}, { "type": "string" }] }""",
+                "Icon" to """{ "type": "string", "enum": ["icon://appstore", "icon://bitcoin"] }""",
+            )
+        )
+        assertEquals(
+            ByEnum(mapOf("icon://appstore" to Case(0), "icon://bitcoin" to Case(0)), otherwise = Case(1)),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("an integral number in the integer case's range selects it, any other number the number case, no warning") {
+        val [decision, warnings] = decision(mapOf("U" to """{ "oneOf": [{ "type": "integer" }, { "type": "number" }] }"""))
+        assertEquals(ByNumberShape(Case(0), IntegerRange.Int64, otherwise = Case(1)), decision)
+        assertEquals(emptyList(), warnings)
+
+        val [ranges, _] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [{ "type": "number" }, { "type": "integer", "format": "int64" },
+                  { "type": "integer", "format": "int32" }] }"""
+            )
+        )
+        assertEquals(
+            ByNumberShape(Case(2), IntegerRange.Int32, ByNumberShape(Case(1), IntegerRange.Int64, otherwise = Case(0))),
+            ranges,
+        )
+    }
+
+    test("a string is decided by the formats that are typed, date-time, date and uuid, and else is the plain string") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "string", "format": "date" },
+                  { "type": "string", "format": "uuid" }, { "type": "string" }] }"""
+            )
+        )
+        assertEquals(
+            ByFormat(
+                mapOf(StringFormat.DateTime to Case(0), StringFormat.Date to Case(1), StringFormat.Uuid to Case(2)),
+                otherwise = Case(3),
+            ),
+            decision,
+        )
+        // A malformed date decodes as the plain string case: accepted, with a warning.
+        assertEquals(
+            listOf(
+                "Union 'U': cases 'DateTime', 'Date', 'Uuid' and 'String' admit the same values " +
+                    "(a string is told apart by parsing it as date-time, date or uuid; one that does not parse is the plain string)."
+            ),
+            warnings,
+        )
+    }
+
+    test("formats without a plain string case are told apart without a warning") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "string", "format": "uuid" }] }"""
+            )
+        )
+        assertEquals(ByFormat(mapOf(StringFormat.DateTime to Case(0), StringFormat.Uuid to Case(1)), otherwise = null), decision)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("arrays are selected by their first element, and an empty array is the first array case without a warning") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [{ "type": "array", "items": { "type": "string" } },
+                  { "type": "array", "items": { "type": "integer" } }] }"""
+            )
+        )
+        assertEquals(
+            ByFirstElement(
+                ByKind(mapOf(JsonKind.String to Case(0), JsonKind.Number to Case(1))),
+                empty = MostSpecific(Case(0), listOf(0, 1), "an empty array"),
+            ),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("github.com: validation-error and validation-error-simple are told apart by the first element of errors") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("validation-error")}, ${ref("validation-error-simple")}] }""",
+                "validation-error" to obj(
+                    listOf("message", "documentation_url"),
+                    """"message": { "type": "string" }, "documentation_url": { "type": "string" },
+                      "errors": { "type": "array", "items": { "type": "object", "required": ["code"], "properties": {
+                        "resource": { "type": "string" }, "code": { "type": "string" } } } }""",
+                ),
+                "validation-error-simple" to obj(
+                    listOf("message", "documentation_url"),
+                    """"message": { "type": "string" }, "documentation_url": { "type": "string" },
+                      "errors": { "type": "array", "items": { "type": "string" } }""",
+                ),
+            )
+        )
+        assertEquals(
+            ByProperty(
+                "errors",
+                ByFirstElement(
+                    ByKind(mapOf(JsonKind.Object to Case(0), JsonKind.String to Case(1))),
+                    empty = MostSpecific(Case(0), listOf(0, 1), "an empty array"),
+                ),
+                absent = MostSpecific(Case(0), listOf(0, 1), "an object without 'errors'"),
+            ),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("objects with the same keys are told apart by recursing into a shared property") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}] }""",
+                "A" to obj(listOf("data"), """"data": ${obj(listOf("a"), """"a": { "type": "string" }""")}"""),
+                "B" to obj(listOf("data"), """"data": ${obj(listOf("b"), """"b": { "type": "integer" }""")}"""),
+            )
+        )
+        assertEquals(
+            ByProperty("data", ByKey(mapOf("a" to Case(0), "b" to Case(1)), otherwise = null), absent = null),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("the most specific case wins: an object that requires a key the other does not declare") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Both")}, ${ref("One")}] }""",
+                "Both" to obj(listOf("a", "b"), """"a": { "type": "string" }, "b": { "type": "string" }"""),
+                "One" to obj(listOf("a"), """"a": { "type": "string" }"""),
+            )
+        )
+        assertEquals(ByKey(mapOf("b" to Case(0)), otherwise = Case(1)), decision)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("a free-form case is the fallback: selected for every value no more specific case admits, no warning") {
+        val [decision, warnings] = decision(
+            mapOf("U" to """{ "oneOf": [{ "type": "string" }, { "type": "integer" }, {}] }""")
+        )
+        assertEquals(
+            Fallback(ByKind(mapOf(JsonKind.String to Case(0), JsonKind.Number to Case(1))), fallback = Case(2)),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("the cases of a union that is a case are part of the decision, and select that case") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Inner")}, { "type": "boolean" }] }""",
+                "Inner" to """{ "oneOf": [{ "type": "string" }, { "type": "integer" }] }""",
+            )
+        )
+        assertEquals(
+            ByKind(
+                mapOf(
+                    JsonKind.String to Case(0, listOf(0)),
+                    JsonKind.Number to Case(0, listOf(1)),
+                    JsonKind.Boolean to Case(1),
+                )
+            ),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("identical shapes are ambiguous, with a warning of category ambiguous-union naming the cases") {
+        val tree = tree(
+            mapOf(
+                "Shape" to """{ "oneOf": [${ref("Circle")}, ${ref("RoundThing")}] }""",
+                "Circle" to obj(listOf("radius"), """"radius": { "type": "number" }"""),
+                "RoundThing" to obj(listOf("radius"), """"radius": { "type": "number" }"""),
+            ),
+            root = "Shape",
+        )
+        assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), tree.union("Shape").decision)
+        val warning = "Union 'Shape': cases 'Circle' and 'RoundThing' admit the same values (identical shapes)."
+        assertEquals(listOf(warning), tree.unionWarnings())
+        assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
+    }
+
+    test("an object case that is another plus optional properties is ambiguous for the values both admit") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Plain")}, ${ref("Detailed")}] }""",
+                "Plain" to obj(listOf("message"), """"message": { "type": "string" }"""),
+                "Detailed" to obj(
+                    listOf("message"),
+                    """"message": { "type": "string" }, "detail": { "type": "string" }""",
+                ),
+            )
+        )
+        assertEquals(
+            ByKey(
+                mapOf("detail" to Case(1)),
+                otherwise = Ambiguous(listOf(0, 1), "'Detailed' is 'Plain' plus optional properties"),
+            ),
+            decision,
+        )
+        assertEquals(
+            listOf(
+                "Union 'U': cases 'Plain' and 'Detailed' admit the same values ('Detailed' is 'Plain' plus optional " +
+                    "properties)."
+            ),
+            warnings,
+        )
+    }
+
+    test("cases that differ only below the depth limit are ambiguous, with a warning") {
+        fun nested(levels: Int, leaf: String): String =
+            if (levels == 0) leaf else obj(listOf("p"), """"p": ${nested(levels - 1, leaf)}""")
+        val tree = tree(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}] }""",
+                "A" to nested(4, obj(listOf("a"), """"a": { "type": "string" }""")),
+                "B" to nested(4, obj(listOf("b"), """"b": { "type": "string" }""")),
+            )
+        )
+        val decision = tree.union().decision
+        assertEquals(
+            Ambiguous(listOf(0, 1), "nothing tells them apart within the depth limit of 3", Limit.Depth),
+            decision,
+        )
+        val warning =
+            "Union 'U': cases 'A' and 'B' admit the same values (nothing tells them apart within the depth limit of 3)."
+        assertEquals(listOf(warning), tree.unionWarnings())
+        assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
+    }
+
+    test("cases that differ only through a cycle are ambiguous, with a warning") {
+        val tree = tree(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}] }""",
+                "A" to obj(listOf("child", "name"), """"child": ${ref("A")}, "name": { "type": "string" }"""),
+                "B" to obj(listOf("child", "name"), """"child": ${ref("B")}, "name": { "type": "string" }"""),
+            )
+        )
+        assertEquals(
+            Ambiguous(listOf(0, 1), "nothing tells them apart before the cycle through 'child'", Limit.Cycle),
+            tree.union().decision,
+        )
+        val warning =
+            "Union 'U': cases 'A' and 'B' admit the same values (nothing tells them apart before the cycle through 'child')."
+        assertEquals(listOf(warning), tree.unionWarnings())
+        assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
+    }
+
+    test("two plain string cases are ambiguous, a format that is not typed is a plain string") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Email")}, ${ref("Name")}] }""",
+                "Email" to """{ "type": "string", "format": "email" }""",
+                "Name" to """{ "type": "string" }""",
+            )
+        )
+        assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), decision)
+        assertEquals(
+            listOf("Union 'U': cases 'Email' and 'Name' admit the same values (identical shapes)."),
+            warnings,
+        )
+    }
+
+    test("every union of the tree is decided: nested in an object property, and in a route") {
+        val tree = tree(
+            mapOf(
+                "U" to obj(
+                    emptyList(),
+                    """"value": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }""",
+                ),
+            )
+        )
+        val holder = tree.models.filterIsInstance<Model.Object>().single()
+        val union = holder.properties.getValue("value").model as Model.Union
+        assertEquals(ByKind(mapOf(JsonKind.String to Case(0), JsonKind.Number to Case(1))), union.decision)
+    }
+
+    test("existing warnings have no category, every warning of the analysis has the category ambiguous-union") {
+        val tree = tree(
+            mapOf(
+                "Shape" to """{ "oneOf": [${ref("Circle")}, ${ref("RoundThing")}] }""",
+                "Circle" to obj(listOf("radius"), """"radius": { "type": "number" }"""),
+                "RoundThing" to obj(listOf("radius"), """"radius": { "type": "number" }"""),
+                "Orphan" to """{ "type": "string" }""",
+            ),
+            root = "Shape",
+        )
+        val unreferenced = tree.warnings.single { "not referenced" in it }
+        assertNull(tree.warningCategories[unreferenced])
+        assertTrue(tree.unionWarnings().isNotEmpty())
+        assertEquals(
+            tree.unionWarnings().associateWith { AmbiguousUnionCategory },
+            tree.warningCategories,
+        )
+    }
+
+    test("a union built outside toApiTree has no decision") {
+        val union = Model.OneOf(
+            NamingContext.reference("U", io.github.nomisrev.openapi.routes.SchemaContext.Null),
+            emptyList(),
+            default = null,
+            description = null,
+            title = null,
+            dispatch = io.github.nomisrev.openapi.UnionDispatch.Structural,
+            isNullable = false,
+        )
+        assertNull(union.decision)
+    }
+}

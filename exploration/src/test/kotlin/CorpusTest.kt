@@ -140,4 +140,79 @@ val corpusTests by testSuite {
             assertEquals(1, summary.getValue("compiler_failure_groups").jsonArray.single().jsonObject.getValue("documents").jsonPrimitive.int)
         } finally { directory.deleteRecursively() }
     }
+    test("diagnostics.json has the category of a diagnostic, and unions.json counts the decisions of the unions") {
+        val directory = Files.createTempDirectory("corpus-test").toFile()
+        try {
+            val spec = directory.resolve("spec.json")
+            val d = "$"
+            spec.writeText(
+                """
+                { "openapi": "3.1.0", "info": { "title": "Shapes", "version": "1" }, "paths": {
+                  "/shape": { "get": { "responses": { "200": { "description": "ok", "content": { "application/json": {
+                    "schema": { "${d}ref": "#/components/schemas/Shape" } } } } } } },
+                  "/value": { "get": { "responses": { "200": { "description": "ok", "content": { "application/json": {
+                    "schema": { "oneOf": [{ "type": "string" }, { "type": "integer" }, {}] } } } } } } } },
+                  "components": { "schemas": {
+                    "Shape": { "oneOf": [{ "${d}ref": "#/components/schemas/Circle" }, { "${d}ref": "#/components/schemas/RoundThing" }] },
+                    "Circle": { "type": "object", "required": ["radius"], "properties": { "radius": { "type": "number" } } },
+                    "RoundThing": { "type": "object", "required": ["radius"], "properties": { "radius": { "type": "number" } } } } } }
+                """.trimIndent()
+            )
+            val output = directory.resolve("out")
+            work(spec, output)
+            val diagnostics = Json.parseToJsonElement(output.resolve("diagnostics.json").readText()).jsonArray.map { it.jsonObject }
+            val ambiguous = diagnostics.single { "admit the same values" in it.string("message") }
+            assertEquals("ambiguous-union", ambiguous.string("category"))
+            assertTrue(diagnostics.filter { it !== ambiguous }.none { "category" in it })
+            val unions = Json.parseToJsonElement(output.resolve("unions.json").readText()).jsonObject
+            assertEquals(2, unions.getValue("total").jsonPrimitive.int)
+            assertEquals(1, unions.getValue("ambiguous").jsonPrimitive.int)
+            assertEquals(1, unions.getValue("free_form_fallback").jsonPrimitive.int)
+            assertEquals(0, unions.getValue("nested_union_flattening").jsonPrimitive.int)
+            assertEquals(
+                mapOf("Ambiguous" to 1, "Fallback" to 1),
+                unions.getValue("decisions").jsonObject.mapValues { it.value.jsonPrimitive.int },
+            )
+        } finally { directory.deleteRecursively() }
+    }
+    test("summary counts diagnostics by category, lists their documents, and adds up the union counts") {
+        val directory = Files.createTempDirectory("corpus-test").toFile()
+        try {
+            fun result(api: String, diagnostics: String, unions: String) =
+                """{"api":"$api","key":"$api","fetch":"pass","worker":"pass","compile":"pass","phases":[],""" +
+                    """"diagnostics":$diagnostics,"unions":$unions}"""
+            directory.resolve("results.jsonl").writeText(
+                result(
+                    "a",
+                    """[{"severity":"Warning","message":"x","category":"ambiguous-union"},""" +
+                        """{"severity":"Warning","message":"y","category":"ambiguous-union"},{"severity":"Warning","message":"z"}]""",
+                    """{"total":3,"decisions":{"ByKind":2,"Ambiguous":1},"ambiguous":1,"format_parsing":0,"free_form_fallback":1,"nested_union_flattening":0}""",
+                ) + "\n" + result(
+                    "b",
+                    """[{"severity":"Warning","message":"x","category":"ambiguous-union"}]""",
+                    """{"total":2,"decisions":{"ByKey":1,"Ambiguous":1},"ambiguous":1,"format_parsing":0,"free_form_fallback":0,"nested_union_flattening":1}""",
+                ) + "\n" + result("c", "[]", """{"total":0,"decisions":{},"ambiguous":0,"format_parsing":0,"free_form_fallback":0,"nested_union_flattening":0}""") + "\n"
+            )
+            val summary = summarize(directory)
+            val category = summary.getValue("diagnostic_categories").jsonObject.getValue("ambiguous-union").jsonObject
+            assertEquals(2, category.getValue("documents").jsonPrimitive.int)
+            assertEquals(3, category.getValue("total").jsonPrimitive.int)
+            assertEquals(
+                mapOf("a [a]" to 2, "b [b]" to 1),
+                category.getValue("by_document").jsonObject.mapValues { it.value.jsonPrimitive.int },
+            )
+            assertEquals(setOf("ambiguous-union"), summary.getValue("diagnostic_categories").jsonObject.keys)
+            val unions = summary.getValue("unions").jsonObject
+            assertEquals(2, unions.getValue("documents").jsonPrimitive.int)
+            assertEquals(5, unions.getValue("total").jsonPrimitive.int)
+            assertEquals(2, unions.getValue("ambiguous").jsonPrimitive.int)
+            assertEquals(2, unions.getValue("ambiguous_documents").jsonPrimitive.int)
+            assertEquals(1, unions.getValue("free_form_fallback").jsonPrimitive.int)
+            assertEquals(1, unions.getValue("nested_union_flattening").jsonPrimitive.int)
+            assertEquals(
+                mapOf("ByKind" to 2, "Ambiguous" to 2, "ByKey" to 1),
+                unions.getValue("decisions").jsonObject.mapValues { it.value.jsonPrimitive.int },
+            )
+        } finally { directory.deleteRecursively() }
+    }
 }

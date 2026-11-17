@@ -21,6 +21,8 @@ data class ApiTree(
     val servers: List<Server> = emptyList(),
     /** Schemas that are generated differently from how they are declared, as the warning for each. */
     val warnings: List<String> = emptyList(),
+    /** The category of each of [warnings] that has one, by its message (see [Registry.warn]). */
+    val warningCategories: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -90,7 +92,9 @@ suspend fun OpenAPI.toApiTree(
                 .topLevelModels(registry)
         }
         preprocessed.unreferencedSchemasWarning()?.let(registry::warn)
-        routes.buildTree(name = name, models = models, servers = globalServers).copy(warnings = registry.warnings())
+        routes.buildTree(name = name, models = models, servers = globalServers)
+            .withUnionDecisions(registry::warn)
+            .copy(warnings = registry.warnings(), warningCategories = registry.warningCategories())
     }
 }
 

@@ -402,6 +402,12 @@ sealed interface Model {
         val dispatch: UnionDispatch
         override val isNullable: Boolean
 
+        /**
+         * How the deserializer selects the case of a JSON value, see [UnionDecision]. Filled by [withUnionDecisions]
+         * at the end of [toApiTree], from the finished models; `null` for a union that has not been analysed.
+         */
+        val decision: UnionDecision?
+
         val inline: Set<Model>
             get() = cases.mapNotNullTo(mutableSetOf()) { it.model.nestedOrNull() }
 
@@ -421,7 +427,8 @@ sealed interface Model {
         override val description: String?,
         override val title: String?,
         override val dispatch: UnionDispatch,
-        override val isNullable: Boolean
+        override val isNullable: Boolean,
+        override val decision: UnionDecision? = null,
     ) : Union
 
     @SerialName("AnyOf")
@@ -433,7 +440,8 @@ sealed interface Model {
         override val description: String?,
         override val title: String?,
         override val dispatch: UnionDispatch,
-        override val isNullable: Boolean
+        override val isNullable: Boolean,
+        override val decision: UnionDecision? = null,
     ) : Union
 
     /**

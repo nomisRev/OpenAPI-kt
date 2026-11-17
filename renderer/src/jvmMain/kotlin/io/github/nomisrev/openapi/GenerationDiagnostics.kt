@@ -22,6 +22,11 @@ fun GenerationResult.throwOnErrors() {
 data class GenerationDiagnostic(
     val severity: GenerationDiagnosticSeverity,
     val message: String,
+    /**
+     * What kind of diagnostic this is, for diagnostics that are counted and listed together (the corpus census groups
+     * by it), such as [AmbiguousUnionCategory]; `null` for most.
+     */
+    val category: String? = null,
 )
 
 enum class GenerationDiagnosticSeverity {
@@ -165,9 +170,9 @@ private fun ApiTree.renamedServerDiagnostics(): List<GenerationDiagnostic> =
     if (servers.size < 2) emptyList()
     else servers.serverNames().warnings.map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it) }
 
-/** The warnings `typed` recorded for schemas it generates differently from how they are declared. */
+/** The warnings `typed` recorded for schemas it generates differently from how they are declared, with their category. */
 private fun ApiTree.typedWarningDiagnostics(): List<GenerationDiagnostic> =
-    warnings.map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it) }
+    warnings.map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it, warningCategories[it]) }
 
 /**
  * A warning for each property a discriminated subtype redeclares so that no value satisfies its declaration and the

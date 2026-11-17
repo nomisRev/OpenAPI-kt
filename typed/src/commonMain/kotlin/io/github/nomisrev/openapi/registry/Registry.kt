@@ -41,14 +41,23 @@ class Registry(
 
     fun names(): Set<NamingContext.Reference> = cache.toSet()
 
-    private val warnings: MutableSet<String> = linkedSetOf()
+    /** The warnings in the order they are recorded, each with its category, or `null` for one without. */
+    private val warnings: MutableMap<String, String?> = linkedMapOf()
 
-    /** Records a warning about a schema that is generated differently from how it is declared. Repeats are kept once. */
-    fun warn(message: String) {
-        warnings += message
+    /**
+     * Records a warning about a schema that is generated differently from how it is declared. Repeats are kept once,
+     * with the category of the first. [category] groups warnings of one kind (the census counts them by it), such as
+     * [io.github.nomisrev.openapi.AmbiguousUnionCategory]; most warnings have none.
+     */
+    fun warn(message: String, category: String? = null) {
+        if (message !in warnings) warnings[message] = category
     }
 
-    fun warnings(): List<String> = warnings.toList()
+    fun warnings(): List<String> = warnings.keys.toList()
+
+    /** The category of each warning that has one, by its message. */
+    fun warningCategories(): Map<String, String> =
+        warnings.entries.mapNotNull { [message, category] -> category?.let { message to it } }.toMap()
 
     /** The pairs of `$ref`s being intersected, so the intersection of two recursive schemas fails instead of looping. */
     internal val intersecting: MutableSet<Set<String>> = mutableSetOf()

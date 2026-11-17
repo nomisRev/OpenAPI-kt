@@ -176,6 +176,7 @@ private suspend fun checkEntry(client: HttpClient, entry: JsonObject, options: C
     result["phases"] = readArray(directory.resolve("phases.json"))
     put("last_phase", directory.resolve("active-phase.txt").takeIf { it.exists() }?.readText() ?: "startup")
     result["diagnostics"] = readArray(directory.resolve("diagnostics.json"))
+    directory.resolve("unions.json").takeIf { it.exists() }?.let { result["unions"] = Json.parseToJsonElement(it.readText()) }
     put("compile", "not-run")
     val sources = directory.resolve("sources").walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }.toList()
     result["files"] = JsonPrimitive(sources.size)
@@ -197,6 +198,10 @@ internal fun summarize(out: File): JsonObject {
     val examples = mutableMapOf<String, String>()
     val compilerFailures = linkedMapOf<String, Int>()
     val compilerExamples = mutableMapOf<String, String>()
+    // Per category: the documents with a diagnostic of it, and how many each has.
+    val categories = sortedMapOf<String, MutableMap<String, Int>>()
+    val unions = linkedMapOf<String, Int>()
+    val unionDecisions = linkedMapOf<String, Int>()
     fun MutableMap<String, Int>.add(key: String, count: Int = 1) { this[key] = getOrDefault(key, 0) + count }
     for (result in results) {
         when {
@@ -226,6 +231,20 @@ internal fun summarize(out: File): JsonObject {
                 val diagnostics = result.getValue("diagnostics").jsonArray
                 totals.add("generation-errors", diagnostics.count { it.jsonObject.string("severity") == "Error" })
                 totals.add("generation-warnings", diagnostics.count { it.jsonObject.string("severity") == "Warning" })
+                for (diagnostic in diagnostics) {
+                    val category = diagnostic.jsonObject.textOrNull("category") ?: continue
+                    categories.getOrPut(category) { linkedMapOf() }.add(example)
+                }
+                result["unions"]?.jsonObject?.let { counts ->
+                    val total = counts.getValue("total").jsonPrimitive.int
+                    if (total > 0) unions.add("documents")
+                    unions.add("total", total)
+                    for (key in listOf("ambiguous", "format_parsing", "free_form_fallback", "nested_union_flattening")) {
+                        unions.add(key, counts.getValue(key).jsonPrimitive.int)
+                    }
+                    if (counts.getValue("ambiguous").jsonPrimitive.int > 0) unions.add("ambiguous_documents")
+                    counts.getValue("decisions").jsonObject.forEach { (kind, count) -> unionDecisions.add(kind, count.jsonPrimitive.int) }
+                }
             }
         }
     }
@@ -235,6 +254,18 @@ internal fun summarize(out: File): JsonObject {
         put("failure_groups", JsonArray(failures.entries.sortedByDescending { it.value }.map { (signature, count) ->
             buildJsonObject { put("signature", signature); put("count", count); put("example", examples.getValue(signature)) }
         }))
+        put("diagnostic_categories", JsonObject(categories.mapValues { (_, documents) ->
+            buildJsonObject {
+                put("documents", documents.size); put("total", documents.values.sum())
+                put("by_document", JsonObject(documents.entries.sortedByDescending { it.value }.associate { it.key to JsonPrimitive(it.value) }))
+            }
+        }))
+        put("unions", buildJsonObject {
+            for (key in listOf("documents", "total", "ambiguous", "ambiguous_documents", "format_parsing", "free_form_fallback", "nested_union_flattening")) {
+                put(key, unions.getOrDefault(key, 0))
+            }
+            put("decisions", JsonObject(unionDecisions.entries.sortedByDescending { it.value }.associate { it.key to JsonPrimitive(it.value) }))
+        })
         put("compiler_failure_groups", JsonArray(compilerFailures.entries.sortedByDescending { it.value }.map { (message, count) ->
             buildJsonObject { put("message", message); put("documents", count); put("example", compilerExamples.getValue(message)) }
         }))
