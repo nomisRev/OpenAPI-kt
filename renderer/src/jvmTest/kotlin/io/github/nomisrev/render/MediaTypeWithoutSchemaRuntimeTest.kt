@@ -276,7 +276,7 @@ class MediaTypeWithoutSchemaRuntimeTest {
     }
 
     @Test
-    fun aRangeRequestBodyTakesTheMediaTypeFromTheCaller() = runBlocking {
+    fun aRangeRequestBodyTakesTheMediaTypeFromTheCaller(): Unit = runBlocking {
         reply = { respond("", HttpStatusCode.NoContent) }
 
         api.uploadImage.post(ContentType.Image.PNG) { setBody(byteArrayOf(1, 2)) }
