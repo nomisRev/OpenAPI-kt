@@ -1,6 +1,7 @@
 # Design: deterministic union deserializers
 
-**Status:** decided 2026-11-17 (see Decisions), not implemented.
+**Status:** decided 2026-11-17 (see Decisions). Slice 1 (analysis and warnings, no generated-code change) is in
+`58c625a3`, see "Slice 1 results"; slices 2 to 5 are not implemented.
 **Scope:** how a generated `oneOf`/`anyOf` serializer picks the case for an incoming JSON value. Not about how `typed`
 builds the cases (that is `allof-union-merge-drops-branches-silently.md`, fixed in `cfba4c52`).
 
@@ -164,3 +165,53 @@ category so that the census counts and lists them all.
 
 Each slice: failing runtime tests first against a golden per predicate (including a malformed value for the chosen
 case and a value no case admits), regenerate the integration-tests clients, census.
+
+## Slice 1 results (2026-11-17, `58c625a3`)
+
+`Model.Union.decision` (`typed/.../UnionDecision.kt`) is filled by a pass over the finished tree at the end of
+`toApiTree` (`UnionDecisionAnalysis.kt`), so it sees the models the serializers are generated from. The warnings have
+the diagnostic category `ambiguous-union`; the census writes `unions.json` per document and counts both in
+`summary.json` (`unions`, `diagnostic_categories`).
+
+Readings taken where this document was open or contradicted itself:
+
+- Integer against number is `ByNumberShape` without a warning (decision 1), also when the number case is listed first.
+- The analysis recurses through shared properties and array items, three levels deep, and stops at a schema it meets
+  again. Stopping at either is ambiguous.
+- A free-form case (any JSON value, or any object) is the fallback of the other cases, without a warning. A case that
+  is itself a union is decided through its cases. Both are in `UnionDecisionRules`; the first is **not confirmed**.
+- `null` that several cases admit, an empty array, and an object without the one optional property that tells two
+  cases apart select the first such case without a warning: they read the value alike.
+- A key that a group of cases all require and no other case declares selects the group, which is decided further.
+- A format case next to a plain string is `ByFormat` with a warning (decision 4).
+
+Census without compiling, over the documents whose typed phase passes (1,480 of 1,547): 7,521 unions in 138
+documents. This is not comparable one to one with the static table above (8,676), which counts schemas in every
+document and before any merging.
+
+| Root of the decision | Unions |
+| --- | ---: |
+| Fallback (free-form case) | 5,416 |
+| ByKind | 1,214 |
+| ByKey | 464 |
+| ByTag | 165 |
+| ByEnum | 77 |
+| ByProperty | 50 |
+| ByFirstElement | 50 |
+| Ambiguous | 42 |
+| ByNumberShape | 24 |
+| ByFormat | 14 |
+| Case | 5 |
+
+- Ambiguous somewhere in the tree: 150 unions in 50 documents (static estimate: 375 in 70). Format against plain
+  string: 2 unions. Together 313 warnings in 51 documents: identical shapes 188, no key or property tells them apart
+  56, a case that is another plus optional properties 67, format 2.
+- 5,424 unions depend on the free-form fallback, 5,291 of them in microsoft.com:graph
+  (`anyOf: [{$ref: X}, {type: object, nullable: true}]`). 3 depend on a nested union's cases.
+- github.com: 100 unions, 3 ambiguous (`issue-event-for-issue` and `timeline-issue-events`, whose cases differ only
+  by the value of a plain-string `event`; `environment.protection_rules`). openai: 264 unions, 1 ambiguous
+  (`ModelIdsCompaction`). youtrack: none.
+
+Not seen by the analysis: values that only a description states (GitHub's `event`), string patterns and number
+ranges. A discriminated hierarchy as a case counts as one object with the keys of all its subtypes. A nested union's
+own discriminator is not used once its cases are flattened.
