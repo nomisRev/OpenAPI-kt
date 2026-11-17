@@ -82,7 +82,7 @@ suspend fun ResolvedSchema.properties(
 }
 
 context(ctx: Registry.Scope)
-private suspend fun ResolvedSchema.additionalProperties(context: SchemaContext) =
+internal suspend fun ResolvedSchema.additionalProperties(context: SchemaContext) =
     when (val ap = schema.additionalProperties.withoutBooleanSchema()) {
         is Allowed -> Model.Object.AdditionalProperties.Allowed(ap.value)
         null -> Model.Object.AdditionalProperties.Allowed(false)

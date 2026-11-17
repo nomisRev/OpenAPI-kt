@@ -104,9 +104,9 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
                     "properties only."
             )
         }
-        val [superRequired, superProps, origins] =
+        val [superRequired, superProps, origins, superLevels] =
             parentClass?.collectSuperTypeProperties(self, context, overrides)
-                ?: SuperTypeProperties(emptyList(), emptyMap(), emptyMap())
+                ?: SuperTypeProperties(emptyList(), emptyMap(), emptyMap(), emptyList())
 
         val peeked = subtypeSchema.declaredNextTo(parentClass, "'${ref.schemaName()}' (mapping '$mappedName')")
         val peekedProperties =
@@ -128,6 +128,7 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
             peeked.copy(
                 properties = properties,
                 required = superRequired + peeked.required + listOfNotNull(discriminator.propertyName.takeIf { tags.size > 1 }),
+                additionalProperties = (superLevels + (ref.schemaName() to peeked)).mergeAdditionalProperties(),
                 discriminator = null,
             )
         )   // TODO: To remove 'resolveReference' make this toObject to work with resolveReference = false
@@ -179,7 +180,7 @@ private tailrec suspend fun ReferenceOr<Schema>.collectSuperTypeProperties(
     base: String,
     context: SchemaContext,
     overrides: MutableList<Model.DiscriminatedObject.PropertyOverride>,
-    properties: SuperTypeProperties = SuperTypeProperties(emptyList(), emptyMap(), emptyMap())
+    properties: SuperTypeProperties = SuperTypeProperties(emptyList(), emptyMap(), emptyMap(), emptyList())
 ): SuperTypeProperties {
     val parentSchema = peek()
     val parentName = schemaName()
@@ -207,6 +208,7 @@ private tailrec suspend fun ReferenceOr<Schema>.collectSuperTypeProperties(
                     )
                 },
                 schemaProps.mapValues { parentName } + properties.origins,
+                listOf(parentName to schema) + properties.levels,
             )
         )
     } else {
@@ -221,6 +223,7 @@ private tailrec suspend fun ReferenceOr<Schema>.collectSuperTypeProperties(
                 )
             },
             parentSchema.properties.orEmpty().mapValues { parentName } + properties.origins,
+            listOf(parentName to parentSchema) + properties.levels,
         )
     }
 }
@@ -263,13 +266,55 @@ private suspend fun Schema.declaredNextTo(parent: ReferenceOr<Schema>?, owner: S
 
 /**
  * The properties a discriminated subtype inherits through its parents in the discriminator mapping, the properties
- * they require, and for each property the schema whose declaration it is ([origins]), the most specific one.
+ * they require, and for each property the schema whose declaration it is ([origins]), the most specific one. [levels]
+ * are the parents by name, from the base down, each with what it declares next to its own parent ([declaredNextTo]),
+ * the base with its own schema.
  */
 private data class SuperTypeProperties(
     val required: List<String>,
     val properties: Map<String, ReferenceOr<Schema>>,
     val origins: Map<String, String>,
+    val levels: List<Pair<String, Schema>>,
 )
+
+/**
+ * The `additionalProperties` of a case whose levels of the hierarchy are these: the base, each intermediate parent and
+ * the subtype by name, from the base down, each with what it declares next to its parent ([SuperTypeProperties.levels]).
+ * A value of the subtype validates against every level, so it is their `allOf` merge, by the rules of a plain `allOf`
+ * ([mergeObject]): a case and the flat class of the same schemas agree. The base's `true` opens every case, its schema
+ * types their additional properties, and a closed level keeps the case closed, with the warnings of
+ * [warnClosedAgainst]. Only the keys of the levels' properties take part: their declarations are merged as overrides
+ * ([overrideProperty]). A level's `additionalProperties` that contradicts the one it inherits, so that no additional
+ * property satisfies both, overrides it like a property's declaration does, with a warning: the more specific schema
+ * says what its additional properties are.
+ */
+context(scope: Registry.Scope)
+private suspend fun List<Pair<String, Schema>>.mergeAdditionalProperties(): AdditionalProperties? =
+    map { [name, level] ->
+        name to Schema(
+            type = Type.Basic.Object,
+            required = level.required,
+            properties = level.properties?.mapValues { ReferenceOr.value(Schema()) },
+            additionalProperties = level.additionalProperties,
+        )
+    }.reduce { [_, inherited], [name, level] ->
+        name to try {
+            inherited.merge(level)
+        } catch (e: IllegalArgumentException) {
+            if (e !is ContradictoryDeclarations && e !is UngeneratedIntersection) throw e
+            scope.registry().warn(
+                "'$name': additionalProperties ${level.additionalProperties?.toJson()} contradicts the " +
+                    "additionalProperties it inherits (${inherited.additionalProperties?.toJson()}) in a " +
+                    "discriminated hierarchy; its own is generated: ${e.message}"
+            )
+            inherited.copy(additionalProperties = null).merge(level)
+        }
+    }.second.additionalProperties
+
+private fun AdditionalProperties.toJson(): String = when (this) {
+    is Allowed -> value.toString()
+    is AdditionalProperties.PSchema -> value.toJson()
+}
 
 /** Property [declaration] of schema [schema]. */
 private class PropertyDeclaration(val schema: String, val declaration: ReferenceOr<Schema>)
@@ -615,8 +660,8 @@ private fun ResolvedSchema.Reference.selfCaseName(tags: List<String>): String =
     tags.singleOrNull()?.takeIf { it != reference.name } ?: "Default"
 
 /**
- * The case of a plain base, when the mapping lists the base itself (under [tags]): its [abstractProperties], and the
- * [discriminator] property, an enum of its tags, when there are several.
+ * The case of a plain base, when the mapping lists the base itself (under [tags]): its [abstractProperties], its
+ * `additionalProperties`, and the [discriminator] property, an enum of its tags, when there are several.
  */
 context(scope: Registry.Scope)
 private suspend fun ResolvedSchema.Reference.selfCase(
@@ -636,7 +681,8 @@ private suspend fun ResolvedSchema.Reference.selfCase(
         null,
         null,
         tagProperty + abstractProperties,
-        Model.Object.AdditionalProperties.Allowed(false),
+        ResolvedSchema.Value(selfName, Schema(additionalProperties = schema.additionalProperties))
+            .additionalProperties(context),
         isNullable
     )
 }
