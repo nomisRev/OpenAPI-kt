@@ -122,6 +122,46 @@ val recursiveAllOfSpec by testSuite {
         assertIs<Model.Reference>(child.properties.getValue("child").model, "the child's child is the child type")
     }
 
+    test("a component whose property next to allOf refers to itself is a reference to it") {
+        val tree = model(
+            "Tree",
+            """
+            "Labeled": { "type": "object", "properties": { "label": { "type": "string" } } },
+            "Tree": {
+              "allOf": [${ref("Labeled")}],
+              "type": "object",
+              "properties": { "children": { "type": "array", "items": ${ref("Tree")} } }
+            }
+            """.trimIndent()
+        )
+        assertEquals("Tree", tree.referenceName())
+        assertEquals(setOf("label", "children"), assertIs<Model.Object>(tree).properties.keys)
+        assertEquals("Tree", assertIs<Model.Collection>(tree.property("children")).inner.referenceName())
+    }
+
+    test("an inline allOf with properties next to it that adds them to the schema itself refers to itself") {
+        val node = model(
+            "Node",
+            """"Node": { "type": "object", "properties": { "child": { "allOf": [${ref("Node")}], "properties": { "extra": { "type": "string" } } } } }"""
+        )
+        val child = assertIs<Model.Object>(node.property("child"))
+        assertEquals(setOf("child", "extra"), child.properties.keys)
+        assertIs<Model.Reference>(child.properties.getValue("child").model, "the child's child is the child type")
+    }
+
+    test("an inline allOf whose property next to it refers to the schema holding it is a reference to it") {
+        val node = model(
+            "Node",
+            """
+            "Leaf": { "type": "object", "properties": { "name": { "type": "string" } } },
+            "Node": { "type": "object", "properties": { "child": { "allOf": [${ref("Leaf")}], "properties": { "parent": ${ref("Node")} } } } }
+            """.trimIndent()
+        )
+        val child = assertIs<Model.Object>(node.property("child"))
+        assertEquals(setOf("name", "parent"), child.properties.keys)
+        assertEquals("Node", child.property("parent").referenceName())
+    }
+
     test("an allOf of two schemas whose additional properties are themselves fails instead of overflowing") {
         val error = assertFails {
             model(

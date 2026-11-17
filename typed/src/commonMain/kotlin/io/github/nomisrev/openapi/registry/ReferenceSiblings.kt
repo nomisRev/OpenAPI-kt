@@ -16,12 +16,7 @@ import io.github.nomisrev.openapi.parser.Schema.Type
  * - annotations (`description`, `deprecated`, `default`, ...) and constraints are not used yet.
  */
 internal class ReferenceSiblings(siblings: Schema) {
-    val shape: Schema? = Schema(
-        required = siblings.required,
-        properties = siblings.properties,
-        items = siblings.items,
-        additionalProperties = siblings.additionalProperties,
-        enum = siblings.enum,
+    val shape: Schema? = (siblings.valueShape() ?: Schema()).copy(
         allOf = siblings.allOf,
         oneOf = siblings.oneOf,
         anyOf = siblings.anyOf,
@@ -59,6 +54,20 @@ internal class ReferenceSiblings(siblings: Schema) {
     private fun Type.Basic.isNumberOf(types: Set<Type.Basic>): Boolean =
         (this == Type.Basic.Number && Type.Basic.Integer in types) || (this == Type.Basic.Integer && Type.Basic.Number in types)
 }
+
+/**
+ * The keywords of this schema that say what a value looks like, composites aside: `required`, `properties`, `items`,
+ * `additionalProperties` and `enum`, as a schema of them alone, or `null` when it has none. Next to a `$ref` they shape
+ * that use of it ([ReferenceSiblings.shape], with the composites); next to `allOf` they are one more member of it.
+ * The annotations (`description`, `nullable`, `default`, `readOnly`, ...) are not part of it.
+ */
+internal fun Schema.valueShape(): Schema? = Schema(
+    required = required,
+    properties = properties,
+    items = items,
+    additionalProperties = additionalProperties,
+    enum = enum,
+).takeUnless { it == Schema() }
 
 private fun Type?.nonNullTypes(): Set<Type.Basic> = when (this) {
     null -> emptySet()

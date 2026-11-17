@@ -10,6 +10,7 @@ import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.ResolvedSchema
 import io.github.nomisrev.openapi.registry.isAllOfNullableType
 import io.github.nomisrev.openapi.registry.toModel
+import io.github.nomisrev.openapi.registry.valueShape
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.transformers.allOf
 
@@ -28,7 +29,8 @@ object AllOfNullableFlattenPlugin : SchemaTransformerPlugin {
         if (!schema.isAllOfNullableType()) return null
 
         schema.flattenNull(schema.schema.allOf!!) { nonNullSchemas ->
-            if (nonNullSchemas.size == 1) {
+            // Keywords next to `allOf` that shape the value are one more member to merge with the single branch.
+            if (nonNullSchemas.size == 1 && schema.schema.valueShape() == null) {
                 schema.flattenedSingleNullableBranch(nonNullSchemas.single(), context)
             } else {
                 schema.allOf(context, nonNullSchemas)

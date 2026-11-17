@@ -30,6 +30,8 @@ import io.github.nomisrev.openapi.registry.isNonStructural
 import io.github.nomisrev.openapi.registry.isObjectWithDiscriminator
 import io.github.nomisrev.openapi.registry.peek
 import io.github.nomisrev.openapi.registry.schemaName
+import io.github.nomisrev.openapi.registry.ReferenceSiblings
+import io.github.nomisrev.openapi.registry.valueShape
 import kotlin.collections.component1
 import kotlin.collections.component2
 
@@ -244,15 +246,13 @@ private suspend fun implicitSubtypes(base: String, mapped: Set<String>): Map<Str
  * What this subtype (or intermediate parent) declares next to its [parent] in the hierarchy: every other `allOf`
  * member and the keywords next to `allOf`, merged as an `allOf` merges them. A value of the subtype validates against
  * all of them, whichever the discriminator selects it by. [owner] names the schema in an error.
+ * Of the keywords next to `allOf` ([valueShape]) only `properties`, `required` and `additionalProperties` are read: a
+ * case is an object, and `items` or `enum` next to it would make the merge fail where it is generated without them.
  */
 context(scope: Registry.Scope)
 private suspend fun Schema.declaredNextTo(parent: ReferenceOr<Schema>?, owner: String): Schema {
     val members = allOf.orEmpty().filter { it != parent }.map { it.peek() }
-    val sibling = Schema(
-        properties = properties,
-        required = required,
-        additionalProperties = additionalProperties,
-    ).takeIf { properties != null || required.isNotEmpty() || additionalProperties != null }
+    val sibling = valueShape()?.copy(items = null, enum = null)?.takeUnless { it == Schema() }
     val declared = members + listOfNotNull(sibling)
     return try {
         declared.reduceOrNull { merged, member -> merged.merge(member) } ?: Schema()
@@ -387,6 +387,56 @@ private suspend fun ReferenceOr.Reference.combine(value: Schema): ReferenceOr<Sc
     return if (keepsNullability && value.restates(target) && !value.requiresOptionalPropertyOf(target)) {
         withAccess(value.readOnly, value.writeOnly)
     } else ReferenceOr.value(mergeTarget(target, value))
+}
+
+/**
+ * Whether this schema, next to a `$ref` to [target], only restates it ([restates]) and requires no property [target]
+ * leaves optional ([requiresOptionalPropertyOf]): the generated type of the `$ref` is the type of both.
+ */
+context(ctx: Registry.Scope)
+internal suspend fun Schema.onlyRestates(target: Schema): Boolean =
+    restates(target) && !requiresOptionalPropertyOf(target)
+
+/**
+ * Merges [own], the keywords next to `allOf` that say what a value looks like ([valueShape]), into this schema, the
+ * merge of the `allOf` members, as the member after them: a value validates against all of them. [owner] names the
+ * schema in warnings.
+ *
+ * A property [own] declares that contradicts a member's declaration of it, so that the merge fails, is the schema's
+ * own declaration, as a subclass overrides one, with a warning: personio.de declares `CostCenters.value` an `array`
+ * next to a member's `object`, sendgrid.com `last_event_time` a `string` next to an `integer`. Such documents were
+ * generated before the keywords next to `allOf` were read, and still are. Keywords that cannot be merged otherwise
+ * (`items` next to object members) are ignored, with a warning, and the result is null: the schema is its members.
+ */
+context(ctx: Registry.Scope)
+internal suspend fun Schema.mergeDeclaredNextTo(own: Schema, owner: String): Schema? = try {
+    val members = expandAllOf()
+    try {
+        members.merge(own)
+    } catch (_: IllegalArgumentException) {
+        val overridden = own.properties.orEmpty().mapNotNull { [property, declared] ->
+            val inherited = members.properties?.get(property) ?: return@mapNotNull null
+            try {
+                // Only whether the declarations combine: the merge below combines them.
+                @Suppress("RETURN_VALUE_NOT_USED")
+                inherited.combine(declared)
+                null
+            } catch (e: IllegalArgumentException) {
+                ctx.registry().warn(
+                    "'$owner': property '$property' declared next to allOf (${declared.toJson()}) contradicts its " +
+                        "declaration by an allOf member (${inherited.toJson()}); the schema's own declaration is " +
+                        "generated: ${e.message}"
+                )
+                property to declared
+            }
+        }.toMap()
+        members.copy(properties = members.properties?.mapValues { [property, inherited] -> overridden[property] ?: inherited })
+            .merge(own)
+    }
+} catch (e: IllegalArgumentException) {
+    val keywords = ReferenceSiblings(own).shapeKeywords.joinToString { "`$it`" }
+    ctx.registry().warn("'$owner': $keywords next to allOf is ignored: ${e.message}")
+    null
 }
 
 /**
@@ -988,6 +1038,6 @@ internal suspend fun List<ReferenceOr<Schema>>.restatedRefOrNull(): ReferenceOr.
     val keepsNullability = listOf<ReferenceOr<Schema>>(reference).allOfNullability().permitsNull() ==
             allOfNullability().permitsNull()
     return reference.takeIf {
-        keepsNullability && others.all { it.value.restates(target) && !it.value.requiresOptionalPropertyOf(target) }
+        keepsNullability && others.all { it.value.onlyRestates(target) }
     }
 }

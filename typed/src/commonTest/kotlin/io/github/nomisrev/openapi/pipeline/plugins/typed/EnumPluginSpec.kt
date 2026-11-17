@@ -14,6 +14,7 @@ import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.pipeline.SchemaTransformerEngine
+import io.github.nomisrev.openapi.pipeline.plugins.implicit.ImplicitEnumPlugin
 import io.github.nomisrev.transformers.ints
 import io.github.nomisrev.transformers.longs
 import io.github.nomisrev.transformers.strings
@@ -121,11 +122,16 @@ val EnumPluginSpec by testSuite {
                 allOf = listOf(io.github.nomisrev.openapi.parser.ReferenceOr.value(Schema(type = Schema.Type.Basic.String)))
             )
             val resolved = ResolvedSchema.Value(root, schema)
+            // It isn't handled by the enum plugins because it has allOf: the allOf plugin merges the `enum` next to
+            // `allOf` as one more member of it, a string enum.
+            listOf(EnumPlugin, ImplicitEnumPlugin).forEach { plugin ->
+                val handled = plugin.transform(reg.scope(), engine, resolved, SchemaContext.Null) { _, _ ->
+                    error("${plugin.key} called the next plugin")
+                }
+                assertTrue(handled == null, "${plugin.key} handled $schema: $handled")
+            }
             val actual = engine.transform(reg.scope(), reg, resolved, SchemaContext.Null)
-            // It shouldn't be handled by EnumPlugin because it has allOf
-            // In current engine state it should throw NoTransformerFoundException because we don't have allOf plugin
-            // but the test is just to ensure it's not handled as an Enum.
-            assertTrue(actual !is Model.Enum)
+            assertTrue(actual is Model.Enum && actual.inner is Model.Primitive.String, "$actual")
         }
     }
 }
