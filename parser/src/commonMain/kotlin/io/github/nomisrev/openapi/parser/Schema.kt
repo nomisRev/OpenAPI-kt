@@ -27,6 +27,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.booleanOrNull
@@ -99,6 +100,12 @@ public data class Schema(
     val contentMediaType: String? = null,
     /** JSON Schema 2020-12: the schema of the decoded string contents, see [contentMediaType]. */
     val contentSchema: ReferenceOr<Schema>? = null,
+    /**
+     * Any additional external documentation for this schema. The key is the name of the extension (beginning with
+     * x-), and the value is the data. The value can be a [kotlinx.serialization.json.JsonNull], [JsonPrimitive],
+     * [JsonArray] or [JsonObject].
+     */
+    val extensions: Map<String, JsonElement> = emptyMap(),
 ) {
     public companion object {
         public val string: Schema = Schema(type = Type.Basic.String)
@@ -120,12 +127,19 @@ public data class Schema(
 
     /**
      * Decodes a bare JSON/YAML boolean into `Schema(booleanSchema = b)` and encodes it back to the
-     * bare boolean; every other schema goes through the generated serializer.
+     * bare boolean; every other schema goes through the generated serializer, with its `x-` keys as [extensions].
      */
     internal object Serializer : KSerializer<Schema> {
         @OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
         override val descriptor: SerialDescriptor =
             buildSerialDescriptor("io.github.nomisrev.openapi.Schema", SerialKind.CONTEXTUAL)
+
+        private val withExtensions =
+            KSerializerWithExtensions<Schema>(
+                generatedSerializer(),
+                Schema::extensions,
+                { schema, extensions -> schema.copy(extensions = extensions) },
+            )
 
         override fun deserialize(decoder: Decoder): Schema =
             when (decoder) {
@@ -135,6 +149,8 @@ public data class Schema(
                         json is JsonPrimitive && !json.isString && json.booleanOrNull != null ->
                             Schema(booleanSchema = json.boolean)
 
+                        // Anything but an object fails in the generated serializer, as before.
+                        json is JsonObject -> decoder.json.decodeFromJsonElement(withExtensions, json)
                         else -> decoder.json.decodeFromJsonElement(generatedSerializer(), json)
                     }
                 }
@@ -142,8 +158,11 @@ public data class Schema(
                 is YamlInput -> {
                     val node = decoder.decodeSerializableValue(YamlNode.serializer())
                     val boolean = (node as? YamlScalar)?.content?.toBooleanStrictOrNull()
-                    if (boolean != null) Schema(booleanSchema = boolean)
-                    else decoder.yaml.decodeFromYamlNode(generatedSerializer(), node)
+                    when {
+                        boolean != null -> Schema(booleanSchema = boolean)
+                        node is YamlMap -> decoder.yaml.decodeFromYamlNode(withExtensions, node)
+                        else -> decoder.yaml.decodeFromYamlNode(generatedSerializer(), node)
+                    }
                 }
 
                 else -> error("Unknown decoder ($decoder) cannot deserialise Schema.")
@@ -152,7 +171,7 @@ public data class Schema(
         override fun serialize(encoder: Encoder, value: Schema) {
             val booleanSchema = value.booleanSchema
             if (booleanSchema != null) encoder.encodeBoolean(booleanSchema)
-            else encoder.encodeSerializableValue(generatedSerializer(), value)
+            else encoder.encodeSerializableValue(withExtensions, value)
         }
     }
 

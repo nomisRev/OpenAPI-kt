@@ -597,18 +597,22 @@ private suspend fun ResolvedSchema.Reference.selfCase(
  * a `nullable` member next to a non-null one is non-null. Both are merged without their `null` (`nullable`, a `"null"`
  * type, a `null` branch), and the result is `nullable` exactly when the merge permits `null`.
  * Likewise a property is required when either schema requires it, also when the other one declares it: the merged
- * `required` is the union of both, whichever schema lists it first.
+ * `required` is the union of both, whichever schema lists it first. The merged `x-` keywords ([Schema.extensions]) are
+ * those of both too, [other]'s winning a clash; schemas that differ only in them merge as the same schema.
  */
 context(ctx: Registry.Scope)
 suspend fun Schema.merge(other: Schema): Schema {
-    if (this == other) return this
+    val extensions = extensions + other.extensions
+    if (withoutExtensions() == other.withoutExtensions()) return copy(extensions = extensions)
     val permitsNull = listOf(allOfNullability(), other.allOfNullability()).combine() == AllOfNullability.Permits
     val left = withoutNull()
     val right = other.withoutNull()
     // `withoutNull` can unwrap `{allOf: [X], nullable: true}` to X, so the required of both forms apply.
     val required = (required + left.required + other.required + right.required).distinct()
-    return left.mergeNonNull(right).copy(nullable = if (permitsNull) true else null, required = required)
+    return left.mergeNonNull(right).copy(nullable = if (permitsNull) true else null, required = required, extensions = extensions)
 }
+
+private fun Schema.withoutExtensions(): Schema = copy(extensions = emptyMap())
 
 @Suppress("UnsafeCallOnNullableType")
 context(ctx: Registry.Scope)
@@ -688,13 +692,13 @@ private fun Schema.typeDescription(type: Type): String {
 }
 
 /**
- * Whether this schema declares no type and no shape but `additionalProperties: true`, `false` or `{}`: it only
- * permits or forbids keys an object does not declare, so it constrains no value that is not an object.
+ * Whether this schema declares no type and no shape but `additionalProperties: true`, `false` or `{}` (`x-` keywords
+ * aside): it only permits or forbids keys an object does not declare, so it constrains no value that is not an object.
  */
 private fun Schema.onlyOpensOrClosesObjects(): Boolean {
     val keys = additionalProperties
     val opensOrCloses = keys is Allowed ||
-        (keys is AdditionalProperties.PSchema && keys.value == ReferenceOr.Value(Schema()))
+        (keys is AdditionalProperties.PSchema && keys.value.valueOrNull()?.withoutExtensions() == Schema())
     return type == null && properties == null && items == null && opensOrCloses
 }
 

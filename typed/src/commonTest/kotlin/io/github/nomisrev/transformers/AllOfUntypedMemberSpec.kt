@@ -158,10 +158,20 @@ val allOfUntypedMemberSpec by testSuite {
 
     // additionalProperties: true, false or {} only opens or closes the keys of an object: next to another type it
     // constrains nothing, and the merge is the typed member (linqr.app: an allOf of a string enum, closed).
-    listOf("false", "true", "{}").forEach { value ->
+    // An `x-` keyword is no shape: `{x-...}` opens the keys like `{}`.
+    listOf("false", "true", "{}", """{ "x-ms-client-name": "Extra" }""").forEach { value ->
         merged("string and untyped additionalProperties $value is the string", string, """{ "additionalProperties": $value }""") { model ->
             assertIs<Model.Primitive.String>(model)
         }
+    }
+
+    // Members that differ only in their `x-` keywords are the same schema.
+    merged(
+        "of two oneOf members that differ only in their extensions is that oneOf",
+        """{ "oneOf": [{ "type": "string" }, { "type": "integer" }], "x-first": 1 }""",
+        """{ "oneOf": [{ "type": "string" }, { "type": "integer" }], "x-second": 2 }"""
+    ) { model ->
+        assertEquals(2, assertIs<Model.Union>(model).cases.size, "$model")
     }
 
     merged(
