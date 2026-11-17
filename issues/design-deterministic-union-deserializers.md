@@ -1,6 +1,6 @@
 # Design: deterministic union deserializers
 
-**Status:** proposal, for discussion (2026-11-16). Nothing implemented.
+**Status:** decided 2026-11-17 (see Decisions), not implemented.
 **Scope:** how a generated `oneOf`/`anyOf` serializer picks the case for an incoming JSON value. Not about how `typed`
 builds the cases (that is `allof-union-merge-drops-branches-silently.md`, fixed in `cfba4c52`).
 
@@ -135,22 +135,23 @@ value is JsonObject -> when {
 - **Regression surface:** the committed github and openai clients change in every structural union (generated code
   only; the cases do not change). The runtime tests per golden are the check.
 
-## Open decisions
+## Decisions (2026-11-17)
 
-1. **Values two cases both admit** (after the recursive search; empty arrays, integral numbers, subsets, identical
-   shapes):
-   - (a) the most specific case that admits it (the integer case, the case without extra keys), warning at generation
-     (deterministic and explainable; recommended);
-   - (b) declaration order, warning (deterministic, but depends on how the spec lists them);
-   - (c) keep `attemptDeserialize` for these unions (no client gets worse, but keeps the guessing);
-   - (d) refuse to generate the union (strict; shrinks supported specs, against the project principle).
-2. **`oneOf` exclusivity**: when two cases both admit a value (only possible for ambiguous unions), fail the decode
-   (spec-correct for `oneOf`) or take the first (lenient). Recommended: lenient with the generation warning, since
-   generated specs overlap by accident far more often than servers send ambiguous values.
-3. **Where the analysis lives.** In `typed` it is testable without rendering and can feed diagnostics; the renderer
-   only needs the tree. Recommended: `typed`, as a field on `Model.Union` next to `dispatch`.
-4. **Formats.** Whether `date-time` vs `string` is a dispatch predicate (needs a parse attempt, which is again "try
-   and catch", but local and cheap) or ambiguous. Recommended: a predicate, using the same parser the case uses.
+Every union is decided deterministically: one input always selects one case, with no try-and-catch and no
+declaration order. Where the choice can be wrong, the generator warns, and every such warning is one diagnostic
+category so that the census counts and lists them all.
+
+1. **Values two cases both admit:** the most specific case that admits it. A warning only where the result can be
+   inaccurate. An overlap that loses nothing has no warning: an integral number between an integer and a number case,
+   or an empty array between two array cases. An overlap that can pick the wrong case has a warning naming the union,
+   the cases and the value shape: an object case that is another plus optional properties, or identical shapes under
+   different names.
+2. **`oneOf` exclusivity:** the same rule. The tree selects one case; a `oneOf` whose branches can admit one value is
+   warned about and collected like 1.
+3. **Where the analysis lives:** in `typed`, as a field on `Model.Union` next to `dispatch`.
+4. **Formats:** a predicate. `string(date-time)` (or `date`, `uuid`) vs `string` is decided by parsing with the same
+   parser the case's serializer uses: it parses, so the format case; it fails, so the plain `string` case. A malformed
+   value meant for the format case then decodes as the string case. That is accepted, and the union gets a warning.
 
 ## Slices
 
