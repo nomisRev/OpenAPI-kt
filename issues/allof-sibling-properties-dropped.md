@@ -1,8 +1,16 @@
 # Keywords next to `allOf` are dropped: a subtype is generated with its base's properties only
 
-**Status:** open. Decided 2026-11-17: the keywords next to `allOf` are one more `allOf` member (first commit); a named
-schema with one `$ref` base and properties of its own implements the base's interface (second commit, see "Correct
-final API").
+**Status:** the merge is fixed in `53414b10` (point 1 of "Correct final API", decided 2026-11-17): the keywords next
+to `allOf` are one more member, a named component keeps its own description and title (also a plain
+`allOf: [{$ref: X}]` alias), a contradicting redeclaration is the schema's own with a warning, and keywords that
+cannot be merged at all (`items` next to object members) are ignored with a warning. Open: the subtype relationship
+(point 2). Re-checked with `--filter`, before and after: windows.net:graphrbac compiles, 59 files (was 57), `User` has
+its 14 properties; figshare.com compiles, 100 files (was 98); shipengine.com and plaid.com compile with the required
+properties non-null; sendgrid.com, influxdata.com and appcenter.ms fail to compile on the same errors as before;
+personio.de, rebilly.com, gov.bc.ca:news and linode.com still stop in typed on the same earlier failures (personio on
+two contradicting `allOf` members). No integration client and no existing golden changed. New warnings: sendgrid.com 2
+(`last_event_time`, `events`); shipengine.com 34, the closed-object warning of `e4b1f0db` for `additionalProperties:
+false` next to `allOf`, which calls those keywords "an allOf member".
 **Confirmed:** 2026-11-17, code trace at `5c8b6fac` and the generated sources of windows.net:graphrbac, plaid.com and
 shipengine.com (branch openapi-3.2-streaming)
 **Stage:** typed (silent wrong output: the client compiles)
