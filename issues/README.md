@@ -72,6 +72,7 @@ Read these numbers with three caveats:
 | [schema-extensions-dropped](schema-extensions-dropped.md) | `9277166f` | nothing reads a schema's extensions yet; nested schemas are compared with theirs; the document root still drops its own (`root-extensions-dropped`) |
 | [allof-sibling-properties-dropped](allof-sibling-properties-dropped.md) | `53414b10` | `oneOf` / `anyOf` / `discriminator` next to `allOf`; `declaredNextTo` still reads three keywords for discriminated cases; a `oneOf` / `anyOf: [{$ref: X}]` alias and the inline type of an `allOf` carry the base's description; shipengine.com gets 34 closed-object warnings worded for an `allOf` member |
 | [discriminated-case-additional-properties-not-inherited](discriminated-case-additional-properties-not-inherited.md) | `e4a85886` | an inline object schema as the base's `additionalProperties` is modelled once per case |
+| [discriminator-without-mapping-ignored](discriminator-without-mapping-ignored.md) | `b0f88b5f` | a tag only `x-ms-discriminator-value` states; a value whose tag names a subtype must have that subtype's required properties; appcenter.ms copies its bases inline; vmware.local:vrni was not reached (it stops on a content key `expiry`) |
 
 A second census after these commits (`exploration/build/census-2026-11-14b/`, taken before `01f1fe46` and
 `fde99b78`): 457 generate and compile (was 445), 541 fail to compile (was 555), 387 fail in typed (was 380), none
