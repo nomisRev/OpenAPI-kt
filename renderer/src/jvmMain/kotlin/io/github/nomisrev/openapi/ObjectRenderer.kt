@@ -566,7 +566,7 @@ internal fun Model.nonNullableSerializerCode(
         is Model.Uuid -> CodeBlock.of("%T.serializer()", UuidType)
         is Model.Date -> CodeBlock.of("%T.serializer()", LocalDateType)
         is Model.DateTime -> CodeBlock.of("%T.serializer()", InstantType)
-        is Model.FreeFormJson -> CodeBlock.of("%T.serializer()", JsonElementType)
+        is Model.FreeFormJson -> CodeBlock.of("%T.serializer()", if (isObject) JsonObjectType else JsonElementType)
         is Model.Collection ->
             if (inner is Model.FreeFormJson) {
                 CodeBlock.of("%T.serializer()", JsonArrayType)

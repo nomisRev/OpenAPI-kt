@@ -261,8 +261,19 @@ sealed interface Model {
          * `kotlinx.serialization.json.JsonPrimitive` sent as its `content`, rather than any `JsonElement`.
          */
         val isPrimitive: Boolean = false,
+        /**
+         * Whether this is a free-form object branch of a union (`type: object` without properties, any
+         * `additionalProperties`), which admits any JSON object but no other value: a
+         * `kotlinx.serialization.json.JsonObject` rather than any `JsonElement`. Elsewhere `type: object` without
+         * properties stays any `JsonElement` (see `issues/untyped-schema-parameters-and-form-fields-refused.md`).
+         */
+        val isObject: Boolean = false,
         //  val default: Default<String>?
     ) : Model {
+        init {
+            require(!(isPrimitive && isObject)) { "A free-form JSON value is either a primitive or an object, not both" }
+        }
+
         // TODO support default values
         //     val value: JsonElement?
         //         get() = when (default) {

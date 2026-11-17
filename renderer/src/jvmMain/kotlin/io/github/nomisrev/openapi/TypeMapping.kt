@@ -19,6 +19,7 @@ private val InstantType = ClassName("kotlin.time", "Instant")
 private val JsonElementType = ClassName("kotlinx.serialization.json", "JsonElement")
 private val JsonPrimitiveType = ClassName("kotlinx.serialization.json", "JsonPrimitive")
 private val JsonArrayType = ClassName("kotlinx.serialization.json", "JsonArray")
+private val JsonObjectType = ClassName("kotlinx.serialization.json", "JsonObject")
 private val ListType = ClassName("kotlin.collections", "List")
 private val MapType = ClassName("kotlin.collections", "Map")
 
@@ -37,7 +38,11 @@ fun Model.toTypeName(config: RenderConfig): TypeName = when (this) {
         is Model.DateTime -> InstantType
         is Model.DiscriminatedObject -> context.toClassName(config)
         is Model.Enum -> context.toClassName(config)
-        is Model.FreeFormJson -> if (isPrimitive) JsonPrimitiveType else JsonElementType
+        is Model.FreeFormJson -> when {
+            isPrimitive -> JsonPrimitiveType
+            isObject -> JsonObjectType
+            else -> JsonElementType
+        }
         is Model.Object -> context.toClassName(config)
         is Model.Primitive.Boolean -> BOOLEAN
         is Model.Primitive.Double -> DOUBLE

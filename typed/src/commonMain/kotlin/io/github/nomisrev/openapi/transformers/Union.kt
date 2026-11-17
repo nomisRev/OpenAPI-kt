@@ -231,13 +231,30 @@ private suspend fun ResolvedSchema.buildUnionCases(
                     scope.registry().engine.transform(scope, scope.registry(), resolved, context, false)
                         .let { if (it.isNullable) it.with(isNullable = false) else it }
             }
-            Model.Union.Case(model, discriminatorValues)
+            Model.Union.Case(model.asFreeFormObjectBranch(resolved), discriminatorValues)
         }
 
     val built = uniqueSubtypes.mapIndexed { index, subtype ->
         BuiltCase(index, subtype, unionContexts[index], buildCase(index, unionContexts[index]))
     }
     return separateCases(built, ::buildCase, context)
+}
+
+/**
+ * A branch that is an inline free-form object, `type: object` (in a type array, with `null` at most) without
+ * properties and with `additionalProperties` absent or `true`, admits any JSON object but no other value, so its case
+ * is a `JsonObject` ([Model.FreeFormJson.isObject]). A branch without `type` admits any value, and a `$ref` keeps the
+ * model of its component.
+ */
+private fun Model.asFreeFormObjectBranch(resolved: ResolvedSchema): Model =
+    if (this is Model.FreeFormJson && !isPrimitive && resolved is ResolvedSchema.Value && resolved.schema.isObjectType()) {
+        copy(isObject = true)
+    } else this
+
+private fun Schema.isObjectType(): Boolean = when (val type = type) {
+    Type.Basic.Object -> true
+    is Type.Array -> type.types.filterNot { it == Type.Basic.Null }.distinct() == listOf(Type.Basic.Object)
+    else -> false
 }
 
 /**
@@ -363,7 +380,7 @@ private fun Model.wireShape(): String = when (this) {
     is Model.Date -> "Date"
     is Model.DateTime -> "DateTime"
     is Model.Uuid -> "Uuid"
-    is Model.FreeFormJson -> "Json"
+    is Model.FreeFormJson -> if (isObject) "JsonObject" else "Json"
     is Model.Collection -> "List<${inner.nestedShape()}>"
     is Model.Dictionary -> "Map<${inner.nestedShape()}>"
     is Model.Object -> "Object(${properties.entries.joinToString(",") { [name, property] ->

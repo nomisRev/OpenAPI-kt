@@ -27,7 +27,7 @@ internal fun Model.Union.Case.caseSimpleName(
             is Model.Date -> "CaseDate"
             is Model.DateTime -> "CaseDateTime"
             is Model.Uuid -> "CaseUuid"
-            is Model.FreeFormJson -> "CaseJsonElement"
+            is Model.FreeFormJson -> if (caseModel.isObject) "CaseJsonObject" else "CaseJsonElement"
             is Model.Collection -> caseModel.collectionCaseSimpleName(config)
             is Model.Dictionary -> "Case${caseModel.inner.collectionEntryName(config)}Map"
             is Model.Object -> {

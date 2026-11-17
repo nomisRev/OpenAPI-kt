@@ -10961,8 +10961,8 @@ public class Repos internal constructor(
           public sealed interface Payload {
             @Serializable
             @JvmInline
-            public value class CaseJsonElement(
-              public val `value`: JsonElement,
+            public value class CaseJsonObject(
+              public val `value`: JsonObject,
             ) : Payload
 
             @Serializable
@@ -10978,7 +10978,7 @@ public class Repos internal constructor(
               )
               override val descriptor: SerialDescriptor =
                   buildSerialDescriptor("io.github.api.Repos.OwnerPath.RepoPath.Deployments.Post.Payload", PolymorphicKind.SEALED) {
-                element("CaseJsonElement", JsonElement.serializer().descriptor)
+                element("CaseJsonObject", JsonObject.serializer().descriptor)
                 element("CaseString", String.serializer().descriptor)
               }
 
@@ -10989,18 +10989,18 @@ public class Repos internal constructor(
                   value is JsonPrimitive && value.isString -> json.attemptDeserialize(
                     value,
                     CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                    CaseJsonElement::class to { CaseJsonElement(decodeFromJsonElement(JsonElement.serializer(), it)) },
                   )
-                  else -> json.attemptDeserialize(
+                  value is JsonObject -> json.attemptDeserialize(
                     value,
-                    CaseJsonElement::class to { CaseJsonElement(decodeFromJsonElement(JsonElement.serializer(), it)) },
+                    CaseJsonObject::class to { CaseJsonObject(decodeFromJsonElement(JsonObject.serializer(), it)) },
                   )
+                  else -> throw UnionSerializationException(value, emptyMap())
                 }
               }
 
               override fun serialize(encoder: Encoder, `value`: Payload) {
                 when(value) {
-                  is CaseJsonElement -> encoder.encodeSerializableValue(JsonElement.serializer(), value.value)
+                  is CaseJsonObject -> encoder.encodeSerializableValue(JsonObject.serializer(), value.value)
                   is CaseString -> encoder.encodeSerializableValue(String.serializer(), value.value)
                 }
               }

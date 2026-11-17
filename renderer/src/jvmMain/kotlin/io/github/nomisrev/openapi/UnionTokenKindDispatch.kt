@@ -77,7 +77,8 @@ internal fun Model.jsonTokenKinds(
         is Model.Object -> transparentWrappedValueOrNull()?.kinds() ?: setOf(JsonTokenKind.Object)
         is Model.Enum -> inner.kinds()
         is Model.Union -> cases.flatMapTo(mutableSetOf()) { it.model.kinds() }
-        is Model.FreeFormJson -> AnyJsonTokenKind
+        // A free-form object branch of a union reads only an object.
+        is Model.FreeFormJson -> if (isObject) setOf(JsonTokenKind.Object) else AnyJsonTokenKind
         // `Target.serializer()` reads what the target's class reads; a nullable target's class is not nullable itself.
         is Model.Reference -> when (val target = config.resolve(this)) {
             null -> AnyJsonTokenKind

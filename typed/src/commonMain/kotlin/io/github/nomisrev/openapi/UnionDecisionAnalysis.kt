@@ -136,13 +136,18 @@ object UnionDecisionRules {
         if (decision == null) fallback else Fallback(decision, fallback)
 
     /**
-     * A case that admits any JSON value: free-form JSON, or a reference to no model of the tree (which the renderer
-     * reads as any value).
+     * A case that admits any JSON value: free-form JSON other than an object, or a reference to no model of the tree
+     * (which the renderer reads as any value).
      */
-    internal fun isFreeForm(model: Model): Boolean = model is Model.FreeFormJson || model is Model.Reference
+    internal fun isFreeForm(model: Model): Boolean =
+        (model is Model.FreeFormJson && !model.isObject) || model is Model.Reference
 
-    /** An object case that admits any object: an object without properties that allows any, or a map of any JSON. */
+    /**
+     * An object case that admits any object: an object without properties that allows any, a map of any JSON, or a
+     * free-form object ([Model.FreeFormJson.isObject]).
+     */
     internal fun isFreeFormObject(model: Model): Boolean = when (model) {
+        is Model.FreeFormJson -> model.isObject
         is Model.Object -> model.properties.isEmpty() && model.additionalProperties == Model.Object.AdditionalProperties.Allowed(true)
         is Model.Dictionary -> model.inner is Model.FreeFormJson
         else -> false
@@ -486,11 +491,12 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             is Model.Primitive.Boolean -> mapOf(JsonKind.Boolean to KindShape.Bool(null))
             is Model.Primitive.Unit, is Model.Object, is Model.Dictionary, is Model.DiscriminatedObject ->
                 mapOf(JsonKind.Object to KindShape.Object(model))
+            is Model.FreeFormJson if model.isObject -> mapOf(JsonKind.Object to KindShape.Object(model))
             // `ByteArraySerializer()` reads an array of numbers.
             is Model.ByteArray, is Model.RawResponse -> mapOf(JsonKind.Array to KindShape.Array(ByteModel))
             is Model.Collection -> mapOf(JsonKind.Array to KindShape.Array(model.inner))
             is Model.Enum -> model.enumShapes()
-            // Not met here: free-form candidates are the fallback, and unions are flattened.
+            // Not met here: free-form candidates (other than objects) are the fallback, and unions are flattened.
             is Model.FreeFormJson, is Model.Reference, is Model.Union -> AnyKind.associateWith { KindShape.Cyclic }
         }
         return if (isNullable) shapes + (JsonKind.Null to KindShape.Null) else shapes
@@ -534,7 +540,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
                 if (model.context.isTopLevel() && model.context in resolving) emptySet()
                 else model.cases.flatMapTo(mutableSetOf()) { kindsOf(it.model, inner) }
             }
-            is Model.FreeFormJson -> AnyKind
+            is Model.FreeFormJson -> if (model.isObject) setOf(JsonKind.Object) else AnyKind
             is Model.Reference -> when {
                 model.context in resolving -> emptySet()
                 else -> resolve(model)?.let { kindsOf(it.with(isNullable = false), resolving + model.context) } ?: AnyKind
@@ -633,7 +639,8 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             model.properties.mapNotNull { [name, property] -> property.model.tagValuesOrNull(candidate.path)?.let { name to it } }.toMap(),
             isFreeForm = UnionDecisionRules.isFreeFormObject(model),
         )
-        is Model.Dictionary -> ObjectCandidate(candidate, emptyMap(), emptyMap(), isFreeForm = UnionDecisionRules.isFreeFormObject(model))
+        is Model.Dictionary, is Model.FreeFormJson ->
+            ObjectCandidate(candidate, emptyMap(), emptyMap(), isFreeForm = UnionDecisionRules.isFreeFormObject(model))
         is Model.DiscriminatedObject -> {
             val properties = linkedMapOf<String, Model.Object.Property>()
             properties[model.discriminator] = Model.Object.Property(TagModel, isRequired = true)
@@ -862,7 +869,7 @@ private fun Model.displayName(): String = when (this) {
     is Model.DateTime -> "DateTime"
     is Model.ByteArray -> "ByteArray"
     is Model.RawResponse -> "RawResponse"
-    is Model.FreeFormJson -> "JsonElement"
+    is Model.FreeFormJson -> if (isObject) "JsonObject" else "JsonElement"
     is Model.Collection -> "List<${inner.displayName()}>"
     is Model.Dictionary -> "Map<String, ${inner.displayName()}>"
 }
