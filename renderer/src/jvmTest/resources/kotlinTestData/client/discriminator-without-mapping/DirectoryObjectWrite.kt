@@ -104,19 +104,18 @@ public sealed interface DirectoryObjectWrite {
     }
   }
 
-  @SerialName("ADGroup")
+  @SerialName("Group")
   @OptIn(ExperimentalSerializationApi::class)
   @KeepGeneratedSerializer
   @Serializable(with = ADGroup.Serializer::class)
   public data class ADGroup(
-    public val objectType: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val displayName: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val mailEnabled: Boolean? = null,
     public val additional: Map<String, JsonElement>? = null,
   ) : DirectoryObjectWrite {
-    public object Serializer : KSerializer<ADGroup> {
+    public object AdditionalPropertiesSerializer : KSerializer<ADGroup> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
       override fun serialize(encoder: Encoder, `value`: ADGroup) {
@@ -137,7 +136,7 @@ public sealed interface DirectoryObjectWrite {
       override fun deserialize(decoder: Decoder): ADGroup {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("objectType", "displayName", "mailEnabled")
+        val knownNames = setOf("displayName", "mailEnabled")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = (element - knownNames)
           .mapValues { json.decodeFromJsonElement(JsonElement.serializer(), it.value) }
@@ -145,6 +144,8 @@ public sealed interface DirectoryObjectWrite {
         return known.copy(additional = additional)
       }
     }
+
+    public object Serializer : TaggedCaseSerializer<ADGroup>(AdditionalPropertiesSerializer, "objectType", "Group")
   }
 
   @SerialName("App")
@@ -191,9 +192,9 @@ public sealed interface DirectoryObjectWrite {
 
   public object Serializer : JsonContentPolymorphicSerializer<DirectoryObjectWrite>(DirectoryObjectWrite::class) {
     override fun selectDeserializer(element: JsonElement): DeserializationStrategy<DirectoryObjectWrite> = when (element.discriminatorValue("objectType")) {
+      "Group" -> ADGroup.serializer()
       "App" -> Application.serializer()
       "User" -> User.serializer()
-      "ADGroup" -> ADGroup.serializer()
       else -> Default.serializer()
     }
   }

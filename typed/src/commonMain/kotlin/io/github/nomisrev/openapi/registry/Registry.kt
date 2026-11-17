@@ -19,9 +19,22 @@ inline fun <A> registry(
     block: context(Registry) () -> A
 ): A = Registry(openAPI, engine).use { block(it) }
 
+/**
+ * The extensions that name a subtype's discriminator tag by default ([Registry.discriminatorValueExtensions]): AutoRest's
+ * `x-ms-discriminator-value`. The one place of the default: it is meant to become empty, with the documents that use
+ * the extension (the corpus census) passing it explicitly.
+ */
+val DefaultDiscriminatorValueExtensions: List<String> = listOf("x-ms-discriminator-value")
+
 class Registry(
     val openAPI: OpenAPI,
     val engine: SchemaTransformerEngine = SchemaTransformerEngine.default(),
+    /**
+     * The names of the extensions that hold a subtype's discriminator tag, in order of preference: the first one the
+     * subtype carries confirms its tag in a base without a mapping (windows.net:graphrbac's `ADGroup` has
+     * `x-ms-discriminator-value: Group`). Empty, no extension is read.
+     */
+    val discriminatorValueExtensions: List<String> = DefaultDiscriminatorValueExtensions,
 ) : AutoCloseable {
     private val client: HttpClient = HttpClient()
     private val cache: MutableSet<NamingContext.Reference> = mutableSetOf()

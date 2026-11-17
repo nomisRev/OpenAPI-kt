@@ -5,6 +5,7 @@ import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.parser.ReferenceOr
+import io.github.nomisrev.openapi.registry.DefaultDiscriminatorValueExtensions
 import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.toModel
 import io.github.nomisrev.openapi.routes.SchemaContext
@@ -18,7 +19,8 @@ import kotlin.test.assertNull
  * nexmo.com:reports `report_request`, windows.net:graphrbac `DirectoryObject`, flat.io `UserBasics`, britbox.co.uk
  * `ItemSummary`, beezup.com, betfair.com). Each subtype is a case under its schema name, and the base is a `Default`
  * case for every other tag. A case's tag is confirmed when the schema says it: a single-value `enum` or `const` of the
- * discriminator property in the subtype, or the base's `enum` of it listing the subtype's name. A confirmed case is a
+ * discriminator property in the subtype, a configured extension of the subtype that names it (AutoRest's
+ * `x-ms-discriminator-value` by default), or the base's `enum` of it listing the subtype's name. A confirmed case is a
  * case like one of a mapping; any other case keeps the property, and its serializer checks nothing
  * ([Model.DiscriminatedObject.ImplicitMapping]). A base without subtypes stays a plain object, and a base with a
  * mapping, also a partial one, is unchanged.
@@ -57,8 +59,9 @@ val discriminatorWithoutMappingSpec by testSuite {
         schemas: Map<String, String>,
         version: String = "3.0.3",
         context: SchemaContext = SchemaContext.Write,
+        extensions: List<String> = DefaultDiscriminatorValueExtensions,
     ): Pair<Model, List<String>> =
-        Registry(OpenAPI.fromJson(document(schemas, version))).use { registry ->
+        Registry(OpenAPI.fromJson(document(schemas, version)), discriminatorValueExtensions = extensions).use { registry ->
             val model = with(registry) {
                 ReferenceOr.schema(name).toModel(NamingContext.reference(name, SchemaContext.Null), context)
             }
@@ -70,8 +73,9 @@ val discriminatorWithoutMappingSpec by testSuite {
         schemas: Map<String, String>,
         version: String = "3.0.3",
         context: SchemaContext = SchemaContext.Write,
+        extensions: List<String> = DefaultDiscriminatorValueExtensions,
     ): Pair<Model.DiscriminatedObject, List<String>> {
-        val [model, warnings] = model(name, schemas, version, context)
+        val [model, warnings] = model(name, schemas, version, context, extensions)
         return assertIs<Model.DiscriminatedObject>(model) to warnings
     }
 
@@ -339,6 +343,182 @@ val discriminatorWithoutMappingSpec by testSuite {
         val [pet, _] = discriminated("Pet", mapOf("Pet" to base(), "Default" to extends("Pet")))
         assertEquals(listOf("Default2", "Default"), pet.names())
         assertEquals(implicit(default = "Default2", unchecked = setOf("Default")), pet.implicitMapping)
+    }
+
+    /** A subtype of [parent] with `type: object` and [properties] next to `allOf`, and the extensions [extensions]. */
+    fun tagged(parent: String, extensions: String, properties: String = """"displayName": { "type": "string" }"""): String =
+        """{ "type": "object", "allOf": [${ref(parent)}], "properties": { $properties }, $extensions }"""
+
+    test("x-ms-discriminator-value of a subtype confirms its tag, the case keeps its schema name") {
+        // windows.net:graphrbac: `ADGroup` has `x-ms-discriminator-value: Group`, `AppRoleAssignment` its own name,
+        // `User` none.
+        val [directory, warnings] = discriminated(
+            "DirectoryObject",
+            mapOf(
+                "DirectoryObject" to base(properties = """"objectId": { "type": "string" }"""),
+                "ADGroup" to tagged("DirectoryObject", """"x-ms-discriminator-value": "Group""""),
+                "AppRoleAssignment" to tagged(
+                    "DirectoryObject",
+                    """"x-ms-discriminator-value": "AppRoleAssignment"""",
+                    """"principalId": { "type": "string" }""",
+                ),
+                "User" to tagged("DirectoryObject", """"x-ms-other": "Person"""", """"mail": { "type": "string" }"""),
+            ),
+        )
+        assertEquals(listOf("Default", "ADGroup", "AppRoleAssignment", "User"), directory.names())
+        assertEquals(implicit(unchecked = setOf("User")), directory.implicitMapping)
+        assertEquals(mapOf("ADGroup" to listOf("Group")), directory.caseTags)
+        assertEquals(setOf("objectId", "displayName"), directory.case("ADGroup").properties.keys)
+        assertEquals(setOf("objectId", "principalId"), directory.case("AppRoleAssignment").properties.keys)
+        assertEquals(setOf("type", "objectId", "mail"), directory.case("User").properties.keys)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("a single-value enum of the discriminator wins over a different extension value, with a warning") {
+        val [pet, warnings] = discriminated(
+            "Pet",
+            mapOf(
+                "Pet" to base(),
+                "Cat" to tagged(
+                    "Pet",
+                    """"x-ms-discriminator-value": "cat"""",
+                    """"type": { "type": "string", "enum": ["feline"] }""",
+                ),
+                "Dog" to tagged("Pet", """"x-ms-discriminator-value": "Dog"""", """"type": { "const": "Dog" }"""),
+            ),
+            version = "3.1.0",
+        )
+        assertEquals(implicit(unchecked = emptySet()), pet.implicitMapping)
+        assertEquals(mapOf("Cat" to listOf("feline")), pet.caseTags)
+        assertEquals(
+            listOf(
+                "Discriminator of 'Pet' without mapping: 'Cat' declares the tag 'feline' as 'type' and 'cat' as " +
+                    "x-ms-discriminator-value; the base selects it by 'feline'."
+            ),
+            warnings,
+        )
+    }
+
+    test("an extension value that is a number or boolean is its text, any other value is ignored with a warning") {
+        val [pet, warnings] = discriminated(
+            "Pet",
+            mapOf(
+                "Pet" to base(),
+                "Cat" to tagged("Pet", """"x-ms-discriminator-value": 7"""),
+                "Dog" to tagged("Pet", """"x-ms-discriminator-value": true"""),
+                "Fish" to tagged("Pet", """"x-ms-discriminator-value": { "value": "fish" }"""),
+                "Bird" to tagged("Pet", """"x-ms-discriminator-value": null"""),
+            ),
+        )
+        assertEquals(implicit(unchecked = setOf("Fish", "Bird")), pet.implicitMapping)
+        assertEquals(mapOf("Cat" to listOf("7"), "Dog" to listOf("true")), pet.caseTags)
+        assertEquals(setOf("type", "name", "displayName"), pet.case("Fish").properties.keys)
+        assertEquals(
+            listOf(
+                """Discriminator of 'Pet' without mapping: x-ms-discriminator-value of 'Fish' is {"value":"fish"}, """ +
+                    "which is no tag; it is ignored.",
+                "Discriminator of 'Pet' without mapping: x-ms-discriminator-value of 'Bird' is null, which is no " +
+                    "tag; it is ignored.",
+            ),
+            warnings,
+        )
+    }
+
+    test("the configured extensions name the tag, the first one a subtype carries wins, and none is read when empty") {
+        val schemas = mapOf(
+            "Pet" to base(),
+            "Cat" to tagged("Pet", """"x-ms-discriminator-value": "cat", "x-tag": "feline""""),
+            "Dog" to tagged("Pet", """"x-ms-discriminator-value": "dog""""),
+        )
+        val [custom, _] = discriminated("Pet", schemas, extensions = listOf("x-tag", "x-ms-discriminator-value"))
+        assertEquals(mapOf("Cat" to listOf("feline"), "Dog" to listOf("dog")), custom.caseTags)
+        assertEquals(implicit(unchecked = emptySet()), custom.implicitMapping)
+        val [only, _] = discriminated("Pet", schemas, extensions = listOf("x-tag"))
+        assertEquals(mapOf("Cat" to listOf("feline")), only.caseTags)
+        assertEquals(implicit(unchecked = setOf("Dog")), only.implicitMapping)
+        val [none, warnings] = discriminated("Pet", schemas, extensions = emptyList())
+        assertEquals(emptyMap(), none.caseTags)
+        assertEquals(implicit(unchecked = setOf("Cat", "Dog")), none.implicitMapping)
+        assertEquals(setOf("type", "name", "displayName"), none.case("Cat").properties.keys)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("two subtypes with one extension value are selected by neither, with a warning") {
+        val [directory, warnings] = discriminated(
+            "DirectoryObject",
+            mapOf(
+                "DirectoryObject" to base(),
+                "ADGroup" to tagged("DirectoryObject", """"x-ms-discriminator-value": "Group""""),
+                "Team" to tagged("DirectoryObject", """"x-ms-discriminator-value": "Group""""),
+            ),
+        )
+        assertEquals(implicit(unchecked = emptySet(), ambiguous = setOf("Group")), directory.implicitMapping)
+        assertEquals(
+            listOf(
+                "Discriminator of 'DirectoryObject' without mapping: 'ADGroup' and 'Team' both have the tag 'Group'; " +
+                    "the base selects neither by it."
+            ),
+            warnings,
+        )
+    }
+
+    test("an extension on an inline allOf member of the subtype confirms its tag, unless the member is a parent") {
+        // appcenter.ms inlines a parent, with its discriminator and its own x-ms-discriminator-value, as a member.
+        val [pet, warnings] = discriminated(
+            "Pet",
+            mapOf(
+                "Pet" to base(),
+                "Cat" to """
+                    { "allOf": [${ref("Pet")}, { "type": "object", "x-ms-discriminator-value": "kitty",
+                      "properties": { "huntingSkill": { "type": "string" } } }] }
+                """.trimIndent(),
+                "Dog" to """
+                    { "allOf": [${ref("Pet")}, { "type": "object", "x-ms-discriminator-value": "mammal",
+                      "discriminator": { "propertyName": "kind" }, "properties": { "kind": { "type": "string" } } }] }
+                """.trimIndent(),
+            ),
+        )
+        assertEquals(implicit(unchecked = setOf("Dog")), pet.implicitMapping)
+        assertEquals(mapOf("Cat" to listOf("kitty")), pet.caseTags)
+        assertEquals(setOf("name", "huntingSkill"), pet.case("Cat").properties.keys)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("an intermediate parent's extension is its own tag, not its subtype's") {
+        val [obj, _] = discriminated(
+            "Object",
+            mapOf(
+                "Object" to base(),
+                "Account" to tagged("Object", """"x-ms-discriminator-value": "user"""", """"username": { "type": "string" }"""),
+                "Team" to extends("Account", """"members": { "type": "integer" }"""),
+            ),
+        )
+        assertEquals(mapOf("Account" to listOf("user")), obj.caseTags)
+        assertEquals(implicit(unchecked = setOf("Team")), obj.implicitMapping)
+    }
+
+    test("a base with a mapping is unchanged by the extension of a subtype it does not list") {
+        val mapped = """
+            {
+              "type": "object",
+              "required": ["type"],
+              "properties": { "type": { "type": "string" }, "name": { "type": "string" } },
+              "discriminator": { "propertyName": "type", "mapping": { "cat": "#/components/schemas/Cat" } }
+            }
+        """.trimIndent()
+        val [pet, warnings] = discriminated(
+            "Pet",
+            mapOf(
+                "Pet" to mapped,
+                "Cat" to tagged("Pet", """"x-ms-discriminator-value": "kitty"""", """"huntingSkill": { "type": "string" }"""),
+                "Dog" to tagged("Pet", """"x-ms-discriminator-value": "doggo"""", """"packSize": { "type": "integer" }"""),
+            ),
+        )
+        assertEquals(listOf("cat", "Dog"), pet.names())
+        assertNull(pet.implicitMapping)
+        assertEquals(emptyMap(), pet.caseTags)
+        assertEquals(setOf("name", "packSize"), pet.case("Dog").properties.keys)
+        assertEquals(emptyList(), warnings)
     }
 
     test("a base with a mapping, also a partial one, is unchanged: no Default and every case checked") {

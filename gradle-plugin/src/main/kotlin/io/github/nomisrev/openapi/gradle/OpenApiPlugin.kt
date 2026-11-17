@@ -1,6 +1,7 @@
 package io.github.nomisrev.openapi.gradle
 
 import gratatouille.GPlugin
+import io.github.nomisrev.openapi.registry.DefaultDiscriminatorValueExtensions
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -11,6 +12,7 @@ fun openApiPlugin(project: Project) {
 
     extension.modelPackage.convention("io.github.nomisrev.openapi.generated.model")
     extension.apiPackage.convention("io.github.nomisrev.openapi.generated.api")
+    extension.discriminatorValueExtensions.convention(DefaultDiscriminatorValueExtensions)
     extension.targets.convention(setOf("JVM", "JS"))
     extension.excludedPaths.convention(emptySet())
     extension.outputDirectory.convention(project.layout.buildDirectory.dir("generated/openapi"))
@@ -21,6 +23,7 @@ fun openApiPlugin(project: Project) {
         modelPackage = extension.modelPackage,
         apiPackage = extension.apiPackage,
         clientName = extension.clientName,
+        discriminatorValueExtensions = extension.discriminatorValueExtensions,
         targets = extension.targets,
         excludedPaths = extension.excludedPaths,
     )

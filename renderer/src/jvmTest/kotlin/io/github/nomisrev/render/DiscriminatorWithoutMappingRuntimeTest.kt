@@ -14,6 +14,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import io.ktor.serialization.JsonConvertException
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
@@ -27,10 +28,10 @@ import kotlin.test.assertFailsWith
 
 /**
  * Runtime check for the `client/discriminator-without-mapping` golden, with the default `Json`: a base without a
- * mapping selects a case by a confirmed tag (which the case writes and checks, `Application` by `App`), then by the
- * schema name of a case that confirms none (which keeps the property and checks nothing), and decodes any other tag as
- * `Default`, with its tag and additional keys kept, as the plain base did. An operation typed as an unconfirmed subtype
- * decodes what its flat class decoded, `ADGroup` with graphrbac's `"Group"`.
+ * mapping selects a case by a confirmed tag (which the case writes and checks, `Application` by `App`, `ADGroup` by
+ * its `x-ms-discriminator-value` `Group`), then by the schema name of a case that confirms none (which keeps the
+ * property and checks nothing), and decodes any other tag as `Default`, with its tag and additional keys kept, as the
+ * plain base did. An operation typed as an unconfirmed subtype decodes what its flat class decoded, also another tag.
  */
 class DiscriminatorWithoutMappingRuntimeTest {
     private fun api(body: String, status: HttpStatusCode = HttpStatusCode.OK, sent: MutableList<String> = mutableListOf()) =
@@ -55,12 +56,9 @@ class DiscriminatorWithoutMappingRuntimeTest {
             listOf(
                 DirectoryObjectRead.Application(objectId = "1", appId = "a"),
                 DirectoryObjectRead.User(objectId = "2", objectType = "User", mail = "m@x"),
+                // The tag of the extension selects its case, with its own properties.
+                DirectoryObjectRead.ADGroup(objectId = "3", displayName = "g", mailEnabled = true),
                 // An unknown tag is the base, as before: its declared properties, the rest additional.
-                DirectoryObjectRead.Default(
-                    objectId = "3",
-                    objectType = "Group",
-                    additional = mapOf("displayName" to JsonPrimitive("g"), "mailEnabled" to JsonPrimitive(true)),
-                ),
                 DirectoryObjectRead.Default(
                     objectId = "4",
                     objectType = "Contact",
@@ -78,6 +76,11 @@ class DiscriminatorWithoutMappingRuntimeTest {
         assertEquals(app, Json.decodeFromString<DirectoryObjectRead>(json))
         assertEquals(json, Json.encodeToString<DirectoryObjectRead>(app))
         assertEquals(json, Json.encodeToString(app))
+        val group = DirectoryObjectRead.ADGroup(objectId = "3", displayName = "g")
+        val groupJson = """{"objectType":"Group","objectId":"3","displayName":"g"}"""
+        assertEquals(group, Json.decodeFromString<DirectoryObjectRead>(groupJson))
+        assertEquals(groupJson, Json.encodeToString<DirectoryObjectRead>(group))
+        assertEquals(groupJson, Json.encodeToString(group))
     }
 
     @Test
@@ -91,10 +94,11 @@ class DiscriminatorWithoutMappingRuntimeTest {
     }
 
     @Test
-    fun anOperationTypedAsAnUnconfirmedSubtypeDecodesItsRealTag() = runBlocking {
-        val group: DirectoryObjectRead.ADGroup =
-            api("""{"objectType":"Group","objectId":"3","displayName":"g"}""").groups.id("3").get()
-        assertEquals(DirectoryObjectRead.ADGroup(objectId = "3", objectType = "Group", displayName = "g"), group)
+    fun anOperationTypedAsAnUnconfirmedSubtypeDecodesAnotherTag() = runBlocking {
+        val user: DirectoryObjectRead.User =
+            api("""{"objectType":"Member","objectId":"2","mail":"m@x"}""", HttpStatusCode.Created)
+                .users.post(DirectoryObjectWrite.User(objectType = "User"))
+        assertEquals(DirectoryObjectRead.User(objectId = "2", objectType = "Member", mail = "m@x"), user)
     }
 
     @Test
@@ -105,6 +109,14 @@ class DiscriminatorWithoutMappingRuntimeTest {
         assertEquals(
             DirectoryObjectRead.Application(appId = "a"),
             runBlocking { api("""{"objectType":"App","appId":"a"}""").applications.id("1").get() },
+        )
+        // Ktor wraps the SerializationException of the case's serializer.
+        assertFailsWith<JsonConvertException> {
+            runBlocking { api("""{"objectType":"User","objectId":"3","displayName":"g"}""").groups.id("3").get() }
+        }
+        assertEquals(
+            DirectoryObjectRead.ADGroup(objectId = "3", displayName = "g"),
+            runBlocking { api("""{"objectType":"Group","objectId":"3","displayName":"g"}""").groups.id("3").get() },
         )
     }
 

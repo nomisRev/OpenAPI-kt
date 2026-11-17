@@ -25,6 +25,7 @@ fun generateOpenApi(
     modelPackage: String,
     apiPackage: String,
     clientName: String?,
+    discriminatorValueExtensions: List<String>,
     targets: Set<String>,
     excludedPaths: Set<String>,
     outputDirectory: GOutputDirectory,
@@ -43,6 +44,7 @@ fun generateOpenApi(
         modelPackage = modelPackage,
         apiPackage = apiPackage,
         clientName = clientName,
+        discriminatorValueExtensions = discriminatorValueExtensions,
         targets = renderTargets,
     )
     val preprocessor = OpenApiPreprocessors.excludePaths(excludedPaths)

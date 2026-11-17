@@ -4,6 +4,7 @@ import org.gradle.api.file.DirectoryProperty
 import javax.inject.Inject
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 
@@ -17,6 +18,13 @@ abstract class OpenApiExtension @Inject constructor(objects: ObjectFactory) {
      * a name that is not a Kotlin class name fails the generation.
      */
     val clientName: Property<String> = objects.property(String::class.java)
+
+    /**
+     * The names of the extensions that hold a subtype's discriminator tag, in order of preference: in a base without a
+     * mapping, the first one a subtype carries confirms its tag. By default AutoRest's `x-ms-discriminator-value`; an
+     * empty list reads none.
+     */
+    val discriminatorValueExtensions: ListProperty<String> = objects.listProperty(String::class.java)
     val targets: SetProperty<String> = objects.setProperty(String::class.java)
     val excludedPaths: SetProperty<String> = objects.setProperty(String::class.java)
     val outputDirectory: DirectoryProperty = objects.directoryProperty()

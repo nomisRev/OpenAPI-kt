@@ -8,9 +8,9 @@ import io.github.nomisrev.openapi.render
  * subtype is a case under its schema name, and `Default`, the base itself, is the case of every other tag.
  *
  * `DirectoryObject` is windows.net:graphrbac's: `objectType` required, a readOnly `objectId`, `additionalProperties:
- * {type: object}`, subtypes that declare `type: object` and their properties next to `allOf`. `User` and `ADGroup`
- * do not confirm their tag, so they keep `objectType` and check nothing (graphrbac sends `"Group"` for `ADGroup`);
- * `Application` confirms the tag `App` by a single-value enum. `Report` is nexmo.com:reports': its enum of `product`
+ * {type: object}`, subtypes that declare `type: object` and their properties next to `allOf`. `User` does not confirm
+ * its tag, so it keeps `objectType` and checks nothing; `ADGroup` confirms the tag `Group` by AutoRest's
+ * `x-ms-discriminator-value`, as graphrbac's does, and `Application` the tag `App` by a single-value enum. `Report` is nexmo.com:reports': its enum of `product`
  * lists every subtype, so each is confirmed, and `SmsReport` has two `allOf` `$ref`s and redeclares the enum.
  * `object` is bitbucket.org's: a base named `object` with `additionalProperties: true`, an intermediate `account`
  * whose subtype `team` is a case of the top, and `pipeline_selector`, which redeclares `type` as a multi-value enum.
@@ -98,7 +98,8 @@ val discriminatorWithoutMappingSpec by testSuite {
             "ADGroup": {
               "type": "object",
               "allOf": [ { "$ref": "#/components/schemas/DirectoryObject" } ],
-              "properties": { "displayName": { "type": "string" }, "mailEnabled": { "type": "boolean" } }
+              "properties": { "displayName": { "type": "string" }, "mailEnabled": { "type": "boolean" } },
+              "x-ms-discriminator-value": "Group"
             },
             "Application": {
               "type": "object",

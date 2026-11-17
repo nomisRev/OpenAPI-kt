@@ -15,7 +15,8 @@ suspend fun OpenAPI.generateWithDiagnostics(
     config: RenderConfig = RenderConfig(),
     preprocessor: OpenApiPreprocessor = OpenApiPreprocessor.None,
 ): GenerationResult =
-    toApiTree(preprocessor = preprocessor).renderWithDiagnostics(config)
+    toApiTree(preprocessor = preprocessor, discriminatorValueExtensions = config.discriminatorValueExtensions)
+        .renderWithDiagnostics(config)
 
 fun ApiTree.render(config: RenderConfig): List<FileSpec> =
     renderWithDiagnostics(config)

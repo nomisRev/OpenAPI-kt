@@ -8,6 +8,7 @@ import io.github.nomisrev.openapi.effectiveMaximum
 import io.github.nomisrev.openapi.effectiveMinimum
 import io.github.nomisrev.openapi.enumLikeValues
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import io.github.nomisrev.openapi.enumMembers
 import io.github.nomisrev.openapi.merge
@@ -132,6 +133,8 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
                 origins[discriminator.propertyName].let { it != null && it != reference.name }
             val tag = confirmedTag(
                 ref.schemaName(),
+                subtypeSchema,
+                discriminator.propertyName,
                 merged[discriminator.propertyName]?.takeIf { declaredBySubtype },
                 schema.properties?.get(discriminator.propertyName),
             )
@@ -184,20 +187,63 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
 /**
  * The tag that confirms the case of subtype [schemaName] of a base without a mapping, or null when its schemas leave
  * the tag open. Every source of a confirmed tag is read here, in order:
- *  - the one value of the discriminator property as the subtype declares it, [declared] (its declarations through its
- *    `allOf` chain and next to `allOf` merged, null when only the base declares it): a single-value `enum` or a
- *    `const`, which may differ from the schema name;
+ *  - the one value of the discriminator property [propertyName] as the subtype declares it, [declared] (its
+ *    declarations through its `allOf` chain and next to `allOf` merged, null when only the base declares it): a
+ *    single-value `enum` or a `const`, which may differ from the schema name;
+ *  - the first of the configured extensions ([Registry.discriminatorValueExtensions]) that the [subtype] carries
+ *    ([extensionTag]), which may differ from the schema name too; when the property's one value differs from it, the
+ *    property's wins, with a warning;
  *  - the schema name, when the base declares the property, [inBase], as an `enum` (inline or a `$ref`) that lists it.
  * A multi-value `enum` in the subtype is the type of its property, not a set of tags: it confirms nothing.
  */
 context(scope: Registry.Scope)
-private suspend fun confirmedTag(
+private suspend fun ResolvedSchema.Reference.confirmedTag(
     schemaName: String,
+    subtype: Schema,
+    propertyName: String,
     declared: ReferenceOr<Schema>?,
     inBase: ReferenceOr<Schema>?,
-): String? =
-    declared?.peek()?.enumLikeValues()?.singleOrNull()
+): String? {
+    val property = declared?.peek()?.enumLikeValues()?.singleOrNull()
+    val extension = extensionTag(schemaName, subtype)
+    if (property != null && extension != null && property != extension.second) {
+        scope.registry().warn(
+            "Discriminator of '${reference.name}' without mapping: '$schemaName' declares the tag '$property' as " +
+                "'$propertyName' and '${extension.second}' as ${extension.first}; the base selects it by '$property'."
+        )
+    }
+    return property
+        ?: extension?.second
         ?: schemaName.takeIf { inBase?.peek()?.enumLikeValues()?.contains(schemaName) == true }
+}
+
+/**
+ * The first configured extension ([Registry.discriminatorValueExtensions]) that names the tag of the subtype
+ * [schemaName], by its name with the tag: on the [subtype]'s own schema object, else on one of its inline `allOf`
+ * members. Not on a schema it refers to, nor on an inline member with a `discriminator`, an inlined parent (appcenter.ms
+ * inlines its bases with their `x-ms-discriminator-value`): their tag is the parent's. A string is the tag, a number or
+ * a boolean its text; any other value is no tag, ignored with a warning.
+ */
+context(scope: Registry.Scope)
+private fun ResolvedSchema.Reference.extensionTag(schemaName: String, subtype: Schema): Pair<String, String>? {
+    val names = scope.registry().discriminatorValueExtensions
+    if (names.isEmpty()) return null
+    val objects = listOf(subtype) + subtype.allOf.orEmpty().filterIsInstance<ReferenceOr.Value<Schema>>()
+        .map { it.value }.filter { it.discriminator == null }
+    return objects.asSequence()
+        .flatMap { schema -> names.asSequence().mapNotNull { name -> schema.extensions[name]?.let { name to it } } }
+        .mapNotNull { [name, value] ->
+            val tag = (value as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
+            if (tag == null) {
+                scope.registry().warn(
+                    "Discriminator of '${reference.name}' without mapping: $name of '$schemaName' is $value, which is " +
+                        "no tag; it is ignored."
+                )
+            }
+            tag?.let { name to it }
+        }
+        .firstOrNull()
+}
 
 /**
  * How a base without a mapping selects its cases, from the tag that confirms each ([confirmedTags], by case name; null

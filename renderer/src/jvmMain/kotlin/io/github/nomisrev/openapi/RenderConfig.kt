@@ -1,5 +1,6 @@
 package io.github.nomisrev.openapi
 
+import io.github.nomisrev.openapi.registry.DefaultDiscriminatorValueExtensions
 import io.ktor.http.HttpMethod
 
 data class RenderConfig(
@@ -12,6 +13,13 @@ data class RenderConfig(
      * an error.
      */
     val clientName: String? = null,
+    /**
+     * The names of the extensions that hold a subtype's discriminator tag, in order of preference: in a base without a
+     * mapping, the first one a subtype carries confirms its tag (AutoRest's `x-ms-discriminator-value: Group` on
+     * windows.net:graphrbac's `ADGroup`). The default, [DefaultDiscriminatorValueExtensions], reads AutoRest's; empty,
+     * none is read. A base with a mapping is never affected.
+     */
+    val discriminatorValueExtensions: List<String> = DefaultDiscriminatorValueExtensions,
     val contextSpecificNames: Set<String> = emptySet(),
     /**
      * The named models of the rendered [ApiTree], by the [NamingContext] a [Model.Reference] to them carries.
