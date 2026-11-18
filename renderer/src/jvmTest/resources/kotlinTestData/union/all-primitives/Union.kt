@@ -4,6 +4,7 @@ import kotlin.Boolean
 import kotlin.ByteArray
 import kotlin.Double
 import kotlin.Float
+import kotlin.IllegalArgumentException
 import kotlin.Int
 import kotlin.OptIn
 import kotlin.String
@@ -30,6 +31,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 
 @Serializable(with = Union.Serializer::class)
 @OptIn(
@@ -113,19 +115,27 @@ public sealed interface Union {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          CaseUuid::class to { CaseUuid(decodeFromJsonElement(Uuid.serializer(), it)) },
-          CaseDate::class to { CaseDate(decodeFromJsonElement(LocalDate.serializer(), it)) },
-          CaseDateTime::class to { CaseDateTime(decodeFromJsonElement(Instant.serializer(), it)) },
-          CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-        )
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-          value,
-          CaseInt::class to { CaseInt(decodeFromJsonElement(Int.serializer(), it)) },
-          CaseFloat::class to { CaseFloat(decodeFromJsonElement(Float.serializer(), it)) },
-          CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-        )
+        value is JsonPrimitive && value.isString -> try {
+          CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
+        } catch (e: IllegalArgumentException) {
+          try {
+            CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
+          } catch (e: IllegalArgumentException) {
+            try {
+              CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
+            } catch (e: IllegalArgumentException) {
+              CaseString(json.decodeFromJsonElement(String.serializer(), value))
+            }
+          }
+        }
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
+          value.intOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))
+          else -> json.attemptDeserialize(
+            value,
+            CaseFloat::class to { CaseFloat(decodeFromJsonElement(Float.serializer(), it)) },
+            CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
+          )
+        }
         value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
         value is JsonArray -> CaseBinary(json.decodeFromJsonElement(ByteArraySerializer(), value))
         else -> throw UnionSerializationException(value, "expected a string, a number, a boolean or an array")

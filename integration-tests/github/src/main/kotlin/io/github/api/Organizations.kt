@@ -690,11 +690,11 @@ public class Organizations internal constructor(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
-                    return json.attemptDeserialize(
-                      value,
-                      ProductPricing::class to { decodeFromJsonElement(ProductPricing.serializer(), it) },
-                      SkuPricing::class to { decodeFromJsonElement(SkuPricing.serializer(), it) },
-                    )
+                    return when (value.content) {
+                      "ProductPricing" -> json.decodeFromJsonElement(ProductPricing.serializer(), value)
+                      "SkuPricing" -> json.decodeFromJsonElement(SkuPricing.serializer(), value)
+                      else -> throw UnionSerializationException(value, "expected one of [ProductPricing, SkuPricing]")
+                    }
                   }
 
                   override fun serialize(encoder: Encoder, `value`: BudgetType) {
@@ -821,11 +821,11 @@ public class Organizations internal constructor(
                           val value = decoder.decodeSerializableValue(JsonElement.serializer())
                           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                           if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
-                          return json.attemptDeserialize(
-                            value,
-                            ProductPricing::class to { decodeFromJsonElement(ProductPricing.serializer(), it) },
-                            SkuPricing::class to { decodeFromJsonElement(SkuPricing.serializer(), it) },
-                          )
+                          return when (value.content) {
+                            "ProductPricing" -> json.decodeFromJsonElement(ProductPricing.serializer(), value)
+                            "SkuPricing" -> json.decodeFromJsonElement(SkuPricing.serializer(), value)
+                            else -> throw UnionSerializationException(value, "expected one of [ProductPricing, SkuPricing]")
+                          }
                         }
 
                         override fun serialize(encoder: Encoder, `value`: BudgetType) {

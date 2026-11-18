@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 
 @Serializable(with = NumberOrInteger.Serializer::class)
 public sealed interface NumberOrInteger {
@@ -48,11 +49,10 @@ public sealed interface NumberOrInteger {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
-      return json.attemptDeserialize(
-        value,
-        CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
-        CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-      )
+      return when {
+        value.longOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+        else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: NumberOrInteger) {

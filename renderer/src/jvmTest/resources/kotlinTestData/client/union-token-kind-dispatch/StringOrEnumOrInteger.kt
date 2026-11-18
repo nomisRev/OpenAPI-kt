@@ -61,11 +61,10 @@ public sealed interface StringOrEnumOrInteger {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          AOrB::class to { decodeFromJsonElement(AOrB.serializer(), it) },
-          CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-        )
+        value is JsonPrimitive && value.isString -> when (value.content) {
+          "a", "b" -> json.decodeFromJsonElement(AOrB.serializer(), value)
+          else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+        }
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a string or a number")
       }

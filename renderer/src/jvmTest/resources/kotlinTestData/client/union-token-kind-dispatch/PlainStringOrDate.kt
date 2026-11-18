@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.token.kind.dispatch
 
+import kotlin.IllegalArgumentException
 import kotlin.OptIn
 import kotlin.jvm.JvmInline
 import kotlinx.datetime.LocalDate
@@ -45,11 +46,11 @@ public sealed interface PlainStringOrDate {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
-      return json.attemptDeserialize(
-        value,
-        CaseDate::class to { CaseDate(decodeFromJsonElement(LocalDate.serializer(), it)) },
-        CasePlainString::class to { CasePlainString(decodeFromJsonElement(PlainString.serializer(), it)) },
-      )
+      return try {
+        CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
+      } catch (e: IllegalArgumentException) {
+        CasePlainString(json.decodeFromJsonElement(PlainString.serializer(), value))
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: PlainStringOrDate) {

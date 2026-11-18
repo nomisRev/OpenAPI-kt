@@ -21,6 +21,7 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 
 /**
  * A value assigned to an issue field
@@ -104,11 +105,10 @@ public data class IssueFieldValue(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-            value,
-            CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
-            CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-          )
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
+            value.longOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+            else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+          }
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
