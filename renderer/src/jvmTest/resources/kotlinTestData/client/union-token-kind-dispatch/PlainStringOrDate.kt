@@ -44,14 +44,12 @@ public sealed interface PlainStringOrDate {
     override fun deserialize(decoder: Decoder): PlainStringOrDate {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          CaseDate::class to { CaseDate(decodeFromJsonElement(LocalDate.serializer(), it)) },
-          CasePlainString::class to { CasePlainString(decodeFromJsonElement(PlainString.serializer(), it)) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
-      }
+      if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
+      return json.attemptDeserialize(
+        value,
+        CaseDate::class to { CaseDate(decodeFromJsonElement(LocalDate.serializer(), it)) },
+        CasePlainString::class to { CasePlainString(decodeFromJsonElement(PlainString.serializer(), it)) },
+      )
     }
 
     override fun serialize(encoder: Encoder, `value`: PlainStringOrDate) {

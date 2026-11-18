@@ -20,6 +20,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Details of a deployment that is waiting for protection rules to pass
@@ -88,11 +89,12 @@ public data class PendingDeployment(
         override fun deserialize(decoder: Decoder): Reviewer {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-          return json.attemptDeserialize(
-            value,
-            CaseSimpleUser::class to { CaseSimpleUser(decodeFromJsonElement(SimpleUser.serializer(), it)) },
-            CaseTeam::class to { CaseTeam(decodeFromJsonElement(Team.serializer(), it)) },
-          )
+          return when {
+            value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+            "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
+            "slug" in value -> CaseTeam(json.decodeFromJsonElement(Team.serializer(), value))
+            else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
+          }
         }
 
         override fun serialize(encoder: Encoder, `value`: Reviewer) {

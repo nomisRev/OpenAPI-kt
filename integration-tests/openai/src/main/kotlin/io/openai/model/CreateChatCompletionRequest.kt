@@ -197,15 +197,9 @@ public data class CreateChatCompletionRequest(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            NoneOrAuto::class to { decodeFromJsonElement(NoneOrAuto.serializer(), it) },
-          )
-          value is JsonObject -> json.attemptDeserialize(
-            value,
-            CaseChatCompletionFunctionCallOption::class to { CaseChatCompletionFunctionCallOption(decodeFromJsonElement(ChatCompletionFunctionCallOption.serializer(), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(NoneOrAuto.serializer(), value)
+          value is JsonObject -> CaseChatCompletionFunctionCallOption(json.decodeFromJsonElement(ChatCompletionFunctionCallOption.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }
 

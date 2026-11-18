@@ -18,6 +18,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Request to install an integration on a target
@@ -62,11 +63,12 @@ public data class IntegrationInstallationRequest(
       override fun deserialize(decoder: Decoder): Account {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseSimpleUser::class to { CaseSimpleUser(decodeFromJsonElement(SimpleUser.serializer(), it)) },
-          CaseEnterprise::class to { CaseEnterprise(decodeFromJsonElement(Enterprise.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
+          "slug" in value -> CaseEnterprise(json.decodeFromJsonElement(Enterprise.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Account) {

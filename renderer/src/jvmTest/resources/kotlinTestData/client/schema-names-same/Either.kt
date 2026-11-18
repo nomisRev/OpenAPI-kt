@@ -14,6 +14,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable(with = Either.Serializer::class)
 public sealed interface Either {
@@ -42,11 +43,12 @@ public sealed interface Either {
     override fun deserialize(decoder: Decoder): Either {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return json.attemptDeserialize(
-        value,
-        CaseElse::class to { decodeFromJsonElement(CaseElse.serializer(), it) },
-        CaseMetadata2::class to { CaseMetadata2(decodeFromJsonElement(Metadata2.serializer(), it)) },
-      )
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "x" in value -> json.decodeFromJsonElement(CaseElse.serializer(), value)
+        "kind" in value -> CaseMetadata2(json.decodeFromJsonElement(Metadata2.serializer(), value))
+        else -> throw UnionSerializationException(value, "expected one of the keys [x, kind]")
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: Either) {

@@ -18,6 +18,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Commit
@@ -70,11 +71,11 @@ public data class Commit(
       override fun deserialize(decoder: Decoder): Author {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseSimpleUser::class to { CaseSimpleUser(decodeFromJsonElement(SimpleUser.serializer(), it)) },
-          CaseEmptyObject::class to { CaseEmptyObject(decodeFromJsonElement(EmptyObject.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
+          else -> CaseEmptyObject(json.decodeFromJsonElement(EmptyObject.serializer(), value))
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Author) {
@@ -134,11 +135,11 @@ public data class Commit(
       override fun deserialize(decoder: Decoder): Committer {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseSimpleUser::class to { CaseSimpleUser(decodeFromJsonElement(SimpleUser.serializer(), it)) },
-          CaseEmptyObject::class to { CaseEmptyObject(decodeFromJsonElement(EmptyObject.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
+          else -> CaseEmptyObject(json.decodeFromJsonElement(EmptyObject.serializer(), value))
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Committer) {

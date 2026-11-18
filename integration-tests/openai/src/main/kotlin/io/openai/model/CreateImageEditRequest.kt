@@ -21,6 +21,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 
@@ -113,6 +114,7 @@ public data class CreateImageEditRequest(
       override fun deserialize(decoder: Decoder): Image {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+        if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
         return json.attemptDeserialize(
           value,
           CaseBinaries::class to { CaseBinaries(decodeFromJsonElement(ListSerializer(ByteArraySerializer()), it)) },

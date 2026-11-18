@@ -74,17 +74,14 @@ public sealed interface AssistantsApiResponseFormatOption {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          Auto::class to { decodeFromJsonElement(Auto.serializer(), it) },
-        )
-        value is JsonObject -> json.attemptDeserialize(
-          value,
-          CaseResponseFormatText::class to { CaseResponseFormatText(decodeFromJsonElement(ResponseFormatText.serializer(), it)) },
-          CaseResponseFormatJsonObject::class to { CaseResponseFormatJsonObject(decodeFromJsonElement(ResponseFormatJsonObject.serializer(), it)) },
-          CaseResponseFormatJsonSchema::class to { CaseResponseFormatJsonSchema(decodeFromJsonElement(ResponseFormatJsonSchema.serializer(), it)) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
+        value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
+        value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+          "text" -> CaseResponseFormatText(json.decodeFromJsonElement(ResponseFormatText.serializer(), value))
+          "json_object" -> CaseResponseFormatJsonObject(json.decodeFromJsonElement(ResponseFormatJsonObject.serializer(), value))
+          "json_schema" -> CaseResponseFormatJsonSchema(json.decodeFromJsonElement(ResponseFormatJsonSchema.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [text, json_object, json_schema]")
+        }
+        else -> throw UnionSerializationException(value, "expected a string or an object")
       }
     }
 

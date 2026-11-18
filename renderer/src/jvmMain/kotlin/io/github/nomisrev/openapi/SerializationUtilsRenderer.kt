@@ -174,31 +174,53 @@ private fun buildUnionSerializationException(): TypeSpec {
         .initializer("errors")
         .build()
 
+    val errorsType = Map::class.asClassName().parameterizedBy(
+        KClassType.parameterizedBy(STAR),
+        IllegalArgumentException::class.asClassName()
+    )
     return TypeSpec.classBuilder("UnionSerializationException")
         .primaryConstructor(
             FunSpec.constructorBuilder()
+                .addModifiers(KModifier.PRIVATE)
                 .addParameter("payload", JsonElementType)
-                .addParameter(
-                    "errors",
-                    Map::class.asClassName().parameterizedBy(
-                        KClassType.parameterizedBy(STAR),
-                        IllegalArgumentException::class.asClassName()
-                    )
-                )
+                .addParameter("errors", errorsType)
+                .addParameter("message", String::class)
                 .build()
         )
         .superclass(SerializationExceptionType)
-        .addSuperclassConstructorParameter(
-            CodeBlock.of(
-                "%S + payload + %S + errors.entries.joinToString(%S) { it.key.toString() + %S + it.value.stackTraceToString() }",
-                "Failed to deserialize Json: ",
-                ".\nErrors:\n",
-                "\n",
-                " - failed to deserialize: ",
-            )
-        )
+        .addSuperclassConstructorParameter("message")
         .addProperty(payloadProp)
         .addProperty(errorsProp)
+        .addFunction(
+            FunSpec.constructorBuilder()
+                .addKdoc("No case decodes [payload]: [errors] are what each case tried threw.\n")
+                .addParameter("payload", JsonElementType)
+                .addParameter("errors", errorsType)
+                .callThisConstructor(
+                    CodeBlock.of("payload"),
+                    CodeBlock.of("errors"),
+                    CodeBlock.of(
+                        "%S + payload + %S + errors.entries.joinToString(%S) { it.key.toString() + %S + it.value.stackTraceToString() }",
+                        "Failed to deserialize Json: ",
+                        ".\nErrors:\n",
+                        "\n",
+                        " - failed to deserialize: ",
+                    ),
+                )
+                .build()
+        )
+        .addFunction(
+            FunSpec.constructorBuilder()
+                .addKdoc("No case admits [payload]: it is not what the union [expected], such as `expected an object`.\n")
+                .addParameter("payload", JsonElementType)
+                .addParameter("expected", String::class)
+                .callThisConstructor(
+                    CodeBlock.of("payload"),
+                    CodeBlock.of("emptyMap()"),
+                    CodeBlock.of("%S + payload + %S + expected", "Failed to deserialize Json: ", ": "),
+                )
+                .build()
+        )
         .build()
 }
 

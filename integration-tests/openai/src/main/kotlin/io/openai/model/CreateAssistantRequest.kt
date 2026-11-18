@@ -85,14 +85,12 @@ public data class CreateAssistantRequest(
       override fun deserialize(decoder: Decoder): Model {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            CaseAssistantSupportedModels::class to { CaseAssistantSupportedModels(decodeFromJsonElement(AssistantSupportedModels.serializer(), it)) },
-            CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
-        }
+        if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
+        return json.attemptDeserialize(
+          value,
+          CaseAssistantSupportedModels::class to { CaseAssistantSupportedModels(decodeFromJsonElement(AssistantSupportedModels.serializer(), it)) },
+          CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
+        )
       }
 
       override fun serialize(encoder: Encoder, `value`: Model) {

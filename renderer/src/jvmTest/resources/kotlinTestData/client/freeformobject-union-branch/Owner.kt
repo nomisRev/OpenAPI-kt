@@ -43,11 +43,11 @@ public sealed interface Owner {
     override fun deserialize(decoder: Decoder): Owner {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return json.attemptDeserialize(
-        value,
-        CaseUser::class to { CaseUser(decodeFromJsonElement(User.serializer(), it)) },
-        CaseJsonObject::class to { CaseJsonObject(decodeFromJsonElement(JsonObject.serializer(), it)) },
-      )
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "id" in value -> CaseUser(json.decodeFromJsonElement(User.serializer(), value))
+        else -> CaseJsonObject(json.decodeFromJsonElement(JsonObject.serializer(), value))
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: Owner) {

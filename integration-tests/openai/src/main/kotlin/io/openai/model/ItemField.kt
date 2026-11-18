@@ -272,15 +272,9 @@ public sealed interface ItemField {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-              value,
-              CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-            )
-            value is JsonArray -> json.attemptDeserialize(
-              value,
-              CaseFunctionAndCustomToolCallOutputList::class to { CaseFunctionAndCustomToolCallOutputList(decodeFromJsonElement(ListSerializer(FunctionAndCustomToolCallOutput.serializer()), it)) },
-            )
-            else -> throw UnionSerializationException(value, emptyMap())
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+            value is JsonArray -> CaseFunctionAndCustomToolCallOutputList(json.decodeFromJsonElement(ListSerializer(FunctionAndCustomToolCallOutput.serializer()), value))
+            else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }
 
@@ -967,15 +961,9 @@ public sealed interface ItemField {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-              value,
-              CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-            )
-            value is JsonArray -> json.attemptDeserialize(
-              value,
-              CaseFunctionAndCustomToolCallOutputList::class to { CaseFunctionAndCustomToolCallOutputList(decodeFromJsonElement(ListSerializer(FunctionAndCustomToolCallOutput.serializer()), it)) },
-            )
-            else -> throw UnionSerializationException(value, emptyMap())
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+            value is JsonArray -> CaseFunctionAndCustomToolCallOutputList(json.decodeFromJsonElement(ListSerializer(FunctionAndCustomToolCallOutput.serializer()), value))
+            else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }
 

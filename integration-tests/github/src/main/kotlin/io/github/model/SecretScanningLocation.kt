@@ -16,6 +16,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -130,22 +131,26 @@ public data class SecretScanningLocation(
       override fun deserialize(decoder: Decoder): Details {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseSecretScanningLocationCommit::class to { CaseSecretScanningLocationCommit(decodeFromJsonElement(SecretScanningLocationCommit.serializer(), it)) },
-          CaseSecretScanningLocationWikiCommit::class to { CaseSecretScanningLocationWikiCommit(decodeFromJsonElement(SecretScanningLocationWikiCommit.serializer(), it)) },
-          CaseSecretScanningLocationIssueTitle::class to { CaseSecretScanningLocationIssueTitle(decodeFromJsonElement(SecretScanningLocationIssueTitle.serializer(), it)) },
-          CaseSecretScanningLocationIssueBody::class to { CaseSecretScanningLocationIssueBody(decodeFromJsonElement(SecretScanningLocationIssueBody.serializer(), it)) },
-          CaseSecretScanningLocationIssueComment::class to { CaseSecretScanningLocationIssueComment(decodeFromJsonElement(SecretScanningLocationIssueComment.serializer(), it)) },
-          CaseSecretScanningLocationDiscussionTitle::class to { CaseSecretScanningLocationDiscussionTitle(decodeFromJsonElement(SecretScanningLocationDiscussionTitle.serializer(), it)) },
-          CaseSecretScanningLocationDiscussionBody::class to { CaseSecretScanningLocationDiscussionBody(decodeFromJsonElement(SecretScanningLocationDiscussionBody.serializer(), it)) },
-          CaseSecretScanningLocationDiscussionComment::class to { CaseSecretScanningLocationDiscussionComment(decodeFromJsonElement(SecretScanningLocationDiscussionComment.serializer(), it)) },
-          CaseSecretScanningLocationPullRequestTitle::class to { CaseSecretScanningLocationPullRequestTitle(decodeFromJsonElement(SecretScanningLocationPullRequestTitle.serializer(), it)) },
-          CaseSecretScanningLocationPullRequestBody::class to { CaseSecretScanningLocationPullRequestBody(decodeFromJsonElement(SecretScanningLocationPullRequestBody.serializer(), it)) },
-          CaseSecretScanningLocationPullRequestComment::class to { CaseSecretScanningLocationPullRequestComment(decodeFromJsonElement(SecretScanningLocationPullRequestComment.serializer(), it)) },
-          CaseSecretScanningLocationPullRequestReview::class to { CaseSecretScanningLocationPullRequestReview(decodeFromJsonElement(SecretScanningLocationPullRequestReview.serializer(), it)) },
-          CaseSecretScanningLocationPullRequestReviewComment::class to { CaseSecretScanningLocationPullRequestReviewComment(decodeFromJsonElement(SecretScanningLocationPullRequestReviewComment.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "path" in value -> when {
+            "blob_url" in value -> CaseSecretScanningLocationCommit(json.decodeFromJsonElement(SecretScanningLocationCommit.serializer(), value))
+            "page_url" in value -> CaseSecretScanningLocationWikiCommit(json.decodeFromJsonElement(SecretScanningLocationWikiCommit.serializer(), value))
+            else -> throw UnionSerializationException(value, "expected one of the keys [blob_url, page_url]")
+          }
+          "issue_title_url" in value -> CaseSecretScanningLocationIssueTitle(json.decodeFromJsonElement(SecretScanningLocationIssueTitle.serializer(), value))
+          "issue_body_url" in value -> CaseSecretScanningLocationIssueBody(json.decodeFromJsonElement(SecretScanningLocationIssueBody.serializer(), value))
+          "issue_comment_url" in value -> CaseSecretScanningLocationIssueComment(json.decodeFromJsonElement(SecretScanningLocationIssueComment.serializer(), value))
+          "discussion_title_url" in value -> CaseSecretScanningLocationDiscussionTitle(json.decodeFromJsonElement(SecretScanningLocationDiscussionTitle.serializer(), value))
+          "discussion_body_url" in value -> CaseSecretScanningLocationDiscussionBody(json.decodeFromJsonElement(SecretScanningLocationDiscussionBody.serializer(), value))
+          "discussion_comment_url" in value -> CaseSecretScanningLocationDiscussionComment(json.decodeFromJsonElement(SecretScanningLocationDiscussionComment.serializer(), value))
+          "pull_request_title_url" in value -> CaseSecretScanningLocationPullRequestTitle(json.decodeFromJsonElement(SecretScanningLocationPullRequestTitle.serializer(), value))
+          "pull_request_body_url" in value -> CaseSecretScanningLocationPullRequestBody(json.decodeFromJsonElement(SecretScanningLocationPullRequestBody.serializer(), value))
+          "pull_request_comment_url" in value -> CaseSecretScanningLocationPullRequestComment(json.decodeFromJsonElement(SecretScanningLocationPullRequestComment.serializer(), value))
+          "pull_request_review_url" in value -> CaseSecretScanningLocationPullRequestReview(json.decodeFromJsonElement(SecretScanningLocationPullRequestReview.serializer(), value))
+          "pull_request_review_comment_url" in value -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeFromJsonElement(SecretScanningLocationPullRequestReviewComment.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected one of the keys [path, issue_title_url, issue_body_url, issue_comment_url, discussion_title_url, discussion_body_url, discussion_comment_url, pull_request_title_url, pull_request_body_url, pull_request_comment_url, pull_request_review_url, pull_request_review_comment_url]")
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Details) {

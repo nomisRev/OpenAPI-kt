@@ -18,6 +18,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 @Serializable(with = ProtectionRules.Serializer::class)
@@ -71,14 +72,17 @@ public sealed interface ProtectionRules {
     override fun deserialize(decoder: Decoder): ProtectionRules {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val keys = value.jsonObject.keys
-      if ("prevent_self_review" in keys || "reviewers" in keys) {
-        return json.decodeFromJsonElement(IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "wait_timer" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+        "prevent_self_review" in value || "reviewers" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+        else -> json.attemptDeserialize(
+          value,
+          IdAndNodeIdAndType::class to { decodeFromJsonElement(IdAndNodeIdAndType.serializer(), it) },
+          IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers::class to { decodeFromJsonElement(IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), it) },
+          IdAndNodeIdAndTypeAndWaitTimer::class to { decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), it) },
+        )
       }
-      if ("wait_timer" in keys) {
-        return json.decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
-      }
-      return json.decodeFromJsonElement(IdAndNodeIdAndType.serializer(), value)
     }
 
     override fun serialize(encoder: Encoder, `value`: ProtectionRules) {

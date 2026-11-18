@@ -110,15 +110,9 @@ public class Repos internal constructor(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
-                  value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                    value,
-                    GhPagesOrMasterOrMasterDocs::class to { decodeFromJsonElement(GhPagesOrMasterOrMasterDocs.serializer(), it) },
-                  )
-                  value is JsonObject -> json.attemptDeserialize(
-                    value,
-                    BranchAndPath::class to { decodeFromJsonElement(BranchAndPath.serializer(), it) },
-                  )
-                  else -> throw UnionSerializationException(value, emptyMap())
+                  value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(GhPagesOrMasterOrMasterDocs.serializer(), value)
+                  value is JsonObject -> json.decodeFromJsonElement(BranchAndPath.serializer(), value)
+                  else -> throw UnionSerializationException(value, "expected a string or an object")
                 }
               }
 

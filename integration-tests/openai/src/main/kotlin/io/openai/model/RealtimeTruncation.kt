@@ -92,15 +92,9 @@ public sealed interface RealtimeTruncation {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          AutoOrDisabled::class to { decodeFromJsonElement(AutoOrDisabled.serializer(), it) },
-        )
-        value is JsonObject -> json.attemptDeserialize(
-          value,
-          RetentionRatio::class to { decodeFromJsonElement(RetentionRatio.serializer(), it) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
+        value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(AutoOrDisabled.serializer(), value)
+        value is JsonObject -> json.decodeFromJsonElement(RetentionRatio.serializer(), value)
+        else -> throw UnionSerializationException(value, "expected a string or an object")
       }
     }
 

@@ -180,15 +180,9 @@ public data class RealtimeSessionCreateResponse(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            Inf::class to { decodeFromJsonElement(Inf.serializer(), it) },
-          )
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-            value,
-            CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Inf.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
 
@@ -263,15 +257,9 @@ public data class RealtimeSessionCreateResponse(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            Auto::class to { decodeFromJsonElement(Auto.serializer(), it) },
-          )
-          value is JsonObject -> json.attemptDeserialize(
-            value,
-            TracingConfiguration::class to { decodeFromJsonElement(TracingConfiguration.serializer(), it) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
+          value is JsonObject -> json.decodeFromJsonElement(TracingConfiguration.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }
 

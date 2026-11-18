@@ -18,6 +18,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Information about a Copilot Business seat assignment for a user, team, or organization.
@@ -84,11 +85,12 @@ public data class CopilotSeatDetails(
       override fun deserialize(decoder: Decoder): AssigningTeam {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseTeam::class to { CaseTeam(decodeFromJsonElement(Team.serializer(), it)) },
-          CaseEnterpriseTeam::class to { CaseEnterpriseTeam(decodeFromJsonElement(EnterpriseTeam.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "node_id" in value -> CaseTeam(json.decodeFromJsonElement(Team.serializer(), value))
+          "group_id" in value -> CaseEnterpriseTeam(json.decodeFromJsonElement(EnterpriseTeam.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected one of the keys [node_id, group_id]")
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: AssigningTeam) {

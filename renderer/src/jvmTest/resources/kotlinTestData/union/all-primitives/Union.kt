@@ -126,15 +126,9 @@ public sealed interface Union {
           CaseFloat::class to { CaseFloat(decodeFromJsonElement(Float.serializer(), it)) },
           CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
         )
-        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> json.attemptDeserialize(
-          value,
-          CaseBoolean::class to { CaseBoolean(decodeFromJsonElement(Boolean.serializer(), it)) },
-        )
-        value is JsonArray -> json.attemptDeserialize(
-          value,
-          CaseBinary::class to { CaseBinary(decodeFromJsonElement(ByteArraySerializer(), it)) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
+        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
+        value is JsonArray -> CaseBinary(json.decodeFromJsonElement(ByteArraySerializer(), value))
+        else -> throw UnionSerializationException(value, "expected a string, a number, a boolean or an array")
       }
     }
 

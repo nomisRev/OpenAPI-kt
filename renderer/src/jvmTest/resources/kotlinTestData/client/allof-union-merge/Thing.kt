@@ -15,6 +15,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -56,11 +57,12 @@ public data class Thing(
       override fun deserialize(decoder: Decoder): Shape {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          RadiusAndColor::class to { decodeFromJsonElement(RadiusAndColor.serializer(), it) },
-          SideAndColor::class to { decodeFromJsonElement(SideAndColor.serializer(), it) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "radius" in value -> json.decodeFromJsonElement(RadiusAndColor.serializer(), value)
+          "side" in value -> json.decodeFromJsonElement(SideAndColor.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected one of the keys [radius, side]")
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Shape) {

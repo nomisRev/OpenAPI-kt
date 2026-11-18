@@ -47,14 +47,12 @@ public sealed interface NumberOrInteger {
     override fun deserialize(decoder: Decoder): NumberOrInteger {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return when {
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-          value,
-          CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
-          CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
-      }
+      if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
+      return json.attemptDeserialize(
+        value,
+        CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
+        CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
+      )
     }
 
     override fun serialize(encoder: Encoder, `value`: NumberOrInteger) {

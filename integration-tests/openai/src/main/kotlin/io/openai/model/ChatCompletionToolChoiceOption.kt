@@ -78,17 +78,14 @@ public sealed interface ChatCompletionToolChoiceOption {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          ToolChoiceMode::class to { decodeFromJsonElement(ToolChoiceMode.serializer(), it) },
-        )
-        value is JsonObject -> json.attemptDeserialize(
-          value,
-          CaseChatCompletionAllowedToolsChoice::class to { CaseChatCompletionAllowedToolsChoice(decodeFromJsonElement(ChatCompletionAllowedToolsChoice.serializer(), it)) },
-          CaseChatCompletionNamedToolChoice::class to { CaseChatCompletionNamedToolChoice(decodeFromJsonElement(ChatCompletionNamedToolChoice.serializer(), it)) },
-          CaseChatCompletionNamedToolChoiceCustom::class to { CaseChatCompletionNamedToolChoiceCustom(decodeFromJsonElement(ChatCompletionNamedToolChoiceCustom.serializer(), it)) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
+        value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(ToolChoiceMode.serializer(), value)
+        value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+          "allowed_tools" -> CaseChatCompletionAllowedToolsChoice(json.decodeFromJsonElement(ChatCompletionAllowedToolsChoice.serializer(), value))
+          "function" -> CaseChatCompletionNamedToolChoice(json.decodeFromJsonElement(ChatCompletionNamedToolChoice.serializer(), value))
+          "custom" -> CaseChatCompletionNamedToolChoiceCustom(json.decodeFromJsonElement(ChatCompletionNamedToolChoiceCustom.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [allowed_tools, function, custom]")
+        }
+        else -> throw UnionSerializationException(value, "expected a string or an object")
       }
     }
 

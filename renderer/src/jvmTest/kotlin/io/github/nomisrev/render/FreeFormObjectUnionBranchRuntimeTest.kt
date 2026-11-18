@@ -55,12 +55,14 @@ class FreeFormObjectUnionBranchRuntimeTest {
     }
 
     @Test
-    fun aUserIsTheUserCaseAndAnyOtherObjectTheObjectCase() = runBlocking {
+    fun aUserIsTheUserCaseAndAnyOtherObjectTheObjectCase(): Unit = runBlocking {
         assertEquals(Owner.CaseUser(User(id = 1, name = "n")), api("""{"id":1,"name":"n"}""").account.get())
-        // `id` is not an integer, so this is no `User`; it is still an object.
-        val notAUser = """{"id":"x"}"""
-        assertEquals(Owner.CaseJsonObject(JsonObject(mapOf("id" to JsonPrimitive("x")))), api(notAUser).account.get())
+        // Without `id` this is no `User`; it is still an object.
+        val notAUser = """{"name":"x"}"""
+        assertEquals(Owner.CaseJsonObject(JsonObject(mapOf("name" to JsonPrimitive("x")))), api(notAUser).account.get())
         assertEquals(notAUser, Json.encodeToString(Json.decodeFromString<Owner>(notAUser)))
+        // `id` selects `User`: a wrong `id` is `User`'s error, not any object.
+        assertFailsWith<JsonConvertException> { api("""{"id":"x"}""").account.get() }
     }
 
     @Test

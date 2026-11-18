@@ -13,6 +13,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable(with = Union.Serializer::class)
 public sealed interface Union {
@@ -42,11 +43,12 @@ public sealed interface Union {
     override fun deserialize(decoder: Decoder): Union {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return json.attemptDeserialize(
-        value,
-        CasePerson::class to { CasePerson(decodeFromJsonElement(Person.serializer(), it)) },
-        CaseCompany::class to { CaseCompany(decodeFromJsonElement(Company.serializer(), it)) },
-      )
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "age" in value -> CasePerson(json.decodeFromJsonElement(Person.serializer(), value))
+        "employeeCount" in value -> CaseCompany(json.decodeFromJsonElement(Company.serializer(), value))
+        else -> throw UnionSerializationException(value, "expected one of the keys [age, employeeCount]")
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: Union) {

@@ -69,6 +69,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
@@ -955,15 +956,9 @@ public class User internal constructor(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
-                  value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                    value,
-                    CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                  )
-                  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-                    value,
-                    CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
-                  )
-                  else -> throw UnionSerializationException(value, emptyMap())
+                  value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+                  else -> throw UnionSerializationException(value, "expected a string or a number")
                 }
               }
 
@@ -2651,11 +2646,11 @@ public class User internal constructor(
             override fun deserialize(decoder: Decoder): Ok {
               val value = decoder.decodeSerializableValue(JsonElement.serializer())
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-              return json.attemptDeserialize(
-                value,
-                CaseInteractionLimitResponse::class to { CaseInteractionLimitResponse(decodeFromJsonElement(InteractionLimitResponse.serializer(), it)) },
-                Empty::class to { decodeFromJsonElement(Empty.serializer(), it) },
-              )
+              return when {
+                value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+                "limit" in value -> CaseInteractionLimitResponse(json.decodeFromJsonElement(InteractionLimitResponse.serializer(), value))
+                else -> json.decodeFromJsonElement(Empty.serializer(), value)
+              }
             }
 
             override fun serialize(encoder: Encoder, `value`: Ok) {

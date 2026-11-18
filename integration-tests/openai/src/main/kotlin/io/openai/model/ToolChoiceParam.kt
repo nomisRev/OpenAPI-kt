@@ -93,21 +93,18 @@ public sealed interface ToolChoiceParam {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          CaseToolChoiceOptions::class to { CaseToolChoiceOptions(decodeFromJsonElement(ToolChoiceOptions.serializer(), it)) },
-        )
-        value is JsonObject -> json.attemptDeserialize(
-          value,
-          CaseToolChoiceAllowed::class to { CaseToolChoiceAllowed(decodeFromJsonElement(ToolChoiceAllowed.serializer(), it)) },
-          CaseToolChoiceTypes::class to { CaseToolChoiceTypes(decodeFromJsonElement(ToolChoiceTypes.serializer(), it)) },
-          CaseToolChoiceFunction::class to { CaseToolChoiceFunction(decodeFromJsonElement(ToolChoiceFunction.serializer(), it)) },
-          CaseToolChoiceMCP::class to { CaseToolChoiceMCP(decodeFromJsonElement(ToolChoiceMCP.serializer(), it)) },
-          CaseToolChoiceCustom::class to { CaseToolChoiceCustom(decodeFromJsonElement(ToolChoiceCustom.serializer(), it)) },
-          CaseSpecificApplyPatchParam::class to { CaseSpecificApplyPatchParam(decodeFromJsonElement(SpecificApplyPatchParam.serializer(), it)) },
-          CaseSpecificFunctionShellParam::class to { CaseSpecificFunctionShellParam(decodeFromJsonElement(SpecificFunctionShellParam.serializer(), it)) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
+        value is JsonPrimitive && value.isString -> CaseToolChoiceOptions(json.decodeFromJsonElement(ToolChoiceOptions.serializer(), value))
+        value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+          "allowed_tools" -> CaseToolChoiceAllowed(json.decodeFromJsonElement(ToolChoiceAllowed.serializer(), value))
+          "file_search", "web_search_preview", "computer", "computer_use_preview", "computer_use", "web_search_preview_2025_03_11", "image_generation", "code_interpreter" -> CaseToolChoiceTypes(json.decodeFromJsonElement(ToolChoiceTypes.serializer(), value))
+          "function" -> CaseToolChoiceFunction(json.decodeFromJsonElement(ToolChoiceFunction.serializer(), value))
+          "mcp" -> CaseToolChoiceMCP(json.decodeFromJsonElement(ToolChoiceMCP.serializer(), value))
+          "custom" -> CaseToolChoiceCustom(json.decodeFromJsonElement(ToolChoiceCustom.serializer(), value))
+          "apply_patch" -> CaseSpecificApplyPatchParam(json.decodeFromJsonElement(SpecificApplyPatchParam.serializer(), value))
+          "shell" -> CaseSpecificFunctionShellParam(json.decodeFromJsonElement(SpecificFunctionShellParam.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [allowed_tools, file_search, web_search_preview, computer, computer_use_preview, computer_use, web_search_preview_2025_03_11, image_generation, code_interpreter, function, mcp, custom, apply_patch, shell]")
+        }
+        else -> throw UnionSerializationException(value, "expected a string or an object")
       }
     }
 

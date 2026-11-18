@@ -3288,15 +3288,9 @@ public class Users internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                      value,
-                      CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                    )
-                    value is JsonArray -> json.attemptDeserialize(
-                      value,
-                      CaseStrings::class to { CaseStrings(decodeFromJsonElement(ListSerializer(String.serializer()), it)) },
-                    )
-                    else -> throw UnionSerializationException(value, emptyMap())
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                    value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                    else -> throw UnionSerializationException(value, "expected a string or an array")
                   }
                 }
 
@@ -3486,15 +3480,9 @@ public class Users internal constructor(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
-                      value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                        value,
-                        CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                      )
-                      value is JsonArray -> json.attemptDeserialize(
-                        value,
-                        CaseStrings::class to { CaseStrings(decodeFromJsonElement(ListSerializer(String.serializer()), it)) },
-                      )
-                      else -> throw UnionSerializationException(value, emptyMap())
+                      value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                      value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                      else -> throw UnionSerializationException(value, "expected a string or an array")
                     }
                   }
 
@@ -3585,15 +3573,9 @@ public class Users internal constructor(
                       val value = decoder.decodeSerializableValue(JsonElement.serializer())
                       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                       return when {
-                        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                          value,
-                          CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                        )
-                        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-                          value,
-                          CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-                        )
-                        else -> throw UnionSerializationException(value, emptyMap())
+                        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                        else -> throw UnionSerializationException(value, "expected a string or a number")
                       }
                     }
 
@@ -3732,15 +3714,9 @@ public class Users internal constructor(
                       val value = decoder.decodeSerializableValue(JsonElement.serializer())
                       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                       return when {
-                        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                          value,
-                          CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                        )
-                        value is JsonArray -> json.attemptDeserialize(
-                          value,
-                          CaseStrings::class to { CaseStrings(decodeFromJsonElement(ListSerializer(String.serializer()), it)) },
-                        )
-                        else -> throw UnionSerializationException(value, emptyMap())
+                        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                        value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                        else -> throw UnionSerializationException(value, "expected a string or an array")
                       }
                     }
 
@@ -4303,6 +4279,7 @@ public class Users internal constructor(
             override fun deserialize(decoder: Decoder): Response {
               val value = decoder.decodeSerializableValue(JsonElement.serializer())
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+              if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
               return json.attemptDeserialize(
                 value,
                 CaseStarredRepositoryList::class to { CaseStarredRepositoryList(decodeFromJsonElement(ListSerializer(StarredRepository.serializer()), it)) },

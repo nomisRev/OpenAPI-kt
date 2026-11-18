@@ -66,15 +66,9 @@ public data class PredictionContent(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-          )
-          value is JsonArray -> json.attemptDeserialize(
-            value,
-            CaseChatCompletionRequestMessageContentPartTextList::class to { CaseChatCompletionRequestMessageContentPartTextList(decodeFromJsonElement(ListSerializer(ChatCompletionRequestMessageContentPartText.serializer()), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonArray -> CaseChatCompletionRequestMessageContentPartTextList(json.decodeFromJsonElement(ListSerializer(ChatCompletionRequestMessageContentPartText.serializer()), value))
+          else -> throw UnionSerializationException(value, "expected a string or an array")
         }
       }
 

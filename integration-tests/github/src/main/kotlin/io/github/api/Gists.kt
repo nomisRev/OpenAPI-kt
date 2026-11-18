@@ -158,15 +158,9 @@ public class Gists internal constructor(
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-              value,
-              TrueOrFalse::class to { decodeFromJsonElement(TrueOrFalse.serializer(), it) },
-            )
-            value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> json.attemptDeserialize(
-              value,
-              CaseBoolean::class to { CaseBoolean(decodeFromJsonElement(Boolean.serializer(), it)) },
-            )
-            else -> throw UnionSerializationException(value, emptyMap())
+            value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(TrueOrFalse.serializer(), value)
+            value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
+            else -> throw UnionSerializationException(value, "expected a string or a boolean")
           }
         }
 

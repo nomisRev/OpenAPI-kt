@@ -11,12 +11,14 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
+import io.ktor.serialization.JsonConvertException
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 /**
@@ -49,9 +51,11 @@ class InlineNullableBodyRuntimeTest {
         assertNull(api("null").anyOf.get())
         assertEquals(AnyOf.Get.Response.CaseUser(User(id = 1)), api("""{"id":1}""").anyOf.get())
         assertEquals(
-            AnyOf.Get.Response.CaseJsonObject(JsonObject(mapOf("id" to JsonPrimitive("x")))),
-            api("""{"id":"x"}""").anyOf.get(),
+            AnyOf.Get.Response.CaseJsonObject(JsonObject(mapOf("other" to JsonPrimitive("x")))),
+            api("""{"other":"x"}""").anyOf.get(),
         )
+        // `id` selects `User`: a wrong `id` is `User`'s error, not any object.
+        assertFailsWith<JsonConvertException> { api("""{"id":"x"}""").anyOf.get() }
     }
 
     @Test

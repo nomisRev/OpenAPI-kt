@@ -93,14 +93,12 @@ public data class GetBudget(
       override fun deserialize(decoder: Decoder): BudgetType {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            ProductPricing::class to { decodeFromJsonElement(ProductPricing.serializer(), it) },
-            SkuPricing::class to { decodeFromJsonElement(SkuPricing.serializer(), it) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
-        }
+        if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
+        return json.attemptDeserialize(
+          value,
+          ProductPricing::class to { decodeFromJsonElement(ProductPricing.serializer(), it) },
+          SkuPricing::class to { decodeFromJsonElement(SkuPricing.serializer(), it) },
+        )
       }
 
       override fun serialize(encoder: Encoder, `value`: BudgetType) {

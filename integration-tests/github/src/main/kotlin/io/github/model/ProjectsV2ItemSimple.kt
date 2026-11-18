@@ -18,6 +18,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * An item belonging to a project
@@ -86,12 +87,15 @@ public data class ProjectsV2ItemSimple(
       override fun deserialize(decoder: Decoder): Content {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseIssue::class to { CaseIssue(decodeFromJsonElement(Issue.serializer(), it)) },
-          CasePullRequestSimple::class to { CasePullRequestSimple(decodeFromJsonElement(PullRequestSimple.serializer(), it)) },
-          CaseProjectsV2DraftIssue::class to { CaseProjectsV2DraftIssue(decodeFromJsonElement(ProjectsV2DraftIssue.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "url" in value -> when {
+            "repository_url" in value -> CaseIssue(json.decodeFromJsonElement(Issue.serializer(), value))
+            "diff_url" in value -> CasePullRequestSimple(json.decodeFromJsonElement(PullRequestSimple.serializer(), value))
+            else -> throw UnionSerializationException(value, "expected one of the keys [repository_url, diff_url]")
+          }
+          else -> CaseProjectsV2DraftIssue(json.decodeFromJsonElement(ProjectsV2DraftIssue.serializer(), value))
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Content) {

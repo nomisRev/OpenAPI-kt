@@ -18,6 +18,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Conditions for an organization ruleset.
@@ -136,12 +137,13 @@ public sealed interface OrgRulesetConditions {
     override fun deserialize(decoder: Decoder): OrgRulesetConditions {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return json.attemptDeserialize(
-        value,
-        RepositoryNameAndRefName::class to { decodeFromJsonElement(RepositoryNameAndRefName.serializer(), it) },
-        RepositoryIdAndRefName::class to { decodeFromJsonElement(RepositoryIdAndRefName.serializer(), it) },
-        RepositoryPropertyAndRefName::class to { decodeFromJsonElement(RepositoryPropertyAndRefName.serializer(), it) },
-      )
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "repository_name" in value -> json.decodeFromJsonElement(RepositoryNameAndRefName.serializer(), value)
+        "repository_id" in value -> json.decodeFromJsonElement(RepositoryIdAndRefName.serializer(), value)
+        "repository_property" in value -> json.decodeFromJsonElement(RepositoryPropertyAndRefName.serializer(), value)
+        else -> throw UnionSerializationException(value, "expected one of the keys [repository_name, repository_id, repository_property]")
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: OrgRulesetConditions) {

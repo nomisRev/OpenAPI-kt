@@ -21,6 +21,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
@@ -98,15 +99,9 @@ public data class Collisions(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-          )
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-            value,
-            CaseInt::class to { CaseInt(decodeFromJsonElement(Int.serializer(), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
 
@@ -149,6 +144,7 @@ public data class Collisions(
       override fun deserialize(decoder: Decoder): Positional {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+        if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return json.attemptDeserialize(
           value,
           Value1::class to { decodeFromJsonElement(Value1.serializer(), it) },
@@ -215,6 +211,7 @@ public data class Collisions(
       override fun deserialize(decoder: Decoder): Result {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+        if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return json.attemptDeserialize(
           value,
           Succeeded::class to { decodeFromJsonElement(Succeeded.serializer(), it) },
@@ -261,6 +258,7 @@ public data class Collisions(
       override fun deserialize(decoder: Decoder): Titled {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+        if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return json.attemptDeserialize(
           value,
           First::class to { decodeFromJsonElement(First.serializer(), it) },

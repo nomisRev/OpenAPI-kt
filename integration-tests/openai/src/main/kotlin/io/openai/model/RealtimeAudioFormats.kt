@@ -19,6 +19,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable(with = RealtimeAudioFormats.Serializer::class)
 public sealed interface RealtimeAudioFormats {
@@ -119,12 +120,16 @@ public sealed interface RealtimeAudioFormats {
     override fun deserialize(decoder: Decoder): RealtimeAudioFormats {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return json.attemptDeserialize(
-        value,
-        AudioPcm::class to { decodeFromJsonElement(AudioPcm.serializer(), it) },
-        AudioPcmu::class to { decodeFromJsonElement(AudioPcmu.serializer(), it) },
-        AudioPcma::class to { decodeFromJsonElement(AudioPcma.serializer(), it) },
-      )
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "rate" in value -> json.decodeFromJsonElement(AudioPcm.serializer(), value)
+        else -> json.attemptDeserialize(
+          value,
+          AudioPcm::class to { decodeFromJsonElement(AudioPcm.serializer(), it) },
+          AudioPcmu::class to { decodeFromJsonElement(AudioPcmu.serializer(), it) },
+          AudioPcma::class to { decodeFromJsonElement(AudioPcma.serializer(), it) },
+        )
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: RealtimeAudioFormats) {

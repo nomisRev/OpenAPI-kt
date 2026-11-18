@@ -66,11 +66,8 @@ public sealed interface StringOrEnumOrInteger {
           AOrB::class to { decodeFromJsonElement(AOrB.serializer(), it) },
           CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
         )
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-          value,
-          CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+        else -> throw UnionSerializationException(value, "expected a string or a number")
       }
     }
 

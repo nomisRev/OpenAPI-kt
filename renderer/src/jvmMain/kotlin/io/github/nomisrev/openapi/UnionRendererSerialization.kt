@@ -142,19 +142,21 @@ private fun buildDeserializeFunction(
                 externalTypeNames = externalTypeNames,
             )
 
+        // The decision, if the union has one (`toApiTree`); else the token-kind and unique-key dispatch.
         UnionDispatch.Structural ->
-            if (anyOfDispatchAnalysis != null) {
-                buildAnyOfDeserializeCode(
-                    config = config,
-                    originalClassName = originalClassName,
-                    className = className,
-                    orderedCases = orderedCases,
-                    anyOfDispatchAnalysis = anyOfDispatchAnalysis,
-                    externalTypeNames = externalTypeNames,
-                )
-            } else {
-                buildAttemptDeserializeCode(config, originalClassName, className, orderedCases, externalTypeNames)
-            }
+            union.decisionDeserializeCodeOrNull(config, originalClassName, className, declarationCases, externalTypeNames)
+                ?: if (anyOfDispatchAnalysis != null) {
+                    buildAnyOfDeserializeCode(
+                        config = config,
+                        originalClassName = originalClassName,
+                        className = className,
+                        orderedCases = orderedCases,
+                        anyOfDispatchAnalysis = anyOfDispatchAnalysis,
+                        externalTypeNames = externalTypeNames,
+                    )
+                } else {
+                    buildAttemptDeserializeCode(config, originalClassName, className, orderedCases, externalTypeNames)
+                }
 
         is UnionDispatch.NativeDiscriminator ->
             error("Custom serializer renderer does not support native discriminator dispatch: $dispatch")
@@ -214,7 +216,7 @@ private fun buildAttemptDeserializeBody(
         .build()
 }
 
-private fun buildAttemptDeserializeCall(
+internal fun buildAttemptDeserializeCall(
     config: RenderConfig,
     originalClassName: ClassName,
     className: ClassName,
@@ -353,7 +355,7 @@ private fun tagLabelsCode(tags: List<String>): CodeBlock =
         .build()
 
 @Suppress("LongParameterList")
-private fun decodeCaseExpression(
+internal fun decodeCaseExpression(
     case: Model.Union.Case,
     rendered: RenderedUnionCase,
     config: RenderConfig,

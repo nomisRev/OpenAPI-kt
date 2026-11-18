@@ -70,18 +70,15 @@ public sealed interface EvalItemContentItem {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          CaseEvalItemContentText::class to { CaseEvalItemContentText(decodeFromJsonElement(EvalItemContentText.serializer(), it)) },
-        )
-        value is JsonObject -> json.attemptDeserialize(
-          value,
-          CaseInputTextContent::class to { CaseInputTextContent(decodeFromJsonElement(InputTextContent.serializer(), it)) },
-          CaseEvalItemContentOutputText::class to { CaseEvalItemContentOutputText(decodeFromJsonElement(EvalItemContentOutputText.serializer(), it)) },
-          CaseEvalItemInputImage::class to { CaseEvalItemInputImage(decodeFromJsonElement(EvalItemInputImage.serializer(), it)) },
-          CaseInputAudio::class to { CaseInputAudio(decodeFromJsonElement(InputAudio.serializer(), it)) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
+        value is JsonPrimitive && value.isString -> CaseEvalItemContentText(json.decodeFromJsonElement(EvalItemContentText.serializer(), value))
+        value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+          "input_text" -> CaseInputTextContent(json.decodeFromJsonElement(InputTextContent.serializer(), value))
+          "output_text" -> CaseEvalItemContentOutputText(json.decodeFromJsonElement(EvalItemContentOutputText.serializer(), value))
+          "input_image" -> CaseEvalItemInputImage(json.decodeFromJsonElement(EvalItemInputImage.serializer(), value))
+          "input_audio" -> CaseInputAudio(json.decodeFromJsonElement(InputAudio.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [input_text, output_text, input_image, input_audio]")
+        }
+        else -> throw UnionSerializationException(value, "expected a string or an object")
       }
     }
 

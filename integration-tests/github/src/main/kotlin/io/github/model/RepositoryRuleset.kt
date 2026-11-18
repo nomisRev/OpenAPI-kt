@@ -19,6 +19,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A set of rules to apply when specified conditions are met.
@@ -86,11 +87,13 @@ public data class RepositoryRuleset(
       override fun deserialize(decoder: Decoder): Conditions {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseRepositoryRulesetConditions::class to { CaseRepositoryRulesetConditions(decodeFromJsonElement(RepositoryRulesetConditions.serializer(), it)) },
-          CaseOrgRulesetConditions::class to { CaseOrgRulesetConditions(decodeFromJsonElement(OrgRulesetConditions.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "repository_name" in value -> CaseOrgRulesetConditions(json.decodeFromJsonElement(OrgRulesetConditions.serializer(), value))
+          "repository_id" in value -> CaseOrgRulesetConditions(json.decodeFromJsonElement(OrgRulesetConditions.serializer(), value))
+          "repository_property" in value -> CaseOrgRulesetConditions(json.decodeFromJsonElement(OrgRulesetConditions.serializer(), value))
+          else -> CaseRepositoryRulesetConditions(json.decodeFromJsonElement(RepositoryRulesetConditions.serializer(), value))
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Conditions) {

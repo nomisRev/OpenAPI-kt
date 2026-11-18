@@ -157,15 +157,9 @@ public data class RealtimeSessionCreateRequestGA(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            Inf::class to { decodeFromJsonElement(Inf.serializer(), it) },
-          )
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-            value,
-            CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Inf.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
 
@@ -326,16 +320,13 @@ public data class RealtimeSessionCreateRequestGA(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            CaseToolChoiceOptions::class to { CaseToolChoiceOptions(decodeFromJsonElement(ToolChoiceOptions.serializer(), it)) },
-          )
-          value is JsonObject -> json.attemptDeserialize(
-            value,
-            CaseToolChoiceFunction::class to { CaseToolChoiceFunction(decodeFromJsonElement(ToolChoiceFunction.serializer(), it)) },
-            CaseToolChoiceMCP::class to { CaseToolChoiceMCP(decodeFromJsonElement(ToolChoiceMCP.serializer(), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> CaseToolChoiceOptions(json.decodeFromJsonElement(ToolChoiceOptions.serializer(), value))
+          value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+            "function" -> CaseToolChoiceFunction(json.decodeFromJsonElement(ToolChoiceFunction.serializer(), value))
+            "mcp" -> CaseToolChoiceMCP(json.decodeFromJsonElement(ToolChoiceMCP.serializer(), value))
+            else -> throw UnionSerializationException(value, "expected 'type' to be one of [function, mcp]")
+          }
+          else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }
 
@@ -377,11 +368,11 @@ public data class RealtimeSessionCreateRequestGA(
       override fun deserialize(decoder: Decoder): Tools {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseRealtimeFunctionTool::class to { CaseRealtimeFunctionTool(decodeFromJsonElement(RealtimeFunctionTool.serializer(), it)) },
-          CaseMCPTool::class to { CaseMCPTool(decodeFromJsonElement(MCPTool.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "server_label" in value -> CaseMCPTool(json.decodeFromJsonElement(MCPTool.serializer(), value))
+          else -> CaseRealtimeFunctionTool(json.decodeFromJsonElement(RealtimeFunctionTool.serializer(), value))
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Tools) {
@@ -444,15 +435,9 @@ public data class RealtimeSessionCreateRequestGA(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            Auto::class to { decodeFromJsonElement(Auto.serializer(), it) },
-          )
-          value is JsonObject -> json.attemptDeserialize(
-            value,
-            TracingConfiguration::class to { decodeFromJsonElement(TracingConfiguration.serializer(), it) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
+          value is JsonObject -> json.decodeFromJsonElement(TracingConfiguration.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }
 

@@ -54,14 +54,12 @@ public data class Thing(
       override fun deserialize(decoder: Decoder): Uri {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            CaseIcon::class to { CaseIcon(decodeFromJsonElement(Icon.serializer(), it)) },
-            CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
-        }
+        if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
+        return json.attemptDeserialize(
+          value,
+          CaseIcon::class to { CaseIcon(decodeFromJsonElement(Icon.serializer(), it)) },
+          CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
+        )
       }
 
       override fun serialize(encoder: Encoder, `value`: Uri) {

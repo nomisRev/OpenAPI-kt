@@ -19,6 +19,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -90,11 +91,11 @@ public data class MCPTool(
       override fun deserialize(decoder: Decoder): AllowedTools {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseStrings::class to { CaseStrings(decodeFromJsonElement(ListSerializer(String.serializer()), it)) },
-          CaseMCPToolFilter::class to { CaseMCPToolFilter(decodeFromJsonElement(MCPToolFilter.serializer(), it)) },
-        )
+        return when {
+          value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+          value is JsonObject -> CaseMCPToolFilter(json.decodeFromJsonElement(MCPToolFilter.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected an array or an object")
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: AllowedTools) {
@@ -175,15 +176,9 @@ public data class MCPTool(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            MCPToolApprovalSetting::class to { decodeFromJsonElement(MCPToolApprovalSetting.serializer(), it) },
-          )
-          value is JsonObject -> json.attemptDeserialize(
-            value,
-            MCPToolApprovalFilter::class to { decodeFromJsonElement(MCPToolApprovalFilter.serializer(), it) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(MCPToolApprovalSetting.serializer(), value)
+          value is JsonObject -> json.decodeFromJsonElement(MCPToolApprovalFilter.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }
 

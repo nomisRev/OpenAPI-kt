@@ -2,6 +2,7 @@ package io.github.nomisrev.render.test.client.primitive.input.wrapped
 
 import java.lang.IllegalArgumentException
 import kotlin.Pair
+import kotlin.String
 import kotlin.collections.Map
 import kotlin.reflect.KClass
 import kotlinx.serialization.KSerializer
@@ -14,15 +15,26 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 
-public class UnionSerializationException(
+public class UnionSerializationException private constructor(
   public val payload: JsonElement,
   public val errors: Map<KClass<*>, IllegalArgumentException>,
-) : SerializationException("Failed to deserialize Json: " + payload + """
-|.
-|Errors:
-|""".trimMargin() + errors.entries.joinToString("""
-|
-|""".trimMargin()) { it.key.toString() + " - failed to deserialize: " + it.value.stackTraceToString() })
+  message: String,
+) : SerializationException(message) {
+  /**
+   * No case decodes [payload]: [errors] are what each case tried threw.
+   */
+  public constructor(payload: JsonElement, errors: Map<KClass<*>, IllegalArgumentException>) : this(payload, errors, "Failed to deserialize Json: " + payload + """
+  |.
+  |Errors:
+  |""".trimMargin() + errors.entries.joinToString("""
+  |
+  |""".trimMargin()) { it.key.toString() + " - failed to deserialize: " + it.value.stackTraceToString() })
+
+  /**
+   * No case admits [payload]: it is not what the union [expected], such as `expected an object`.
+   */
+  public constructor(payload: JsonElement, expected: String) : this(payload, emptyMap(), "Failed to deserialize Json: " + payload + ": " + expected)
+}
 
 public fun <A> Json.attemptDeserialize(json: JsonElement, vararg block: Pair<KClass<*>, Json.(JsonElement) -> A>): A {
   val errors = linkedMapOf<KClass<*>, IllegalArgumentException>()

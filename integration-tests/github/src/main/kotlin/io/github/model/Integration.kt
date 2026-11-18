@@ -84,11 +84,12 @@ public data class Integration(
       override fun deserialize(decoder: Decoder): Owner {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return json.attemptDeserialize(
-          value,
-          CaseSimpleUser::class to { CaseSimpleUser(decodeFromJsonElement(SimpleUser.serializer(), it)) },
-          CaseEnterprise::class to { CaseEnterprise(decodeFromJsonElement(Enterprise.serializer(), it)) },
-        )
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
+          "slug" in value -> CaseEnterprise(json.decodeFromJsonElement(Enterprise.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Owner) {

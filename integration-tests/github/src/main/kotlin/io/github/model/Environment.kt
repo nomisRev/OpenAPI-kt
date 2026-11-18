@@ -20,6 +20,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 /**
@@ -109,11 +110,12 @@ public data class Environment(
             override fun deserialize(decoder: Decoder): Reviewer {
               val value = decoder.decodeSerializableValue(JsonElement.serializer())
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-              return json.attemptDeserialize(
-                value,
-                CaseSimpleUser::class to { CaseSimpleUser(decodeFromJsonElement(SimpleUser.serializer(), it)) },
-                CaseTeam::class to { CaseTeam(decodeFromJsonElement(Team.serializer(), it)) },
-              )
+              return when {
+                value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+                "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
+                "slug" in value -> CaseTeam(json.decodeFromJsonElement(Team.serializer(), value))
+                else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
+              }
             }
 
             override fun serialize(encoder: Encoder, `value`: Reviewer) {
@@ -150,14 +152,17 @@ public data class Environment(
       override fun deserialize(decoder: Decoder): ProtectionRules {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        val keys = value.jsonObject.keys
-        if ("prevent_self_review" in keys || "reviewers" in keys) {
-          return json.decodeFromJsonElement(IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.serializer(), value)
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "wait_timer" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+          "prevent_self_review" in value || "reviewers" in value -> json.decodeFromJsonElement(IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.serializer(), value)
+          else -> json.attemptDeserialize(
+            value,
+            IdAndNodeIdAndType::class to { decodeFromJsonElement(IdAndNodeIdAndType.serializer(), it) },
+            IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers::class to { decodeFromJsonElement(IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.serializer(), it) },
+            IdAndNodeIdAndTypeAndWaitTimer::class to { decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), it) },
+          )
         }
-        if ("wait_timer" in keys) {
-          return json.decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
-        }
-        return json.decodeFromJsonElement(IdAndNodeIdAndType.serializer(), value)
       }
 
       override fun serialize(encoder: Encoder, `value`: ProtectionRules) {

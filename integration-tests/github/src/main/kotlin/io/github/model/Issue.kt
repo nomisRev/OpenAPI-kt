@@ -157,15 +157,9 @@ public data class Issue(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-          )
-          value is JsonObject -> json.attemptDeserialize(
-            value,
-            IdAndNodeIdAndUrlAndNameAndDescriptionAndColorAndDefault::class to { decodeFromJsonElement(IdAndNodeIdAndUrlAndNameAndDescriptionAndColorAndDefault.serializer(), it) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonObject -> json.decodeFromJsonElement(IdAndNodeIdAndUrlAndNameAndDescriptionAndColorAndDefault.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }
 

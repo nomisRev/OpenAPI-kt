@@ -129,10 +129,10 @@
     },
     {
       "id": "/components/examples/copilot-seat-detail-active/value",
-      "classification": "decode-failed",
+      "classification": "example-not-in-schema",
       "class": "io.github.model.CopilotSeatDetails",
-      "signature": "UnionSerializationException: Failed to deserialize Json: <json>",
-      "detail": "UnionSerializationException: Failed to deserialize Json: <json>"
+      "signature": "example lacks required key(s)",
+      "detail": "the example omits keys the schema requires: 'type' at $.assigning_team"
     },
     {
       "id": "/components/examples/delete-budget/value",
@@ -178,10 +178,10 @@
     },
     {
       "id": "/components/examples/environment/value",
-      "classification": "decode-failed",
+      "classification": "example-not-in-schema",
       "class": "io.github.model.Environment",
-      "signature": "UnionSerializationException: Failed to deserialize Json: <json>",
-      "detail": "UnionSerializationException: Failed to deserialize Json: <json>"
+      "signature": "example lacks required key(s)",
+      "detail": "the example omits keys the schema requires: 'type' at $.protection_rules[1]"
     },
     {
       "id": "/components/examples/full-repository-default-response/value",
@@ -341,8 +341,8 @@
       "id": "/components/examples/pending-deployment-items/value",
       "classification": "example-not-in-schema",
       "class": "io.github.model.PendingDeployment",
-      "signature": "example has a JSON type the schema does not allow",
-      "detail": "the example has array at $, the schema declares object"
+      "signature": "example lacks required key(s)",
+      "detail": "the example omits keys the schema requires: 'type' at $[0].reviewers[1].reviewer"
     },
     {
       "id": "/components/examples/projects-v2-field-items/value",

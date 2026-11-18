@@ -186,15 +186,9 @@ public data class EvalRun(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
-                      value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                        value,
-                        CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                      )
-                      value is JsonArray -> json.attemptDeserialize(
-                        value,
-                        CaseInputMessageContentList::class to { CaseInputMessageContentList(decodeFromJsonElement(InputMessageContentList.serializer(), it)) },
-                      )
-                      else -> throw UnionSerializationException(value, emptyMap())
+                      value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                      value is JsonArray -> CaseInputMessageContentList(json.decodeFromJsonElement(InputMessageContentList.serializer(), value))
+                      else -> throw UnionSerializationException(value, "expected a string or an array")
                     }
                   }
 
@@ -532,11 +526,15 @@ public data class EvalRun(
               override fun deserialize(decoder: Decoder): Template {
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-                return json.attemptDeserialize(
-                  value,
-                  CaseElse::class to { decodeFromJsonElement(CaseElse.serializer(), it) },
-                  CaseEvalItem::class to { CaseEvalItem(decodeFromJsonElement(EvalItem.serializer(), it)) },
-                )
+                return when {
+                  value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+                  "type" in value -> CaseEvalItem(json.decodeFromJsonElement(EvalItem.serializer(), value))
+                  else -> json.attemptDeserialize(
+                    value,
+                    CaseElse::class to { decodeFromJsonElement(CaseElse.serializer(), it) },
+                    CaseEvalItem::class to { CaseEvalItem(decodeFromJsonElement(EvalItem.serializer(), it)) },
+                  )
+                }
               }
 
               override fun serialize(encoder: Encoder, `value`: Template) {

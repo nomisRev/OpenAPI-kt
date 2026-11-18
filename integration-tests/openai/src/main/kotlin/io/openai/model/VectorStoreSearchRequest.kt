@@ -139,15 +139,9 @@ public data class VectorStoreSearchRequest(
               val value = decoder.decodeSerializableValue(JsonElement.serializer())
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               return when {
-                value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                  value,
-                  CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                )
-                value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-                  value,
-                  CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-                )
-                else -> throw UnionSerializationException(value, emptyMap())
+                value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                else -> throw UnionSerializationException(value, "expected a string or a number")
               }
             }
 
@@ -177,23 +171,11 @@ public data class VectorStoreSearchRequest(
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
-              value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                value,
-                CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-              )
-              value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-                value,
-                CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-              )
-              value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> json.attemptDeserialize(
-                value,
-                CaseBoolean::class to { CaseBoolean(decodeFromJsonElement(Boolean.serializer(), it)) },
-              )
-              value is JsonArray -> json.attemptDeserialize(
-                value,
-                CaseStringOrDoubleList::class to { CaseStringOrDoubleList(decodeFromJsonElement(ListSerializer(StringOrDouble.serializer()), it)) },
-              )
-              else -> throw UnionSerializationException(value, emptyMap())
+              value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+              value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+              value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
+              value is JsonArray -> CaseStringOrDoubleList(json.decodeFromJsonElement(ListSerializer(StringOrDouble.serializer()), value))
+              else -> throw UnionSerializationException(value, "expected a string, a number, a boolean or an array")
             }
           }
 
@@ -307,15 +289,9 @@ public data class VectorStoreSearchRequest(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                      value,
-                      CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                    )
-                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-                      value,
-                      CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-                    )
-                    else -> throw UnionSerializationException(value, emptyMap())
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                    else -> throw UnionSerializationException(value, "expected a string or a number")
                   }
                 }
 
@@ -345,23 +321,11 @@ public data class VectorStoreSearchRequest(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
-                  value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                    value,
-                    CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-                  )
-                  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-                    value,
-                    CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-                  )
-                  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> json.attemptDeserialize(
-                    value,
-                    CaseBoolean::class to { CaseBoolean(decodeFromJsonElement(Boolean.serializer(), it)) },
-                  )
-                  value is JsonArray -> json.attemptDeserialize(
-                    value,
-                    CaseStringOrDoubleList::class to { CaseStringOrDoubleList(decodeFromJsonElement(ListSerializer(StringOrDouble.serializer()), it)) },
-                  )
-                  else -> throw UnionSerializationException(value, emptyMap())
+                  value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
+                  value is JsonArray -> CaseStringOrDoubleList(json.decodeFromJsonElement(ListSerializer(StringOrDouble.serializer()), value))
+                  else -> throw UnionSerializationException(value, "expected a string, a number, a boolean or an array")
                 }
               }
 
@@ -491,15 +455,9 @@ public data class VectorStoreSearchRequest(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-            value,
-            CaseString::class to { CaseString(decodeFromJsonElement(String.serializer(), it)) },
-          )
-          value is JsonArray -> json.attemptDeserialize(
-            value,
-            CaseStrings::class to { CaseStrings(decodeFromJsonElement(ListSerializer(String.serializer()), it)) },
-          )
-          else -> throw UnionSerializationException(value, emptyMap())
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+          else -> throw UnionSerializationException(value, "expected a string or an array")
         }
       }
 

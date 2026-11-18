@@ -17,8 +17,10 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable(with = MapOrList.Serializer::class)
 public sealed interface MapOrList {
@@ -48,11 +50,11 @@ public sealed interface MapOrList {
     override fun deserialize(decoder: Decoder): MapOrList {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return json.attemptDeserialize(
-        value,
-        CaseStringsMap::class to { CaseStringsMap(decodeFromJsonElement(MapSerializer(String.serializer(), String.serializer()), it)) },
-        CaseStrings::class to { CaseStrings(decodeFromJsonElement(ListSerializer(String.serializer()), it)) },
-      )
+      return when {
+        value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+        value is JsonObject -> CaseStringsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), String.serializer()), value))
+        else -> throw UnionSerializationException(value, "expected an array or an object")
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: MapOrList) {

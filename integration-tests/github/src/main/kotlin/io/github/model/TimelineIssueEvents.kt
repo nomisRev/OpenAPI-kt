@@ -13,6 +13,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Timeline Event
@@ -185,31 +186,59 @@ public sealed interface TimelineIssueEvents {
     override fun deserialize(decoder: Decoder): TimelineIssueEvents {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return json.attemptDeserialize(
-        value,
-        CaseLabeledIssueEvent::class to { CaseLabeledIssueEvent(decodeFromJsonElement(LabeledIssueEvent.serializer(), it)) },
-        CaseUnlabeledIssueEvent::class to { CaseUnlabeledIssueEvent(decodeFromJsonElement(UnlabeledIssueEvent.serializer(), it)) },
-        CaseMilestonedIssueEvent::class to { CaseMilestonedIssueEvent(decodeFromJsonElement(MilestonedIssueEvent.serializer(), it)) },
-        CaseDemilestonedIssueEvent::class to { CaseDemilestonedIssueEvent(decodeFromJsonElement(DemilestonedIssueEvent.serializer(), it)) },
-        CaseRenamedIssueEvent::class to { CaseRenamedIssueEvent(decodeFromJsonElement(RenamedIssueEvent.serializer(), it)) },
-        CaseReviewRequestedIssueEvent::class to { CaseReviewRequestedIssueEvent(decodeFromJsonElement(ReviewRequestedIssueEvent.serializer(), it)) },
-        CaseReviewRequestRemovedIssueEvent::class to { CaseReviewRequestRemovedIssueEvent(decodeFromJsonElement(ReviewRequestRemovedIssueEvent.serializer(), it)) },
-        CaseReviewDismissedIssueEvent::class to { CaseReviewDismissedIssueEvent(decodeFromJsonElement(ReviewDismissedIssueEvent.serializer(), it)) },
-        CaseLockedIssueEvent::class to { CaseLockedIssueEvent(decodeFromJsonElement(LockedIssueEvent.serializer(), it)) },
-        CaseAddedToProjectIssueEvent::class to { CaseAddedToProjectIssueEvent(decodeFromJsonElement(AddedToProjectIssueEvent.serializer(), it)) },
-        CaseMovedColumnInProjectIssueEvent::class to { CaseMovedColumnInProjectIssueEvent(decodeFromJsonElement(MovedColumnInProjectIssueEvent.serializer(), it)) },
-        CaseRemovedFromProjectIssueEvent::class to { CaseRemovedFromProjectIssueEvent(decodeFromJsonElement(RemovedFromProjectIssueEvent.serializer(), it)) },
-        CaseConvertedNoteToIssueIssueEvent::class to { CaseConvertedNoteToIssueIssueEvent(decodeFromJsonElement(ConvertedNoteToIssueIssueEvent.serializer(), it)) },
-        CaseTimelineCommentEvent::class to { CaseTimelineCommentEvent(decodeFromJsonElement(TimelineCommentEvent.serializer(), it)) },
-        CaseTimelineCrossReferencedEvent::class to { CaseTimelineCrossReferencedEvent(decodeFromJsonElement(TimelineCrossReferencedEvent.serializer(), it)) },
-        CaseTimelineCommittedEvent::class to { CaseTimelineCommittedEvent(decodeFromJsonElement(TimelineCommittedEvent.serializer(), it)) },
-        CaseTimelineReviewedEvent::class to { CaseTimelineReviewedEvent(decodeFromJsonElement(TimelineReviewedEvent.serializer(), it)) },
-        CaseTimelineLineCommentedEvent::class to { CaseTimelineLineCommentedEvent(decodeFromJsonElement(TimelineLineCommentedEvent.serializer(), it)) },
-        CaseTimelineCommitCommentedEvent::class to { CaseTimelineCommitCommentedEvent(decodeFromJsonElement(TimelineCommitCommentedEvent.serializer(), it)) },
-        CaseTimelineAssignedIssueEvent::class to { CaseTimelineAssignedIssueEvent(decodeFromJsonElement(TimelineAssignedIssueEvent.serializer(), it)) },
-        CaseTimelineUnassignedIssueEvent::class to { CaseTimelineUnassignedIssueEvent(decodeFromJsonElement(TimelineUnassignedIssueEvent.serializer(), it)) },
-        CaseStateChangeIssueEvent::class to { CaseStateChangeIssueEvent(decodeFromJsonElement(StateChangeIssueEvent.serializer(), it)) },
-      )
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "id" in value -> when {
+          "url" in value -> when {
+            "commit_id" in value -> when {
+              "label" in value -> json.attemptDeserialize(
+                value,
+                CaseLabeledIssueEvent::class to { CaseLabeledIssueEvent(decodeFromJsonElement(LabeledIssueEvent.serializer(), it)) },
+                CaseUnlabeledIssueEvent::class to { CaseUnlabeledIssueEvent(decodeFromJsonElement(UnlabeledIssueEvent.serializer(), it)) },
+              )
+              "milestone" in value -> json.attemptDeserialize(
+                value,
+                CaseMilestonedIssueEvent::class to { CaseMilestonedIssueEvent(decodeFromJsonElement(MilestonedIssueEvent.serializer(), it)) },
+                CaseDemilestonedIssueEvent::class to { CaseDemilestonedIssueEvent(decodeFromJsonElement(DemilestonedIssueEvent.serializer(), it)) },
+              )
+              "rename" in value -> CaseRenamedIssueEvent(json.decodeFromJsonElement(RenamedIssueEvent.serializer(), value))
+              "review_requester" in value -> json.attemptDeserialize(
+                value,
+                CaseReviewRequestedIssueEvent::class to { CaseReviewRequestedIssueEvent(decodeFromJsonElement(ReviewRequestedIssueEvent.serializer(), it)) },
+                CaseReviewRequestRemovedIssueEvent::class to { CaseReviewRequestRemovedIssueEvent(decodeFromJsonElement(ReviewRequestRemovedIssueEvent.serializer(), it)) },
+              )
+              "dismissed_review" in value -> CaseReviewDismissedIssueEvent(json.decodeFromJsonElement(ReviewDismissedIssueEvent.serializer(), value))
+              "lock_reason" in value -> CaseLockedIssueEvent(json.decodeFromJsonElement(LockedIssueEvent.serializer(), value))
+              "assignee" in value -> json.attemptDeserialize(
+                value,
+                CaseTimelineAssignedIssueEvent::class to { CaseTimelineAssignedIssueEvent(decodeFromJsonElement(TimelineAssignedIssueEvent.serializer(), it)) },
+                CaseTimelineUnassignedIssueEvent::class to { CaseTimelineUnassignedIssueEvent(decodeFromJsonElement(TimelineUnassignedIssueEvent.serializer(), it)) },
+              )
+              "state_reason" in value -> CaseStateChangeIssueEvent(json.decodeFromJsonElement(StateChangeIssueEvent.serializer(), value))
+              else -> json.attemptDeserialize(
+                value,
+                CaseAddedToProjectIssueEvent::class to { CaseAddedToProjectIssueEvent(decodeFromJsonElement(AddedToProjectIssueEvent.serializer(), it)) },
+                CaseMovedColumnInProjectIssueEvent::class to { CaseMovedColumnInProjectIssueEvent(decodeFromJsonElement(MovedColumnInProjectIssueEvent.serializer(), it)) },
+                CaseRemovedFromProjectIssueEvent::class to { CaseRemovedFromProjectIssueEvent(decodeFromJsonElement(RemovedFromProjectIssueEvent.serializer(), it)) },
+                CaseConvertedNoteToIssueIssueEvent::class to { CaseConvertedNoteToIssueIssueEvent(decodeFromJsonElement(ConvertedNoteToIssueIssueEvent.serializer(), it)) },
+                CaseStateChangeIssueEvent::class to { CaseStateChangeIssueEvent(decodeFromJsonElement(StateChangeIssueEvent.serializer(), it)) },
+              )
+            }
+            "html_url" in value -> CaseTimelineCommentEvent(json.decodeFromJsonElement(TimelineCommentEvent.serializer(), value))
+            else -> throw UnionSerializationException(value, "expected one of the keys [commit_id, html_url]")
+          }
+          "state" in value -> CaseTimelineReviewedEvent(json.decodeFromJsonElement(TimelineReviewedEvent.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected one of the keys [url, state]")
+        }
+        "source" in value -> CaseTimelineCrossReferencedEvent(json.decodeFromJsonElement(TimelineCrossReferencedEvent.serializer(), value))
+        "sha" in value -> CaseTimelineCommittedEvent(json.decodeFromJsonElement(TimelineCommittedEvent.serializer(), value))
+        "commit_id" in value -> CaseTimelineCommitCommentedEvent(json.decodeFromJsonElement(TimelineCommitCommentedEvent.serializer(), value))
+        else -> json.attemptDeserialize(
+          value,
+          CaseTimelineLineCommentedEvent::class to { CaseTimelineLineCommentedEvent(decodeFromJsonElement(TimelineLineCommentedEvent.serializer(), it)) },
+          CaseTimelineCommitCommentedEvent::class to { CaseTimelineCommitCommentedEvent(decodeFromJsonElement(TimelineCommitCommentedEvent.serializer(), it)) },
+        )
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: TimelineIssueEvents) {

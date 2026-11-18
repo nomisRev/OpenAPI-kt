@@ -317,15 +317,9 @@ public class Audio internal constructor(
               val value = decoder.decodeSerializableValue(JsonElement.serializer())
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               return when {
-                value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-                  value,
-                  Auto::class to { decodeFromJsonElement(Auto.serializer(), it) },
-                )
-                value is JsonObject -> json.attemptDeserialize(
-                  value,
-                  CaseVadConfig::class to { CaseVadConfig(decodeFromJsonElement(VadConfig.serializer(), it)) },
-                )
-                else -> throw UnionSerializationException(value, emptyMap())
+                value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
+                value is JsonObject -> CaseVadConfig(json.decodeFromJsonElement(VadConfig.serializer(), value))
+                else -> throw UnionSerializationException(value, "expected a string or an object")
               }
             }
 
@@ -374,12 +368,12 @@ public class Audio internal constructor(
           override fun deserialize(decoder: Decoder): JsonResponse {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            return json.attemptDeserialize(
-              value,
-              CaseCreateTranscriptionResponseJson::class to { CaseCreateTranscriptionResponseJson(decodeFromJsonElement(CreateTranscriptionResponseJson.serializer(), it)) },
-              CaseCreateTranscriptionResponseDiarizedJson::class to { CaseCreateTranscriptionResponseDiarizedJson(decodeFromJsonElement(CreateTranscriptionResponseDiarizedJson.serializer(), it)) },
-              CaseCreateTranscriptionResponseVerboseJson::class to { CaseCreateTranscriptionResponseVerboseJson(decodeFromJsonElement(CreateTranscriptionResponseVerboseJson.serializer(), it)) },
-            )
+            return when {
+              value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+              "task" in value -> CaseCreateTranscriptionResponseDiarizedJson(json.decodeFromJsonElement(CreateTranscriptionResponseDiarizedJson.serializer(), value))
+              "language" in value -> CaseCreateTranscriptionResponseVerboseJson(json.decodeFromJsonElement(CreateTranscriptionResponseVerboseJson.serializer(), value))
+              else -> CaseCreateTranscriptionResponseJson(json.decodeFromJsonElement(CreateTranscriptionResponseJson.serializer(), value))
+            }
           }
 
           override fun serialize(encoder: Encoder, `value`: JsonResponse) {
@@ -511,11 +505,11 @@ public class Audio internal constructor(
           override fun deserialize(decoder: Decoder): Response {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            return json.attemptDeserialize(
-              value,
-              CaseCreateTranslationResponseJson::class to { CaseCreateTranslationResponseJson(decodeFromJsonElement(CreateTranslationResponseJson.serializer(), it)) },
-              CaseCreateTranslationResponseVerboseJson::class to { CaseCreateTranslationResponseVerboseJson(decodeFromJsonElement(CreateTranslationResponseVerboseJson.serializer(), it)) },
-            )
+            return when {
+              value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+              "language" in value -> CaseCreateTranslationResponseVerboseJson(json.decodeFromJsonElement(CreateTranslationResponseVerboseJson.serializer(), value))
+              else -> CaseCreateTranslationResponseJson(json.decodeFromJsonElement(CreateTranslationResponseJson.serializer(), value))
+            }
           }
 
           override fun serialize(encoder: Encoder, `value`: Response) {

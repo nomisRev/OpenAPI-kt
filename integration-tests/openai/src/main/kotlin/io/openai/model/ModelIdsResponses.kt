@@ -74,14 +74,12 @@ public sealed interface ModelIdsResponses {
     override fun deserialize(decoder: Decoder): ModelIdsResponses {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return when {
-        value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-          value,
-          CaseModelIdsShared::class to { CaseModelIdsShared(decodeFromJsonElement(ModelIdsShared.serializer(), it)) },
-          ResponsesOnlyModel::class to { decodeFromJsonElement(ResponsesOnlyModel.serializer(), it) },
-        )
-        else -> throw UnionSerializationException(value, emptyMap())
-      }
+      if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
+      return json.attemptDeserialize(
+        value,
+        CaseModelIdsShared::class to { CaseModelIdsShared(decodeFromJsonElement(ModelIdsShared.serializer(), it)) },
+        ResponsesOnlyModel::class to { decodeFromJsonElement(ResponsesOnlyModel.serializer(), it) },
+      )
     }
 
     override fun serialize(encoder: Encoder, `value`: ModelIdsResponses) {

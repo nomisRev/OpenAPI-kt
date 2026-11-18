@@ -75,7 +75,7 @@ val rootClassNameSpec by testSuite {
             file.members.filterIsInstance<TypeSpec>().map { "${file.packageName}.${it.name}".lowercase() }
         }
         assertEquals(types.size, types.distinct().size, "Two top-level classes with one name: $types")
-        val root = result.files.single { file -> "public constructor" in file.toString() || "fun close" in file.toString() }
+        val root = result.files.single { file -> "fun close" in file.toString() }
         return root.name to result.diagnostics.map { it.message }
     }
 
