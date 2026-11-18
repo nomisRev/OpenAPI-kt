@@ -296,6 +296,23 @@ val unionDecisionSpec by testSuite {
         assertEquals(emptyList(), warnings)
     }
 
+    test("a typed object next to any JSON value is selected by its keys, like next to any object") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [{}, ${ref("Cat")}] }""",
+                "Cat" to obj(listOf("meow"), """"meow": { "type": "string" }, "name": { "type": "string" }"""),
+            )
+        )
+        assertEquals(
+            Fallback(
+                ByKind(mapOf(JsonKind.Object to ByKey(mapOf("meow" to Case(1)), otherwise = null))),
+                fallback = Case(0),
+            ),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
     test("a free-form object case admits only objects: the fallback of the objects, not of every kind") {
         val [decision, warnings] = decision(
             mapOf("U" to """{ "oneOf": [{ "type": "string" }, { "type": "object" }, {}] }""")

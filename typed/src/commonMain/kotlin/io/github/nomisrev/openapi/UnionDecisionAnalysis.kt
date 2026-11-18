@@ -468,12 +468,18 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
                 if (!(kind == JsonKind.Null && nullIsTheUnions)) byKind.getOrPut(kind) { mutableListOf() } += Shaped(candidate, shape)
             }
         }
-        val decisions = JsonKind.entries.mapNotNull { kind -> byKind[kind]?.let { kind to decideKind(kind, it, depth) } }.toMap()
+        val decisions = JsonKind.entries.mapNotNull { kind -> byKind[kind]?.let { kind to decideKind(kind, it, depth, mustReject = forceKind) } }.toMap()
         return if (decisions.size == 1 && !forceKind) decisions.values.single() else ByKind(decisions)
     }
 
-    private fun decideKind(kind: JsonKind, shaped: List<Shaped>, depth: Int): UnionDecision {
-        singleCase(shaped.map { it.leaf }, shaped.map { it.candidate })?.let { return it }
+    /**
+     * [mustReject]: the decision is the inner one of a [Fallback] to a case that admits any JSON value, so among the
+     * objects it must select nothing for an object that no candidate has the keys of (see [objects]).
+     */
+    private fun decideKind(kind: JsonKind, shaped: List<Shaped>, depth: Int, mustReject: Boolean): UnionDecision {
+        if (!(mustReject && kind == JsonKind.Object) || shaped.any { it.shape == KindShape.Cyclic }) {
+            singleCase(shaped.map { it.leaf }, shaped.map { it.candidate })?.let { return it }
+        }
         if (shaped.any { it.shape == KindShape.Cyclic }) {
             return Ambiguous(leaves(shaped.map { it.leaf }), "nothing tells them apart before they refer to themselves", Limit.Cycle)
         }
@@ -483,7 +489,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             JsonKind.Number -> numbers(shaped)
             JsonKind.Boolean -> booleans(shaped)
             JsonKind.Array -> arrays(shaped, depth)
-            JsonKind.Object -> checkNotNull(objects(shaped.map { it.objectCandidate() }, depth, mustReject = false))
+            JsonKind.Object -> checkNotNull(objects(shaped.map { it.objectCandidate() }, depth, mustReject))
         }
     }
 
