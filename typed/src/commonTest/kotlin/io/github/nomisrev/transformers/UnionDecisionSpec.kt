@@ -290,7 +290,11 @@ val unionDecisionSpec by testSuite {
             mapOf("U" to """{ "oneOf": [{ "type": "string" }, { "type": "integer" }, {}] }""")
         )
         assertEquals(
-            Fallback(ByKind(mapOf(JsonKind.String to Case(0), JsonKind.Number to Case(1))), fallback = Case(2)),
+            // `1.5` is no integer: it is the free-form case.
+            Fallback(
+                ByKind(mapOf(JsonKind.String to Case(0), JsonKind.Number to ByNumberShape(Case(1), IntegerRange.Int64, otherwise = null))),
+                fallback = Case(2),
+            ),
             decision,
         )
         assertEquals(emptyList(), warnings)
@@ -311,6 +315,50 @@ val unionDecisionSpec by testSuite {
             decision,
         )
         assertEquals(emptyList(), warnings)
+    }
+
+    test("an enum, a format or an integer next to any JSON value is selected only for the values it admits") {
+        val [enum, enumWarnings] = decision(
+            mapOf(
+                "U" to """{ "anyOf": [${ref("Color")}, {}] }""",
+                "Color" to """{ "type": "string", "enum": ["red", "green"] }""",
+            )
+        )
+        assertEquals(
+            Fallback(
+                ByKind(mapOf(JsonKind.String to ByEnum(mapOf("red" to Case(0), "green" to Case(0)), otherwise = null))),
+                fallback = Case(1),
+            ),
+            enum,
+        )
+        assertEquals(emptyList(), enumWarnings)
+
+        val [format, _] = decision(mapOf("U" to """{ "anyOf": [{ "type": "string", "format": "uuid" }, {}] }"""))
+        assertEquals(
+            Fallback(
+                ByKind(mapOf(JsonKind.String to ByFormat(mapOf(StringFormat.Uuid to Case(0)), otherwise = null))),
+                fallback = Case(1),
+            ),
+            format,
+        )
+
+        val [integer, _] = decision(mapOf("U" to """{ "anyOf": [{ "type": "integer", "format": "int32" }, {}] }"""))
+        assertEquals(
+            Fallback(
+                ByKind(mapOf(JsonKind.Number to ByNumberShape(Case(0), IntegerRange.Int32, otherwise = null))),
+                fallback = Case(1),
+            ),
+            integer,
+        )
+
+        val [plain, _] = decision(mapOf("U" to """{ "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }, {}] }"""))
+        assertEquals(
+            Fallback(
+                ByKind(mapOf(JsonKind.String to Case(0), JsonKind.Number to Case(1), JsonKind.Boolean to Case(2))),
+                fallback = Case(3),
+            ),
+            plain,
+        )
     }
 
     test("a free-form object case admits only objects: the fallback of the objects, not of every kind") {

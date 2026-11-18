@@ -473,11 +473,14 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     }
 
     /**
-     * [mustReject]: the decision is the inner one of a [Fallback] to a case that admits any JSON value, so among the
-     * objects it must select nothing for an object that no candidate has the keys of (see [objects]).
+     * [mustReject]: the decision is the inner one of a [Fallback] to a case that admits any JSON value, so it must
+     * select nothing for a value that no candidate admits, also when one candidate admits the kind: an object that no
+     * candidate has the keys of (see [objects]), a string that is not a member of the enum or does not parse as the
+     * format, a number that is not an integer.
      */
     private fun decideKind(kind: JsonKind, shaped: List<Shaped>, depth: Int, mustReject: Boolean): UnionDecision {
-        if (!(mustReject && kind == JsonKind.Object) || shaped.any { it.shape == KindShape.Cyclic }) {
+        val checked = kind == JsonKind.Object || kind == JsonKind.String || kind == JsonKind.Number || kind == JsonKind.Boolean
+        if (!(mustReject && checked) || shaped.any { it.shape == KindShape.Cyclic }) {
             singleCase(shaped.map { it.leaf }, shaped.map { it.candidate })?.let { return it }
         }
         if (shaped.any { it.shape == KindShape.Cyclic }) {
@@ -486,7 +489,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         return when (kind) {
             JsonKind.Null -> MostSpecific(shaped.first().candidate.case(), leaves(shaped.map { it.leaf }), "null")
             JsonKind.String -> strings(shaped)
-            JsonKind.Number -> numbers(shaped)
+            JsonKind.Number -> numbers(shaped, mustReject)
             JsonKind.Boolean -> booleans(shaped)
             JsonKind.Array -> arrays(shaped, depth)
             JsonKind.Object -> checkNotNull(objects(shaped.map { it.objectCandidate() }, depth, mustReject))
@@ -584,7 +587,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         else ByEnum(enumValues(enums.map { it.first to it.second.enum.orEmpty() }), formatDecision)
     }
 
-    private fun numbers(shaped: List<Shaped>): UnionDecision {
+    private fun numbers(shaped: List<Shaped>, mustReject: Boolean): UnionDecision {
         val numbers = shaped.map { it to it.shape as KindShape.Number }
         val enums = numbers.filter { it.second.enum != null }
         val int32 = numbers.filter { it.second.enum == null && it.second.range == IntegerRange.Int32 }.map { it.first }
@@ -595,6 +598,9 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         val long = int64.decisionOrNull { "identical shapes" }
         val int = int32.decisionOrNull { "identical shapes" }
         val shapes = when {
+            // Next to a case that admits any JSON value, a number that is not an integer is that case.
+            groups <= 1 && mustReject ->
+                number ?: long?.let { ByNumberShape(it, IntegerRange.Int64, null) } ?: int?.let { ByNumberShape(it, IntegerRange.Int32, null) }
             groups <= 1 -> number ?: long ?: int
             else -> {
                 val wide = if (long != null && (int != null || number != null)) ByNumberShape(long, IntegerRange.Int64, number) else long ?: number
