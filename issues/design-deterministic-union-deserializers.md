@@ -1,7 +1,8 @@
 # Design: deterministic union deserializers
 
 **Status:** decided 2026-11-17 (see Decisions). Slice 1 (analysis and warnings, no generated-code change) is in
-`58c625a3`, see "Slice 1 results"; slices 2 to 5 are not implemented.
+`58c625a3`, see "Slice 1 results". Slice 2 (kind, tag and key decide in the generated `deserialize`) is in `6a2143e6`,
+see "Slice 2 results". Slices 3 to 5 are not implemented.
 **Scope:** how a generated `oneOf`/`anyOf` serializer picks the case for an incoming JSON value. Not about how `typed`
 builds the cases (that is `allof-union-merge-drops-branches-silently.md`, fixed in `cfba4c52`).
 
@@ -254,3 +255,69 @@ on the free-form fallback):
 
 The committed integration clients today: github.com 84 union serializers with 113 `attemptDeserialize` calls,
 openai 147 with 224, youtrack none.
+
+## Slice 2 results (2026-11-18, `6a2143e6`)
+
+For a union without a discriminator (`UnionDispatch.Structural`) that has a decision, `deserialize` is generated from
+the tree (`renderer/.../UnionDecisionRenderer.kt`). Rendered: `ByKind`, `Case`, `ByTag`, `ByKey`, `Fallback`,
+`MostSpecific`. A subtree of a later slice (`ByEnum`, `ByNumberShape`, `ByFormat`, `ByFirstElement`, `ByProperty`) or
+an `Ambiguous` one is still `json.attemptDeserialize`, over the cases of that subtree only, followed by the cases of
+an enclosing `Fallback`. `NativeDiscriminator` and `TaggedCustom` unions are not changed.
+
+```kotlin
+// oneOf [Circle (requires radius), Square (requires side)], before
+return json.attemptDeserialize(value, Pair(CaseCircle::class) { ... }, Pair(CaseSquare::class) { ... })
+
+// after
+return when {
+  value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+  "radius" in value -> CaseCircle(json.decodeFromJsonElement(Circle.serializer(), value))
+  "side" in value -> CaseSquare(json.decodeFromJsonElement(Square.serializer(), value))
+  else -> throw UnionSerializationException(value, "expected one of the keys [radius, side]")
+}
+```
+
+Behaviour that changed, as decided:
+
+- A typed object next to an any-object or any-JSON case is that typed case when the object has its first required
+  key (any declared key when it requires none); otherwise the free-form case. `{}` is the free-form case; a wrong
+  field type is the typed case's own error and no longer falls to the free-form case.
+- An unknown key under a strict `Json`, or a wrong field type, is the error of the selected case. It no longer
+  selects another case.
+- A value no case admits says what was expected (`expected an object`, `expected a string or an object`,
+  `expected one of the keys [radius, side]`, `expected 'type' to be one of [card, bank]`), through a new
+  `UnionSerializationException(payload, expected)` constructor.
+
+Two analysis gaps showed while rendering the tree, each fixed in its own commit: `d53bb877` (object cases that all
+declare a key and only some require it had no decision) and `0dde2cd4` (a typed object next to an any-JSON case,
+`oneOf [{}, Cat]`, took every object).
+
+Goldens: 60 union serializers changed. 40 are decided by the JSON kind alone, 9 by a key or a tag, 8 keep
+`attemptDeserialize` in a deferred subtree, 3 are the free-form cases above (`freeformobject-union-branch/Anything`,
+`union-token-kind-dispatch/MapOrList` and `FreeFormOrCat`). New goldens `client/union-decision` and
+`client/union-decision-write-only`, with runtime tests under the default `Json`.
+
+Integration clients: `attemptDeserialize` calls 113 to 20 in github.com, 224 to 35 in openai; youtrack changes in the
+exception helper only. Three findings of the github example round-trip baseline changed their reason, for examples
+that failed before and still fail: `decode-failed UnionSerializationException` is now `example lacks required key(s)
+'type'` at `$.assigning_team`, `$.protection_rules[1]` and `$[0].reviewers[1].reviewer`.
+
+Census with compilation (1,432 documents emitted: 1,371 compile, 48 fail, 8 time out, 5 not run): no compile error
+is in the generated code of a union decision. The errors inside a `deserialize` are in an additional-properties
+object (appcenter.ms) and an enum serializer (amazonaws.com:s3). There is no compile census of the commit before to
+compare document by document. The analysis numbers are those of "Before slice 2", except `ByKey` roots 464 to 465 and
+`Ambiguous` roots 42 to 41 (`d53bb877`); unions with an `Ambiguous` node stay 150, and their warnings go from 313 to
+319. In the generated sources (microsoft.com:graph is not rendered), counted by text: about 1,312 structural union
+deserializers in 104 documents, 434 of them still with an `attemptDeserialize` call (1,088 calls, 62 documents).
+
+Open:
+
+- Not covered by a test: a `Null` branch below `ByKind`; the guard that keeps the old code when the tree would not
+  route a JSON kind a case's serializer reads (Enum cases, a `$ref` to a nullable target; no union in the goldens or
+  in five checked documents hits it); an `anyOf` object with the unique keys of two cases, which is now the case of
+  the first key in tree order.
+- `Case.nested` is not used: a case that is a union decodes through its own serializer.
+- `TaggedCustom` trees are approximate (`taggedByDispatch` keeps the first case per tag and leaves untagged cases
+  out). They must be exact before slice 5 renders them.
+- The golden `union/protection-rules/ProtectionRules.kt` imports `jsonObject` without using it.
+
