@@ -568,9 +568,10 @@ internal fun Model.nonNullableSerializerCode(
         is Model.Primitive.Boolean -> CodeBlock.of("%T.%M()", Boolean::class, SerializerMember)
         is Model.Primitive.Unit -> CodeBlock.of("%T.%M()", Unit::class, SerializerMember)
         is Model.ByteArray, is Model.RawResponse -> CodeBlock.of("%M()", ByteArraySerializerMember)
-        is Model.Uuid -> CodeBlock.of("%T.serializer()", UuidType)
+        // `Uuid.serializer()` and `Instant.serializer()` are extensions in `kotlinx.serialization.builtins`.
+        is Model.Uuid -> CodeBlock.of("%T.%M()", UuidType, SerializerMember)
         is Model.Date -> CodeBlock.of("%T.serializer()", LocalDateType)
-        is Model.DateTime -> CodeBlock.of("%T.serializer()", InstantType)
+        is Model.DateTime -> CodeBlock.of("%T.%M()", InstantType, SerializerMember)
         is Model.FreeFormJson -> CodeBlock.of("%T.serializer()", if (isObject) JsonObjectType else JsonElementType)
         is Model.Collection ->
             if (inner is Model.FreeFormJson) {
