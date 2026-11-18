@@ -1,6 +1,15 @@
 # An inline nullable response or request body is generated as not nullable
 
-**Status:** open, found 2026-11-18 while reading the generated code for graph's
+**Status:** partly fixed in `97c8da90`: an operation with one response returns its inline nullable body as nullable
+(`Response?`, also `JsonResponse?` with one method per content type), and a JSON `null` is `null`. Open, each needs an
+API change and a proposal: (1) an operation with several status codes, where the inline model is the sealed case
+itself (`data class Ok(...) : Response`), so `null` has no representation and still fails to decode (checked with a
+probe test); (2) a required inline nullable union request body, generated as one overload per case
+(`invoke(body: User)`, `invoke(body: String)`), cannot send `null`; (3) a required inline nullable object request body
+is spread into parameters and cannot send `null`. No integration client and no existing golden changed. Re-check of
+unicourt.com: no operation's signature changed (its one such response was not looked at further); microsoft.com:graph
+was not re-run (its render phase runs out of memory). An inline nullable enum response is covered by the fix but by
+no test. Found 2026-11-18 while reading the generated code for graph's
 `anyOf: [{$ref: X}, {type: object, nullable: true}]`.
 **Confirmed:** 2026-11-18 at `899894dd`, by generating clients for small documents with the census worker and reading
 the renderer. No runtime test yet.
@@ -54,7 +63,8 @@ The model is nullable; the renderer names the nested class without reading it.
 `invoke(): Response?`, decoded with `response.body<Response?>()`, for every inline response model that admits `null`;
 an inline nullable request body takes `body: Body?`.
 
-## Not checked
+## Proof
 
-The per-status sealed response classes (`buildDataResponseTypeSpec`, `buildInlineResponseCaseTypeSpec`), and whether
-`response.body<Response?>()` reads a JSON `null` with Ktor's content negotiation.
+Renderer golden `client/inline-nullable-body` and `InlineNullableBodyRuntimeTest` with the default `Json` and
+`MockEngine`: `null` and a value for the three response shapes and for both content-type methods. The golden also
+holds the several-status operation and the two request bodies as they are generated today.

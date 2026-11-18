@@ -229,7 +229,7 @@ Counts are documents affected; see each report for how they were counted.
 | [allof-sibling-properties-dropped](allof-sibling-properties-dropped.md) | `properties`, `required` and other keywords next to `allOf` are dropped: a subtype has its base's properties only (graphrbac `User`: 3 of 14). Found 2026-11-17 | 12 with properties (847), 189 schemas with `required` |
 | [inline-request-body-composite-members-dropped](inline-request-body-composite-members-dropped.md) | An inline `type: object` request body is generated without its `allOf` / `oneOf` / `anyOf` members. Found 2026-11-17 | not counted |
 | [union-sibling-properties-dropped](union-sibling-properties-dropped.md) | `properties` next to a `oneOf` / `anyOf` of real branches are in no case. Found 2026-11-17 | 49 schemas, 1 confirmed |
-| [inline-nullable-body-not-nullable](inline-nullable-body-not-nullable.md) | An inline nullable response body is `Response`, not `Response?`: a `null` body fails to decode; an inline nullable request body cannot send `null` | 718 responses in 2 (graph 717) |
+| [inline-nullable-body-not-nullable](inline-nullable-body-not-nullable.md) | An inline nullable response body is `Response`, not `Response?`: a `null` body fails to decode; an inline nullable request body cannot send `null` | 718 responses in 2 (graph 717); one-response operations fixed in `97c8da90` |
 
 ### 2. Regressions from this branch
 
