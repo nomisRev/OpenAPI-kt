@@ -270,7 +270,8 @@ Counts are documents affected; see each report for how they were counted.
   [discriminated-base-inline-property-class-in-case](discriminated-base-inline-property-class-in-case.md) (0, latent).
   [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) (8, includes Stripe),
   [null-type-schema-crash](null-type-schema-crash.md) (1),
-  [remote-references-not-supported](remote-references-not-supported.md) (0 in the corpus).
+  [remote-references-not-supported](remote-references-not-supported.md) (0 in the corpus),
+  [untyped-mixed-enum-component-not-declared](untyped-mixed-enum-component-not-declared.md) (0 in the corpus).
 - Parse:
   [enum-structured-members-fail-parse](enum-structured-members-fail-parse.md) (5),
   [root-extensions-dropped](root-extensions-dropped.md) (430, no effect on generated code today).

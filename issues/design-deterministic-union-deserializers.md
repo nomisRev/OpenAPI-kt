@@ -2,7 +2,8 @@
 
 **Status:** decided 2026-11-17 (see Decisions). Slice 1 (analysis and warnings, no generated-code change) is in
 `58c625a3`, see "Slice 1 results". Slice 2 (kind, tag and key decide in the generated `deserialize`) is in `6a2143e6`,
-see "Slice 2 results". Slices 3 to 5 are not implemented.
+see "Slice 2 results". Slice 3 (enum membership, integer or number, string formats) is in `4b5e71e8`, see "Slice 3
+results". Slices 4 and 5 are not implemented.
 **Scope:** how a generated `oneOf`/`anyOf` serializer picks the case for an incoming JSON value. Not about how `typed`
 builds the cases (that is `allof-union-merge-drops-branches-silently.md`, fixed in `cfba4c52`).
 
@@ -321,3 +322,92 @@ Open:
   out). They must be exact before slice 5 renders them.
 - The golden `union/protection-rules/ProtectionRules.kt` imports `jsonObject` without using it.
 
+## Slice 3 results (2026-11-18, `4b5e71e8`)
+
+`ByEnum`, `ByNumberShape` and `ByFormat` are rendered. `ByFirstElement`, `ByProperty` and `Ambiguous` subtrees are
+still `json.attemptDeserialize`.
+
+```kotlin
+// anyOf [string, AssistantSupportedModels (string enum)] (openai), before
+if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
+return json.attemptDeserialize(value, Pair(CaseAssistantSupportedModels::class) { ... }, Pair(CaseString::class) { ... })
+
+// after
+if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
+return when (value.content) {
+  "gpt-5", "gpt-5-mini", ... -> CaseAssistantSupportedModels(json.decodeFromJsonElement(AssistantSupportedModels.serializer(), value))
+  else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+}
+
+// oneOf [integer (int64), number], after the number check
+return when {
+  value.longOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+  else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+}
+
+// oneOf [date-time, uuid], after the string check
+return try {
+  CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
+} catch (e: IllegalArgumentException) {
+  try {
+    CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
+  } catch (e: IllegalArgumentException) {
+    throw UnionSerializationException(value, "expected a string of format date-time or uuid")
+  }
+}
+```
+
+- **Enum.** A `when` on `value.content` for a string enum; on `value.longOrNull`, `doubleOrNull`, `floatOrNull` or
+  `booleanOrNull` for an enum whose serializer reads that kind. Values that select the same case share a branch, and
+  a branch equal to the `else` is left out. No match and no other case: `expected one of [a, b]`.
+- **Exactness rule.** The check is rendered only when every enum the values select is a `Model.Enum` whose Kotlin
+  serializer reads exactly that kind and those values. An untyped or mixed enum, and an enum with a `null` member
+  next to typed members, are string enums in Kotlin (see `enum-and-default-values-stored-as-strings.md`); a check
+  on the number would select a case that cannot read it, so those keep `attemptDeserialize`. Two spellings of one
+  number (`1`, `1.0`) with different decisions also keep it.
+- **Integer or number.** `value.intOrNull != null`, `value.longOrNull != null`, else the number case. Without a
+  number case: `expected an integer`.
+- **Format.** The formats are tried in the order date-time, date, uuid, then the plain string case. The parse of
+  the format's own serializer is the check, so there is no second parser to keep in step. Rendered only when every
+  format decides a single case.
+
+Behaviour that changed:
+
+- A value no case admits has a short message (`expected one of [red, green]`, `expected an integer`, `expected a
+  string of format date-time or uuid`) and empty `errors`.
+- With `decodeEnumsCaseInsensitive = true`, `"RED"` no longer selects an enum case with the value `red`: it is the
+  string case when there is one, otherwise the error above. Before, the enum's serializer was tried and accepted
+  it.
+- The order of the formats is fixed; it was the priority order of the cases. No string is both a date-time, a date
+  and a uuid, so the selected case is the same.
+
+Two gaps showed while rendering, each fixed in its own commit: `cdc837a8` (since slice 2, a single enum, format or
+integer case next to an any-JSON case took every value of its kind: `anyOf [Color, {}]` failed on `"blue"`) and
+`95613ec7` (a union of only a date-time and a uuid did not compile, the `serializer` import was missing). One new
+report, not fixed: `untyped-mixed-enum-component-not-declared.md`.
+
+Goldens: 7 existing union serializers changed (3 enum, 1 integer or number, 3 format; `union/all-primitives` counts
+for a format, its `Float` next to `Double` is `Ambiguous` and keeps `attemptDeserialize`). New golden
+`client/union-decision-primitives` (21 unions) with 19 runtime tests under the default `Json`.
+
+Integration clients: 4 files in github.com and 7 in openai change; `attemptDeserialize` calls 20 to 17 and 35 to 31.
+The round-trip baselines do not change. openai `ModelIdsResponses | string`-style unions with two plain string
+cases keep `attemptDeserialize` in the `else`: they are ambiguous.
+
+Census with compilation (1,432 documents emitted: 1,377 compile, 48 fail, 2 time out, 5 not run): the failure groups
+are those of slice 2, and no compile error is in the generated code of a union decision. The 6 more that compile
+timed out before. The analysis summary does not change. In the generated sources, counted by text: 1,348 structural
+union deserializers in 105 documents, 396 of them still with an `attemptDeserialize` call (1,050 calls, 59
+documents); the slice 2 figures were 434, 1,088 and 62 (its totals of 1,312 and 104 came from a slightly different
+text count). A number check is in 35 deserializers, an enum check in 3, a format check in 1: in the corpus most of
+what is left is `Ambiguous` or waits for slices 4 and 5.
+
+Open:
+
+- Verified under the default `Json` only. `allowSpecialFloatingPointValues` with a float enum check and `isLenient`
+  are not tested.
+- `{type: integer, enum: [300, null]}` in a union: the case is selected by trying, and it reads `300` but writes
+  `"300"`, which it cannot read back. This is the open item of `enum-and-default-values-stored-as-strings.md`.
+- For slice 4: a single array case next to an any-JSON case with a wrong element is the array case's own error
+  since slice 2; before, it fell to the free-form case.
+- The open items of slice 2 still stand.
