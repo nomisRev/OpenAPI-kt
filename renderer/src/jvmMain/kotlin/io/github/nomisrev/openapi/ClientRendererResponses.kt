@@ -273,7 +273,16 @@ internal fun Route.invokeReturnType(
             methodClassName.nestedClass(contentTypeResponseTypeName(contentType))
 
         else -> methodClassName.nestedClass("Response")
+            .copy(nullable = !returns.needsSealedInterface() && returns.singlePreferredModelOrNull().isNullableInlineType())
     }
+
+/**
+ * Whether [this] is an inline model that admits `null` and is generated as a type of its own (an object, an enum or a
+ * union), which the operation then returns as nullable, so that a JSON `null` body is `null`.
+ */
+private fun Model?.isNullableInlineType(): Boolean =
+    this != null && isNullable && isRouteInlineModel() &&
+        (this is Model.Object || this is Model.Enum || this is Model.Union)
 
 internal fun Route.Returns.isSingleUnitResponse(): Boolean {
     if (needsSealedInterface()) return false
@@ -319,6 +328,7 @@ private fun Route.separateMethodDirectReturnType(
     val inlineTypeSpec = separateMethodDirectInlineTypeSpecOrNull(config, methodClassName, inlineModelScope, contentType)
     return when {
         inlineTypeSpec != null -> methodClassName.nestedClass(contentTypeResponseTypeName(contentType))
+            .copy(nullable = model.isNullable)
         model is Model.Primitive.Unit -> com.squareup.kotlinpoet.UNIT
         else -> inlineModelScope.remapResponseType(model, config)
     }
