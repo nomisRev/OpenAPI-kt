@@ -179,7 +179,8 @@ Readings taken where this document was open or contradicted itself:
 - The analysis recurses through shared properties and array items, three levels deep, and stops at a schema it meets
   again. Stopping at either is ambiguous.
 - A free-form case (any JSON value, or any object) is the fallback of the other cases, without a warning. A case that
-  is itself a union is decided through its cases. Both are in `UnionDecisionRules`; the first is **not confirmed**.
+  is itself a union is decided through its cases. Both are in `UnionDecisionRules`. The first was open until
+  2026-11-18, see "The free-form object branch of microsoft.com:graph".
 - `null` that several cases admit, an empty array, and an object without the one optional property that tells two
   cases apart select the first such case without a warning: they read the value alike.
 - A key that a group of cases all require and no other case declares selects the group, which is decided further.
@@ -215,3 +216,41 @@ document and before any merging.
 Not seen by the analysis: values that only a description states (GitHub's `event`), string patterns and number
 ranges. A discriminated hierarchy as a case counts as one object with the keys of all its subtypes. A nested union's
 own discriminator is not used once its cases are flattened.
+
+## The free-form object branch of microsoft.com:graph (decided 2026-11-18)
+
+`anyOf: [{$ref: X}, {type: object, nullable: true}]` stays what the document says: a case for `X`, a case for any
+object, and a nullable union (`null` is the union's own, not a case). It is not read as "nullable `X`".
+
+- The shape is in one document of the 2,528 in the snapshot: 3,512 times in microsoft.com:graph, always `anyOf` with
+  exactly these two branches, and `{type: object, nullable: true}` appears nowhere else in it. 303 of the `$ref`
+  targets are string enums, 2,097 objects, 1,112 `allOf` objects. No other document has a nullable branch that only
+  says `type: object`; about 150 not-nullable ones in about 30 documents are real alternatives (github.com
+  `oneOf [string, object]`).
+- It is how Microsoft's OpenAPI.NET.OData 1.x wrote a nullable type reference
+  (`OpenApiEdmTypeSchemaGenerator.cs` on the branch `support/v1`: `AnyOf = [reference, { Type = "object", Nullable =
+  true }]` when `typeReference.IsNullable`, for structured, enum and type-definition references). The current `main`
+  writes `{ Type = JsonSchemaType.Null }` as the second branch. So the document means `X?`.
+- Decided: no special case. Reading one shape of one document against the specification would make
+  `{type: object, nullable: true}` and `{type: object}` behave differently. A user who wants `X?` rewrites the
+  document; an overlay or a transformer for that does not exist yet and is a feature of its own.
+
+## Before slice 2 (2026-11-18, census at `899894dd`)
+
+`unions.json` also has `shapes`: the unions by `<OneOf|AnyOf>/<dispatch>:<the node kinds of the decision>`. The same
+7,521 unions in 138 documents, after `6edef826` and `da0ddef8` (root `Fallback` 4,735, `ByKind` 1,895; 4,743 depend
+on the free-form fallback):
+
+| Decision uses | Unions | Documents |
+| --- | ---: | ---: |
+| `Case`, `ByKind`, `MostSpecific` only (the JSON kind decides) | 1,675 | 66 |
+| those and `ByTag`, `ByKey`, `Fallback` (slice 2) | 5,082 | 76 |
+| a node of a later slice, or `Ambiguous` | 610 | 71 |
+| a declared or inferred discriminator (`NativeDiscriminator`, `TaggedCustom`) | 154 | 34 |
+
+4,701 of the 5,082 are one shape, `ByKey, Case, Fallback`: 4,700 in microsoft.com:graph (`anyOf: [{$ref: X},
+{type: object, nullable: true}]`). The 610: `ByEnum` 269, `Ambiguous` 150, `ByFirstElement` 156, `ByProperty` 157,
+`ByNumberShape` 36, `ByFormat` 16 (a union counts once per node kind it has).
+
+The committed integration clients today: github.com 84 union serializers with 113 `attemptDeserialize` calls,
+openai 147 with 224, youtrack none.
