@@ -284,19 +284,28 @@ private class Shaped(val candidate: Candidate, val shape: KindShape) {
     val leaf: Int get() = candidate.leaf
 }
 
-/** An object candidate: its declared [properties], and the ones removed because they told it apart ([stripped]). */
+/**
+ * An object candidate: its declared [properties], the ones removed because they told it apart ([stripped]), and the
+ * keys the object is known to have because a key only some candidates require was checked ([present]).
+ */
 private class ObjectCandidate(
     val candidate: Candidate,
     val properties: Map<String, Model.Object.Property>,
     val tags: Map<String, Set<String>>,
     val isFreeForm: Boolean,
     val stripped: List<String> = emptyList(),
+    val present: List<String> = emptyList(),
 ) {
     val leaf: Int get() = candidate.leaf
     val required: Set<String> get() = properties.filterValues { it.isRequired }.keys
 
     fun without(keys: Collection<String>): ObjectCandidate =
-        ObjectCandidate(candidate, properties - keys.toSet(), tags - keys.toSet(), isFreeForm, stripped + keys)
+        ObjectCandidate(candidate, properties - keys.toSet(), tags - keys.toSet(), isFreeForm, stripped + keys, present)
+
+    /** Without [key], which did not tell it apart: an object known to have it ([isPresent]) or known not to. */
+    fun checked(key: String, isPresent: Boolean): ObjectCandidate = ObjectCandidate(
+        candidate, properties - key, tags - key, isFreeForm, stripped, if (isPresent) present + key else present,
+    )
 }
 
 private val AnyKind = JsonKind.entries.toSet()
@@ -675,7 +684,8 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
 
     /**
      * Decides among object candidates, in this order: a free-form object is the fallback of the others; a tag; a key
-     * only one case declares (required, then optional); the value of a property every case declares. [mustReject]: the
+     * only one case declares (required, then optional); the value of a property every case declares; a key every case
+     * declares and only some require (see [byRequired]). [mustReject]: the
      * decision is the inner one of a [Fallback], so it must select nothing for an object that no candidate has the keys
      * of, rather than always select its last candidate.
      */
@@ -755,7 +765,24 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             }
             ambiguous.mapNotNullTo(limits) { node -> node.limit?.let { it to name } }
         }
-        return terminal(candidates, limits)
+        return byRequired(candidates, depth, mustReject) ?: terminal(candidates, limits)
+    }
+
+    /**
+     * By a key that every candidate declares, that some require and some do not, when nothing else tells them apart:
+     * an object without it is one of the candidates that do not require it, and an object with it is decided among
+     * all of them without the key. One key at a time; the decisions below it apply the next. Not for candidates that
+     * all had a key that told them apart removed: [terminal] selects the most specific of those without a warning.
+     */
+    private fun byRequired(candidates: List<ObjectCandidate>, depth: Int, mustReject: Boolean): UnionDecision? {
+        if (candidates.all { it.stripped.isNotEmpty() }) return null
+        val key = candidates.first().properties.keys.firstOrNull { name ->
+            candidates.all { name in it.properties } &&
+                candidates.any { name in it.required } && candidates.any { name !in it.required }
+        } ?: return null
+        val present = checkNotNull(objects(candidates.map { it.checked(key, isPresent = true) }, depth, mustReject = false))
+        val absent = candidates.filter { key !in it.required }.map { it.checked(key, isPresent = false) }
+        return ByKey(mapOf(key to present), objects(absent, depth, mustReject))
     }
 
     /** Nothing tells the candidates apart. */
@@ -774,7 +801,11 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             )
             stripped.isNotEmpty() -> Ambiguous(leaves, plusOptionalReason(stripped, declared))
             candidates.map { shapeKey(it.candidate.model) }.distinct().size == 1 -> Ambiguous(leaves, "identical shapes")
-            else -> Ambiguous(leaves, "no key or property tells them apart")
+            else -> {
+                val present = candidates.flatMap { it.present }.distinct()
+                if (present.isEmpty()) Ambiguous(leaves, "no key or property tells them apart")
+                else Ambiguous(leaves, "no key or property tells apart an object with " + present.joinToString(" and ") { "'$it'" })
+            }
         }
     }
 

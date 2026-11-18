@@ -44,7 +44,10 @@ sealed interface UnionDecision {
 
     /**
      * By the presence of a key in the object, in the order of [keys]: the first key the object has selects its
-     * decision, and an object with none of them selects [otherwise]. Each key is declared by one case only.
+     * decision, and an object with none of them selects [otherwise]. Either each key is declared by one case only (or
+     * required by some cases and declared by no other), and selects those; or [keys] is one key that every case
+     * declares and only some require, when nothing else tells the cases apart: an object with it is decided among
+     * all the cases, and [otherwise] among the cases that do not require it.
      */
     @Serializable
     @SerialName("ByKey")

@@ -383,6 +383,155 @@ val unionDecisionSpec by testSuite {
         )
     }
 
+    val xy = """"x": { "type": "string" }, "y": { "type": "string" }"""
+
+    test("a key both cases declare and only one requires: an object without it is the other case") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}] }""",
+                "A" to obj(listOf("x", "y"), xy),
+                "B" to obj(listOf("y"), xy),
+            )
+        )
+        assertEquals(
+            ByKey(
+                mapOf("x" to Ambiguous(listOf(0, 1), "no key or property tells apart an object with 'x'")),
+                otherwise = Case(1),
+            ),
+            decision,
+        )
+        assertEquals(
+            listOf("Union 'U': cases 'A' and 'B' admit the same values (no key or property tells apart an object with 'x')."),
+            warnings,
+        )
+    }
+
+    test("a key only some cases require narrows an object without it to the others, which can still be ambiguous") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}, ${ref("C")}] }""",
+                "A" to obj(listOf("x", "y"), xy),
+                "B" to obj(listOf("y"), xy),
+                "C" to obj(listOf("y"), xy),
+            )
+        )
+        assertEquals(
+            ByKey(
+                mapOf("x" to Ambiguous(listOf(0, 1, 2), "no key or property tells apart an object with 'x'")),
+                otherwise = Ambiguous(listOf(1, 2), "identical shapes"),
+            ),
+            decision,
+        )
+        assertEquals(
+            listOf(
+                "Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x').",
+                "Union 'U': cases 'B' and 'C' admit the same values (identical shapes).",
+            ).sorted(),
+            warnings.sorted(),
+        )
+    }
+
+    test("a key only some cases require narrows an object without it to the others, which another key tells apart") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}, ${ref("C")}] }""",
+                "A" to obj(listOf("x", "y"), """$xy, "z": { "type": "string" }"""),
+                "B" to obj(listOf("y", "z"), """$xy, "z": { "type": "string" }"""),
+                "C" to obj(listOf("y"), xy),
+            )
+        )
+        assertEquals(
+            ByKey(
+                mapOf("x" to Ambiguous(listOf(0, 1, 2), "no key or property tells apart an object with 'x'")),
+                otherwise = ByKey(mapOf("z" to Case(1)), otherwise = Case(2)),
+            ),
+            decision,
+        )
+        assertEquals(
+            listOf("Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x')."),
+            warnings,
+        )
+    }
+
+    test("several keys only some cases require are applied one after the other") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}, ${ref("C")}] }""",
+                "A" to obj(listOf("x", "y"), xy),
+                "B" to obj(listOf("y"), xy),
+                "C" to obj(emptyList(), xy),
+            )
+        )
+        assertEquals(
+            ByKey(
+                mapOf(
+                    "x" to ByKey(
+                        mapOf("y" to Ambiguous(listOf(0, 1, 2), "no key or property tells apart an object with 'x' and 'y'")),
+                        otherwise = Case(2),
+                    )
+                ),
+                otherwise = ByKey(
+                    mapOf("y" to Ambiguous(listOf(1, 2), "no key or property tells apart an object with 'y'")),
+                    otherwise = Case(2),
+                ),
+            ),
+            decision,
+        )
+        assertEquals(
+            listOf(
+                "Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x' and 'y').",
+                "Union 'U': cases 'B' and 'C' admit the same values (no key or property tells apart an object with 'y').",
+            ).sorted(),
+            warnings.sorted(),
+        )
+    }
+
+    test("a key only some cases require, before a free-form object case: the other case still rejects other objects") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}, { "type": "object" }] }""",
+                "A" to obj(listOf("x", "y"), xy),
+                "B" to obj(listOf("y"), xy),
+            )
+        )
+        assertEquals(
+            Fallback(
+                ByKey(
+                    mapOf("x" to Ambiguous(listOf(0, 1), "no key or property tells apart an object with 'x'")),
+                    otherwise = ByKey(mapOf("y" to Case(1)), otherwise = null),
+                ),
+                fallback = Case(2),
+            ),
+            decision,
+        )
+        assertEquals(
+            listOf("Union 'U': cases 'A' and 'B' admit the same values (no key or property tells apart an object with 'x')."),
+            warnings,
+        )
+    }
+
+    test("keys that every case or no case requires do not tell the cases apart") {
+        val [none, noneWarnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}] }""",
+                "A" to obj(emptyList(), xy),
+                "B" to obj(emptyList(), xy),
+            )
+        )
+        assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), none)
+        assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes)."), noneWarnings)
+
+        val [all, allWarnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}] }""",
+                "A" to obj(listOf("x", "y"), xy),
+                "B" to obj(listOf("x", "y"), xy),
+            )
+        )
+        assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), all)
+        assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes)."), allWarnings)
+    }
+
     test("cases that differ only below the depth limit are ambiguous, with a warning") {
         fun nested(levels: Int, leaf: String): String =
             if (levels == 0) leaf else obj(listOf("p"), """"p": ${nested(levels - 1, leaf)}""")
