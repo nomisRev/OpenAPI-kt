@@ -4280,11 +4280,15 @@ public class Users internal constructor(
               val value = decoder.decodeSerializableValue(JsonElement.serializer())
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
-              return json.attemptDeserialize(
-                value,
-                CaseStarredRepositoryList::class to { CaseStarredRepositoryList(decodeFromJsonElement(ListSerializer(StarredRepository.serializer()), it)) },
-                CaseRepositoryList::class to { CaseRepositoryList(decodeFromJsonElement(ListSerializer(Repository.serializer()), it)) },
-              )
+              return when (val first = value.firstOrNull()) {
+                null -> CaseStarredRepositoryList(json.decodeFromJsonElement(ListSerializer(StarredRepository.serializer()), value))
+                else -> when {
+                  first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
+                  "repo" in first -> CaseStarredRepositoryList(json.decodeFromJsonElement(ListSerializer(StarredRepository.serializer()), value))
+                  "id" in first -> CaseRepositoryList(json.decodeFromJsonElement(ListSerializer(Repository.serializer()), value))
+                  else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [repo, id]")
+                }
+              }
             }
 
             override fun serialize(encoder: Encoder, `value`: Response) {

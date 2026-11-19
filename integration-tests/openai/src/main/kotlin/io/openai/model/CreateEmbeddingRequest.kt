@@ -22,6 +22,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -95,12 +96,15 @@ public data class CreateEmbeddingRequest(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonArray -> json.attemptDeserialize(
-            value,
-            CaseStrings::class to { CaseStrings(decodeFromJsonElement(ListSerializer(String.serializer()), it)) },
-            CaseLongs::class to { CaseLongs(decodeFromJsonElement(ListSerializer(Long.serializer()), it)) },
-            CaseLongsList::class to { CaseLongsList(decodeFromJsonElement(ListSerializer(ListSerializer(Long.serializer())), it)) },
-          )
+          value is JsonArray -> when (val first = value.firstOrNull()) {
+            null -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+            else -> when {
+              first is JsonPrimitive && first.isString -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+              first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongs(json.decodeFromJsonElement(ListSerializer(Long.serializer()), value))
+              first is JsonArray -> CaseLongsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(Long.serializer())), value))
+              else -> throw UnionSerializationException(value, "expected the first element to be a string, a number or an array")
+            }
+          }
           else -> throw UnionSerializationException(value, "expected a string or an array")
         }
       }

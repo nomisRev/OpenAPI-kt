@@ -28,14 +28,21 @@ internal enum class JsonTokenKind {
 
     val isPrimitive: kotlin.Boolean get() = this != Array && this != Object
 
-    /** A condition on the decoded `value` that holds exactly for this kind, independent of the other conditions. */
-    fun condition(): CodeBlock = when (this) {
-        String -> CodeBlock.of("value is %T && value.isString", JsonPrimitiveType)
-        Number -> CodeBlock.of("value is %T && !value.isString && value.%M != null", JsonPrimitiveType, DoubleOrNullMember)
-        Boolean -> CodeBlock.of("value is %T && !value.isString && value.%M != null", JsonPrimitiveType, BooleanOrNullMember)
-        Null -> CodeBlock.of("value is %T", JsonNullType)
-        Array -> CodeBlock.of("value is %T", JsonArrayType)
-        Object -> CodeBlock.of("value is %T", JsonObjectType)
+    /**
+     * A condition on the decoded `value` (or the JSON element named [subject]) that holds exactly for this kind,
+     * independent of the other conditions.
+     */
+    fun condition(subject: kotlin.String = "value"): CodeBlock = when (this) {
+        String -> CodeBlock.of("%L is %T && %L.isString", subject, JsonPrimitiveType, subject)
+        Number -> CodeBlock.of(
+            "%L is %T && !%L.isString && %L.%M != null", subject, JsonPrimitiveType, subject, subject, DoubleOrNullMember,
+        )
+        Boolean -> CodeBlock.of(
+            "%L is %T && !%L.isString && %L.%M != null", subject, JsonPrimitiveType, subject, subject, BooleanOrNullMember,
+        )
+        Null -> CodeBlock.of("%L is %T", subject, JsonNullType)
+        Array -> CodeBlock.of("%L is %T", subject, JsonArrayType)
+        Object -> CodeBlock.of("%L is %T", subject, JsonObjectType)
     }
 }
 
@@ -96,10 +103,11 @@ internal fun Model.Object.transparentWrappedValueOrNull(): Model? =
         ?.takeIf { isTransparentWrapper && additionalProperties == Model.Object.AdditionalProperties.False }
 
 internal class TokenKindBranch<C>(val kinds: List<JsonTokenKind>, val cases: List<C>) {
-    fun condition(): CodeBlock =
-        if (kinds.size == 1) kinds.single().condition()
+    fun condition(subject: String = "value"): CodeBlock =
+        if (kinds.size == 1) kinds.single().condition(subject)
         else kinds.map { kind ->
-            if (kind.isPrimitive && kind != JsonTokenKind.Null) CodeBlock.of("(%L)", kind.condition()) else kind.condition()
+            if (kind.isPrimitive && kind != JsonTokenKind.Null) CodeBlock.of("(%L)", kind.condition(subject))
+            else kind.condition(subject)
         }.joinToCode(" || ")
 }
 

@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
@@ -80,11 +81,14 @@ public data class CreateModerationRequest(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonArray -> json.attemptDeserialize(
-            value,
-            CaseStrings::class to { CaseStrings(decodeFromJsonElement(ListSerializer(String.serializer()), it)) },
-            CaseImageUrlOrTextList::class to { CaseImageUrlOrTextList(decodeFromJsonElement(ListSerializer(ImageUrlOrText.serializer()), it)) },
-          )
+          value is JsonArray -> when (val first = value.firstOrNull()) {
+            null -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+            else -> when {
+              first is JsonPrimitive && first.isString -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+              first is JsonObject -> CaseImageUrlOrTextList(json.decodeFromJsonElement(ListSerializer(ImageUrlOrText.serializer()), value))
+              else -> throw UnionSerializationException(value, "expected the first element to be a string or an object")
+            }
+          }
           else -> throw UnionSerializationException(value, "expected a string or an array")
         }
       }

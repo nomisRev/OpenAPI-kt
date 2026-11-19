@@ -22801,11 +22801,15 @@ public class Repos internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
-                  return json.attemptDeserialize(
-                    value,
-                    CaseSimpleUserList::class to { CaseSimpleUserList(decodeFromJsonElement(ListSerializer(SimpleUser.serializer()), it)) },
-                    CaseStargazerList::class to { CaseStargazerList(decodeFromJsonElement(ListSerializer(Stargazer.serializer()), it)) },
-                  )
+                  return when (val first = value.firstOrNull()) {
+                    null -> CaseSimpleUserList(json.decodeFromJsonElement(ListSerializer(SimpleUser.serializer()), value))
+                    else -> when {
+                      first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
+                      "login" in first -> CaseSimpleUserList(json.decodeFromJsonElement(ListSerializer(SimpleUser.serializer()), value))
+                      "user" in first -> CaseStargazerList(json.decodeFromJsonElement(ListSerializer(Stargazer.serializer()), value))
+                      else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [login, user]")
+                    }
+                  }
                 }
 
                 override fun serialize(encoder: Encoder, `value`: Ok) {
