@@ -3,7 +3,7 @@
 **Status:** decided 2026-11-17 (see Decisions). Slice 1 (analysis and warnings, no generated-code change) is in
 `58c625a3`, see "Slice 1 results". Slice 2 (kind, tag and key decide in the generated `deserialize`) is in `6a2143e6`,
 see "Slice 2 results". Slice 3 (enum membership, integer or number, string formats) is in `4b5e71e8`, see "Slice 3
-results". Slices 4 and 5 are not implemented.
+results". Slice 4 (arrays, by their elements) is in `441809ad`, see "Slice 4 results". Slice 5 is not implemented.
 **Scope:** how a generated `oneOf`/`anyOf` serializer picks the case for an incoming JSON value. Not about how `typed`
 builds the cases (that is `allof-union-merge-drops-branches-silently.md`, fixed in `cfba4c52`).
 
@@ -411,3 +411,90 @@ Open:
 - For slice 4: a single array case next to an any-JSON case with a wrong element is the array case's own error
   since slice 2; before, it fell to the free-form case.
 - The open items of slice 2 still stand.
+
+## Slice 4 results (2026-11-19, `441809ad`)
+
+`ByFirstElement` is rendered. The rule is wider than "the first element": an array case is selected when it admits
+every element, the most specific of those that do (decision 1). The first element alone is the shortcut that is
+exact when the item types exclude each other. Every leaf decodes the whole array once, and every error carries it.
+
+```kotlin
+// oneOf [Cat[], Dog[]]: item types that exclude each other, the first element decides
+return when (val first = value.firstOrNull()) {
+  null -> CaseCatList(json.decodeFromJsonElement(ListSerializer(Cat.serializer()), value))
+  else -> when {
+    first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
+    "meow" in first -> CaseCatList(json.decodeFromJsonElement(ListSerializer(Cat.serializer()), value))
+    "bark" in first -> CaseDogList(json.decodeFromJsonElement(ListSerializer(Dog.serializer()), value))
+    else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [meow, bark]")
+  }
+}
+
+// oneOf [string[][], integer[][]]: an element every case reads alike is skipped
+return when (val first = value.firstOrNull { !(it is JsonArray && it.isEmpty()) }) { ... }
+
+// oneOf [Color[], Size[], string[]]: item types that overlap, every element is checked
+value.all { it is JsonPrimitive && it.isString && it.content in setOf("red", "green") } -> CaseColorList(...)
+value.all { it is JsonPrimitive && it.isString && it.content in setOf("small", "large") } -> CaseSizeList(...)
+else -> CaseStrings(...)
+
+// oneOf [integer(int32)[], integer(int64)[], number[]]
+value.all { it is JsonPrimitive && !it.isString && it.intOrNull != null } -> CaseInts(...)
+value.all { it is JsonPrimitive && !it.isString && it.longOrNull != null } -> CaseLongs(...)
+else -> CaseDoubles(...)
+
+// anyOf [Pet[], Puppy[]] (Puppy is Pet plus an optional `tricks`)
+value.any { it is JsonObject && "tricks" in it } -> CasePuppyList(...)
+else -> json.attemptDeserialize(value, ...)   // a single object without `tricks` is Ambiguous too
+```
+
+- **First element:** `ByKind`, `ByTag`, a `ByKey` whose branches share no case, a `ByEnum` without `otherwise`, and
+  a nested `ByFirstElement` (`firstOfFirst`). The messages name the element: `expected the first element to be a
+  string or an object`, `expected 'type' of the first element to be one of [card, bank]`.
+- **Skipped elements:** a `null` where several item types are nullable, an empty inner array, an inner array of
+  only such elements. The first element that is not one decides; an array of only such elements is the case of the
+  empty array (or, where the two differ, `value.isEmpty()` tells them apart). `[[], [1]]` is the integer rows,
+  `[null, 5]` the integers.
+- **Every element:** a `ByEnum` or `ByNumberShape` with an `otherwise` (`all`), a `ByKey` whose branches share a
+  case through an optional key (`any`), and item types of any JSON value next to primitive items. The enum
+  exactness rule of slice 3 applies to the item model.
+- **An empty array** is the first array case in declaration order.
+- **Still tried:** `ByFormat` under an element (trying the format case first is already "every element parses");
+  every-element checks below the first level of elements (`Color[][]` next to `string[][]`); `ByProperty`,
+  `Ambiguous` and the `MostSpecific` of objects; free-form items next to array, object, enum or integer items.
+
+Behaviour that changed:
+
+- With a lenient `Json` (Ktor's `json()`), `[1, 2]` for `string[] | integer[]` was read as strings, because a lenient
+  string reads a number. It is the integers now (openai `prompt` and `input`).
+- A malformed later element is the selected case's own error (`["a", 1]`), also next to a free-form case, as for
+  objects since slice 2. An array whose first element no array case admits is the free-form case when there is one,
+  otherwise `expected the first element to be ...` with empty `errors`.
+- A quoted later element (`[true, "true"]` for `Flag[] | boolean[]`) is not a member, so the plain array is
+  selected, and kotlinx reads the quoted value as it does for a `List<Boolean>` property. Before, the enum array
+  read it. Neither is valid by the schema; a test pins it.
+
+Found, not fixed here: a union that contains an array of itself (`Tree: oneOf [string, array of Tree]`) throws
+`ExceptionInInitializerError` on the first use of its serializer, because the descriptor is built from its own
+serializer while that initializes. Not caused by this slice; the golden unions `Tree` and `Forest` are only checked
+for compiling until it is fixed.
+
+Goldens: 1 existing union serializer changed (`union/collection-item-union/CreateModerationRequest`). New golden
+`client/union-decision-arrays` (29 unions) with 30 runtime tests under the default `Json` and Ktor's `json()`.
+
+Integration clients: 2 files in github.com (`SimpleUser[] | Stargazer[]`, `StarredRepository[] | Repository[]`, by
+a key) and 3 in openai (`string | string[] | integer[] | integer[][]`, by the kind of the first element) change;
+`attemptDeserialize` calls 17 to 15 and 31 to 28. The round-trip baselines do not change.
+
+Census with compilation (1,432 documents emitted: 1,376 compile, 48 fail, 3 time out, 5 not run): the failure groups
+are those of slice 3, and no compile error is in the generated code of a union decision. The analysis summary does
+not change. In the generated sources, counted as for slice 3: 1,348 structural union deserializers in 105 documents,
+355 of them still with an `attemptDeserialize` call (1,009 calls, 59 documents), from 396 and 1,050. 41
+deserializers look at a first element; none in the corpus needs the skip or the every-element checks.
+
+Open:
+
+- Verified under the default `Json` and Ktor's `json()` only; `ignoreUnknownKeys` and `coerceInputValues` are not
+  tested.
+- The check of a number enum repeats the kind condition (`it.doubleOrNull != null && it.doubleOrNull in ...`).
+- The open items of slices 2 and 3 still stand.
