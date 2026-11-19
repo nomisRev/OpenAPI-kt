@@ -305,6 +305,8 @@ Counts are documents affected; see each report for how they were counted.
   [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md) (1),
   [multipart-field-required-nullable](multipart-field-required-nullable.md) (1),
   [multipart-ref-enum-part-sent-as-json](multipart-ref-enum-part-sent-as-json.md) (not counted, runtime),
+  [form-inline-enum-under-expanded-path-enum-not-declared](form-inline-enum-under-expanded-path-enum-not-declared.md)
+  (not counted),
   [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) (1).
 
 ### 5. Invalid or questionable source specs (what diagnostic should we give?)
