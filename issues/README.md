@@ -74,6 +74,7 @@ Read these numbers with three caveats:
 | [discriminated-case-additional-properties-not-inherited](discriminated-case-additional-properties-not-inherited.md) | `e4a85886` | an inline object schema as the base's `additionalProperties` is modelled once per case |
 | [union-free-form-object-branch-accepts-any-json](union-free-form-object-branch-accepts-any-json.md) | `6edef826`, `da0ddef8` | only union branches; a `{type: object}` property or body stays `JsonElement`. `da0ddef8`: an object of any JSON values is `JsonObject`, not `Map<String, JsonElement>` |
 | [discriminator-without-mapping-ignored](discriminator-without-mapping-ignored.md) | `b0f88b5f`, `db1b4fb2` | the default of `discriminatorValueExtensions` should become empty; a value whose tag names a subtype must have that subtype's required properties; appcenter.ms copies its bases inline; vmware.local:vrni was not reached (it stops on a content key `expiry`) |
+| [recursive-union-descriptor-crash](recursive-union-descriptor-crash.md) | `998f06b5` | the client package's copy of the helpers never has `deferredDescriptor` (an inline union of an operation is on no cycle, no `$ref` names it); found 2026-11-19; the 1 corpus document with such a union (vercel.com) fails earlier, in `typed` |
 
 A second census after these commits (`exploration/build/census-2026-11-14b/`, taken before `01f1fe46` and
 `fde99b78`): 457 generate and compile (was 445), 541 fail to compile (was 555), 387 fail in typed (was 380), none

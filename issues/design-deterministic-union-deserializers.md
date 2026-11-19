@@ -474,10 +474,9 @@ Behaviour that changed:
   selected, and kotlinx reads the quoted value as it does for a `List<Boolean>` property. Before, the enum array
   read it. Neither is valid by the schema; a test pins it.
 
-Found, not fixed here: a union that contains an array of itself (`Tree: oneOf [string, array of Tree]`) throws
-`ExceptionInInitializerError` on the first use of its serializer, because the descriptor is built from its own
-serializer while that initializes. Not caused by this slice; the golden unions `Tree` and `Forest` are only checked
-for compiling until it is fixed.
+Found while rendering, fixed in its own commit `998f06b5`: a union that contains an array of itself (`Tree: oneOf
+[string, array of Tree]`) threw `ExceptionInInitializerError` on the first use of its serializer
+(`recursive-union-descriptor-crash.md`). Not caused by this slice.
 
 Goldens: 1 existing union serializer changed (`union/collection-item-union/CreateModerationRequest`). New golden
 `client/union-decision-arrays` (29 unions) with 30 runtime tests under the default `Json` and Ktor's `json()`.
