@@ -63,8 +63,6 @@ public data class TypeArrayNullable(
     Active("active"),
     @SerialName("inactive")
     Inactive("inactive"),
-    @SerialName("null")
-    Null("null"),
     ;
   }
 

@@ -1,6 +1,8 @@
 package io.github.nomisrev.openapi.pipeline
 
 import io.github.nomisrev.openapi.Model
+import io.github.nomisrev.openapi.hasNullEnumMember
+import io.github.nomisrev.openapi.isOnlyNullEnum
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.pipeline.plugins.boolean.BooleanSchemaPlugin
 import io.github.nomisrev.openapi.pipeline.plugins.composite.AllOfNullableFlattenPlugin
@@ -53,7 +55,9 @@ class SchemaTransformerEngine internal constructor(
         resolveReference: Boolean
     ): Model = with(ctx) {
         // Pre-checks
-        if (schema is ResolvedSchema.Reference && !resolveReference) {
+        // An enum whose only member is `null` has no Kotlin enum ([toClosedEnum] generates its nullable underlying type,
+        // which declares no class), so a `$ref` to it is that type, not a reference to a class no file declares.
+        if (schema is ResolvedSchema.Reference && !resolveReference && !schema.schema.isOnlyNullEnum()) {
             val name = with(ctx) {
                 schema.schema.discriminatedSubtypeOrNull(context, schema.reference.name)
             } ?: schema.name
@@ -74,9 +78,11 @@ class SchemaTransformerEngine internal constructor(
         // Plugin chain
         // A schema that permits `null` itself, `nullable: true` next to `allOf`/`anyOf`/`oneOf` included, models as a
         // nullable model wherever it is resolved. Plugins that model it through another schema (a single `$ref` branch,
-        // merged `allOf` members) only see that schema's own nullability.
+        // merged `allOf` members) only see that schema's own nullability. An `enum` with a `null` member permits `null`
+        // as `nullable: true` does.
+        val permitsNull = schema.isNullable || schema.schema.hasNullEnumMember()
         val model = runChain(ctx, registry, schema, context, plugins)
-            .let { if (schema.isNullable && !it.isNullable) it.with(isNullable = true) else it }
+            .let { if (permitsNull && !it.isNullable) it.with(isNullable = true) else it }
 
         // Interceptor chain
         return interceptors.fold(model) { acc, interceptor ->

@@ -93,11 +93,12 @@ private fun List<Expect<Schema, Model>>.enum(
     ) expect Model.Enum(
         context = name,
         inner = schema.expected.with(description = null, isNullable = false).default(null),
-        values = (values + NULL).map(parse),
+        // The `null` member is no constant: it makes the enum nullable.
+        values = values.map(parse),
         default = default.expected,
         description = description.expected,
         title = null,
-        isNullable = schema.expected.isNullable
+        isNullable = true
     )
 }
 

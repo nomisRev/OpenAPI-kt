@@ -180,15 +180,20 @@ class UnionDecisionPrimitivesRuntimeTest {
     }
 
     /**
-     * An integer enum with a `null` member is a string enum in Kotlin (`MaybeCode.typedKind()` is `null`): its
-     * serializer does not read what the analysis lists, so the number keeps `attemptDeserialize`.
+     * An integer enum with a `null` member is the integer enum of its other members, and nullable: the case is
+     * selected by its member `300`, any other integer is the integer, and the JSON `null` is the Kotlin `null` of the
+     * nullable union, not a case.
      */
     @Test
-    fun anEnumThatIsAStringEnumInKotlinIsStillTriedForANumber(): Unit = runBlocking {
+    fun anIntegerEnumWithANullMemberIsSelectedByItsNumbersAndNullIsKotlinNull(): Unit = runBlocking {
         assertEquals(MaybeCodeOrCount.CaseLong(5), api("5").maybeCodeOrCounts.get())
-        assertEquals(MaybeCodeOrCount.CaseMaybeCode(MaybeCode.`300`), decode<MaybeCodeOrCount>("300"))
-        assertEquals(MaybeCodeOrCount.CaseMaybeCode(MaybeCode.Null), decode<MaybeCodeOrCount>("null"))
-        assertNoCase<MaybeCodeOrCount>("true", "expected a number or null")
+        assertEquals(MaybeCodeOrCount.CaseMaybeCode(MaybeCode.`300`), api("300").maybeCodeOrCounts.get())
+        assertEquals(null, api("null").maybeCodeOrCounts.get())
+        assertDecodes<MaybeCodeOrCount>("300", MaybeCodeOrCount.CaseMaybeCode(MaybeCode.`300`))
+        assertDecodes<MaybeCodeOrCount>("600", MaybeCodeOrCount.CaseLong(600))
+        assertDecodes<MaybeCodeOrCount?>("null", null)
+        assertNoCase<MaybeCodeOrCount>("\"300\"", "expected a number")
+        assertNoCase<MaybeCodeOrCount>("true", "expected a number")
     }
 
     @Test

@@ -18,8 +18,12 @@ import kotlinx.serialization.json.JsonPrimitive
  * The Kotlin enum for the [enum] members of this schema, decided from the JSON type of each member (`1` is not `"1"`,
  * and the JSON `null` is not the string `"null"`).
  *
+ * A JSON `null` member is no constant: it means the value may be `null`, so the enum is the enum of the other members
+ * and is nullable, exactly as the same enum declared `nullable: true` without the `null` member.
+ *
  * A schema whose members cannot all be constants of one Kotlin enum is generated as its underlying type, without the
  * `enum` restriction, and the registry records a warning naming the schema:
+ * - `null` is its only member: it is the nullable underlying type,
  * - a member is an array or an object,
  * - the schema declares no `type` and its members are of different JSON types, which one enum could not send as
  *   what they are.
@@ -30,11 +34,14 @@ import kotlinx.serialization.json.JsonPrimitive
 context(ctx: Registry.Scope)
 suspend fun ResolvedSchema.toClosedEnum(context: SchemaContext, enum: List<JsonElement>): Model {
     require(enum.isNotEmpty()) { "Enum requires at least 1 possible value. $schema" }
-    val nestedNull = enum.any { it is JsonNull } || schema.nullable == true
+    val hasNullMember = enum.any { it is JsonNull }
+    val nestedNull = hasNullMember || schema.nullable == true
     val declared = schema.type
     val members = enum.filter { it !is JsonNull }
 
     val unrepresentable = when {
+        members.isEmpty() -> "has `null` as its only member, which is no Kotlin enum constant"
+
         members.any { it is JsonArray || it is JsonObject } ->
             "has members that are arrays or objects, which a Kotlin enum cannot hold"
 
@@ -58,10 +65,9 @@ suspend fun ResolvedSchema.toClosedEnum(context: SchemaContext, enum: List<JsonE
         name,
         if (declared == null) innerSchema.copy(type = members.inferredType()) else innerSchema
     ).let { ctx.registry().engine.transform(ctx, ctx.registry(), it, context, false) }
-    val enumValues = enum.map { inner.toEnumValue(it, this) }
+    val enumValues = members.map { inner.toEnumValue(it, this) }
     val enumDefault = enumDefault(inner, nestedNull)
-    @Suppress("UnsafeCallOnNullableType")
-    return Model.Enum(name, inner, enumValues, enumDefault, description(), schema.title, isNullable)
+    return Model.Enum(name, inner, enumValues, enumDefault, description(), schema.title, isNullable || hasNullMember)
 }
 
 /** Integers are numbers, so `[1, 1.5]` is one kind of member. */

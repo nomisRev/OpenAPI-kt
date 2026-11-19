@@ -608,11 +608,12 @@ suspend fun NamingContext.unionCase(
         ?.firstOrNull { [key, _] -> key in setOf("type", "event", $$"$type") }
         ?.let { [_, refOrSchema] -> refOrSchema.peek().enumLikeValues()?.singleOrNull() }
 
+    // A `null` member is no enum constant (it makes the enum nullable), so it is no part of the name.
     @Suppress("MagicNumber")
     val enumName =
-        schema.enumLikeValues()?.joinToString(prefix = "", separator = "Or") {
-            it?.replaceFirstChar(Char::uppercaseChar).orEmpty()
-        }.takeIf { (it?.length ?: 0) < 90 }
+        schema.enumLikeValues()?.filterNotNull()?.joinToString(prefix = "", separator = "Or") {
+            it.replaceFirstChar(Char::uppercaseChar)
+        }?.takeIf { it.isNotEmpty() && it.length < 90 }
 
     /**
      * Checks if this is an OpenEnum pattern where n-1 cases are plain string types
@@ -693,9 +694,9 @@ private fun Schema.unionCaseName(index: Int): String {
         Type.Basic.Integer -> if (format == "int32") "CaseInt" else "CaseLong"
 
         Type.Basic.String -> when {
-            enumLikeValues() != null -> enumLikeValues()?.joinToString(separator = "Or") {
-                it?.toPascalCase().orEmpty()
-            }?.takeIf { it.length < MAX_CODE_LENGTH } ?: caseIndex.getOrElse(index) { "Case$index" }
+            enumLikeValues() != null -> enumLikeValues()?.filterNotNull()?.joinToString(separator = "Or") {
+                it.toPascalCase()
+            }?.takeIf { it.isNotEmpty() && it.length < MAX_CODE_LENGTH } ?: caseIndex.getOrElse(index) { "Case$index" }
 
             format == "binary" -> "CaseBinary"
             format == "uuid" -> "CaseUuid"

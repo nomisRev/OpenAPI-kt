@@ -10,8 +10,6 @@ public enum class NullableState(
 ) {
   @SerialName("on")
   On("on"),
-  @SerialName("null")
-  Null("null"),
   @SerialName("off")
   Off("off"),
   ;

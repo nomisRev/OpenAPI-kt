@@ -71,8 +71,6 @@ public data class CheckSuite(
     StartupFailure("startup_failure"),
     @SerialName("stale")
     Stale("stale"),
-    @SerialName("null")
-    Null("null"),
     ;
   }
 

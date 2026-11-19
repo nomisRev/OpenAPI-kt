@@ -15,9 +15,9 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 
 @Serializable(with = MaybeCodeOrCount.Serializer::class)
 public sealed interface MaybeCodeOrCount {
@@ -47,14 +47,10 @@ public sealed interface MaybeCodeOrCount {
     override fun deserialize(decoder: Decoder): MaybeCodeOrCount {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return when {
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.attemptDeserialize(
-          value,
-          CaseMaybeCode::class to { CaseMaybeCode(decodeFromJsonElement(MaybeCode.serializer(), it)) },
-          CaseLong::class to { CaseLong(decodeFromJsonElement(Long.serializer(), it)) },
-        )
-        value is JsonNull -> CaseMaybeCode(json.decodeFromJsonElement(MaybeCode.serializer(), value))
-        else -> throw UnionSerializationException(value, "expected a number or null")
+      if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
+      return when (value.longOrNull) {
+        300L -> CaseMaybeCode(json.decodeFromJsonElement(MaybeCode.serializer(), value))
+        else -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
       }
     }
 

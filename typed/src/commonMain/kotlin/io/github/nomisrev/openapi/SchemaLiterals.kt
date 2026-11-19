@@ -25,5 +25,13 @@ internal fun Schema.enumLikeValues(): List<String?>? =
         }
     }
 
+/** Whether the JSON `null` is one of the [enumMembers]: the value may be `null`, as with `nullable: true`. */
+internal fun Schema.hasNullEnumMember(): Boolean =
+    enumMembers()?.any { it is JsonNull } == true
+
+/** Whether `null` is the only one of the [enumMembers]: the schema admits only `null`. */
+internal fun Schema.isOnlyNullEnum(): Boolean =
+    enumMembers()?.let { members -> members.isNotEmpty() && members.all { it is JsonNull } } == true
+
 internal fun Schema.withoutEnumLikeValues(): Schema =
     copy(enum = null, `const` = null)

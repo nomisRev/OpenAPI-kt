@@ -2,6 +2,8 @@ package io.github.nomisrev.openapi.registry
 
 import io.github.nomisrev.openapi.NamingContext.Companion.reference
 import io.github.nomisrev.openapi.enumLikeValues
+import io.github.nomisrev.openapi.hasNullEnumMember
+import io.github.nomisrev.openapi.isOnlyNullEnum
 import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.ReferenceOr.Companion.schema
 import io.github.nomisrev.openapi.parser.Schema
@@ -44,8 +46,13 @@ suspend fun ResolvedSchema.isAnyOfNullableType(): Boolean = with(ctx) {
 
 private val nullableSchema = Schema(nullable = true)
 
+/**
+ * Whether this schema admits only `null`: `type: null`, a bare `nullable: true`, or an enum whose only member is `null`
+ * (`{"enum": [null]}`, drf-spectacular's `NullEnum`). As a branch of a composite it is a `null` branch: the composite is
+ * nullable and has no case for it.
+ */
 fun Schema.isNull(): Boolean =
-    type == Schema.Type.Basic.Null || this == nullableSchema
+    type == Schema.Type.Basic.Null || this == nullableSchema || isOnlyNullEnum()
 
 context(ctx: Registry.Scope)
 suspend fun ResolvedSchema.isOneOfNullableType(): Boolean = with(ctx) {
@@ -60,7 +67,8 @@ suspend fun ResolvedSchema.isAllOfNullableType(): Boolean = with(ctx) {
 }
 
 /**
- * Whether this schema's model is nullable: `nullable: true`, a `type` array listing `"null"`, an `anyOf`/`oneOf`/`allOf` with a `null` branch, which the composite nullable-flatten plugins model
+ * Whether this schema's model is nullable: `nullable: true`, a `type` array listing `"null"`, an `enum` with a `null`
+ * member, an `anyOf`/`oneOf`/`allOf` with a `null` branch, which the composite nullable-flatten plugins model
  * as a nullable `X?`, or a single-`$ref` alias `anyOf`/`oneOf`/`allOf: [{$ref: X}]` of a nullable X, which models
  * X's (nullable) schema, or an `anyOf`/`oneOf` with a member that permits `null` ([hasNullableMember]), or an
  * `allOf` of members that all permit `null` ([allOfNullability]), which the merged model is. A `$ref` that is not resolved (a property, a recursive reference) must use this so
@@ -73,6 +81,7 @@ context(ctx: Registry.Scope)
 private suspend fun Schema.isNullableModel(visited: Set<String>): Boolean {
     val type = type
     if (nullable == true || (type is Schema.Type.Array && Schema.Type.Basic.Null in type.types)) return true
+    if (hasNullEnumMember()) return true
     if (!compositeTakesPrecedence()) return false
     val composites = listOfNotNull(allOf, anyOf, oneOf)
     if (composites.flatten().any { it.peek().isNull() }) return true

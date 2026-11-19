@@ -13,7 +13,7 @@ public class MaybeCodeOrCounts internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(): MaybeCodeOrCount {
+    public suspend operator fun invoke(): MaybeCodeOrCount? {
       val response = __client.get("maybeCodeOrCounts")
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()

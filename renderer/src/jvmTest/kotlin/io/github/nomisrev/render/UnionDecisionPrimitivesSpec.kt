@@ -15,7 +15,8 @@ import io.github.nomisrev.openapi.render
  * - `CodeOrCount`: an integer enum or an integer. `CodeOrColor`: an integer enum next to a string enum.
  * - `FlagOrBit`: a boolean enum, a boolean and a string. `RatioOrAmount`: a number enum or a number.
  *   `QuarterOrAmount`: a `float` enum or a number.
- * - `MaybeCodeOrCount`: an integer enum with a `null` member, which is a string enum in Kotlin, or an integer.
+ * - `MaybeCodeOrCount`: an integer enum with a `null` member, which is the nullable integer enum `[300]`, or an
+ *   integer: a nullable union.
  * - `SmallOrAmount`: an int32 or a number. `SmallOrBigOrAmount`: int32, int64 or a number. `SmallOrBig`: int32 or
  *   int64, no number.
  * - `WhenOrText`: a date-time or a string. `DayOrIdOrText`: a date, a uuid or a string. `WhenOrId`: a date-time or a

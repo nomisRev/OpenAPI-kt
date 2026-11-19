@@ -82,7 +82,9 @@ internal fun Model.jsonTokenKinds(
         is Model.DiscriminatedObject -> setOf(JsonTokenKind.Object)
 
         is Model.Object -> transparentWrappedValueOrNull()?.kinds() ?: setOf(JsonTokenKind.Object)
-        is Model.Enum -> inner.kinds()
+        // A plain `enum class` reads only a JSON string, also for an enum without a `type` (`{enum: [""]}`), whose
+        // inner model is free-form JSON; a typed enum reads its number or boolean.
+        is Model.Enum -> if (typedKind() == null) setOf(JsonTokenKind.String) else inner.kinds()
         is Model.Union -> cases.flatMapTo(mutableSetOf()) { it.model.kinds() }
         // A free-form object branch of a union reads only an object.
         is Model.FreeFormJson -> if (isObject) setOf(JsonTokenKind.Object) else AnyJsonTokenKind

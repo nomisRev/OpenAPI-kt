@@ -117,7 +117,7 @@ val enumJsonTypesSpec by testSuite {
         assertTrue("GET /test" in warnings.single() && "integer, string, boolean" in warnings.single(), warnings.single())
     }
 
-    test("the JSON null is a null member and the string null is a string member") {
+    test("the JSON null is no member, it makes the enum nullable, and the string null is a string member") {
         val enum = assertIs<Model.Enum>(
             modelOf(
                 Schema(
@@ -128,9 +128,10 @@ val enumJsonTypesSpec by testSuite {
             )
         )
         assertEquals(
-            listOf(Model.EnumValue.String("a"), Model.EnumValue.Null(), Model.EnumValue.String("null")),
+            listOf(Model.EnumValue.String("a"), Model.EnumValue.String("null")),
             enum.values,
         )
+        assertTrue(enum.isNullable, enum.toString())
     }
 
     test("a string default null stays the string, the JSON null default is null") {
