@@ -57,7 +57,18 @@ suspend fun ResolvedSchema.toClosedEnum(context: SchemaContext, enum: List<JsonE
                 ". Members: ${enum.joinToString(", ")}."
         )
         val underlying = schema.withoutEnumLikeValues().copy(nullable = if (nestedNull) true else schema.nullable)
-        return ctx.registry().engine.transform(ctx, ctx.registry(), ResolvedSchema.Value(name, underlying), context, false)
+        // A component keeps its identity: it is declared as a component of the type its `enum` is dropped to is (a
+        // value class), so every `$ref` to it refers to a declared class. An enum whose only member is `null` is the
+        // exception: a `$ref` to it is resolved where it is used (see [SchemaTransformerEngine.transform]), so it
+        // declares nothing.
+        val resolved = if (this is ResolvedSchema.Reference && members.isNotEmpty()) {
+            ResolvedSchema.Reference(reference, underlying)
+        } else {
+            ResolvedSchema.Value(name, underlying)
+        }
+        return ctx.registry().engine.transform(
+            ctx, ctx.registry(), resolved, context, resolveReference = resolved is ResolvedSchema.Reference
+        )
     }
 
     val innerSchema = schema.withoutEnumLikeValues().copy(description = null, default = null, nullable = false)

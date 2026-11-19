@@ -1,0 +1,66 @@
+package io.github.nomisrev.render.test.client.mixed.`enum`.component
+
+import kotlin.Long
+import kotlin.OptIn
+import kotlin.jvm.JvmInline
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.InternalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.PolymorphicKind
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
+
+@Serializable(with = U.Serializer::class)
+public sealed interface U {
+  @Serializable
+  @JvmInline
+  public value class CaseLoose(
+    public val `value`: Loose,
+  ) : U
+
+  @Serializable
+  @JvmInline
+  public value class CaseLong(
+    public val `value`: Long,
+  ) : U
+
+  public object Serializer : KSerializer<U> {
+    @OptIn(
+      InternalSerializationApi::class,
+      ExperimentalSerializationApi::class,
+    )
+    override val descriptor: SerialDescriptor =
+        buildSerialDescriptor("io.github.nomisrev.render.test.client.mixed.enum.component.U", PolymorphicKind.SEALED) {
+      element("CaseLoose", Loose.serializer().descriptor)
+      element("CaseLong", Long.serializer().descriptor)
+    }
+
+    override fun deserialize(decoder: Decoder): U {
+      val value = decoder.decodeSerializableValue(JsonElement.serializer())
+      val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      return when {
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
+          value.longOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          else -> CaseLoose(json.decodeFromJsonElement(Loose.serializer(), value))
+        }
+        else -> CaseLoose(json.decodeFromJsonElement(Loose.serializer(), value))
+      }
+    }
+
+    override fun serialize(encoder: Encoder, `value`: U) {
+      when(value) {
+        is CaseLoose -> encoder.encodeSerializableValue(Loose.serializer(), value.value)
+        is CaseLong -> encoder.encodeSerializableValue(Long.serializer(), value.value)
+      }
+    }
+  }
+}
