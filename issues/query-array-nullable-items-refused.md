@@ -1,6 +1,6 @@
 # A query array whose items are `nullable` fails the whole document
 
-**Status:** open
+**Status:** fixed in `438a4595`: a query, header, cookie or path parameter that is an array of nullable scalars or a map of nullable scalar values (also as a named array or map component), and a form-urlencoded array field of nullable scalars, keep the nullable items the schema declares (`caseTypeArray: List<String?>? = null`); a `null` item or value is left out of the request, before an exploded array is repeated or a non-exploded or delimited one is joined, and an array of only `null` items is sent as the empty array is (left out). Each such parameter or field is reported with a `Warning`, instead of failing the document: `GET /x parameter caseTypeArray: items are nullable, but a null item has no defined serialization in a query; null items are left out of the request.` (`in a header`, `in a cookie`, `in a path`, `form field <name>` … `in a form`; `values` for a map). An array of nullable objects stays refused. Not covered: an array of nullable items as a case of a union parameter goes through the same serialization but is not reported and not tested; multipart array parts are not affected by this fix.
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** render (`OpenAPI generation failed:`)
 **Impact:** 1 of 1,547 documents, 33 parameters on 12 of 158 operations (unicourt.com)
@@ -63,37 +63,45 @@ condition exists for form fields (`RequestBody.kt:242-244`) and maps (`Parameter
 
 ## Correct final API
 
-The nullable item adds nothing a client can send, so the accurate signature drops it at the parameter boundary and
-says so:
+The parameter keeps the type the schema declares, and a `null` item is left out on the wire:
 
 ```kotlin
-public suspend operator fun invoke(caseTypeArray: List<String>? = null, ...)
-// wire: caseTypeArray=a&caseTypeArray=b
+public suspend operator fun invoke(caseTypeArray: List<String?>? = null, ...)
+// [null, "bla"]           -> caseTypeArray=bla
+// explode false: [a, null, b] -> caseTypeArray=a,b (delimited styles alike, path and header too)
+// [null]                  -> left out, as an empty list is
 ```
 
-plus a `Warning`: `GET /x parameter caseTypeArray: items are nullable, but a null item has no form serialization;
-the parameter is generated with non-null items.` This keeps "no silent drops" (the narrowing is reported) without
-failing 158 operations for it.
+plus a `Warning` per parameter or form field: `GET /x parameter caseTypeArray: items are nullable, but a null item has
+no defined serialization in a query; null items are left out of the request.`
 
-The alternative, `List<String?>` with null items skipped at runtime, is a silent drop at call time and is not
-recommended.
+Rationale: OpenAPI and RFC 6570 define no token for a `null` array item, and leaving it out is what the generator
+already does for a `null` scalar parameter. The client stays faithful to the schema; if its nullability is wrong
+(as it most likely is in unicourt.com), the user corrects the spec with an overlay or a transformer rather than the
+generator narrowing the type. A map follows the same rule: an entry whose value is `null` is left out.
+
+Considered and rejected: generating the parameter with non-null items (`List<String>`). It sends the same requests,
+but it changes the declared type behind the user's back, so the generated signature no longer matches the spec.
 
 ## Fix slice
 
-- typed: in `isSerializableParameter` / `isFormUrlEncodable`, accept a collection (and map) of nullable scalars, and
-  record on `Route.Input` that item nullability was narrowed (so the renderer can type it non-null and the
-  diagnostics can report it). Smallest version: strip `isNullable` from `inner` when building the `Route.Input` for
-  a non-JSON location.
-- renderer: new `Warning` in `GenerationDiagnostics.kt`; no serialization change.
-- Open decision: Warning vs keeping the Error. Given the only occurrence in 1,547 documents is generator noise, the
-  Warning is the pragmatic choice.
+- typed: `isSerializableParameter` (`ParameterStyle.kt`) and `isFormUrlEncodable` (`RequestBody.kt`) accept an array
+  of nullable scalars and a map of nullable scalar values; `Model.nullableItems()` finds them (through the value class
+  of a named array or map component), and `toRouteInput` (`SchemaContext.kt`) and `formUrlEncoded` (`RequestBody.kt`)
+  record the warning.
+- renderer: `ParameterSerialization.kt` leaves out `null` items (`filterNotNull()`) and `null` map values before it
+  repeats, joins or expands them, in queries, cookies, form bodies, headers and paths.
 
 ## Proof
 
-- typed `RouteSpec`: array of nullable strings in query is supported and typed `List<String>` (failing first).
-- renderer golden: signature and the warning text.
-- integration-tests coverage: not checked in detail; a scan of `github.json`, `openai.yaml` and `youtrack.json`
-  for non-scalar or unusual query parameter shapes found no array with nullable items, so no regression coverage.
+- typed `NullableItemParameterSpec`: 3.0 `nullable: true` and 3.1 type-array items of string, integer, an inline
+  nullable enum and a `$ref` to a nullable enum and integer, in a query (`form` with and without `explode`,
+  `spaceDelimited`, `pipeDelimited`), header, cookie and path (`simple`, `label`, `matrix`); a query map; a form array
+  field; a named array component: supported, nullable items kept, the warning (failing first: 56 of 58).
+- renderer goldens `client/nullable-item-parameters-oas30` and `-oas31`, `NullableItemParametersSpec` (the warnings)
+  and `NullableItemParametersRuntimeTest` (MockEngine: `[a, null, b]` sends `a` and `b` in every style and location,
+  only `null` items send what an empty list sends).
+- unicourt.com generates and compiles.
 
 ## Affected documents
 

@@ -35,7 +35,8 @@ Read these numbers with three caveats:
 | Report | Commits | Left open |
 | --- | --- | --- |
 | [query-parameter-named-url-shadows-request-builder](query-parameter-named-url-shadows-request-builder.md) | `273df770` | nothing |
-| [enum-and-default-values-stored-as-strings](enum-and-default-values-stored-as-strings.md) | `5854454c`, `5d203102`, `1b89168f`, `f39eb298`, `87aac23f`, `01f1fe46`, `fde99b78` | enums with a `null` member next to typed members; YAML quoting is not visible to the parser |
+| [query-array-nullable-items-refused](query-array-nullable-items-refused.md) | `438a4595` | an array of nullable items as a union case of a parameter is neither reported nor tested |
+| [enum-and-default-values-stored-as-strings](enum-and-default-values-stored-as-strings.md) | `5854454c`, `5d203102`, `1b89168f`, `f39eb298`, `87aac23f`, `01f1fe46`, `fde99b78`, `0b4ce2f2` | YAML quoting is not visible to the parser |
 | [enum-structured-members-fail-parse](enum-structured-members-fail-parse.md) | `1b89168f` | nothing |
 | [default-or-enum-value-not-of-declared-type](default-or-enum-value-not-of-declared-type.md) | `f39eb298` (partly) | values that cannot be read as the declared type still abort the document (12) |
 | [operation-parameter-shadows-path-parameter](operation-parameter-shadows-path-parameter.md) | `68db4e01` | nothing; the GitHub integration client compiles again |
@@ -272,7 +273,9 @@ Counts are documents affected; see each report for how they were counted.
   [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) (8, includes Stripe),
   [null-type-schema-crash](null-type-schema-crash.md) (1),
   [remote-references-not-supported](remote-references-not-supported.md) (0 in the corpus),
-  [untyped-mixed-enum-component-not-declared](untyped-mixed-enum-component-not-declared.md) (0 in the corpus).
+  [untyped-mixed-enum-component-not-declared](untyped-mixed-enum-component-not-declared.md) (0 in the corpus),
+  [model-and-api-package-names-escaped-differently](model-and-api-package-names-escaped-differently.md) (0 in the
+  corpus, depends on the configured packages).
 - Parse:
   [enum-structured-members-fail-parse](enum-structured-members-fail-parse.md) (5),
   [root-extensions-dropped](root-extensions-dropped.md) (430, no effect on generated code today).
@@ -280,7 +283,6 @@ Counts are documents affected; see each report for how they were counted.
   [deepobject-parameter-open-or-nested-object-refused](deepobject-parameter-open-or-nested-object-refused.md) (7),
   [parameter-content-json-refused](parameter-content-json-refused.md) (3),
   [parameter-union-with-enum-case-refused](parameter-union-with-enum-case-refused.md) (1),
-  [query-array-nullable-items-refused](query-array-nullable-items-refused.md) (1),
   [form-field-object-without-encoding-refused](form-field-object-without-encoding-refused.md) (8),
   [form-field-union-of-scalars-refused](form-field-union-of-scalars-refused.md) (2),
   [stripe-deepobject-arrays](stripe-deepobject-arrays.md) (1, by design).
@@ -302,6 +304,7 @@ Counts are documents affected; see each report for how they were counted.
   [form-body-inline-types-missing-next-to-json](form-body-inline-types-missing-next-to-json.md) (4),
   [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md) (1),
   [multipart-field-required-nullable](multipart-field-required-nullable.md) (1),
+  [multipart-ref-enum-part-sent-as-json](multipart-ref-enum-part-sent-as-json.md) (not counted, runtime),
   [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) (1).
 
 ### 5. Invalid or questionable source specs (what diagnostic should we give?)
