@@ -39,6 +39,7 @@ kotlin {
             dependencies {
                 api(libs.json)
                 api(libs.kaml)
+                implementation(libs.snakeyaml.engine.kmp)
             }
         }
         commonTest {

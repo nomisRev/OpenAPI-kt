@@ -4,10 +4,12 @@ import com.charleskorn.kaml.YamlInput
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import kotlin.jvm.JvmInline
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialKind
+import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -22,8 +24,11 @@ public sealed interface ExpressionOrValue {
   @JvmInline public value class Value(public val value: JsonElement) : ExpressionOrValue
 
   public object Serializer : KSerializer<ExpressionOrValue> {
+    // Contextual, as JsonElementWithYamlSerializer: a value can be any JSON value, and kaml only hands a map or a list to
+    // a decoder whose descriptor is not a primitive.
+    @OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
     override val descriptor: SerialDescriptor =
-      PrimitiveSerialDescriptor("ExpressionOrValue", PrimitiveKind.STRING)
+      buildSerialDescriptor("ExpressionOrValue", SerialKind.CONTEXTUAL)
 
     override fun deserialize(decoder: Decoder): ExpressionOrValue =
       when (decoder) {
@@ -38,7 +43,7 @@ public sealed interface ExpressionOrValue {
           val node = decoder.decodeSerializableValue(YamlNode.serializer())
           val str = (node as? YamlScalar)?.content
           if (str != null && str.startsWith("\$")) Expression(str)
-          else Value(JsonPrimitive(str ?: node.toString()))
+          else Value(node.toJsonElement(decoder.scalarStyles))
         }
 
         else -> {

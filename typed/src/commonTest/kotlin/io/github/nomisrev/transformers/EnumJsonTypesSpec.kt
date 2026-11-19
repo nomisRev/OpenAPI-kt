@@ -1,9 +1,9 @@
 package io.github.nomisrev.transformers
 
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.api
 import io.github.nomisrev.openapi.Model
+import io.github.nomisrev.openapi.isJsonPrimitiveEnum
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.Schema
@@ -33,7 +33,7 @@ val enumJsonTypesSpec by testSuite {
     val name = NamingContext.path("test")
 
     suspend fun modelWithWarnings(schema: Schema): Pair<Model, List<String>> =
-        registry(api, format = DocumentFormat.Json) {
+        registry(api) {
             val model = ReferenceOr.value(schema).toModel(name, SchemaContext.Write)
             model to warningsOfCurrentRegistry()
         }
@@ -247,13 +247,21 @@ val enumJsonTypesSpec by testSuite {
         assertEquals("Enum value \"two\" at GET /test is not a Integer.", e.message)
     }
 
-    test("YAML integer enum of quoted numbers reads as numbers, without a warning") {
-        val [model, warnings] = modelWithWarnings(Schema.fromYaml("type: integer\nenum: ['1', '2']"))
+    // A YAML scalar keeps its quoting: `'1'` is the string 1 and `1` the number, as in JSON.
+    test("YAML integer enum reads a quoted number as the number, with a warning for each quoted member") {
+        val [model, warnings] = modelWithWarnings(Schema.fromYaml("type: integer\nenum: ['1', 2, \"3\"]"))
         assertEquals(
-            listOf(Model.EnumValue.Long(1, "1"), Model.EnumValue.Long(2, "2")),
+            listOf(Model.EnumValue.Long(1, "1"), Model.EnumValue.Long(2, "2"), Model.EnumValue.Long(3, "3")),
             assertIs<Model.Enum>(model).values,
         )
-        assertEquals(emptyList(), warnings)
+        assertEquals(
+            listOf(
+                "Enum value \"1\" at GET /test is a string; read as the integer 1 because the schema declares type integer.",
+                "Enum value \"3\" at GET /test is a string; read as the integer 3 because the schema declares type integer.",
+            ),
+            warnings,
+        )
+        assertEquals(emptyList(), modelWithWarnings(Schema.fromYaml("type: integer\nenum: [1, 2]")).second)
     }
 
     test("YAML string enum of quoted numbers keeps them as strings, without a warning") {
@@ -265,12 +273,46 @@ val enumJsonTypesSpec by testSuite {
         assertEquals(emptyList(), warnings)
     }
 
-    test("YAML untyped enum of quoted numbers is an integer enum, without a warning") {
+    test("YAML untyped enum of quoted numbers is a string enum, without a warning") {
         val [model, warnings] = modelWithWarnings(Schema.fromYaml("enum: ['1', '2']"))
+        val enum = assertIs<Model.Enum>(model)
+        assertEquals(false, enum.isJsonPrimitiveEnum, enum.toString())
+        assertEquals(listOf(Model.EnumValue.String("1"), Model.EnumValue.String("2")), enum.values)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("YAML untyped enum of plain numbers is an integer enum, without a warning") {
+        val [model, warnings] = modelWithWarnings(Schema.fromYaml("enum: [1, 2]"))
         assertEquals(
             listOf(Model.EnumValue.Long(1, "1"), Model.EnumValue.Long(2, "2")),
             assertIs<Model.Enum>(model).values,
         )
         assertEquals(emptyList(), warnings)
+    }
+
+    test("YAML untyped enum of quoted numbers and a plain word is a string enum, without a warning") {
+        val [model, warnings] = modelWithWarnings(Schema.fromYaml("enum: ['1', '2', none]"))
+        val enum = assertIs<Model.Enum>(model)
+        assertEquals(false, enum.isJsonPrimitiveEnum, enum.toString())
+        assertEquals(
+            listOf(Model.EnumValue.String("1"), Model.EnumValue.String("2"), Model.EnumValue.String("none")),
+            enum.values,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("YAML quoted default is read as the declared integer with a warning, and is the text of a string") {
+        val [integer, integerWarnings] = modelWithWarnings(Schema.fromYaml("type: integer\ndefault: '5'"))
+        assertEquals(Model.Default.Value(5L), assertIs<Model.Primitive.Long>(integer).default)
+        assertEquals(
+            listOf("Default value \"5\" at GET /test is a string; read as the integer 5 because the schema declares type integer."),
+            integerWarnings,
+        )
+        val [plain, plainWarnings] = modelWithWarnings(Schema.fromYaml("type: integer\ndefault: 5"))
+        assertEquals(Model.Default.Value(5L), assertIs<Model.Primitive.Long>(plain).default)
+        assertEquals(emptyList(), plainWarnings)
+        val [string, stringWarnings] = modelWithWarnings(Schema.fromYaml("type: string\ndefault: '5'"))
+        assertEquals(Model.Default.Value("5"), assertIs<Model.Primitive.String>(string).default)
+        assertEquals(emptyList(), stringWarnings)
     }
 }

@@ -1,6 +1,5 @@
 package io.github.nomisrev.transformers
 
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.openapi.ApiTree
 import io.github.nomisrev.openapi.Model
@@ -58,7 +57,7 @@ val unrepresentableEnumComponentSpec by testSuite {
         }
         """.trimIndent()
 
-    suspend fun tree(): ApiTree = OpenAPI.fromJson(document).toApiTree(format = DocumentFormat.Json)
+    suspend fun tree(): ApiTree = OpenAPI.fromJson(document).toApiTree()
 
     fun ApiTree.component(name: String): Model =
         models.single { (it as? Model.ContextHolder)?.context?.let { c -> c.nested.isEmpty() && (c.head as? NamingContext.Reference)?.name == name } == true }

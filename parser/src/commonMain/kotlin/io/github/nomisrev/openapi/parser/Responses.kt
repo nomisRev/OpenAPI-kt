@@ -131,7 +131,7 @@ public data class Responses(
             val extensions = buildMap {
               node.entries.forEach { (key, value) ->
                 if (key.content.startsWith("x-")) {
-                  put(key.content, decoder.yaml.decodeFromYamlNode(JsonElement.serializer(), value))
+                  put(key.content, value.toJsonElement(decoder.scalarStyles))
                 }
               }
             }

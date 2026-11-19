@@ -98,7 +98,8 @@ private suspend fun ResolvedSchema.toPrimitive(): Model =
  * a number or a boolean is parsed by [onLiteral], a string that parses as the declared type is read as it with a
  * warning (`"7"` for an integer), any other string is rejected, and the JSON `null` is [Model.Default.Null], where the string `"null"` is the text `null`.
  *
- * A string schema takes the text of a number or a boolean default as it is, as YAML cannot tell `'1'` from `1`.
+ * A string schema takes the text of a number or a boolean default as it is, without a warning (still open in
+ * `issues/enum-and-default-values-stored-as-strings.md`).
  */
 context(ctx: Registry.Scope)
 private fun <A : Any> ResolvedSchema.default(

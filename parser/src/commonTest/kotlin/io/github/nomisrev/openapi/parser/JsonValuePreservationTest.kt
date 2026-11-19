@@ -47,10 +47,10 @@ class JsonValuePreservationTest {
             listOf(JsonPrimitive(1), JsonPrimitive("1"), JsonPrimitive(true), JsonPrimitive("true")),
             schema.enum,
         )
-        assertEquals(schema, Schema.fromJson(OpenAPI.Json.encodeToString(Schema.serializer(), schema)))
-        // toYaml writes the string members quoted; reading them back is limited by kaml, see the report.
+        // toYaml writes the string members quoted, and reading YAML keeps the quoting (YamlScalarStyleTest).
         val yaml = OpenAPI.Yaml.encodeToString(Schema.serializer(), schema)
         assertEquals(true, "- 1\n" in yaml && "- \"1\"" in yaml && "- true\n" in yaml && "- \"true\"" in yaml, yaml)
+        roundTrips(schema)
     }
 
     @Test

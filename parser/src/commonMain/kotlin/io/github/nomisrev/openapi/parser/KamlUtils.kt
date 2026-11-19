@@ -8,21 +8,60 @@ import com.charleskorn.kaml.YamlScalar
 import com.charleskorn.kaml.YamlTaggedNode
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 internal fun YamlMap.getOrNull(key: String): YamlNode? =
   entries.firstNotNullOfOrNull { [scalar, node] -> if (scalar.content == key) node else null }
 
-internal fun YamlNode.toJsonElement(): JsonElement =
+/**
+ * The JSON value of this node, by the YAML 1.2 core schema: a plain scalar is resolved by what it spells
+ * ([yamlScalarToJsonPrimitive]); a quoted or block scalar is a string ([styles]); a map key is always a string. A scalar
+ * with a standard tag is read as that tag says: `!!str 1` is the string `1`, `!!int '1'` the number 1 (`!!int`,
+ * `!!float` and `!!bool` resolve the text by the core schema, quoted or not), `!!null` is null; any other tag is
+ * ignored and the scalar is read by its style.
+ */
+internal fun YamlNode.toJsonElement(styles: YamlScalarStyles): JsonElement =
   when (this) {
-    is YamlScalar -> yamlScalarToJsonPrimitive(this.content)
-    is YamlNull -> JsonPrimitive(null as String?)
-    is YamlList -> JsonArray(this.items.map { it.toJsonElement() })
+    is YamlScalar -> scalarToJsonElement(styles.scalarAt(location), null, content)
+    is YamlNull -> scalarToJsonElement(styles.scalarAt(location), null, null)
+    is YamlList -> JsonArray(this.items.map { it.toJsonElement(styles) })
     is YamlMap ->
-      JsonObject(this.entries.mapKeys { it.key.content }.mapValues { it.value.toJsonElement() })
-    is YamlTaggedNode -> this.innerNode.toJsonElement()
+      JsonObject(this.entries.mapKeys { it.key.content }.mapValues { it.value.toJsonElement(styles) })
+    is YamlTaggedNode ->
+      when (val inner = innerNode) {
+        is YamlScalar -> scalarToJsonElement(styles.scalarAt(location), tag, inner.content)
+        is YamlNull -> scalarToJsonElement(styles.scalarAt(location), tag, null)
+        else -> inner.toJsonElement(styles)
+      }
   }
+
+private const val coreTag = "tag:yaml.org,2002:"
+private const val strTag = "${coreTag}str"
+private const val nullTag = "${coreTag}null"
+private val coreResolvedTags = setOf("${coreTag}bool", "${coreTag}int", "${coreTag}float")
+
+/**
+ * A scalar of [content] (`null` for kaml's [YamlNull]: a plain `null`, `~` or empty scalar). [source] is what the text
+ * says about it beyond kaml's node, `null` for an untagged plain scalar; [tag] the tag kaml kept, when it kept the
+ * node: kaml unwraps a tagged node before a deserializer sees it, so the tag of a value is known from [source] only.
+ */
+private fun scalarToJsonElement(source: YamlScalarStyles.Scalar?, tag: String?, content: String?): JsonElement {
+  val text = source?.text ?: content.orEmpty()
+  return when (source?.tag ?: tag) {
+    // `!` is the non-specific tag, which makes any scalar a string.
+    "!", strTag -> JsonPrimitive(text)
+    nullTag -> JsonNull
+    in coreResolvedTags -> yamlScalarToJsonPrimitive(text)
+    else ->
+      when {
+        content == null -> JsonNull
+        source != null && !source.plain -> JsonPrimitive(content)
+        else -> yamlScalarToJsonPrimitive(content)
+      }
+  }
+}
 
 private val yamlTrue = setOf("true", "True", "TRUE")
 private val yamlFalse = setOf("false", "False", "FALSE")

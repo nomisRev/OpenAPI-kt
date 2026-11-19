@@ -2,7 +2,6 @@
 package io.github.nomisrev.openapi
 
 import io.github.nomisrev.openapi.parser.Server
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.pipeline.SchemaTransformerEngine
 import io.github.nomisrev.openapi.registry.DefaultDiscriminatorValueExtensions
@@ -83,11 +82,9 @@ suspend fun OpenAPI.toApiTree(
     preprocessor: OpenApiPreprocessor = OpenApiPreprocessor.None,
     engine: SchemaTransformerEngine = SchemaTransformerEngine.default(),
     discriminatorValueExtensions: List<String> = DefaultDiscriminatorValueExtensions,
-    /** The text the document was read from ([Registry.format]); a document handed over parsed is [DocumentFormat.Unknown]. */
-    format: DocumentFormat = DocumentFormat.Unknown,
 ): ApiTree {
     val preprocessed = preprocessedBy(preprocessor)
-    return Registry(preprocessed, engine, discriminatorValueExtensions, format).use { registry ->
+    return Registry(preprocessed, engine, discriminatorValueExtensions).use { registry ->
         val globalServers = preprocessed.servers.normalizeForClientGeneration()
         val routes = with(registry) { preprocessed.toRoutes() }
         val models = with(registry) {

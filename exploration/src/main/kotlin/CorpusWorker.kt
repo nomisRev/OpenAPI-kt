@@ -1,7 +1,6 @@
 package exploration
 
 import io.github.nomisrev.openapi.*
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -41,7 +40,7 @@ internal fun work(input: File, outputDirectory: File) = runBlocking {
         }
     }
     val api = phase("parse") { OpenAPI.fromJson(input.readText()) }
-    val tree = phase("typed") { runBlocking { api.toApiTree(format = DocumentFormat.Json) } }
+    val tree = phase("typed") { runBlocking { api.toApiTree() } }
     output.resolve("unions.json").writeText(unionCounts(tree).toString())
     val result = phase("render") {
         tree.renderWithDiagnostics(RenderConfig(targets = setOf(KmpTarget.JVM)))

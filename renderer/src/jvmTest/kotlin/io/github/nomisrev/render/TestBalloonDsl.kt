@@ -1,6 +1,5 @@
 package io.github.nomisrev.render
 
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import com.github.difflib.DiffUtils
 import com.github.difflib.UnifiedDiffUtils
 import com.squareup.kotlinpoet.FileSpec
@@ -200,7 +199,7 @@ fun TestSuite.renderSpec(
         modelPackage = "io.github.nomisrev.render.test.${dir.replace('/', '.').replace('-', '.')}",
         apiPackage = "io.github.nomisrev.render.test.${dir.replace('/', '.').replace('-', '.')}",
     )
-    val apiTree = OpenAPI.fromJson(json).toApiTree(format = DocumentFormat.Json)
+    val apiTree = OpenAPI.fromJson(json).toApiTree()
     val files = generate(apiTree, config).sortedWith(compareBy<FileSpec> { it.packageName }.thenBy { it.name })
     assertTrue(files.isNotEmpty(), "Expected renderer to generate files, but it returned an empty result.")
     val actual = renderGeneratedFiles(files)

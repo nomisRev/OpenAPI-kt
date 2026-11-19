@@ -56,7 +56,7 @@ public data class Paths(
                                 YamlMap(paths.entries.filterKeys { !it.content.startsWith("x-") }, paths.path),
                             ),
                             extensions = paths.entries.filterKeys { it.content.startsWith("x-") }
-                                .mapKeys { it.key.content }.mapValues { it.value.toJsonElement() },
+                                .mapKeys { it.key.content }.mapValues { it.value.toJsonElement(decoder.scalarStyles) },
                         )
                     }
 

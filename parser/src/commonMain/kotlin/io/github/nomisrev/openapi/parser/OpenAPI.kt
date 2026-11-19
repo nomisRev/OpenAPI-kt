@@ -1,7 +1,6 @@
 package io.github.nomisrev.openapi.parser
 
 import com.charleskorn.kaml.AnchorsAndAliases
-import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import kotlin.jvm.JvmStatic
 import kotlinx.serialization.EncodeDefault
@@ -85,8 +84,8 @@ public data class OpenAPI(
     }
 
     @JvmStatic
-    internal val Yaml: Yaml =
-      Yaml(
+    internal val Yaml: OpenApiYaml =
+      OpenApiYaml(
         configuration =
           YamlConfiguration(
             encodeDefaults = false,

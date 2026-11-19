@@ -9,7 +9,6 @@ import io.github.nomisrev.openapi.OpenApiPreprocessors
 import io.github.nomisrev.openapi.RenderConfig
 import io.github.nomisrev.openapi.generateWithDiagnostics
 import io.github.nomisrev.openapi.throwOnErrors
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 import kotlinx.coroutines.runBlocking
 import org.gradle.api.logging.Logging
@@ -32,11 +31,10 @@ fun generateOpenApi(
     outputDirectory: GOutputDirectory,
 ) {
     val spec = specFile.readText()
-    val format = DocumentFormat.ofFileExtension(specFile.extension)
-        ?: error("Unsupported OpenAPI spec extension '${specFile.extension}'. Use .json, .yaml, or .yml")
-    val openApi = when (format) {
-        DocumentFormat.Json -> OpenAPI.fromJson(spec)
-        DocumentFormat.Yaml, DocumentFormat.Unknown -> OpenAPI.fromYaml(spec)
+    val openApi = when (specFile.extension.lowercase()) {
+        "yaml", "yml" -> OpenAPI.fromYaml(spec)
+        "json" -> OpenAPI.fromJson(spec)
+        else -> error("Unsupported OpenAPI spec extension '${specFile.extension}'. Use .json, .yaml, or .yml")
     }
 
     val renderTargets = targets.mapTo(linkedSetOf()) {
@@ -53,7 +51,7 @@ fun generateOpenApi(
     val taskLogger = Logging.getLogger("openapi.generate")
 
     runBlocking {
-        val result = openApi.generateWithDiagnostics(config, preprocessor, format)
+        val result = openApi.generateWithDiagnostics(config, preprocessor)
         result.diagnostics.forEach { diagnostic ->
             when (diagnostic.severity) {
                 GenerationDiagnosticSeverity.Warning -> taskLogger.warn(diagnostic.message)

@@ -1,6 +1,5 @@
 package io.github.nomisrev.transformers
 
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.api
 import io.github.nomisrev.openapi.ApiTree
@@ -38,7 +37,7 @@ val jsonPrimitiveEnumSpec by testSuite {
     val jsonPrimitive = Model.FreeFormJson(null, null, false, null, isPrimitive = true)
 
     suspend fun modelWithWarnings(schema: Schema): Pair<Model, List<String>> =
-        registry(api, format = DocumentFormat.Json) {
+        registry(api) {
             val model = ReferenceOr.value(schema).toModel(name, SchemaContext.Write)
             model to warningsOf()
         }
@@ -174,7 +173,7 @@ val jsonPrimitiveEnumSpec by testSuite {
         }
         """.trimIndent()
 
-    suspend fun tree(): ApiTree = OpenAPI.fromJson(document).toApiTree(format = DocumentFormat.Json)
+    suspend fun tree(): ApiTree = OpenAPI.fromJson(document).toApiTree()
 
     fun ApiTree.component(name: String): Model =
         models.single { (it as? Model.ContextHolder)?.context?.let { c -> c.nested.isEmpty() && (c.head as? NamingContext.Reference)?.name == name } == true }
@@ -195,8 +194,7 @@ val jsonPrimitiveEnumSpec by testSuite {
         assertEquals(emptyList(), tree.warnings.filter { "Kotlin enum" in it })
     }
 
-    // The YAML reading drops quoting (`'1'` is the number 1), so only a document read from JSON has the enum of the
-    // JSON values; read from YAML, or of an unknown format, the enum is kept as JSON, as before, with a warning.
+    // A YAML document keeps the quoting of its scalars, so it has the same enums as the JSON document.
     val yamlDocument = """
         openapi: 3.1.0
         info: { title: test, version: 1.0.0 }
@@ -216,53 +214,49 @@ val jsonPrimitiveEnumSpec by testSuite {
               type: object
               properties:
                 loose: { ${'$'}ref: "#/components/schemas/Loose" }
+                quoted: { enum: ['1', 1, "true", true] }
                 inline: { enum: ['1', '2', none] }
                 uniform: { enum: ['1', '2'] }
         """.trimIndent()
 
-    suspend fun yamlTree(format: DocumentFormat): ApiTree = OpenAPI.fromYaml(yamlDocument).toApiTree(format = format)
+    suspend fun yamlTree(): ApiTree = OpenAPI.fromYaml(yamlDocument).toApiTree()
 
-    for (format in listOf(DocumentFormat.Yaml, DocumentFormat.Unknown)) {
-        test("read as $format, an untyped enum of mixed JSON types is kept as JSON, with a warning that says why") {
-            val tree = yamlTree(format)
-            val loose = assertIs<Model.Object>(tree.component("Loose"))
-            assertTrue(loose.isTransparentWrapper && loose.isScalarWrapper, loose.toString())
-            assertIs<Model.FreeFormJson>(loose.properties.getValue("value").model)
-            val holder = assertIs<Model.Object>(tree.component("Holder"))
-            assertIs<Model.FreeFormJson>(holder.properties.getValue("inline").model)
-            val why = if (format == DocumentFormat.Yaml) "In a YAML document" else
-                "The document is not known to be read from JSON, and in a YAML document"
-            assertEquals(
-                listOf(
-                    "Enum of Loose has no `type` and members of different JSON types (string, integer): it is not " +
-                        "generated as a Kotlin enum; its values are kept as JSON. Members: \"a\", 1. $why a quoted " +
-                        "member such as '1' cannot be told from the number 1, so the members are not generated as an " +
-                        "enum; declare a `type`, or use a JSON document.",
-                ),
-                tree.warnings.filter { "Loose" in it },
-            )
-            assertEquals(1, tree.warnings.count { "kept as JSON" in it && "inline" in it }, tree.warnings.toString())
-        }
-    }
-
-    test("read as JSON, the same document has the enums of the JSON values, without a warning") {
-        val tree = yamlTree(DocumentFormat.Json)
-        assertTrue(assertIs<Model.Enum>(tree.component("Loose")).isJsonPrimitiveEnum)
-        val inline = assertIs<Model.Enum>(assertIs<Model.Object>(tree.component("Holder")).properties.getValue("inline").model)
-        assertEquals(listOf(Model.EnumValue.Long(1, "1"), Model.EnumValue.Long(2, "2"), Model.EnumValue.String("none")), inline.values)
+    test("read from YAML, an untyped enum of mixed JSON types is the enum of its JSON values, without a warning") {
+        val tree = yamlTree()
+        val loose = assertIs<Model.Enum>(tree.component("Loose"))
+        assertTrue(loose.isJsonPrimitiveEnum, loose.toString())
+        assertEquals(listOf(Model.EnumValue.String("a"), Model.EnumValue.Long(1, "1")), loose.values)
+        val holder = assertIs<Model.Object>(tree.component("Holder"))
+        val quoted = assertIs<Model.Enum>(holder.properties.getValue("quoted").model)
+        assertTrue(quoted.isJsonPrimitiveEnum, quoted.toString())
+        assertEquals(
+            listOf(
+                Model.EnumValue.String("1"),
+                Model.EnumValue.Long(1, "1"),
+                Model.EnumValue.String("true"),
+                Model.EnumValue.Boolean(true, "true"),
+            ),
+            quoted.values,
+        )
         assertEquals(emptyList(), tree.warnings.filter { "Kotlin enum" in it })
     }
 
-    test("a uniform enum is the same enum whatever the format") {
-        val enums = listOf(DocumentFormat.Json, DocumentFormat.Yaml, DocumentFormat.Unknown).map { format ->
-            assertIs<Model.Object>(yamlTree(format).component("Holder")).properties.getValue("uniform").model
+    test("read from YAML, quoted numbers are string members") {
+        val holder = assertIs<Model.Object>(yamlTree().component("Holder"))
+        for ([property, values] in listOf("inline" to listOf("1", "2", "none"), "uniform" to listOf("1", "2"))) {
+            val enum = assertIs<Model.Enum>(holder.properties.getValue(property).model)
+            assertEquals(false, enum.isJsonPrimitiveEnum, enum.toString())
+            assertEquals(values.map(Model.EnumValue::String), enum.values)
         }
-        assertIs<Model.Enum>(enums.first())
-        assertEquals(1, enums.distinct().size, enums.toString())
     }
 
-    test("an inline schema read through the registry of an unknown format is kept as JSON") {
+    test("the YAML and the JSON document have the same enums") {
+        val json = OpenAPI.fromJson(OpenAPI.fromYaml(yamlDocument).toJson()).toApiTree()
+        assertEquals(json.models, yamlTree().models)
+    }
+
+    test("an inline schema read through a registry of default arguments is the enum of the JSON values") {
         val model = registry(api) { ReferenceOr.value(Schema(enum = members("a", 1))).toModel(name, SchemaContext.Write) }
-        assertIs<Model.FreeFormJson>(model)
+        assertTrue(assertIs<Model.Enum>(model).isJsonPrimitiveEnum, model.toString())
     }
 }

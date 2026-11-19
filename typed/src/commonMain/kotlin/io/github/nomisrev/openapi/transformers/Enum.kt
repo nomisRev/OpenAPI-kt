@@ -2,7 +2,6 @@ package io.github.nomisrev.openapi.transformers
 
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.enumLikeValues
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.routes.SchemaContext
@@ -23,16 +22,12 @@ import kotlinx.serialization.json.JsonPrimitive
  * and is nullable, exactly as the same enum declared `nullable: true` without the `null` member.
  *
  * A schema without a `type` whose members are JSON primitives of different JSON types (`["a", 1]`) is an enum of the
- * JSON values themselves ([jsonPrimitiveEnum]), in a document read from JSON ([Registry.format]). In a document read
- * from YAML, or of an unknown format, it is free-form JSON with a warning: the YAML reading drops quoting, so `'1'`
- * would be the number 1.
+ * JSON values themselves ([jsonPrimitiveEnum]).
  *
  * A schema whose members cannot all be constants of one Kotlin enum is generated as its underlying type, without the
  * `enum` restriction, and the registry records a warning naming the schema:
  * - `null` is its only member: it is the nullable underlying type,
- * - a member is an array or an object,
- * - the schema declares no `type` and its primitive members are of different JSON types, in a document not read from
- *   JSON.
+ * - a member is an array or an object.
  *
  * A member or `default` of another JSON type than the declared `type` is not valid, and fails with the schema and the
  * value.
@@ -45,33 +40,21 @@ suspend fun ResolvedSchema.toClosedEnum(context: SchemaContext, enum: List<JsonE
     val declared = schema.type
     val members = enum.filter { it !is JsonNull }
 
-    // Until the YAML reading keeps quoting, `'1'` arrives as the number 1: an enum of the JSON values would refuse the
-    // string `"1"` the server sends, so it is one only in a document read from JSON.
     val mixedPrimitives = declared == null && members.isNotEmpty() && members.none { it is JsonArray || it is JsonObject } &&
         members.mixedPrimitiveKinds()
-    val format = ctx.registry().format
     val unrepresentable = when {
         members.isEmpty() -> "has `null` as its only member, which is no Kotlin enum constant"
 
         members.any { it is JsonArray || it is JsonObject } ->
             "has members that are arrays or objects, which a Kotlin enum cannot hold"
 
-        mixedPrimitives && format != DocumentFormat.Json ->
-            "has no `type` and members of different JSON types (${members.kinds()})"
-
         else -> null
     }
     if (unrepresentable != null) {
-        val notJson = when {
-            !mixedPrimitives -> ""
-            format == DocumentFormat.Yaml -> " In a YAML document"
-            else -> " The document is not known to be read from JSON, and in a YAML document"
-        }.let { if (it.isEmpty()) it else "$it a quoted member such as '1' cannot be told from the number 1, so the " +
-            "members are not generated as an enum; declare a `type`, or use a JSON document." }
         ctx.registry().warn(
             "Enum of ${name.describe()} $unrepresentable: it is not generated as a Kotlin enum" +
                 (declared?.let { "; the declared type is used" } ?: "; its values are kept as JSON") +
-                ". Members: ${enum.joinToString(", ")}." + notJson
+                ". Members: ${enum.joinToString(", ")}."
         )
         val underlying = schema.withoutEnumLikeValues().copy(nullable = if (nestedNull) true else schema.nullable)
         // A component keeps its identity: it is declared as a component of the type its `enum` is dropped to is (a
@@ -101,8 +84,6 @@ suspend fun ResolvedSchema.toClosedEnum(context: SchemaContext, enum: List<JsonE
     val enumDefault = enumDefault(inner, nestedNull)
     return Model.Enum(name, inner, enumValues, enumDefault, description(), schema.title, isNullable || hasNullMember)
 }
-
-private fun List<JsonElement>.kinds(): String = map { it.kind() }.distinct().joinToString(", ")
 
 /** Integers are numbers, so `[1, 1.5]` is one kind of member. */
 private fun List<JsonElement>.mixedPrimitiveKinds(): Boolean =
@@ -207,8 +188,8 @@ private fun Model.toEnumValue(member: JsonElement, schema: ResolvedSchema): Mode
         is Model.Primitive.Long -> Model.EnumValue.Long(coerced("Integer", literal.toLongOrNull()), raw)
         is Model.Primitive.Float -> Model.EnumValue.Float(coerced("Number", literal.toFloatOrNull()), raw)
         is Model.Primitive.Double -> Model.EnumValue.Double(coerced("Number", literal.toDoubleOrNull()), raw)
-        // A schema that declares `type: string` takes the text of a number or a boolean member as it is: a YAML
-        // document cannot tell `'1'` from `1`, and the member can only be sent as a string.
+        // A schema that declares `type: string` takes the text of a number or a boolean member as it is, without a
+        // warning (still open in issues/enum-and-default-values-stored-as-strings.md); it can only be sent as a string.
         else -> Model.EnumValue.String(raw)
     }
 }

@@ -1,6 +1,5 @@
 package io.github.nomisrev.render
 
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.openapi.GenerationDiagnosticSeverity
 import io.github.nomisrev.openapi.KmpTarget
@@ -68,7 +67,7 @@ val enumEntryNamesWarningsSpec by testSuite {
               "components": { "schemas": { "Loose": { "enum": ["a", "1", 1, true, "true", 2, "1String"] } } }
             }
             """.trimIndent()
-        ).toApiTree(format = DocumentFormat.Json).renderWithDiagnostics(
+        ).toApiTree().renderWithDiagnostics(
             RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM))
         )
 

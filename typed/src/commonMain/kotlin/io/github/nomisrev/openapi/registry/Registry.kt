@@ -4,7 +4,6 @@ import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.parser.AdditionalProperties
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.Schema
@@ -17,9 +16,8 @@ import kotlinx.coroutines.yield
 inline fun <A> registry(
     openAPI: OpenAPI,
     engine: SchemaTransformerEngine = SchemaTransformerEngine.default(),
-    format: DocumentFormat = DocumentFormat.Unknown,
     block: context(Registry) () -> A
-): A = Registry(openAPI, engine, format = format).use { block(it) }
+): A = Registry(openAPI, engine).use { block(it) }
 
 /**
  * The extensions that name a subtype's discriminator tag by default ([Registry.discriminatorValueExtensions]): AutoRest's
@@ -37,12 +35,6 @@ class Registry(
      * `x-ms-discriminator-value: Group`). Empty, no extension is read.
      */
     val discriminatorValueExtensions: List<String> = DefaultDiscriminatorValueExtensions,
-    /**
-     * The text [openAPI] was read from. Only a document read from JSON keeps the JSON type of every `enum` member:
-     * the YAML reading drops quoting, so an untyped enum of members of different JSON types is an enum of its JSON
-     * values only for [DocumentFormat.Json] (see `toClosedEnum`). [DocumentFormat.Unknown] is treated as YAML.
-     */
-    val format: DocumentFormat = DocumentFormat.Unknown,
 ) : AutoCloseable {
     private val client: HttpClient = HttpClient()
     private val cache: MutableSet<NamingContext.Reference> = mutableSetOf()

@@ -1,26 +1,21 @@
 package io.github.nomisrev.openapi
 
 import com.squareup.kotlinpoet.FileSpec
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 
-/** [format] is the text the document was read from, see [toApiTree]. */
 suspend fun OpenAPI.generate(
     config: RenderConfig = RenderConfig(),
     preprocessor: OpenApiPreprocessor = OpenApiPreprocessor.None,
-    format: DocumentFormat = DocumentFormat.Unknown,
 ): List<FileSpec> =
-    generateWithDiagnostics(config, preprocessor, format)
+    generateWithDiagnostics(config, preprocessor)
         .also(GenerationResult::throwOnErrors)
         .files
 
-/** [format] is the text the document was read from, see [toApiTree]. */
 suspend fun OpenAPI.generateWithDiagnostics(
     config: RenderConfig = RenderConfig(),
     preprocessor: OpenApiPreprocessor = OpenApiPreprocessor.None,
-    format: DocumentFormat = DocumentFormat.Unknown,
 ): GenerationResult =
-    toApiTree(preprocessor = preprocessor, discriminatorValueExtensions = config.discriminatorValueExtensions, format = format)
+    toApiTree(preprocessor = preprocessor, discriminatorValueExtensions = config.discriminatorValueExtensions)
         .renderWithDiagnostics(config)
 
 fun ApiTree.render(config: RenderConfig): List<FileSpec> =

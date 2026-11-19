@@ -25,6 +25,8 @@ test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 datetime =  { module="org.jetbrains.kotlinx:kotlinx-datetime", version="0.8.0" }
 kaml = { group = "com.charleskorn.kaml", name = "kaml", version = "0.104.0" }
+# The YAML parser kaml 0.104.0 is built on (its runtime dependency), for the scalar style kaml drops: keep it at the version kaml requires.
+snakeyaml-engine-kmp = { module = "it.krzeminski:snakeyaml-engine-kmp", version = "4.0.1" }
 testballoon = { module="de.infix.testBalloon:testBalloon-framework-core", version.ref="testballoon"  }
 testballoon-plugin = { module="de.infix.testBalloon:de.infix.testBalloon.gradle.plugin", version.ref="testballoon"  }
 kotlinxresources = { module = "com.goncalossilva:resources", version.ref = "resources" }

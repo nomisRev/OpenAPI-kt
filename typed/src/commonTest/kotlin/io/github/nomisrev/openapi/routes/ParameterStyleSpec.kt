@@ -1,6 +1,5 @@
 package io.github.nomisrev.openapi.routes
 
-import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.isJsonPrimitiveEnum
@@ -21,7 +20,7 @@ import kotlin.test.assertTrue
 val ParameterStyleSpec by testSuite {
     suspend fun input(parameter: String, components: String = ""): Route.Input {
         val api = OpenAPI.fromJson(parameterDocument(parameter, components))
-        return Registry(api, format = DocumentFormat.Json).use { registry -> with(registry) { api.toRoutes() } }
+        return Registry(api).use { registry -> with(registry) { api.toRoutes() } }
             .single()
             .parameters
             .single { it.name == "p" }

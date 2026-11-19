@@ -52,7 +52,7 @@ internal object JsonElementWithYamlSerializer : KSerializer<JsonElement> {
             is YamlInput ->
                 OpenAPI.Json.decodeFromJsonElement(
                     JsonElement.serializer(),
-                    decoder.decodeSerializableValue(YamlNode.serializer()).toJsonElement(),
+                    decoder.decodeSerializableValue(YamlNode.serializer()).toJsonElement(decoder.scalarStyles),
                 )
 
             else -> error("Unknown decoder ($decoder) cannot deserialize JsonElement.")

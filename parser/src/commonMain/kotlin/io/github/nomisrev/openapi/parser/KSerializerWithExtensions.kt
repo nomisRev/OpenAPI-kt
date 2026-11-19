@@ -44,7 +44,7 @@ internal open class KSerializerWithExtensions<T>(
           buildMap<String, JsonElement> {
             map.entries.forEach { (key, value) ->
               if (key.content.startsWith("x-")) {
-                put(key.content, value.toJsonElement())
+                put(key.content, value.toJsonElement(decoder.scalarStyles))
               }
             }
           }
