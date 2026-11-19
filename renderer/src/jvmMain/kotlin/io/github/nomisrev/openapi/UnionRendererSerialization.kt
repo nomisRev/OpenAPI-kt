@@ -65,7 +65,7 @@ internal fun Model.Union.buildSerializerObject(
 
     return TypeSpec.objectBuilder("Serializer")
         .addSuperinterface(UnionKSerializerType.parameterizedBy(className))
-        .addProperty(buildDescriptorProperty(config, originalClassName, className, declarationCases, externalTypeNames))
+        .addProperty(buildDescriptorProperty(config, originalClassName, className, declarationCases, externalTypeNames, this))
         .addFunction(
             buildDeserializeFunction(
                 union = this,
@@ -88,6 +88,7 @@ private fun buildDescriptorProperty(
     className: ClassName,
     cases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
     externalTypeNames: Map<ClassName, TypeName>,
+    union: Model.Union,
 ): PropertySpec {
     val descriptorCode = CodeBlock.builder()
         .beginControlFlow(
@@ -98,11 +99,13 @@ private fun buildDescriptorProperty(
         )
         .apply {
             cases.forEach { [case, rendered] ->
-                addStatement(
-                    "element(%S, %L.descriptor)",
-                    rendered.caseSimpleName,
-                    caseSerializerCode(case, rendered, config, originalClassName, className, externalTypeNames)
-                )
+                val serializerCode = caseSerializerCode(case, rendered, config, originalClassName, className, externalTypeNames)
+                // The descriptor of a case that reaches this union is built from this union's, which is not built yet.
+                if (union.caseReachesItself(case, config)) {
+                    addStatement("element(%S, %L { %L.descriptor })", rendered.caseSimpleName, DeferredDescriptorName, serializerCode)
+                } else {
+                    addStatement("element(%S, %L.descriptor)", rendered.caseSimpleName, serializerCode)
+                }
             }
         }
         .endControlFlow()

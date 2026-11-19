@@ -2,6 +2,7 @@ package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.union.decision.arrays.Animal
 import io.github.nomisrev.render.test.client.union.decision.arrays.Flag
+import io.github.nomisrev.render.test.client.union.decision.arrays.Forest
 import io.github.nomisrev.render.test.client.union.decision.arrays.FlagsOrBits
 import io.github.nomisrev.render.test.client.union.decision.arrays.Kitten
 import io.github.nomisrev.render.test.client.union.decision.arrays.MaybeTextRowsOrMaybeCountRows
@@ -41,6 +42,7 @@ import io.github.nomisrev.render.test.client.union.decision.arrays.Puppy
 import io.github.nomisrev.render.test.client.union.decision.arrays.Size
 import io.github.nomisrev.render.test.client.union.decision.arrays.SmallsOrBigsOrAmounts
 import io.github.nomisrev.render.test.client.union.decision.arrays.TextRowsOrCountRows
+import io.github.nomisrev.render.test.client.union.decision.arrays.Tree
 import io.github.nomisrev.render.test.client.union.decision.arrays.UnionSerializationException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -434,5 +436,28 @@ class UnionDecisionArraysRuntimeTest {
         assertCaseError<PetsOrPuppiesOrKittens>("[{\"name\":\"z\",\"naps\":2},{\"name\":\"y\",\"tricks\":1}]", "naps")
         // Without either key the same shape: still tried, the pets first.
         assertEquals(PetsOrPuppiesOrKittens.CasePetList(listOf(Pet("x"))), decode<PetsOrPuppiesOrKittens>("[{\"name\":\"x\"}]"))
+    }
+
+    /**
+     * A union with an array of itself (`issues/recursive-union-descriptor-crash.md`): its serializer initializes, and
+     * nested values decode and encode. `Forest`'s first element selects the strings or the nested forests.
+     */
+    @Test
+    fun aUnionWithAnArrayOfItselfDecodesNestedValues(): Unit = runBlocking {
+        assertEquals(Tree.CaseString("a"), decode<Tree>("\"a\""))
+        assertDecodes<Tree>(
+            "[\"a\",[\"b\",[]]]",
+            Tree.CaseTreeList(listOf(Tree.CaseString("a"), Tree.CaseTreeList(listOf(Tree.CaseString("b"), Tree.CaseTreeList(emptyList()))))),
+        )
+        assertEquals(Tree.CaseTreeList(listOf(Tree.CaseString("x"))), api("[\"x\"]").trees.get())
+        assertEquals(listOf("CaseString", "CaseTreeList"), Tree.serializer().descriptor.let { d -> (0 until d.elementsCount).map(d::getElementName) })
+
+        assertDecodes<Forest>("[]", Forest.CaseStrings(emptyList()))
+        assertDecodes<Forest>(
+            "[[\"a\"],[[]]]",
+            Forest.CaseForestList(listOf(Forest.CaseStrings(listOf("a")), Forest.CaseForestList(listOf(Forest.CaseStrings(emptyList()))))),
+        )
+        assertEquals(Forest.CaseForestList(listOf(Forest.CaseStrings(listOf("x")))), api("[[\"x\"]]").forests.get())
+        assertEquals(listOf("CaseStrings", "CaseForestList"), Forest.serializer().descriptor.let { d -> (0 until d.elementsCount).map(d::getElementName) })
     }
 }

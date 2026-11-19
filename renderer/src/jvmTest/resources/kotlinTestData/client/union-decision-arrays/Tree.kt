@@ -42,7 +42,7 @@ public sealed interface Tree {
     override val descriptor: SerialDescriptor =
         buildSerialDescriptor("io.github.nomisrev.render.test.client.union.decision.arrays.Tree", PolymorphicKind.SEALED) {
       element("CaseString", String.serializer().descriptor)
-      element("CaseTreeList", ListSerializer(Tree.serializer()).descriptor)
+      element("CaseTreeList", deferredDescriptor { ListSerializer(Tree.serializer()).descriptor })
     }
 
     override fun deserialize(decoder: Decoder): Tree {

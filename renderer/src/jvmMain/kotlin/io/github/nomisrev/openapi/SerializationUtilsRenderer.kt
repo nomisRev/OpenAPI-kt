@@ -1,6 +1,7 @@
 package io.github.nomisrev.openapi
 
 import com.squareup.kotlinpoet.ANY
+import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
@@ -11,9 +12,11 @@ import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.STAR
+import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.asClassName
+import kotlin.reflect.KClass
 
 private val JsonType = ClassName("kotlinx.serialization.json", "Json")
 private val JsonElementType = ClassName("kotlinx.serialization.json", "JsonElement")
@@ -30,8 +33,15 @@ private val PairType = ClassName("kotlin", "Pair")
 /** The file of the union serialization helpers, in the model package and in the api package when the client needs them. */
 internal const val SerializationUtilsFileName = "AttemptDeserialize"
 
-/** [discriminated]: the models have a discriminated hierarchy, whose cases need [TaggedCaseSerializerName]. */
-fun generateSerializationUtils(config: RenderConfig, discriminated: Boolean = false): FileSpec {
+/**
+ * [discriminated]: the models have a discriminated hierarchy, whose cases need [TaggedCaseSerializerName].
+ * [recursiveUnions]: a union has a case that reaches the union itself, whose descriptor needs [DeferredDescriptorName].
+ */
+fun generateSerializationUtils(
+    config: RenderConfig,
+    discriminated: Boolean = false,
+    recursiveUnions: Boolean = false,
+): FileSpec {
     val packageName = config.modelPackage
         .split('.').filter(String::isNotBlank).joinToString(".") { it.sanitize() }
 
@@ -45,6 +55,7 @@ fun generateSerializationUtils(config: RenderConfig, discriminated: Boolean = fa
                 addType(buildTaggedCaseSerializer())
                 addFunction(buildDiscriminatorValue())
             }
+            if (recursiveUnions) addFunction(buildDeferredDescriptor())
         }
         .build()
 }
@@ -159,6 +170,78 @@ private fun buildDiscriminatorValue(): FunSpec =
         )
         .addStatement("return (value as? %T)?.takeUnless { it is %T }?.content", JsonPrimitiveType, JsonNullType)
         .build()
+
+/** The descriptor of a case of a union that reaches the union itself, read once it is first used ([caseReachesItself]). */
+internal const val DeferredDescriptorName = "deferredDescriptor"
+
+private val SerialKindType = ClassName("kotlinx.serialization.descriptors", "SerialKind")
+private val ExperimentalSerializationApiType = ClassName("kotlinx.serialization", "ExperimentalSerializationApi")
+private val SealedSerializationApiType = ClassName("kotlinx.serialization", "SealedSerializationApi")
+
+/**
+ * A descriptor that is the one [original] returns, called when the descriptor is first read, like kotlinx's internal
+ * `defer`. A union's descriptor lists the descriptor of each case; a case that reaches the union again (`List<Tree>` in
+ * `Tree`) is built from the union's own descriptor, which is not set yet while the union's is being built.
+ * Implementing `SerialDescriptor` needs the opt-in to `SealedSerializationApi`; this one only delegates.
+ */
+private fun buildDeferredDescriptor(): FunSpec {
+    val annotationList = List::class.asClassName().parameterizedBy(Annotation::class.asClassName())
+    val delegated = TypeSpec.anonymousClassBuilder()
+        .addSuperinterface(SerialDescriptorType)
+        .addProperty(
+            PropertySpec.builder("descriptor", SerialDescriptorType, KModifier.PRIVATE)
+                .delegate("lazy(original)")
+                .build()
+        )
+        .apply {
+            fun property(name: String, type: TypeName) = addProperty(
+                PropertySpec.builder(name, type, KModifier.OVERRIDE)
+                    .getter(FunSpec.getterBuilder().addStatement("return descriptor.%N", name).build())
+                    .build()
+            )
+            fun function(name: String, parameter: Pair<String, KClass<*>>, returns: TypeName) =
+                addFunction(
+                    FunSpec.builder(name)
+                        .addModifiers(KModifier.OVERRIDE)
+                        .addParameter(parameter.first, parameter.second)
+                        .returns(returns)
+                        .addStatement("return descriptor.%N(%N)", name, parameter.first)
+                        .build()
+                )
+            property("serialName", String::class.asClassName())
+            property("kind", SerialKindType)
+            property("isNullable", Boolean::class.asClassName())
+            property("isInline", Boolean::class.asClassName())
+            property("annotations", annotationList)
+            property("elementsCount", Int::class.asClassName())
+            function("getElementName", "index" to Int::class, String::class.asClassName())
+            function("getElementIndex", "name" to String::class, Int::class.asClassName())
+            function("getElementAnnotations", "index" to Int::class, annotationList)
+            function("getElementDescriptor", "index" to Int::class, SerialDescriptorType)
+            function("isElementOptional", "index" to Int::class, Boolean::class.asClassName())
+        }
+        .addFunction(
+            FunSpec.builder("toString")
+                .addModifiers(KModifier.OVERRIDE)
+                .returns(String::class)
+                .addStatement("return descriptor.toString()")
+                .build()
+        )
+        .build()
+
+    return FunSpec.builder(DeferredDescriptorName)
+        .addModifiers(KModifier.INTERNAL)
+        .addAnnotation(
+            AnnotationSpec.builder(ClassName("kotlin", "OptIn"))
+                .addMember("%T::class", ExperimentalSerializationApiType)
+                .addMember("%T::class", SealedSerializationApiType)
+                .build()
+        )
+        .addParameter("original", LambdaTypeName.get(returnType = SerialDescriptorType))
+        .returns(SerialDescriptorType)
+        .addStatement("return %L", delegated)
+        .build()
+}
 
 private fun buildUnionSerializationException(): TypeSpec {
     val payloadProp = PropertySpec.builder("payload", JsonElementType)

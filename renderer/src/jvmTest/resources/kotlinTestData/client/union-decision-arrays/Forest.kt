@@ -42,7 +42,7 @@ public sealed interface Forest {
     override val descriptor: SerialDescriptor =
         buildSerialDescriptor("io.github.nomisrev.render.test.client.union.decision.arrays.Forest", PolymorphicKind.SEALED) {
       element("CaseStrings", ListSerializer(String.serializer()).descriptor)
-      element("CaseForestList", ListSerializer(Forest.serializer()).descriptor)
+      element("CaseForestList", deferredDescriptor { ListSerializer(Forest.serializer()).descriptor })
     }
 
     override fun deserialize(decoder: Decoder): Forest {

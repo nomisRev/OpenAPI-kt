@@ -89,7 +89,9 @@ internal fun ApiTree.modelFileCollisionDiagnostics(config: RenderConfig): List<G
 private fun ApiTree.additionalFiles(config: RenderConfig): List<FileSpec> {
     val needsSerializationUtils = models.any(Model::requiresSerializationUtils)
     val discriminated = models.any(Model::isDiscriminatedObjectFile)
-    val utils = if (needsSerializationUtils) listOf(generateSerializationUtils(config, discriminated)) else emptyList()
+    val recursiveUnions = models.any { it.hasUnionReachingItself(config) }
+    val utils =
+        if (needsSerializationUtils) listOf(generateSerializationUtils(config, discriminated, recursiveUnions)) else emptyList()
     val modelPackage = config.modelPackage.toPackageName()
     val optionalPackages = buildSet { models.forEach { it.collectOptionalPackages(config, this) } }
     val optional = if (optionalPackages.isNotEmpty()) listOf(generateOptionalSupport(config, modelPackage)) else emptyList()

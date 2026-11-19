@@ -31,9 +31,8 @@ import io.github.nomisrev.openapi.render
  * - `PetsOrAnimals`: items of the same shape under different names: still tried.
  * - `PetsOrPuppies`: items told apart by an optional key: the puppies when any element has it, otherwise still tried.
  *   `PetsOrPuppiesOrKittens`: two such keys.
- * - `Tree`: `oneOf [string, array of Tree]`; `Forest`: `oneOf [array of string, array of Forest]`. Not decoded by the
- *   runtime test: the serializer of a union with an array of itself fails to initialize, its descriptor is built from
- *   `ListSerializer(Tree.serializer()).descriptor` while `Tree.serializer()` is still being initialized.
+ * - `Tree`: `oneOf [string, array of Tree]`; `Forest`: `oneOf [array of string, array of Forest]`: the element
+ *   descriptor of the array of itself is deferred (`issues/recursive-union-descriptor-crash.md`).
  */
 val unionDecisionArraysSpec by testSuite {
     renderSpec(
