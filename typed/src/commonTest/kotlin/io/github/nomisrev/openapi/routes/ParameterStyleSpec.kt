@@ -171,8 +171,6 @@ val ParameterStyleSpec by testSuite {
             parameter("query", array, """, "style": "pipeDelimited", "explode": true"""),
         // Values the styles do not define a serialization for.
         "a query array of objects" to parameter("query", """{ "type": "array", "items": $obj }"""),
-        "a query array of nullable items" to
-            parameter("query", """{ "type": "array", "items": { "type": ["string", "null"] } }"""),
         "a query object with an array property" to
             parameter("query", """{ "type": "object", "properties": { "a": $array } }"""),
         "a query map of objects" to

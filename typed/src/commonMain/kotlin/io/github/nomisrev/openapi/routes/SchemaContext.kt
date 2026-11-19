@@ -96,6 +96,12 @@ private suspend fun Parameter.toRouteInput(
                 "so it is generated as not nullable."
         )
     }
+    val isSupported = type.isSerializableParameter(input, style, explode, hasContent = contentType != null)
+    if (isSupported && contentType == null) {
+        type.nullableItems()?.let { kind ->
+            ctx.warn(nullableItemsWarning("${method.value} $path parameter $name", kind, "in a ${input.value}"))
+        }
+    }
     return Route.Input(
         name = name,
         type = if (input == Parameter.Input.Path) type.notNullable() else type,
@@ -105,7 +111,7 @@ private suspend fun Parameter.toRouteInput(
         description = description,
         style = style,
         explode = explode,
-        isSupported = type.isSerializableParameter(input, style, explode, hasContent = contentType != null),
+        isSupported = isSupported,
     )
 }
 

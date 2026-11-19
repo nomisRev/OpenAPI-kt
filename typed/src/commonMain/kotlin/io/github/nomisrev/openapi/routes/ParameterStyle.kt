@@ -45,9 +45,10 @@ internal fun formStyleOf(style: Style, explode: Boolean): Route.Body.FormStyle? 
  * - [style] must be one OpenAPI defines for [location]: `simple` for a header, `form` for a cookie.
  * - A scalar (a primitive, date, UUID, enum or a wrapper around one) is its value whatever the style of its location;
  *   only a path enum, whose segments are fixed values, and a path union, whose cases are overloads, must be `simple`.
- * - An array of non-null scalars is defined for every style but `deepObject`, and the `spaceDelimited` and
- *   `pipeDelimited` styles define it only without `explode`.
- * - An object of scalar properties, and nothing else, and a map of scalars are defined for every style of a query
+ * - An array of scalars is defined for every style but `deepObject`, and the `spaceDelimited` and `pipeDelimited`
+ *   styles define it only without `explode`. Its `null` items have no serialization and are left out ([nullableItems]).
+ * - An object of scalar properties, and nothing else, and a map of scalars (its `null` values left out) are defined
+ *   for every style of a query
  *   parameter, header or cookie, again without `explode` for the delimited styles. A path object or map is not
  *   generated. A wrapper the typed layer gives a named array or map schema is the array or map it wraps.
  * - A union is supported in a query, header or cookie when every case is a primitive, date, UUID or array the
@@ -55,7 +56,7 @@ internal fun formStyleOf(style: Style, explode: Boolean): Route.Body.FormStyle? 
  * - A parameter with `content` is serialized as its media type; only a scalar, whose value is sent as is, is
  *   generated.
  *
- * Anything else (a map of non-scalars, an array of objects or of nullable items, an object with an object or array
+ * Anything else (a map of non-scalars, an array of objects, an object with an object or array
  * property, a style OpenAPI leaves undefined) is reported instead of generated.
  */
 context(scope: Registry)
@@ -76,8 +77,7 @@ internal suspend fun Model.isSerializableParameter(
         model is Model.Enum -> location != Parameter.Input.Path || style == Style.simple
         model.isFormScalar() -> true
         model is Model.Collection ->
-            style != Style.deepObject && !(delimited && explode) &&
-                !model.inner.isNullable && model.inner.formModel()?.isFormScalar() == true
+            style != Style.deepObject && !(delimited && explode) && model.inner.formModel()?.isFormScalar() == true
 
         model is Model.Object ->
             location != Parameter.Input.Path && !(delimited && explode) &&
@@ -86,7 +86,7 @@ internal suspend fun Model.isSerializableParameter(
 
         model is Model.Dictionary ->
             location != Parameter.Input.Path && !(delimited && explode) &&
-                !model.inner.isNullable && model.inner.formModel()?.isFormScalar() == true
+                model.inner.formModel()?.isFormScalar() == true
 
         model is Model.Union ->
             if (location == Parameter.Input.Path) style == Style.simple
@@ -162,3 +162,33 @@ private val Schema.isObjectSchema: Boolean
         is Schema.Type.Array -> Schema.Type.Basic.Object in type.types
         else -> false
     }
+
+/** The items of an array or the values of a map that are nullable, for the warning [nullableItems] gives. */
+internal enum class NullableItems(val singular: String, val plural: String) {
+    Items("item", "items"),
+    Values("value", "values"),
+}
+
+/**
+ * Whether this parameter or form field is an array of nullable items or a map of nullable values (also through the
+ * value class the typed layer gives a named array or map schema), which of the two, or `null`.
+ *
+ * OpenAPI and RFC 6570 define no token for a `null` item or value in a query, header, cookie, path or form: the client
+ * leaves it out of the request, as it leaves out a `null` scalar parameter, and the parameter keeps the nullable items
+ * the schema declares (`List<String?>`). The caller reports it, so a schema that should not be nullable can be
+ * corrected (an overlay) rather than the client narrowing the type.
+ */
+context(scope: Registry)
+internal suspend fun Model.nullableItems(): NullableItems? = when (val model = formModel()) {
+    is Model.Object if model.isTransparentWrapper && !model.isScalarWrapper && model.properties.size == 1 ->
+        model.properties.values.single().model.nullableItems()
+
+    is Model.Collection -> NullableItems.Items.takeIf { model.inner.isNullable }
+    is Model.Dictionary -> NullableItems.Values.takeIf { model.inner.isNullable }
+    else -> null
+}
+
+/** The warning for a parameter or form field [subject] whose [kind] are nullable, `in a query` ([where]). */
+internal fun nullableItemsWarning(subject: String, kind: NullableItems, where: String): String =
+    "$subject: ${kind.plural} are nullable, but a null ${kind.singular} has no defined serialization $where; null " +
+        "${kind.plural} are left out of the request."

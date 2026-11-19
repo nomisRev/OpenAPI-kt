@@ -4176,8 +4176,6 @@ val clientSpec by testSuite {
         "an array with deepObject" to formFieldApi(stringArray, """{ "style": "deepObject", "explode": true }"""),
         "an array with a style forms do not define" to formFieldApi(stringArray, """{ "style": "matrix" }"""),
         "an array of objects" to formFieldApi("""{ "type": "array", "items": $scalarObject }""", null),
-        "an array of nullable items" to
-            formFieldApi("""{ "type": "array", "items": { "type": ["string", "null"] } }""", null),
         // Without `style` or `explode`, an object field is its `contentType`, `application/json`.
         "an object without encoding" to formFieldApi(scalarObject, null),
         "an object with form and explode false" to formFieldApi(scalarObject, """{ "style": "form", "explode": false }"""),

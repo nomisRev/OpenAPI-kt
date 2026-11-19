@@ -44,6 +44,8 @@ internal enum class PairTarget {
  *   entries.
  * - A union is the case it holds, each case the value class around its `value`; the value class the typed layer gives
  *   a named array or map schema is the array or map it wraps.
+ * - A `null` item of an array and a `null` value of a map are left out ([nonNullItems], [nonNullValues]), so an array
+ *   of only `null` items is sent as an empty one.
  */
 @Suppress("LongParameterList", "CyclomaticComplexMethod")
 internal fun CodeBlock.Builder.addPairsCode(
@@ -66,23 +68,31 @@ internal fun CodeBlock.Builder.addPairsCode(
                 when (target) {
                     PairTarget.FormBody -> {
                         val itemExpr = item.formValueExpr(config, "it")
+                        // Inside the null check, the array is not null: only its items can be.
+                        val items = if (item.isNullable) nonNullItems(expr, mayBeNull = false) else expr
                         if (mayBeNull) beginControlFlow("if (%L != null)", expr)
-                        if (itemExpr == "it") addStatement("appendAll(%S, %L)", name, expr)
-                        else addStatement("appendAll(%S, %L.map·{ %L })", name, expr, itemExpr)
+                        if (itemExpr == "it") addStatement("appendAll(%S, %L)", name, items)
+                        else addStatement("appendAll(%S, %L.map·{ %L })", name, items, itemExpr)
                         if (mayBeNull) endControlFlow()
                     }
 
-                    PairTarget.Query, PairTarget.Cookie -> addStatement(
-                        "%L%L.forEach·{ %L }",
-                        expr,
-                        if (mayBeNull) "?" else "",
-                        target.pairCode(name, item.pairValueCode(config, target, "it")),
-                    )
+                    PairTarget.Query, PairTarget.Cookie -> {
+                        val [items, itemsMayBeNull] =
+                            if (item.isNullable) nonNullItems(expr, mayBeNull) to false else expr to mayBeNull
+                        addStatement(
+                            "%L%L.forEach·{ %L }",
+                            items,
+                            if (itemsMayBeNull) "?" else "",
+                            target.pairCode(name, item.pairValueCode(config, target, "it")),
+                        )
+                    }
                 }
             } else {
                 val delimiter = target.delimiterOf(style)
-                beginControlFlow(if (mayBeNull) "if (!%L.isNullOrEmpty())" else "if (%L.isNotEmpty())", expr)
-                addStatement("%L", target.pairCode(name, joinCode(config, target, expr, item, delimiter)))
+                val [items, itemsMayBeNull] =
+                    if (item.isNullable) nonNullItems(expr, mayBeNull) to false else expr to mayBeNull
+                beginControlFlow(if (itemsMayBeNull) "if (!%L.isNullOrEmpty())" else "if (%L.isNotEmpty())", items)
+                addStatement("%L", target.pairCode(name, joinCode(config, target, items, item, delimiter)))
                 endControlFlow()
             }
         }
@@ -93,6 +103,9 @@ internal fun CodeBlock.Builder.addPairsCode(
             addPairsCode(config, target, name, "$expr.${propertyName.toParamName()}", property.model, false, style)
             if (mayBeNull) endControlFlow()
         }
+
+        is Model.Dictionary if resolved.inner.isNullable ->
+            addPairsCode(config, target, name, nonNullValues(expr, mayBeNull), resolved.withNonNullValues(), false, style)
 
         is Model.Dictionary -> {
             val entry = resolved.inner.pairValueCode(config, target, "it.value")
@@ -183,6 +196,21 @@ internal fun CodeBlock.Builder.addPairsCode(
         }
     }
 }
+
+/**
+ * The array [expr] without its `null` items, an absent one ([mayBeNull]) empty. OpenAPI and RFC 6570 define no token
+ * for a `null` item, so it is left out, as a `null` parameter is (the typed layer warns about the parameter).
+ */
+private fun nonNullItems(expr: String, mayBeNull: Boolean): String =
+    if (mayBeNull) "$expr.orEmpty().filterNotNull()" else "$expr.filterNotNull()"
+
+/** The map [expr] without its entries of a `null` value, an absent one ([mayBeNull]) empty, as [nonNullItems]. */
+private fun nonNullValues(expr: String, mayBeNull: Boolean): String =
+    "${if (mayBeNull) "$expr.orEmpty()" else expr}.entries.mapNotNull { entry -> entry.value?.let { entry.key to it } }" +
+        ".toMap()"
+
+/** This map, whose `null` values [nonNullValues] left out. */
+private fun Model.Dictionary.withNonNullValues(): Model.Dictionary = copy(inner = inner.with(isNullable = false))
 
 /** The statement that appends the pair [name]=[value] to this target. */
 private fun PairTarget.pairCode(name: String, value: CodeBlock): CodeBlock =
@@ -350,6 +378,20 @@ internal fun CodeBlock.Builder.addHeaderCode(
             if (mayBeNull) endControlFlow()
         }
 
+        is Model.Collection if resolved.inner.isNullable -> {
+            val items = nonNullItems(expr, mayBeNull)
+            beginControlFlow("if (%L.isNotEmpty())", items)
+            addStatement("%M(%S, %L)", headerMember, name, value(items, resolved.copy(inner = resolved.inner.with(isNullable = false))))
+            endControlFlow()
+        }
+
+        is Model.Dictionary if resolved.inner.isNullable -> {
+            val values = nonNullValues(expr, mayBeNull)
+            beginControlFlow("if (%L.isNotEmpty())", values)
+            addStatement("%M(%S, %L)", headerMember, name, value(values, resolved.withNonNullValues()))
+            endControlFlow()
+        }
+
         is Model.Collection, is Model.Dictionary -> {
             beginControlFlow(if (mayBeNull) "if (!%L.isNullOrEmpty())" else "if (%L.isNotEmpty())", expr)
             addStatement("%M(%S, %L)", headerMember, name, value(expr, model))
@@ -400,6 +442,11 @@ private fun expansionCode(
         ScalarValue(valueModel.formValueExpr(config, valueExpr), valueModel.needsEncoding(config)).code(encode)
     }
     return when (val resolved = model.formModel(config)) {
+        // Its `null` items are left out ([nonNullItems]): an array of only `null` items expands as an empty one.
+        is Model.Collection if resolved.inner.isNullable ->
+            expansionCode(config, style, explode, name, nonNullItems(expr, mayBeNull = false),
+                resolved.copy(inner = resolved.inner.with(isNullable = false)), encode)
+
         is Model.Collection -> {
             val itemValue = valueCode(resolved.inner, "it")
             if (explode && style != Style.simple) {

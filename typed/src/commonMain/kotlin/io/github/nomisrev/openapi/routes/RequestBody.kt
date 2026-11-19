@@ -56,7 +56,7 @@ private suspend fun RequestBody.toBodies(
         val body = when {
             declared.isMultipartFormData() -> formDataToBody(segments, method, mediaType, schema)
             declared.match(ContentType.Application.FormUrlEncoded) ->
-                formUrlEncoded(segments, method, mediaType, schema)
+                formUrlEncoded(path, segments, method, mediaType, schema)
 
             else -> toBody(segments, method, declared, mediaType, schema)
         }
@@ -134,6 +134,7 @@ private suspend fun RequestBody.formDataToBody(
 
 context(scope: Registry)
 private suspend fun RequestBody.formUrlEncoded(
+    path: String,
     segments: List<PathSegment>,
     method: HttpMethod,
     mediaType: MediaType,
@@ -158,6 +159,14 @@ private suspend fun RequestBody.formUrlEncoded(
             val encoding = mediaType.encoding[baseName]
             val style = if (encoding == null) Route.Body.FormStyle.FormExploded else styles[baseName]
             if (prop.model.isFormUrlEncodable(encoding, style)) null else baseName
+        }
+    }
+    with(scope) {
+        properties.forEach { [baseName, prop] ->
+            if (baseName in unsupportedFields) return@forEach
+            prop.model.nullableItems()?.let { kind ->
+                scope.warn(nullableItemsWarning("${method.value} $path form field $baseName", kind, "in a form"))
+            }
         }
     }
     val params = properties.map { [baseName, prop] -> Route.Body.Multipart.FormData(baseName, prop.model, null, prop.isRequired) }
@@ -277,9 +286,9 @@ private suspend fun Model.isFormUrlEncodable(encoding: Encoding?, style: Route.B
     val model = formModel() ?: return false
     if (model.isFormScalar()) return true
     return when (model) {
+        // Its `null` items have no form serialization and are left out ([nullableItems]).
         is Model.Collection ->
-            style != null && style != Route.Body.FormStyle.DeepObject &&
-                !model.inner.isNullable && model.inner.formModel()?.isFormScalar() == true
+            style != null && style != Route.Body.FormStyle.DeepObject && model.inner.formModel()?.isFormScalar() == true
 
         is Model.Object ->
             encoding != null && (encoding.style != null || encoding.explode != null) &&
