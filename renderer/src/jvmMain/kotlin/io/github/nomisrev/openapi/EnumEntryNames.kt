@@ -8,9 +8,23 @@ package io.github.nomisrev.openapi
 internal class EnumEntryNames(
     private val byWireValue: Map<String, String>,
     val renames: List<EnumEntryRename>,
+    /** The entries of an enum of JSON values by [jsonText], where `"1"` and `1` are two entries of one wire value. */
+    private val byJsonText: Map<String, String> = emptyMap(),
 ) {
-    /** The entry of [wireValue]; the name of the value alone for one that is not a value of the enum. */
+    /**
+     * The entry of [wireValue]; the name of the value alone for one that is not a value of the enum. Of an enum of
+     * JSON values ([isJsonPrimitiveEnum]) it is the first member of that text, whatever its JSON type.
+     */
     fun nameOf(wireValue: String): String = byWireValue[wireValue] ?: toEnumValueName(wireValue)
+
+    /** The entry of the member [value]: of an enum of JSON values, the member of its JSON type. */
+    fun nameOf(value: Model.EnumValue): String = byJsonText[value.jsonText()] ?: nameOf(value.wireValue())
+}
+
+/** A member as JSON: a string in quotes, a number or a boolean as declared. */
+internal fun Model.EnumValue.jsonText(): String = when (this) {
+    is Model.EnumValue.String -> kotlinx.serialization.json.JsonPrimitive(value).toString()
+    else -> wireValue()
 }
 
 /** A value whose entry is not the name its own text gives it, because another value of the enum has that name. */
@@ -27,12 +41,50 @@ internal data class EnumEntryRename(
                     "so the symbols of this value are spelled out."
             EnumRenameReason.Numbered ->
                 "an earlier value has the same Kotlin name, so the first free number from 2 is appended."
+            EnumRenameReason.StringOfJsonValue ->
+                "a number or boolean member has the same Kotlin name, so the name of this string member ends in 'String'."
         }
 }
 
-internal enum class EnumRenameReason { SpelledSymbols, Numbered }
+internal enum class EnumRenameReason { SpelledSymbols, Numbered, StringOfJsonValue }
 
-internal fun Model.Enum.entryNames(): EnumEntryNames = enumEntryNames(values.map { it.wireValue() })
+internal fun Model.Enum.entryNames(): EnumEntryNames =
+    if (isJsonPrimitiveEnum) jsonValueEntryNames(values) else enumEntryNames(values.map { it.wireValue() })
+
+/**
+ * The entry names of an enum of JSON values ([isJsonPrimitiveEnum]), whose string `"1"` and number `1` are two members.
+ * The string members are named together as the values of a string enum are, and so are the number and boolean members
+ * ([enumEntryNames]); a string member whose name a number or boolean member has too keeps its name with `String`
+ * appended (`"1"` is `` `1String` `` next to `1`, `"true"` is `TrueString` next to `true`), then the first free number
+ * from 2 if that is taken as well (`"1String"` declared after `"1"` and `1` is `` `1String2` ``). Numbers and booleans
+ * keep their names.
+ */
+private fun jsonValueEntryNames(values: List<Model.EnumValue>): EnumEntryNames {
+    val [strings, others] = values.partition { it is Model.EnumValue.String }
+    val otherNames = enumEntryNames(others.map { it.wireValue() })
+    val stringNames = enumEntryNames(strings.map { it.wireValue() })
+    val byJsonText = linkedMapOf<String, String>()
+    others.forEach { byJsonText[it.jsonText()] = otherNames.nameOf(it.wireValue()) }
+    val taken = byJsonText.values.mapTo(mutableSetOf()) { it.unescapeBackticks() }
+    val stringRenames = mutableListOf<EnumEntryRename>()
+    val otherPlain = taken.toSet()
+    strings.forEach { value ->
+        val name = stringNames.nameOf(value.wireValue()).unescapeBackticks()
+        // A string member whose own name an earlier `String` name took (`"1String"` after `"1"`) is numbered too.
+        val base = if (name in otherPlain) "${name}String" else name
+        val final = if (base !in taken) base else generateSequence(2) { it + 1 }.map { "$base$it" }.first { it !in taken }
+        taken += final
+        val entryName = final.asEntryName()
+        if (final != name) {
+            val reason = if (name in otherPlain) EnumRenameReason.StringOfJsonValue else EnumRenameReason.Numbered
+            stringRenames += EnumEntryRename(value.jsonText(), entryName, name.asEntryName(), reason)
+        }
+        byJsonText[value.jsonText()] = entryName
+    }
+    // A wire value that is the text of two members names the first declared one.
+    val byWireValue = values.reversed().associate { it.wireValue() to byJsonText.getValue(it.jsonText()) }
+    return EnumEntryNames(byWireValue, otherNames.renames + stringNames.renames + stringRenames, byJsonText)
+}
 
 /**
  * Names the values of one enum together, so that every value is an entry whatever the order of the values:

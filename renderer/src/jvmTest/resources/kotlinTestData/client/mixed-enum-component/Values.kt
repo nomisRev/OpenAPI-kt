@@ -10,7 +10,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.String
-import kotlinx.serialization.json.JsonPrimitive
 
 public class Values internal constructor(
   private val __client: HttpClient,
@@ -22,12 +21,12 @@ public class Values internal constructor(
   ) {
     public suspend operator fun invoke(
       body: Loose,
-      q: JsonPrimitive? = null,
+      q: Loose? = null,
       xTs: String? = null,
     ): Loose {
       val response = __client.post("values") {
         if (q != null) {
-          this.url.encodedParameters.append("q", q.content.encodeURLParameter())
+          this.url.encodedParameters.append("q", q.value.content.encodeURLParameter())
         }
         if (xTs != null) {
           `header`("X-Ts", xTs)

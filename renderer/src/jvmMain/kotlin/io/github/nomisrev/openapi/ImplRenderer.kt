@@ -1342,9 +1342,9 @@ private fun Model.Enum.toPathParamValueExpression(
     code.add("when (%L) {\n", paramName)
     code.indent()
     val entryNames = entryNames()
-    for (value in values.distinctBy { it.wireValue() }) {
+    for (value in values.distinctBy { it.jsonText() }) {
         val rawValue = value.wireValue()
-        code.add("%T.%L -> %S\n", enumClassName, entryNames.nameOf(rawValue), rawValue)
+        code.add("%T.%L -> %S\n", enumClassName, entryNames.nameOf(value), rawValue)
     }
     code.unindent()
     code.add("}")

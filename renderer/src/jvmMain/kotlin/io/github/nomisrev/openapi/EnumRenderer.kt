@@ -55,8 +55,8 @@ internal enum class TypedEnumKind(
 
 /**
  * The [TypedEnumKind] of this enum, when it is a set of members all of the declared integer, number or boolean type;
- * `null` for a string enum and for an enum whose members do not all match the declared type (an untyped or mixed-type
- * enum, or one with a `null` member), which keep being rendered as a plain string enum.
+ * `null` for a string enum, rendered as a plain string enum, and for an enum of JSON values ([isJsonPrimitiveEnum]),
+ * rendered with its own serializer.
  */
 internal fun Model.Enum.typedKind(): TypedEnumKind? {
     val kind = when (inner) {
@@ -93,6 +93,8 @@ private fun Model.EnumValue.typedLiteral(): CodeBlock = when (this) {
  * enum's number or boolean (`300`, `0.5`, `true`), the wire value of a string enum.
  */
 internal fun Model.Enum.wireTextExpr(expr: String): String = when {
+    // The content of the JSON value: `a`, `1`, `true`.
+    isJsonPrimitiveEnum -> "$expr.value.content"
     typedKind() != null -> "$expr.value.toString()"
     needsValueProperty() -> "$expr.value"
     else -> "$expr.toString()"
@@ -144,6 +146,134 @@ private fun typedEnumSerializer(enumName: String, kind: TypedEnumKind): TypeSpec
         .build()
 }
 
+private val JsonPrimitiveEnumValueType = ClassName("kotlinx.serialization.json", "JsonPrimitive")
+private val JsonPrimitiveEnumDecoderType = ClassName("kotlinx.serialization.json", "JsonDecoder")
+private val JsonPrimitiveEnumEncoderType = ClassName("kotlinx.serialization.json", "JsonEncoder")
+private val JsonPrimitiveEnumNullType = ClassName("kotlinx.serialization.json", "JsonNull")
+private val JsonPrimitiveEnumLongOrNull = MemberName("kotlinx.serialization.json", "longOrNull")
+private val JsonPrimitiveEnumDoubleOrNull = MemberName("kotlinx.serialization.json", "doubleOrNull")
+
+/** The `JsonPrimitive` of a member of an enum of JSON values, as it is declared: `"a"`, `1`, `1.5`, `true`. */
+private fun Model.EnumValue.jsonPrimitiveLiteral(): CodeBlock = when (this) {
+    is Model.EnumValue.String -> CodeBlock.of("%T(%S)", JsonPrimitiveEnumValueType, value)
+    is Model.EnumValue.Long ->
+        if (value in Int.MIN_VALUE..Int.MAX_VALUE) CodeBlock.of("%T(%L)", JsonPrimitiveEnumValueType, value)
+        else CodeBlock.of("%T(%LL)", JsonPrimitiveEnumValueType, value)
+    is Model.EnumValue.Int -> CodeBlock.of("%T(%L)", JsonPrimitiveEnumValueType, value)
+    is Model.EnumValue.Double -> CodeBlock.of("%T(%L)", JsonPrimitiveEnumValueType, value)
+    is Model.EnumValue.Float -> CodeBlock.of("%T(%Lf)", JsonPrimitiveEnumValueType, value)
+    is Model.EnumValue.Boolean -> CodeBlock.of("%T(%L)", JsonPrimitiveEnumValueType, value)
+    is Model.EnumValue.Null -> error("A null member is no entry: $this")
+}
+
+/**
+ * The nested `Serializer` of an enum of JSON values ([isJsonPrimitiveEnum]): it reads a JSON value and finds the entry
+ * whose `value` is that value, and writes the entry's `value` as declared. A string member is only that string; a
+ * number member is any spelling of its number (`1` is `1.0`); a boolean member only the boolean (`"true"` is no `true`).
+ * A value that is no member is a `SerializationException` that names the enum and its members.
+ */
+private fun jsonPrimitiveEnumSerializer(enumName: String, members: String): TypeSpec {
+    val enumClassName = ClassName("", enumName)
+    val onlyJson = "Enums of JSON values currently only supported for Json"
+    val matches = FunSpec.builder("matches")
+        .addModifiers(KModifier.PRIVATE)
+        .returns(BOOLEAN)
+        .addParameter("member", JsonPrimitiveEnumValueType)
+        .addParameter("value", JsonPrimitiveEnumValueType)
+        .addCode(
+            CodeBlock.builder()
+                .beginControlFlow("return when")
+                .addStatement("member.isString || value.isString -> member.isString == value.isString && member.content == value.content")
+                .addStatement("value is %T -> false", JsonPrimitiveEnumNullType)
+                .addStatement("member.content == value.content -> true")
+                .beginControlFlow("else ->")
+                .addStatement("val memberLong = member.%M", JsonPrimitiveEnumLongOrNull)
+                .addStatement("val valueLong = value.%M", JsonPrimitiveEnumLongOrNull)
+                .addStatement("if (memberLong != null && valueLong != null) memberLong == valueLong")
+                .addStatement("else member.%M?.let { it == value.%M } == true", JsonPrimitiveEnumDoubleOrNull, JsonPrimitiveEnumDoubleOrNull)
+                .endControlFlow()
+                .endControlFlow()
+                .build()
+        )
+        .build()
+    val deserialize = CodeBlock.builder()
+        .addStatement("val input = requireNotNull(decoder as? %T) { %S }", JsonPrimitiveEnumDecoderType, onlyJson)
+        .addStatement("val value = input.decodeJsonElement()")
+        .addStatement(
+            "val member = (value as? %T)?.let { primitive -> %L.entries.firstOrNull { matches(it.value, primitive) } }",
+            JsonPrimitiveEnumValueType, enumName,
+        )
+        .addStatement(
+            "return member ?: throw %T(%S + value + %S)",
+            SerializationExceptionType, "$enumName has no member with value ", "; its members are $members",
+        )
+        .build()
+
+    return TypeSpec.objectBuilder("Serializer")
+        .addSuperinterface(UnionKSerializerType.parameterizedBy(enumClassName))
+        .addProperty(
+            PropertySpec.builder("descriptor", UnionSerialDescriptorType)
+                .addModifiers(KModifier.OVERRIDE)
+                // As `JsonPrimitive.serializer().descriptor`, under the name of the enum.
+                .initializer("%M(%S, %T.STRING)", PrimitiveSerialDescriptorMember, enumName, PrimitiveKindType)
+                .build()
+        )
+        .addFunction(
+            FunSpec.builder("serialize")
+                .addModifiers(KModifier.OVERRIDE)
+                .addParameter("encoder", UnionEncoderType)
+                .addParameter("value", enumClassName)
+                .addStatement("val output = requireNotNull(encoder as? %T) { %S }", JsonPrimitiveEnumEncoderType, onlyJson)
+                .addStatement("output.encodeJsonElement(value.value)")
+                .build()
+        )
+        .addFunction(
+            FunSpec.builder("deserialize")
+                .addModifiers(KModifier.OVERRIDE)
+                .returns(enumClassName)
+                .addParameter("decoder", UnionDecoderType)
+                .addCode(deserialize)
+                .build()
+        )
+        .addFunction(matches)
+        .build()
+}
+
+/**
+ * An enum of JSON values ([isJsonPrimitiveEnum]): a closed enum whose `value` is the member as a `JsonPrimitive`
+ * (`A(JsonPrimitive("a"))`, `` `1`(JsonPrimitive(1)) ``), read and written by its [jsonPrimitiveEnumSerializer].
+ */
+private fun Model.Enum.toJsonPrimitiveEnumTypeSpec(
+    config: RenderConfig,
+    enumName: String,
+    parentInterface: ClassName?,
+    serialName: String?,
+): TypeSpec {
+    val entryNames = entryNames()
+    return TypeSpec.enumBuilder(enumName)
+        .addAnnotation(AnnotationSpec.builder(Serializable::class).addMember("with = %L.Serializer::class", enumName).build())
+        .primaryConstructor(FunSpec.constructorBuilder().addParameter("value", JsonPrimitiveEnumValueType).build())
+        .addProperty(PropertySpec.builder("value", JsonPrimitiveEnumValueType).initializer("value").build())
+        .apply {
+            serialName?.let { addAnnotation(AnnotationSpec.builder(SerialName::class).addMember("%S", it).build()) }
+            parentInterface?.let(::addSuperinterface)
+            values.forEach { enumValue ->
+                val entryName = entryNames.nameOf(enumValue)
+                val entry = TypeSpec.anonymousClassBuilder().addSuperclassConstructorParameter(enumValue.jsonPrimitiveLiteral())
+                if (KmpTarget.JS in config.targets && entryName.needsJsName()) {
+                    entry.addAnnotation(
+                        AnnotationSpec.builder(ClassName("kotlin.js", "JsName"))
+                            .addMember("%S", entryName.toJsNameValue())
+                            .build()
+                    )
+                }
+                addEnumConstant(entryName, entry.build())
+            }
+            addType(jsonPrimitiveEnumSerializer(enumName, values.joinToString(", ") { it.jsonText() }))
+        }
+        .build()
+}
+
 fun Model.Enum.toTypeSpec(
     config: RenderConfig,
     parentInterface: ClassName? = null,
@@ -152,6 +282,9 @@ fun Model.Enum.toTypeSpec(
     overrideValueProperty: Boolean = false,
 ): TypeSpec {
     val className = context.toClassName(config)
+    if (isJsonPrimitiveEnum) {
+        return toJsonPrimitiveEnumTypeSpec(config, nameOverride ?: className.simpleName, parentInterface, serialName)
+    }
     val typed = typedKind().takeIf { !overrideValueProperty }
     val enumName = nameOverride ?: className.simpleName
     val withValue = typed != null || needsValueProperty() || overrideValueProperty

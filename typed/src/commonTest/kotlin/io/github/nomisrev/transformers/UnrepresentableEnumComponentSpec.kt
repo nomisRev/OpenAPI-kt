@@ -1,5 +1,6 @@
 package io.github.nomisrev.transformers
 
+import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.openapi.ApiTree
 import io.github.nomisrev.openapi.Model
@@ -11,11 +12,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * A component enum that cannot be a Kotlin enum (`Loose: {enum: ["a", 1]}`, no `type` and members of different JSON
- * types; `TS: {type: string, enum: ["a", ["x"]]}`, a member that is no primitive) keeps its component identity: it is
- * the value class every other `$ref`-able schema that is no object or enum is, around the type its `enum` is dropped
- * to (`JsonElement` for `Loose`, as `Free: {}`; `String` for `TS`, as `Text: {type: string}`), and every `$ref` to it
- * is a reference to that class. The warning that it is no Kotlin enum is recorded once, for the component.
+ * A component enum that cannot be a Kotlin enum (`TS: {type: string, enum: ["a", ["x"]]}`, a member that is no
+ * primitive) keeps its component identity: it is the value class every other `$ref`-able schema that is no object or
+ * enum is, around the type its `enum` is dropped to (`String` for `TS`, as `Text: {type: string}`), and every `$ref` to
+ * it is a reference to that class. The warning that it is no Kotlin enum is recorded once, for the component.
+ * `Loose: {enum: ["a", 1]}` (no `type`, primitive members of different JSON types) is a Kotlin enum of its JSON values
+ * (`JsonPrimitiveEnumSpec`), declared once and referred to from every `$ref`, without the warning.
  */
 val unrepresentableEnumComponentSpec by testSuite {
     fun ref(name: String): String = $$"""{ "$ref": "#/components/schemas/$$name" }"""
@@ -56,7 +58,7 @@ val unrepresentableEnumComponentSpec by testSuite {
         }
         """.trimIndent()
 
-    suspend fun tree(): ApiTree = OpenAPI.fromJson(document).toApiTree()
+    suspend fun tree(): ApiTree = OpenAPI.fromJson(document).toApiTree(format = DocumentFormat.Json)
 
     fun ApiTree.component(name: String): Model =
         models.single { (it as? Model.ContextHolder)?.context?.let { c -> c.nested.isEmpty() && (c.head as? NamingContext.Reference)?.name == name } == true }
@@ -70,12 +72,9 @@ val unrepresentableEnumComponentSpec by testSuite {
         else -> error("Not a component model: $this")
     }
 
-    test("Loose is declared as the JsonElement value class a free-form component Free is") {
-        val tree = tree()
-        val loose = assertIs<Model.Object>(tree.component("Loose"))
-        assertTrue(loose.isTransparentWrapper && loose.isScalarWrapper, loose.toString())
-        assertIs<Model.FreeFormJson>(loose.properties.getValue("value").model)
-        assertEquals(tree.component("Free").renamed("Loose"), loose)
+    test("Loose is declared as the enum of its JSON values") {
+        val loose = assertIs<Model.Enum>(tree().component("Loose"))
+        assertEquals(listOf(Model.EnumValue.String("a"), Model.EnumValue.Long(1, "1")), loose.values)
     }
 
     test("TS is declared as the String value class a string component Text is") {
@@ -91,20 +90,17 @@ val unrepresentableEnumComponentSpec by testSuite {
         fun named(property: String): Model = holder.properties.getValue(property).model
 
         fun Model.referenceName(): String = (assertIs<Model.Reference>(this).context.head as NamingContext.Reference).name
-        assertEquals("Loose", named("loose").referenceName())
-        assertEquals("Loose", named("requiredLoose").referenceName())
-        // `anyOf: [{$ref}, {type: null}]` is the referenced component's own model, made nullable, as for Free.
-        val nullableLoose = assertIs<Model.Object>(named("nullableLoose"))
+        // A `$ref` to an enum is the referenced enum itself where its model is copied in, or a reference to it.
+        fun Model.enumName(): String =
+            ((if (this is Model.Enum) context else assertIs<Model.Reference>(this).context).head as NamingContext.Reference).name
+        assertEquals("Loose", named("loose").enumName())
+        assertEquals("Loose", named("requiredLoose").enumName())
+        // `anyOf: [{$ref}, {type: null}]` is the referenced enum, made nullable.
+        val nullableLoose = assertIs<Model.Enum>(named("nullableLoose"))
         assertTrue(nullableLoose.isNullable, nullableLoose.toString())
-        assertEquals(
-            assertIs<Model.Object>(named("nullableFree")).renamed("Loose").with(description = null),
-            nullableLoose.with(description = null),
-        )
-        // Array items and map values are what they are for Free.
-        val listItem = assertIs<Model.Collection>(named("list")).inner
-        assertEquals(assertIs<Model.Collection>(named("listFree")).inner.renamed("Loose"), listItem)
-        val mapValue = assertIs<Model.Dictionary>(named("map")).inner
-        assertEquals(assertIs<Model.Dictionary>(named("mapFree")).inner.renamed("Loose"), mapValue)
+        assertEquals("Loose", (nullableLoose.context.head as NamingContext.Reference).name)
+        assertEquals("Loose", assertIs<Model.Collection>(named("list")).inner.enumName())
+        assertEquals("Loose", assertIs<Model.Dictionary>(named("map")).inner.enumName())
         assertEquals("TS", named("ts").referenceName())
         assertEquals("Free", named("free").referenceName())
         assertEquals("Text", named("text").referenceName())
@@ -124,10 +120,9 @@ val unrepresentableEnumComponentSpec by testSuite {
         assertTrue(declared.containsAll(setOf("Loose", "TS", "Holder", "U")), declared.toString())
     }
 
-    test("the warning that Loose and TS are no Kotlin enum is recorded once for each component") {
+    test("the warning that TS is no Kotlin enum is recorded once, and Loose has none") {
         val warnings = tree().warnings.filter { "not generated as a Kotlin enum" in it }
-        assertEquals(1, warnings.count { "Loose" in it && "its values are kept as JSON" in it }, warnings.toString())
         assertEquals(1, warnings.count { "TS" in it && "the declared type is used" in it }, warnings.toString())
-        assertEquals(2, warnings.size, warnings.toString())
+        assertEquals(1, warnings.size, warnings.toString())
     }
 }

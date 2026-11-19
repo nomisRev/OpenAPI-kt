@@ -1,5 +1,6 @@
 package io.github.nomisrev.transformers
 
+import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.api
 import io.github.nomisrev.openapi.Model
@@ -32,7 +33,7 @@ val enumJsonTypesSpec by testSuite {
     val name = NamingContext.path("test")
 
     suspend fun modelWithWarnings(schema: Schema): Pair<Model, List<String>> =
-        registry(api) {
+        registry(api, format = DocumentFormat.Json) {
             val model = ReferenceOr.value(schema).toModel(name, SchemaContext.Write)
             model to warningsOfCurrentRegistry()
         }
@@ -108,13 +109,15 @@ val enumJsonTypesSpec by testSuite {
         assertEquals(listOf(Model.EnumValue.Long(1, "1"), Model.EnumValue.Long(2, "2")), enum.values)
     }
 
-    test("an enum without a type that mixes the integer 1 and the string 1 is not a Kotlin enum, with a warning") {
+    test("an enum without a type that mixes the integer 1 and the string 1 is an enum of both JSON values, without a warning") {
         val [model, warnings] = modelWithWarnings(
             Schema(enum = listOf(JsonPrimitive(1), JsonPrimitive("1"), JsonPrimitive(true)))
         )
-        assertTrue(model !is Model.Enum, model.toString())
-        assertEquals(1, warnings.size, warnings.toString())
-        assertTrue("GET /test" in warnings.single() && "integer, string, boolean" in warnings.single(), warnings.single())
+        assertEquals(
+            listOf(Model.EnumValue.Long(1, "1"), Model.EnumValue.String("1"), Model.EnumValue.Boolean(true, "true")),
+            assertIs<Model.Enum>(model).values,
+        )
+        assertEquals(emptyList(), warnings)
     }
 
     test("the JSON null is no member, it makes the enum nullable, and the string null is a string member") {

@@ -4,6 +4,7 @@ import io.github.nomisrev.openapi.KmpTarget
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.RenderConfig
+import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.toApiTree
@@ -54,6 +55,8 @@ sealed interface Resolution {
  */
 internal class GeneratedModels(
     openApi: OpenAPI,
+    /** The text [openApi] was read from, as the Gradle plugin passes it. */
+    private val format: DocumentFormat,
     modelPackage: String,
     apiPackage: String,
     private val loader: ClassLoader,
@@ -62,7 +65,7 @@ internal class GeneratedModels(
 
     /** Top-level named models (schema name -> models, one per Read/Write/Null context). */
     private val byName: Map<String, List<Model.ContextHolder>> = run {
-        val tree = runBlocking { openApi.toApiTree() }
+        val tree = runBlocking { openApi.toApiTree(format = format) }
         val all = tree.models.flatMap { model ->
             listOf(model) + (model as? Model.DiscriminatedObject)?.subtypes.orEmpty()
         }

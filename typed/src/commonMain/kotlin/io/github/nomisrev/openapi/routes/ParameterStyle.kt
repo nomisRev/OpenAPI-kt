@@ -122,7 +122,7 @@ private fun Model.isUnionParameterCase(): Boolean = when (this) {
  * The model of a parameter or form field of [schema], whose [this] model is the one the schema has anywhere else.
  *
  * A query, header, cookie or path parameter and a form field is a string on the wire, so the value of a schema without
- * a `type` (`{}`, `items: {}`, an enum of members of different JSON types) is a `JsonPrimitive` sent as its
+ * a `type` (`{}`, `items: {}`, an enum with an array or object member) is a `JsonPrimitive` sent as its
  * `content`, not any `JsonElement`: `form` and `simple` define no serialization of a nested value. A free-form object
  * (`type: object` without properties) is a map of them, which `form` defines as one pair per entry. The schema of an
  * array item that is a free-form object stays as it is: nested, so undefined.

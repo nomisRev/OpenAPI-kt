@@ -3,6 +3,7 @@
 package io.github.nomisrev.openapi.transformers
 
 import io.github.nomisrev.openapi.Model
+import io.github.nomisrev.openapi.isJsonPrimitiveEnum
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.UnionDispatch
 import io.github.nomisrev.openapi.enumLikeValues
@@ -387,7 +388,10 @@ private fun Model.wireShape(): String = when (this) {
     is Model.Object -> "Object(${properties.entries.joinToString(",") { [name, property] ->
         "$name${if (property.isRequired) "!" else "?"}${if (property.model.isNullable) "~" else ""}:${property.model.wireShape()}"
     }};${additionalProperties.shape()};${isTransparentWrapper})"
-    is Model.Enum -> "Enum(${inner.wireShape()};${values.joinToString(",") { it.rawValue.toString() }})"
+    // The members of an enum of JSON values are told apart by their JSON type too: `"1"` is not `1`.
+    is Model.Enum -> "Enum(${inner.wireShape()};${values.joinToString(",") {
+        if (isJsonPrimitiveEnum && it is Model.EnumValue.String) "\"${it.value}\"" else it.rawValue.toString()
+    }})"
     is Model.Union -> "Union(${dispatch};${cases.joinToString("|") { "${it.discriminatorValues}${it.model.wireShape()}" }})"
     is Model.DiscriminatedObject -> "Discriminated(${context})"
 }

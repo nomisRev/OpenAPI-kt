@@ -1,13 +1,16 @@
 package io.github.nomisrev.openapi.routes
 
+import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.openapi.Model
+import io.github.nomisrev.openapi.isJsonPrimitiveEnum
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.parser.Parameter
 import io.github.nomisrev.openapi.parser.Style
 import io.github.nomisrev.openapi.registry.Registry
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /**
  * A parameter is serialized by its `style` and `explode` (OpenAPI 3.1.1, 4.8.12.4): `style` defaults to `form` for
@@ -18,7 +21,7 @@ import kotlin.test.assertIs
 val ParameterStyleSpec by testSuite {
     suspend fun input(parameter: String, components: String = ""): Route.Input {
         val api = OpenAPI.fromJson(parameterDocument(parameter, components))
-        return Registry(api).use { registry -> with(registry) { api.toRoutes() } }
+        return Registry(api, format = DocumentFormat.Json).use { registry -> with(registry) { api.toRoutes() } }
             .single()
             .parameters
             .single { it.name == "p" }
@@ -110,7 +113,6 @@ val ParameterStyleSpec by testSuite {
         "a header untyped" to (parameter("header", untyped) to primitive()),
         "a cookie untyped" to (parameter("cookie", untyped) to primitive()),
         "a path untyped" to (parameter("path", untyped) to primitive()),
-        "a query untyped enum of mixed types" to (parameter("query", """{ "enum": [true, 0, "a"] }""") to primitive()),
     )
     for ([description, case] in untypedShapes) {
         val [json, expected] = case
@@ -119,6 +121,17 @@ val ParameterStyleSpec by testSuite {
             assertEquals(true, input.isSupported)
             assertEquals(expected, (input.type as Model.FreeFormJson).copy(description = null, constraint = null))
         }
+    }
+    // An untyped enum of primitives of different JSON types is the enum of its JSON values, sent as the text of one.
+    test("a query untyped enum of mixed types parameter is the enum of its JSON values") {
+        val input = input(parameter("query", """{ "enum": [true, 0, "a"] }"""))
+        assertEquals(true, input.isSupported)
+        val enum = assertIs<Model.Enum>(input.type)
+        assertTrue(enum.isJsonPrimitiveEnum, enum.toString())
+        assertEquals(
+            listOf(Model.EnumValue.Boolean(true, "true"), Model.EnumValue.Long(0, "0"), Model.EnumValue.String("a")),
+            enum.values,
+        )
     }
     val untypedCollections = listOf(
         "a query untyped array" to parameter("query", untypedArray),

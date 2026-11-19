@@ -15,6 +15,8 @@ public class Api internal constructor(
 ) : AutoCloseable {
   public val sms: Sms = Sms(__client)
 
+  public val forms: Forms = Forms(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

@@ -1,5 +1,6 @@
 package io.github.nomisrev.render
 
+import io.github.nomisrev.openapi.parser.DocumentFormat
 import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.openapi.GenerationDiagnosticSeverity
 import io.github.nomisrev.openapi.KmpTarget
@@ -55,6 +56,31 @@ val enumEntryNamesWarningsSpec by testSuite {
         )
 
         assertEquals(emptyList(), result.diagnostics.map { it.message }.filter { it.contains("generated as entry") })
+    }
+
+    test("a string member of an enum of JSON values named as a number or boolean member is reported with its JSON text") {
+        val result = OpenAPI.fromJson(
+            """
+            {
+              "openapi": "3.1.0",
+              "info": { "title": "Api", "version": "0.0.1" },
+              "paths": { "/a": { "get": { "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "${'$'}ref": "#/components/schemas/Loose" } } } } } } } },
+              "components": { "schemas": { "Loose": { "enum": ["a", "1", 1, true, "true", 2, "1String"] } } }
+            }
+            """.trimIndent()
+        ).toApiTree(format = DocumentFormat.Json).renderWithDiagnostics(
+            RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM))
+        )
+
+        val suffixed = "a number or boolean member has the same Kotlin name, so the name of this string member ends in 'String'."
+        assertEquals(
+            listOf(
+                "Enum Loose: value '\"1\"' is generated as entry '1String': $suffixed",
+                "Enum Loose: value '\"1String\"' is generated as entry '1String2': $numbered",
+                "Enum Loose: value '\"true\"' is generated as entry 'TrueString': $suffixed",
+            ),
+            result.diagnostics.map { it.message }.filter { it.contains("generated as entry") }.sorted(),
+        )
     }
 }
 

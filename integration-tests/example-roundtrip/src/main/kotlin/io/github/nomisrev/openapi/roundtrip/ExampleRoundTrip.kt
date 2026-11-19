@@ -1,5 +1,6 @@
 package io.github.nomisrev.openapi.roundtrip
 
+import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -72,7 +73,7 @@ fun roundTrip(config: RoundTripConfig): RoundTripResult {
     val collected = collectExamples(rawSpec)
     val openApi = if (yaml) OpenAPI.fromYaml(text) else OpenAPI.fromJson(text)
     val loader = Thread.currentThread().contextClassLoader ?: RoundTripper::class.java.classLoader
-    val models = GeneratedModels(openApi, config.modelPackage, config.apiPackage, loader)
+    val models = GeneratedModels(openApi, if (yaml) DocumentFormat.Yaml else DocumentFormat.Json, config.modelPackage, config.apiPackage, loader)
     val roundTripper = RoundTripper(config.json, models, rawSpec)
     val findings = collected.cases.map(roundTripper::run)
     return RoundTripResult(config, collected, findings)

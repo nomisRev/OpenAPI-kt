@@ -620,14 +620,22 @@ private class DecisionRenderer(
      * their serializers read; `null` otherwise. Every case its values select, resolved and followed through nested
      * unions, must be a [Model.Enum] that reads the JSON kind it lists the values under: for strings a plain enum of
      * string members (a mixed or untyped enum is a plain enum too, and reads `"1"` where the analysis lists `1` as a
-     * number); for numbers and booleans a typed enum ([typedKind]) of one comparison for all of them.
+     * number); for numbers and booleans a typed enum ([typedKind]) of one comparison for all of them. An enum of JSON
+     * values ([isJsonPrimitiveEnum]) reads each member as its JSON type: its strings by their content, its numbers by
+     * their value whatever the spelling (as a `Double`), its booleans as booleans.
      */
     fun enumCheckOrNull(node: ByEnum, kind: JsonTokenKind?, at: Subject): EnumCheck? {
         val leaves = enumLeavesOrNull(node) ?: return null
         val checks = leaves.map { leaf ->
             val enum = leafModel(leaf, at) as? Model.Enum ?: return null
             val typed = enum.typedKind()
-            when (kind) {
+            if (enum.isJsonPrimitiveEnum) when (kind) {
+                JsonTokenKind.String -> EnumCheck.String
+                JsonTokenKind.Number -> EnumCheck.Double
+                JsonTokenKind.Boolean -> EnumCheck.Boolean
+                JsonTokenKind.Null, JsonTokenKind.Array, JsonTokenKind.Object, null -> null
+            } ?: return null
+            else when (kind) {
                 JsonTokenKind.String -> EnumCheck.String.takeIf { typed == null && enum.values.all { it is Model.EnumValue.String } }
                 JsonTokenKind.Number -> when (typed) {
                     TypedEnumKind.Int, TypedEnumKind.Long -> EnumCheck.Integer
@@ -681,8 +689,14 @@ private class DecisionRenderer(
     /** The Kotlin literal of the member [text] of [enums], as [check] compares it with the value. */
     private fun enumLiteralOrNull(check: EnumCheck, text: String, enums: List<Model.Enum>): CodeBlock? {
         if (check == EnumCheck.String) return CodeBlock.of("%S", text)
-        val member = enums.firstNotNullOfOrNull { enum -> enum.values.firstOrNull { it.rawValue == text } } ?: return null
+        // A string member `"1"` of an enum of JSON values is not the number `1`.
+        val member = enums.firstNotNullOfOrNull { enum ->
+            enum.values.firstOrNull { it.rawValue == text && it !is Model.EnumValue.String }
+                ?: enum.values.firstOrNull { it.rawValue == text }
+        } ?: return null
         return when (member) {
+            // An integer of an enum of JSON values, which compares numbers by their value.
+            is Model.EnumValue.Long if check == EnumCheck.Double -> CodeBlock.of("%L", member.value.toDouble())
             is Model.EnumValue.Int if check == EnumCheck.Integer -> CodeBlock.of("%LL", member.value)
             is Model.EnumValue.Long if check == EnumCheck.Integer -> CodeBlock.of("%LL", member.value)
             is Model.EnumValue.Double if check == EnumCheck.Double -> CodeBlock.of("%L", member.value)

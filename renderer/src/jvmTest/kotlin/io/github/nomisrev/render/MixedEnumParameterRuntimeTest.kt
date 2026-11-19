@@ -1,6 +1,8 @@
 package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.mixed.`enum`.parameter.Api
+import io.github.nomisrev.render.test.client.mixed.`enum`.parameter.Forms
+import io.github.nomisrev.render.test.client.mixed.`enum`.parameter.Sms
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -14,12 +16,12 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Runtime check for the `mixed-enum-parameter` golden: an enum without a `type` and with members of different JSON
- * types is a `JsonPrimitive` sent as its `content` wherever a parameter or form field is serialized, as the
- * `delivered` query parameter of the nexmo.com conversion API (`[true, false, 0, 1]`) is.
+ * types is an enum of its JSON values, sent as the content of the value of the member wherever a parameter or form
+ * field is serialized, as the `delivered` query parameter of the nexmo.com conversion API (`[true, false, 0, 1]`) is.
+ * The path parameter (`["fast", 1]`) is one class per member.
  */
 class MixedEnumParameterRuntimeTest {
     private val requests = mutableListOf<HttpRequestData>()
@@ -40,43 +42,44 @@ class MixedEnumParameterRuntimeTest {
         get() = requests.last()
 
     @Test
-    fun aQueryParameterIsTheTextOfTheJsonPrimitive() = runBlocking {
-        api.sms.mode(JsonPrimitive("fast")).post(delivered = JsonPrimitive(true))
+    fun aQueryParameterIsTheTextOfTheMember(): Unit = runBlocking {
+        api.sms.fast.post(delivered = Sms.Fast.Post.Delivered.True)
         assertEquals("delivered=true", request.url.encodedQuery)
 
-        api.sms.mode(JsonPrimitive("fast")).post(delivered = JsonPrimitive(0))
+        api.sms.fast.post(delivered = Sms.Fast.Post.Delivered.`0`)
         assertEquals("delivered=0", request.url.encodedQuery)
     }
 
     @Test
-    fun aPathHeaderAndCookieParameterAreTheTextOfTheJsonPrimitive() = runBlocking {
-        api.sms.mode(JsonPrimitive(1)).post(
-            delivered = JsonPrimitive(false),
-            xDelivered = JsonPrimitive(true),
-            deliveredCookie = JsonPrimitive(0),
+    fun aPathHeaderAndCookieParameterAreTheTextOfTheMember(): Unit = runBlocking {
+        api.sms._1.post(
+            delivered = Sms.`1`.Post.Delivered.False,
+            xDelivered = Sms.`1`.Post.XDelivered.True,
+            deliveredCookie = Sms.`1`.Post.DeliveredCookie.`0`,
         )
 
         assertEquals("/sms/1", request.url.encodedPath)
+        assertEquals("delivered=false", request.url.encodedQuery)
         assertEquals("true", request.headers["X-Delivered"])
         assertEquals("delivered-cookie=0", request.headers[HttpHeaders.Cookie])
     }
 
     @Test
-    fun aStringMemberIsSentWithoutJsonQuotes() = runBlocking {
-        api.sms.mode(JsonPrimitive("fast")).post(delivered = JsonPrimitive(1))
+    fun aStringMemberIsSentWithoutJsonQuotes(): Unit = runBlocking {
+        api.sms.fast.post(delivered = Sms.Fast.Post.Delivered.`1`)
 
         assertEquals("/sms/fast", request.url.encodedPath)
     }
 
     @Test
-    fun aFormFieldIsTheTextOfTheJsonPrimitive() = runBlocking {
-        api.sms.mode(JsonPrimitive("fast")).post(
-            delivered = JsonPrimitive(1),
-            flag = JsonPrimitive(false),
-            label = JsonPrimitive("a b"),
-        )
+    fun aFormFieldIsTheTextOfTheMember(): Unit = runBlocking {
+        api.forms.post(flag = Forms.Post.Body.Flag.False, label = Forms.Post.Body.Label.A)
+        assertEquals("flag=false&label=a", request.formBody())
 
-        val body = requireNotNull((request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString())
-        assertEquals("flag=false&label=a+b", body)
+        api.forms.post(flag = Forms.Post.Body.Flag.`1`, label = Forms.Post.Body.Label.`1`)
+        assertEquals("flag=1&label=1", request.formBody())
     }
+
+    private fun HttpRequestData.formBody(): String =
+        requireNotNull((body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString())
 }

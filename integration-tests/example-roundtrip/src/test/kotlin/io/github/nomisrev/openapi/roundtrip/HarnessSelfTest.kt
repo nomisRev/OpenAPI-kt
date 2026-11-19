@@ -1,5 +1,6 @@
 package io.github.nomisrev.openapi.roundtrip
 
+import io.github.nomisrev.openapi.parser.DocumentFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -29,7 +30,7 @@ class HarnessSelfTest {
     private fun run(): Map<String, Finding> {
         val raw = loadRawSpec(spec, yaml = false)
         val collected = collectExamples(raw)
-        val models = GeneratedModels(OpenAPI.fromJson(spec), "selftest.model", "selftest.api", javaClass.classLoader)
+        val models = GeneratedModels(OpenAPI.fromJson(spec), DocumentFormat.Json, "selftest.model", "selftest.api", javaClass.classLoader)
         val roundTripper = RoundTripper(Json, models, raw)
         return collected.cases.map(roundTripper::run).associateBy { it.id }
     }

@@ -83,8 +83,13 @@ internal fun Model.jsonTokenKinds(
 
         is Model.Object -> transparentWrappedValueOrNull()?.kinds() ?: setOf(JsonTokenKind.Object)
         // A plain `enum class` reads only a JSON string, also for an enum without a `type` (`{enum: [""]}`), whose
-        // inner model is free-form JSON; a typed enum reads its number or boolean.
-        is Model.Enum -> if (typedKind() == null) setOf(JsonTokenKind.String) else inner.kinds()
+        // inner model is free-form JSON; a typed enum reads its number or boolean; an enum of JSON values the JSON
+        // types of its members.
+        is Model.Enum -> when {
+            isJsonPrimitiveEnum -> values.mapNotNullTo(mutableSetOf()) { it.jsonTokenKindOrNull() }
+            typedKind() == null -> setOf(JsonTokenKind.String)
+            else -> inner.kinds()
+        }
         is Model.Union -> cases.flatMapTo(mutableSetOf()) { it.model.kinds() }
         // A free-form object branch of a union reads only an object.
         is Model.FreeFormJson -> if (isObject) setOf(JsonTokenKind.Object) else AnyJsonTokenKind
@@ -133,3 +138,11 @@ internal fun <C> List<C>.tokenKindDispatchOrNull(kindsOf: (C) -> Set<JsonTokenKi
 }
 
 internal class TokenKindDispatch<C>(val branches: List<TokenKindBranch<C>>, val otherwise: List<C>)
+
+/** The JSON type of an enum member; `null` for the `null` member, which makes the enum nullable instead. */
+private fun Model.EnumValue.jsonTokenKindOrNull(): JsonTokenKind? = when (this) {
+    is Model.EnumValue.String -> JsonTokenKind.String
+    is Model.EnumValue.Int, is Model.EnumValue.Long, is Model.EnumValue.Float, is Model.EnumValue.Double -> JsonTokenKind.Number
+    is Model.EnumValue.Boolean -> JsonTokenKind.Boolean
+    is Model.EnumValue.Null -> null
+}

@@ -258,7 +258,8 @@ sealed interface Model {
         override val title: String?,
         /**
          * Whether this is the value of a parameter or form field, which is a string on the wire: a
-         * `kotlinx.serialization.json.JsonPrimitive` sent as its `content`, rather than any `JsonElement`.
+         * `kotlinx.serialization.json.JsonPrimitive` sent as its `content`, rather than any `JsonElement`. It is also
+         * the inner model of an enum of JSON values (`isJsonPrimitiveEnum`), whose members are JSON primitives.
          */
         val isPrimitive: Boolean = false,
         /**

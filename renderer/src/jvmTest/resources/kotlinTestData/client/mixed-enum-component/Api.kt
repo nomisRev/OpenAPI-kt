@@ -17,6 +17,8 @@ public class Api internal constructor(
 
   public val values: Values = Values(__client)
 
+  public val items: Items = Items(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()
