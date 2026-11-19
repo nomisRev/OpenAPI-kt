@@ -34,6 +34,7 @@ Read these numbers with three caveats:
 
 | Report | Commits | Left open |
 | --- | --- | --- |
+| [untyped-mixed-enum-component-not-declared](untyped-mixed-enum-component-not-declared.md) | `328e175a` | the members are not enforced: a closed enum whose constants carry their JSON value is a planned follow-up |
 | [query-parameter-named-url-shadows-request-builder](query-parameter-named-url-shadows-request-builder.md) | `273df770` | nothing |
 | [query-array-nullable-items-refused](query-array-nullable-items-refused.md) | `438a4595` | an array of nullable items as a union case of a parameter is neither reported nor tested |
 | [enum-and-default-values-stored-as-strings](enum-and-default-values-stored-as-strings.md) | `5854454c`, `5d203102`, `1b89168f`, `f39eb298`, `87aac23f`, `01f1fe46`, `fde99b78`, `0b4ce2f2` | YAML quoting is not visible to the parser |
@@ -273,7 +274,6 @@ Counts are documents affected; see each report for how they were counted.
   [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) (8, includes Stripe),
   [null-type-schema-crash](null-type-schema-crash.md) (1),
   [remote-references-not-supported](remote-references-not-supported.md) (0 in the corpus),
-  [untyped-mixed-enum-component-not-declared](untyped-mixed-enum-component-not-declared.md) (0 in the corpus),
   [model-and-api-package-names-escaped-differently](model-and-api-package-names-escaped-differently.md) (0 in the
   corpus, depends on the configured packages).
 - Parse:
