@@ -37,7 +37,7 @@ Read these numbers with three caveats:
 | [untyped-mixed-enum-component-not-declared](untyped-mixed-enum-component-not-declared.md) | `328e175a` | the members are not enforced: a closed enum whose constants carry their JSON value is a planned follow-up |
 | [query-parameter-named-url-shadows-request-builder](query-parameter-named-url-shadows-request-builder.md) | `273df770` | nothing |
 | [query-array-nullable-items-refused](query-array-nullable-items-refused.md) | `438a4595` | an array of nullable items as a union case of a parameter is neither reported nor tested |
-| [enum-and-default-values-stored-as-strings](enum-and-default-values-stored-as-strings.md) | `5854454c`, `5d203102`, `1b89168f`, `f39eb298`, `87aac23f`, `01f1fe46`, `fde99b78`, `0b4ce2f2` | YAML quoting is not visible to the parser |
+| [enum-and-default-values-stored-as-strings](enum-and-default-values-stored-as-strings.md) | `5854454c`, `5d203102`, `1b89168f`, `f39eb298`, `87aac23f`, `01f1fe46`, `fde99b78`, `0b4ce2f2`, `b493178e`, `61f94a5a` | a number or boolean `default` or member of a `type: string` schema is accepted silently as text |
 | [enum-structured-members-fail-parse](enum-structured-members-fail-parse.md) | `1b89168f` | nothing |
 | [default-or-enum-value-not-of-declared-type](default-or-enum-value-not-of-declared-type.md) | `f39eb298` (partly) | values that cannot be read as the declared type still abort the document (12) |
 | [operation-parameter-shadows-path-parameter](operation-parameter-shadows-path-parameter.md) | `68db4e01` | nothing; the GitHub integration client compiles again |
@@ -277,6 +277,7 @@ Counts are documents affected; see each report for how they were counted.
   [model-and-api-package-names-escaped-differently](model-and-api-package-names-escaped-differently.md) (0 in the
   corpus, depends on the configured packages).
 - Parse:
+  [yaml-reading-depends-on-kaml](yaml-reading-depends-on-kaml.md) (every YAML document; kaml is unmaintained),
   [enum-structured-members-fail-parse](enum-structured-members-fail-parse.md) (5),
   [root-extensions-dropped](root-extensions-dropped.md) (430, no effect on generated code today).
 - Refused parameters and form fields:
