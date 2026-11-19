@@ -308,6 +308,7 @@ Counts are documents affected; see each report for how they were counted.
   [multipart-ref-enum-part-sent-as-json](multipart-ref-enum-part-sent-as-json.md) (not counted, runtime),
   [form-inline-enum-under-expanded-path-enum-not-declared](form-inline-enum-under-expanded-path-enum-not-declared.md)
   (not counted),
+  [union-case-name-of-map-of-named-type](union-case-name-of-map-of-named-type.md) (1, a misleading name),
   [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) (1).
 
 ### 5. Invalid or questionable source specs (what diagnostic should we give?)
