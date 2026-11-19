@@ -28,8 +28,16 @@ public value class CaseLoose(public val `value`: Loose) : U
 
 ## Root cause
 
-Not investigated. The subagent that found it reported that `typed` keeps the component as free-form JSON and not as a
-`Model.Enum`, while its references keep the component's name; that is not checked.
+`toClosedEnum` handles an enum that cannot be a Kotlin enum by transforming it again as an anonymous schema
+(`typed/.../transformers/Enum.kt:53`, `ResolvedSchema.Value(name, underlying)`), which drops that it was a named
+component (`ResolvedSchema.Reference`). The component's own model becomes `Model.FreeFormJson`, for which the
+renderer writes no file (`renderer/.../Generate.kt:101-117`), while every `$ref` to it stays `Model.Reference("Loose")`
+and renders as the class `Loose`. A reference that goes through the primitive or fallback transformer is wrapped in a
+named value class (`Object.kt:168`, `Primitive.kt:17-24`); this path skips that.
+
+The same happens for a typed enum with a member that is no primitive (`{type: string, enum: ["a", ["x"]]}` as a
+component). The inline forms are fine: they are `JsonElement` (property) and `CaseJsonElement` (union case), with the
+warning "it is not generated as a Kotlin enum; its values are kept as JSON".
 
 ## Correct final API
 

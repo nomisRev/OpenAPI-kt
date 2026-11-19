@@ -361,9 +361,10 @@ return try {
   `booleanOrNull` for an enum whose serializer reads that kind. Values that select the same case share a branch, and
   a branch equal to the `else` is left out. No match and no other case: `expected one of [a, b]`.
 - **Exactness rule.** The check is rendered only when every enum the values select is a `Model.Enum` whose Kotlin
-  serializer reads exactly that kind and those values. An untyped or mixed enum, and an enum with a `null` member
-  next to typed members, are string enums in Kotlin (see `enum-and-default-values-stored-as-strings.md`); a check
-  on the number would select a case that cannot read it, so those keep `attemptDeserialize`. Two spellings of one
+  serializer reads exactly that kind and those values. An untyped or mixed enum is a string enum in Kotlin (see
+  `enum-and-default-values-stored-as-strings.md`); a check on the number would select a case that cannot read it,
+  so those keep `attemptDeserialize`. An enum with a `null` member is the enum of its other members and nullable,
+  so it gets the check, and the JSON `null` is the `null` of the nullable union. Two spellings of one
   number (`1`, `1.0`) with different decisions also keep it.
 - **Integer or number.** `value.intOrNull != null`, `value.longOrNull != null`, else the number case. Without a
   number case: `expected an integer`.
@@ -406,8 +407,6 @@ Open:
 
 - Verified under the default `Json` only. `allowSpecialFloatingPointValues` with a float enum check and `isLenient`
   are not tested.
-- `{type: integer, enum: [300, null]}` in a union: the case is selected by trying, and it reads `300` but writes
-  `"300"`, which it cannot read back. This is the open item of `enum-and-default-values-stored-as-strings.md`.
 - For slice 4: a single array case next to an any-JSON case with a wrong element is the array case's own error
   since slice 2; before, it fell to the free-form case.
 - The open items of slice 2 still stand.
