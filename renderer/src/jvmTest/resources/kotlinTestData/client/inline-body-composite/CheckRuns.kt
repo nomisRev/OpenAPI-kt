@@ -65,17 +65,6 @@ public class CheckRuns internal constructor(
       public val additional: JsonObject? = null,
     ) {
       @Serializable
-      public enum class Conclusion(
-        public val `value`: String,
-      ) {
-        @SerialName("success")
-        Success("success"),
-        @SerialName("failure")
-        Failure("failure"),
-        ;
-      }
-
-      @Serializable
       public enum class Status(
         public val `value`: String,
       ) {
@@ -123,7 +112,7 @@ public class CheckRuns internal constructor(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val status: Status? = null,
       @EncodeDefault(EncodeDefault.Mode.NEVER)
-      public val conclusion: Completed.Conclusion? = null,
+      public val conclusion: Conclusion? = null,
       public val additional: JsonObject? = null,
     ) {
       @Serializable
@@ -165,6 +154,17 @@ public class CheckRuns internal constructor(
         }
       }
     }
+
+    @Serializable
+    public enum class Conclusion(
+      public val `value`: String,
+    ) {
+      @SerialName("success")
+      Success("success"),
+      @SerialName("failure")
+      Failure("failure"),
+      ;
+    }
   }
 
   public class Put internal constructor(
@@ -180,11 +180,15 @@ public class CheckRuns internal constructor(
 
     @Serializable(with = Body.Serializer::class)
     public sealed interface Body {
+      public val name: String
+
+      public val conclusion: String?
+
       @Serializable
       public data class Completed(
-        public val name: String,
+        override val name: String,
         public val status: Status,
-        public val conclusion: String,
+        override val conclusion: String,
       ) : Body {
         @Serializable
         public enum class Status(
@@ -199,11 +203,11 @@ public class CheckRuns internal constructor(
       @OptIn(ExperimentalSerializationApi::class)
       @Serializable
       public data class QueuedOrInProgress(
-        public val name: String,
+        override val name: String,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         public val status: Status? = null,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
-        public val conclusion: String? = null,
+        override val conclusion: String? = null,
       ) : Body {
         @Serializable
         public enum class Status(

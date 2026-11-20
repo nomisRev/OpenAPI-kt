@@ -62,7 +62,7 @@ class UnionSiblingPropertiesRuntimeTest {
             Result.ForProjects(issue = "i", fixed = true, projects = listOf("p")),
             api("{\"issue\":\"i\",\"fixed\":true,\"projects\":[\"p\"]}").results.get(),
         )
-        assertDecodes<Result>("{\"issue\":\"i\",\"fixed\":true,\"projects\":[\"p\"]}", Result.ForProjects("i", true, listOf("p")))
+        assertDecodes<Result>("{\"issue\":\"i\",\"fixed\":true,\"projects\":[\"p\"]}", Result.ForProjects(issue = "i", fixed = true, projects = listOf("p")))
         assertDecodes<Result>("{\"issue\":\"i\",\"project\":\"p\"}", Result.ForProject(issue = "i", project = "p"))
     }
 
@@ -121,5 +121,39 @@ class UnionSiblingPropertiesRuntimeTest {
     fun branchesThatAddNothingLeaveTheObject(): Unit = runBlocking {
         assertEquals(Transaction("u", isin = "x"), api("{\"uuid\":\"u\",\"isin\":\"x\"}").transactions.get())
         assertDecodes<Transaction>("{\"uuid\":\"u\",\"dgs\":\"d\"}", Transaction("u", dgs = "d"))
+    }
+
+    /** The properties declared next to the union are members of the sealed interface: no `when` on the case. */
+    @Test
+    fun thePropertiesNextToTheUnionAreReadFromTheInterface(): Unit = runBlocking {
+        val result: Result = api("{\"issue\":\"i\",\"detail\":{\"url\":\"u\"},\"project\":\"p\"}").results.get()
+        assertEquals("i", result.issue)
+        assertEquals(null, result.fixed)
+        // One type, declared by the union, whatever the case.
+        val detail: Result.Detail? = result.detail
+        assertEquals(Result.Detail(url = "u"), detail)
+        assertDecodes<Result>(
+            "{\"issue\":\"i\",\"detail\":{\"url\":\"u\"},\"projects\":[]}",
+            Result.ForProjects(issue = "i", detail = Result.Detail("u"), projects = emptyList()),
+        )
+    }
+
+    /** `conclusion` is optional next to the union and required by one branch; `status` is narrowed by each. */
+    @Test
+    fun aPropertyOneBranchRequiresIsNullableOnTheInterface(): Unit = runBlocking {
+        val completed: CheckRun = decode("{\"name\":\"build\",\"status\":\"completed\",\"conclusion\":\"success\"}")
+        val queued: CheckRun = decode("{\"name\":\"build\"}")
+        assertEquals(listOf("build", "build"), listOf(completed.name, queued.name))
+        assertEquals(listOf<String?>("success", null), listOf(completed.conclusion, queued.conclusion))
+        val conclusion: String = (completed as CheckRun.Completed).conclusion
+        assertEquals("success", conclusion)
+    }
+
+    @Test
+    fun theSameMembersForAnyOfAndForCasesNamedAfterAReference(): Unit = runBlocking {
+        val data: EntityData = decode("{\"success\":true,\"accounts\":[]}")
+        assertEquals(true, data.success)
+        val pay: ReadyToPay = decode("{\"websiteId\":\"w\",\"amount\":1.5}")
+        assertEquals("w", pay.websiteId)
     }
 }

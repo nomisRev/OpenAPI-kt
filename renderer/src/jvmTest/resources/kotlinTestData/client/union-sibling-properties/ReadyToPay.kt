@@ -19,15 +19,17 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable(with = ReadyToPay.Serializer::class)
 public sealed interface ReadyToPay {
+  public val websiteId: String
+
   @Serializable
   public data class Amount(
-    public val websiteId: String,
+    override val websiteId: String,
     public val amount: Double,
   ) : ReadyToPay
 
   @Serializable
   public data class Items(
-    public val websiteId: String,
+    override val websiteId: String,
     public val items: List<String>,
   ) : ReadyToPay
 

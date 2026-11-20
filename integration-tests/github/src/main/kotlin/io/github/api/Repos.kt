@@ -5882,126 +5882,51 @@ public class Repos internal constructor(
 
           @Serializable(with = Body.Serializer::class)
           public sealed interface Body {
+            public val name: String
+
+            public val headSha: String
+
+            public val detailsUrl: String?
+
+            public val externalId: String?
+
+            public val startedAt: Instant?
+
+            public val conclusion: Conclusion?
+
+            public val completedAt: Instant?
+
+            public val output: Output?
+
+            public val actions: List<Actions>?
+
             @OptIn(ExperimentalSerializationApi::class)
             @KeepGeneratedSerializer
             @Serializable(with = Completed.Serializer::class)
             public data class Completed(
-              public val name: String,
+              override val name: String,
               @SerialName("head_sha")
-              public val headSha: String,
+              override val headSha: String,
               @SerialName("details_url")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val detailsUrl: String? = null,
+              override val detailsUrl: String? = null,
               @SerialName("external_id")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val externalId: String? = null,
+              override val externalId: String? = null,
               public val status: Status,
               @SerialName("started_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val startedAt: Instant? = null,
-              public val conclusion: Conclusion,
+              override val startedAt: Instant? = null,
+              override val conclusion: Conclusion,
               @SerialName("completed_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val completedAt: Instant? = null,
+              override val completedAt: Instant? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val output: Output? = null,
+              override val output: Output? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val actions: List<Actions>? = null,
+              override val actions: List<Actions>? = null,
               public val additional: JsonObject? = null,
             ) : Body {
-              @Serializable
-              public data class Actions(
-                public val label: String,
-                public val description: String,
-                public val identifier: String,
-              )
-
-              @Serializable
-              public enum class Conclusion(
-                public val `value`: String,
-              ) {
-                @SerialName("action_required")
-                ActionRequired("action_required"),
-                @SerialName("cancelled")
-                Cancelled("cancelled"),
-                @SerialName("failure")
-                Failure("failure"),
-                @SerialName("neutral")
-                Neutral("neutral"),
-                @SerialName("success")
-                Success("success"),
-                @SerialName("skipped")
-                Skipped("skipped"),
-                @SerialName("stale")
-                Stale("stale"),
-                @SerialName("timed_out")
-                TimedOut("timed_out"),
-                ;
-              }
-
-              /**
-               * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
-               */
-              @OptIn(ExperimentalSerializationApi::class)
-              @Serializable
-              public data class Output(
-                public val title: String,
-                public val summary: String,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val text: String? = null,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val annotations: List<Annotations>? = null,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val images: List<Images>? = null,
-              ) {
-                @OptIn(ExperimentalSerializationApi::class)
-                @Serializable
-                public data class Annotations(
-                  public val path: String,
-                  @SerialName("start_line")
-                  public val startLine: Long,
-                  @SerialName("end_line")
-                  public val endLine: Long,
-                  @SerialName("start_column")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val startColumn: Long? = null,
-                  @SerialName("end_column")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val endColumn: Long? = null,
-                  @SerialName("annotation_level")
-                  public val annotationLevel: AnnotationLevel,
-                  public val message: String,
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val title: String? = null,
-                  @SerialName("raw_details")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val rawDetails: String? = null,
-                ) {
-                  @Serializable
-                  public enum class AnnotationLevel(
-                    public val `value`: String,
-                  ) {
-                    @SerialName("notice")
-                    Notice("notice"),
-                    @SerialName("warning")
-                    Warning("warning"),
-                    @SerialName("failure")
-                    Failure("failure"),
-                    ;
-                  }
-                }
-
-                @OptIn(ExperimentalSerializationApi::class)
-                @Serializable
-                public data class Images(
-                  public val alt: String,
-                  @SerialName("image_url")
-                  public val imageUrl: String,
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val caption: String? = null,
-                )
-              }
-
               @Serializable
               public enum class Status(
                 public val `value`: String,
@@ -6044,124 +5969,31 @@ public class Repos internal constructor(
             @KeepGeneratedSerializer
             @Serializable(with = QueuedOrInProgress.Serializer::class)
             public data class QueuedOrInProgress(
-              public val name: String,
+              override val name: String,
               @SerialName("head_sha")
-              public val headSha: String,
+              override val headSha: String,
               @SerialName("details_url")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val detailsUrl: String? = null,
+              override val detailsUrl: String? = null,
               @SerialName("external_id")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val externalId: String? = null,
+              override val externalId: String? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
               public val status: Status? = null,
               @SerialName("started_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val startedAt: Instant? = null,
+              override val startedAt: Instant? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val conclusion: Conclusion? = null,
+              override val conclusion: Conclusion? = null,
               @SerialName("completed_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val completedAt: Instant? = null,
+              override val completedAt: Instant? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val output: Output? = null,
+              override val output: Output? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val actions: List<Actions>? = null,
+              override val actions: List<Actions>? = null,
               public val additional: JsonObject? = null,
             ) : Body {
-              @Serializable
-              public data class Actions(
-                public val label: String,
-                public val description: String,
-                public val identifier: String,
-              )
-
-              @Serializable
-              public enum class Conclusion(
-                public val `value`: String,
-              ) {
-                @SerialName("action_required")
-                ActionRequired("action_required"),
-                @SerialName("cancelled")
-                Cancelled("cancelled"),
-                @SerialName("failure")
-                Failure("failure"),
-                @SerialName("neutral")
-                Neutral("neutral"),
-                @SerialName("success")
-                Success("success"),
-                @SerialName("skipped")
-                Skipped("skipped"),
-                @SerialName("stale")
-                Stale("stale"),
-                @SerialName("timed_out")
-                TimedOut("timed_out"),
-                ;
-              }
-
-              /**
-               * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
-               */
-              @OptIn(ExperimentalSerializationApi::class)
-              @Serializable
-              public data class Output(
-                public val title: String,
-                public val summary: String,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val text: String? = null,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val annotations: List<Annotations>? = null,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val images: List<Images>? = null,
-              ) {
-                @OptIn(ExperimentalSerializationApi::class)
-                @Serializable
-                public data class Annotations(
-                  public val path: String,
-                  @SerialName("start_line")
-                  public val startLine: Long,
-                  @SerialName("end_line")
-                  public val endLine: Long,
-                  @SerialName("start_column")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val startColumn: Long? = null,
-                  @SerialName("end_column")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val endColumn: Long? = null,
-                  @SerialName("annotation_level")
-                  public val annotationLevel: AnnotationLevel,
-                  public val message: String,
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val title: String? = null,
-                  @SerialName("raw_details")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val rawDetails: String? = null,
-                ) {
-                  @Serializable
-                  public enum class AnnotationLevel(
-                    public val `value`: String,
-                  ) {
-                    @SerialName("notice")
-                    Notice("notice"),
-                    @SerialName("warning")
-                    Warning("warning"),
-                    @SerialName("failure")
-                    Failure("failure"),
-                    ;
-                  }
-                }
-
-                @OptIn(ExperimentalSerializationApi::class)
-                @Serializable
-                public data class Images(
-                  public val alt: String,
-                  @SerialName("image_url")
-                  public val imageUrl: String,
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val caption: String? = null,
-                )
-              }
-
               @Serializable
               public enum class Status(
                 public val `value`: String,
@@ -6201,6 +6033,99 @@ public class Repos internal constructor(
                 }
               }
             }
+
+            @Serializable
+            public enum class Conclusion(
+              public val `value`: String,
+            ) {
+              @SerialName("action_required")
+              ActionRequired("action_required"),
+              @SerialName("cancelled")
+              Cancelled("cancelled"),
+              @SerialName("failure")
+              Failure("failure"),
+              @SerialName("neutral")
+              Neutral("neutral"),
+              @SerialName("success")
+              Success("success"),
+              @SerialName("skipped")
+              Skipped("skipped"),
+              @SerialName("stale")
+              Stale("stale"),
+              @SerialName("timed_out")
+              TimedOut("timed_out"),
+              ;
+            }
+
+            /**
+             * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
+             */
+            @OptIn(ExperimentalSerializationApi::class)
+            @Serializable
+            public data class Output(
+              public val title: String,
+              public val summary: String,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val text: String? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val annotations: List<Annotations>? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val images: List<Images>? = null,
+            ) {
+              @OptIn(ExperimentalSerializationApi::class)
+              @Serializable
+              public data class Annotations(
+                public val path: String,
+                @SerialName("start_line")
+                public val startLine: Long,
+                @SerialName("end_line")
+                public val endLine: Long,
+                @SerialName("start_column")
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val startColumn: Long? = null,
+                @SerialName("end_column")
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val endColumn: Long? = null,
+                @SerialName("annotation_level")
+                public val annotationLevel: AnnotationLevel,
+                public val message: String,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val title: String? = null,
+                @SerialName("raw_details")
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val rawDetails: String? = null,
+              ) {
+                @Serializable
+                public enum class AnnotationLevel(
+                  public val `value`: String,
+                ) {
+                  @SerialName("notice")
+                  Notice("notice"),
+                  @SerialName("warning")
+                  Warning("warning"),
+                  @SerialName("failure")
+                  Failure("failure"),
+                  ;
+                }
+              }
+
+              @OptIn(ExperimentalSerializationApi::class)
+              @Serializable
+              public data class Images(
+                public val alt: String,
+                @SerialName("image_url")
+                public val imageUrl: String,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val caption: String? = null,
+              )
+            }
+
+            @Serializable
+            public data class Actions(
+              public val label: String,
+              public val description: String,
+              public val identifier: String,
+            )
 
             public object Serializer : KSerializer<Body> {
               @OptIn(
@@ -6313,100 +6238,6 @@ public class Repos internal constructor(
               public val additional: JsonObject? = null,
             ) {
               @Serializable
-              public data class LabelAndDescriptionAndIdentifier(
-                public val label: String,
-                public val description: String,
-                public val identifier: String,
-              )
-
-              @Serializable
-              public enum class Conclusion(
-                public val `value`: String,
-              ) {
-                @SerialName("action_required")
-                ActionRequired("action_required"),
-                @SerialName("cancelled")
-                Cancelled("cancelled"),
-                @SerialName("failure")
-                Failure("failure"),
-                @SerialName("neutral")
-                Neutral("neutral"),
-                @SerialName("success")
-                Success("success"),
-                @SerialName("skipped")
-                Skipped("skipped"),
-                @SerialName("stale")
-                Stale("stale"),
-                @SerialName("timed_out")
-                TimedOut("timed_out"),
-                ;
-              }
-
-              /**
-               * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
-               */
-              @OptIn(ExperimentalSerializationApi::class)
-              @Serializable
-              public data class Output(
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val title: String? = null,
-                public val summary: String,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val text: String? = null,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val annotations: List<Annotations>? = null,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val images: List<Images>? = null,
-              ) {
-                @OptIn(ExperimentalSerializationApi::class)
-                @Serializable
-                public data class Annotations(
-                  public val path: String,
-                  @SerialName("start_line")
-                  public val startLine: Long,
-                  @SerialName("end_line")
-                  public val endLine: Long,
-                  @SerialName("start_column")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val startColumn: Long? = null,
-                  @SerialName("end_column")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val endColumn: Long? = null,
-                  @SerialName("annotation_level")
-                  public val annotationLevel: AnnotationLevel,
-                  public val message: String,
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val title: String? = null,
-                  @SerialName("raw_details")
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val rawDetails: String? = null,
-                ) {
-                  @Serializable
-                  public enum class AnnotationLevel(
-                    public val `value`: String,
-                  ) {
-                    @SerialName("notice")
-                    Notice("notice"),
-                    @SerialName("warning")
-                    Warning("warning"),
-                    @SerialName("failure")
-                    Failure("failure"),
-                    ;
-                  }
-                }
-
-                @OptIn(ExperimentalSerializationApi::class)
-                @Serializable
-                public data class Images(
-                  public val alt: String,
-                  @SerialName("image_url")
-                  public val imageUrl: String,
-                  @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val caption: String? = null,
-                )
-              }
-
-              @Serializable
               public enum class Status(
                 public val `value`: String,
               ) {
@@ -6462,14 +6293,14 @@ public class Repos internal constructor(
               @EncodeDefault(EncodeDefault.Mode.NEVER)
               public val status: Status? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val conclusion: Completed.Conclusion? = null,
+              public val conclusion: Conclusion? = null,
               @SerialName("completed_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
               public val completedAt: Instant? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val output: Completed.Output? = null,
+              public val output: Output? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val actions: List<Completed.LabelAndDescriptionAndIdentifier>? = null,
+              public val actions: List<LabelAndDescriptionAndIdentifier>? = null,
               public val additional: JsonObject? = null,
             ) {
               @Serializable
@@ -6510,6 +6341,100 @@ public class Repos internal constructor(
                   return known.copy(additional = additional)
                 }
               }
+            }
+
+            @Serializable
+            public data class LabelAndDescriptionAndIdentifier(
+              public val label: String,
+              public val description: String,
+              public val identifier: String,
+            )
+
+            @Serializable
+            public enum class Conclusion(
+              public val `value`: String,
+            ) {
+              @SerialName("action_required")
+              ActionRequired("action_required"),
+              @SerialName("cancelled")
+              Cancelled("cancelled"),
+              @SerialName("failure")
+              Failure("failure"),
+              @SerialName("neutral")
+              Neutral("neutral"),
+              @SerialName("success")
+              Success("success"),
+              @SerialName("skipped")
+              Skipped("skipped"),
+              @SerialName("stale")
+              Stale("stale"),
+              @SerialName("timed_out")
+              TimedOut("timed_out"),
+              ;
+            }
+
+            /**
+             * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
+             */
+            @OptIn(ExperimentalSerializationApi::class)
+            @Serializable
+            public data class Output(
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val title: String? = null,
+              public val summary: String,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val text: String? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val annotations: List<Annotations>? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val images: List<Images>? = null,
+            ) {
+              @OptIn(ExperimentalSerializationApi::class)
+              @Serializable
+              public data class Annotations(
+                public val path: String,
+                @SerialName("start_line")
+                public val startLine: Long,
+                @SerialName("end_line")
+                public val endLine: Long,
+                @SerialName("start_column")
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val startColumn: Long? = null,
+                @SerialName("end_column")
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val endColumn: Long? = null,
+                @SerialName("annotation_level")
+                public val annotationLevel: AnnotationLevel,
+                public val message: String,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val title: String? = null,
+                @SerialName("raw_details")
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val rawDetails: String? = null,
+              ) {
+                @Serializable
+                public enum class AnnotationLevel(
+                  public val `value`: String,
+                ) {
+                  @SerialName("notice")
+                  Notice("notice"),
+                  @SerialName("warning")
+                  Warning("warning"),
+                  @SerialName("failure")
+                  Failure("failure"),
+                  ;
+                }
+              }
+
+              @OptIn(ExperimentalSerializationApi::class)
+              @Serializable
+              public data class Images(
+                public val alt: String,
+                @SerialName("image_url")
+                public val imageUrl: String,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val caption: String? = null,
+              )
             }
           }
 

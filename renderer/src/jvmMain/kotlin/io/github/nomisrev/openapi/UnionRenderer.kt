@@ -4,6 +4,7 @@ import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import io.github.nomisrev.openapi.transformers.nestedOrNull
@@ -87,8 +88,32 @@ private fun Model.Union.toNativeDiscriminatedTypeSpec(
         ?.takeIf { it.isNotBlank() }
         ?.let { builder.addKdoc("%L\n", it.unionEscapeForKdoc()) }
 
+    inheritedMembers(renderedCases).forEach(builder::addProperty)
     renderedCases.forEach { builder.addType(it.typeSpec) }
+    nestedTypeSpecs(config, originalClassName, className, externalTypeNames, inheritedOnly = true).forEach(builder::addType)
     return builder.build()
+}
+
+/**
+ * The members of the sealed interface: the properties every case inherits from next to the union
+ * ([Model.Object.inherited]), which each case overrides. A property that some cases require and others leave optional
+ * is nullable here, and not in the cases that require it.
+ */
+private fun Model.Union.inheritedMembers(renderedCases: List<RenderedUnionCase>): List<PropertySpec> {
+    if (cases.none { (it.model as? Model.Object)?.inherited?.isNotEmpty() == true }) return emptyList()
+    val overridden = renderedCases.map { case ->
+        case.typeSpec.propertySpecs.filter { KModifier.OVERRIDE in it.modifiers }
+    }
+    return overridden.first().map { first ->
+        val types = overridden.map { properties ->
+            checkNotNull(properties.firstOrNull { it.name == first.name }) {
+                "Union ${context}: a case does not have the inherited property '${first.name}'."
+            }.type
+        }
+        val type = types.distinct().singleOrNull() ?: types.map { it.copy(nullable = true) }.distinct().singleOrNull()
+        checkNotNull(type) { "Union ${context}: the inherited property '${first.name}' has the types $types in its cases." }
+        PropertySpec.builder(first.name, type).addKdoc(first.kdoc).build()
+    }
 }
 // ── Custom serializer unions ────────────────────────────────────────────────
 
@@ -174,24 +199,31 @@ private fun Model.Union.toCustomSerializedTypeSpec(
         ?.takeIf { it.isNotBlank() }
         ?.let { builder.addKdoc("%L\n", it.unionEscapeForKdoc()) }
 
+    inheritedMembers(renderedCases).forEach(builder::addProperty)
     renderedCases.forEach { builder.addType(it.typeSpec) }
-    collectionNestedTypeSpecs(config, originalClassName, className, externalTypeNames).forEach(builder::addType)
+    nestedTypeSpecs(config, originalClassName, className, externalTypeNames).forEach(builder::addType)
     builder.addType(buildSerializerObject(config, originalClassName, className, renderedCases, externalTypeNames))
     return builder.build()
 }
 
-private fun Model.Union.collectionNestedTypeSpecs(
+/**
+ * The types the union declares that are no case: the inline items of an array or map case, and the inline types of the
+ * properties its cases inherit from it ([Model.Object.inheritedInline]), which every case uses.
+ */
+private fun Model.Union.nestedTypeSpecs(
     config: RenderConfig,
     originalClassName: ClassName,
     renderedClassName: ClassName,
     externalTypeNames: Map<ClassName, TypeName>,
+    inheritedOnly: Boolean = false,
 ): List<TypeSpec> =
     cases.asSequence()
-        .mapNotNull { case ->
+        .flatMap { case ->
             when (val model = case.model) {
-                is Model.Collection -> model.inner.nestedOrNull()
-                is Model.Dictionary -> model.inner.nestedOrNull()
-                else -> null
+                is Model.Collection -> listOfNotNull(model.inner.nestedOrNull().takeUnless { inheritedOnly })
+                is Model.Dictionary -> listOfNotNull(model.inner.nestedOrNull().takeUnless { inheritedOnly })
+                is Model.Object -> model.inheritedInline
+                else -> emptyList()
             }
         }
         .filterIsInstance<Model.ContextHolder>()

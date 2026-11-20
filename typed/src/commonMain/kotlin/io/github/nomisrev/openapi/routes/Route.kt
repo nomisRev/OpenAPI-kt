@@ -366,7 +366,8 @@ private fun Bodies?.nested(): Set<Model> =
             is Body.FormUrlEncoded -> body.parameters.mapNotNull { it.type.nestedOrNull() }
             is Body.SetBody -> listOfNotNull(body.type.nestedOrNull())
             is Body.CallerSet -> emptyList()
-            is Body.OverloadedBody -> body.cases.mapNotNull { it.model.nestedOrNull() }
+            // The cases, and the inline types of the properties they share, which the operation declares once.
+            is Body.OverloadedBody -> body.type.inline
         }
     }
 

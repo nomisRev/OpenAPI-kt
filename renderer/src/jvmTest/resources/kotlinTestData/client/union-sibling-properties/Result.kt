@@ -20,23 +20,40 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable(with = Result.Serializer::class)
 public sealed interface Result {
+  public val issue: String
+
+  public val fixed: Boolean?
+
+  public val detail: Detail?
+
   @OptIn(ExperimentalSerializationApi::class)
   @Serializable
   public data class ForProjects(
-    public val issue: String,
+    override val issue: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    public val fixed: Boolean? = null,
+    override val fixed: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    override val detail: Detail? = null,
     public val projects: List<String>,
   ) : Result
 
   @OptIn(ExperimentalSerializationApi::class)
   @Serializable
   public data class ForProject(
-    public val issue: String,
+    override val issue: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    public val fixed: Boolean? = null,
+    override val fixed: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    override val detail: Detail? = null,
     public val project: String,
   ) : Result
+
+  @OptIn(ExperimentalSerializationApi::class)
+  @Serializable
+  public data class Detail(
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val url: String? = null,
+  )
 
   public object Serializer : KSerializer<Result> {
     @OptIn(

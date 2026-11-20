@@ -59,6 +59,9 @@ internal class OperationInlineModelScope(
 private enum class InlineCandidateKind(val priority: Int) {
     OverloadedRoot(priority = 0),
     OverloadedCollectionItem(priority = 0),
+
+    /** The inline type of a property the cases share ([Model.Object.inherited]): one type of the operation. */
+    OverloadedShared(priority = 0),
     OverloadedNested(priority = 1),
     ResponseCollectionItem(priority = 2),
 }
@@ -194,7 +197,8 @@ private fun List<OperationInlineModelCandidate>.toOperationInlineModelScope(
     val responseStandaloneTypes = linkedMapOf<ClassName, StandaloneInlineType>()
     for (winner in winners.values.sortedBy(OperationInlineModelCandidate::sourceOrder)) {
         val standalone = when (winner.kind) {
-            InlineCandidateKind.OverloadedCollectionItem ->
+            InlineCandidateKind.OverloadedCollectionItem,
+            InlineCandidateKind.OverloadedShared ->
                 StandaloneInlineType(winner.model, winner.targetClassName)
 
             InlineCandidateKind.ResponseCollectionItem ->
@@ -257,8 +261,12 @@ private fun Model.nestedOverloadedBodyCandidates(
     val rootTargetClassName = methodClassName.nestedClass(rootSimpleName)
     return rootModel.properties.entries
         .sortedBy { it.key }
-        .mapIndexedNotNull { index, [_, property] ->
+        .mapIndexedNotNull { index, [name, property] ->
             val nestedModel = property.model.nestedOrNull() as? Model.ContextHolder ?: return@mapIndexedNotNull null
+            // A type the cases share is declared once, by the operation, not by the first case that uses it.
+            val shared = name in rootModel.inherited
+            val kind = if (shared) InlineCandidateKind.OverloadedShared else InlineCandidateKind.OverloadedNested
+            val owner = if (shared) methodClassName else rootTargetClassName
             when (nestedModel) {
                 is Model.Object -> {
                     val sourceClassName = nestedModel.context.toClassName(config)
@@ -268,11 +276,11 @@ private fun Model.nestedOverloadedBodyCandidates(
                         sourceClassName.simpleName
                     }
                     OperationInlineModelCandidate(
-                        kind = InlineCandidateKind.OverloadedNested,
+                        kind = kind,
                         model = nestedModel,
                         sourceClassName = sourceClassName,
                         simpleName = simpleName,
-                        targetClassName = rootTargetClassName.nestedClass(simpleName),
+                        targetClassName = owner.nestedClass(simpleName),
                         sourceOrder = sourceOrderStart + index,
                     )
                 }
@@ -280,11 +288,11 @@ private fun Model.nestedOverloadedBodyCandidates(
                 is Model.Enum -> {
                     val sourceClassName = nestedModel.context.toClassName(config)
                     OperationInlineModelCandidate(
-                        kind = InlineCandidateKind.OverloadedNested,
+                        kind = kind,
                         model = nestedModel,
                         sourceClassName = sourceClassName,
                         simpleName = sourceClassName.simpleName,
-                        targetClassName = rootTargetClassName.nestedClass(sourceClassName.simpleName),
+                        targetClassName = owner.nestedClass(sourceClassName.simpleName),
                         sourceOrder = sourceOrderStart + index,
                     )
                 }

@@ -257,4 +257,121 @@ val unionSiblingPropertiesSpec by testSuite {
         assertEquals(listOf("id", "name"), assertIs<Model.Object>(cases[1]).properties.keys.toList())
         assertEquals(emptyList(), warnings)
     }
+
+    /** The properties each case has from next to the union with the type declared there: `[issue, fixed]`. */
+    fun Model.inherited(): List<Set<String>> =
+        assertIs<Model.Union>(this, "$this").cases.map { assertIs<Model.Object>(it.model).inherited }
+
+    test("the properties every case has as they are declared next to the union are inherited from it") {
+        val [model, _] = modelAndWarnings(
+            "Result",
+            """
+            "Result": {
+              "type": "object",
+              "required": ["issue"],
+              "properties": { "issue": { "type": "string" }, "fixed": { "type": "boolean" } },
+              "oneOf": [
+                { "required": ["projects"], "properties": { "projects": { "type": "array", "items": { "type": "string" } } } },
+                { "required": ["project"], "properties": { "project": { "type": "string" } } }
+              ]
+            }
+            """,
+        )
+        assertEquals(listOf(setOf("issue", "fixed"), setOf("issue", "fixed")), model.inherited())
+    }
+
+    test("a property a branch narrows is not inherited; one a branch only requires is") {
+        val [model, _] = modelAndWarnings(
+            "CheckRun",
+            """
+            "CheckRun": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string" },
+                "status": { "type": "string", "enum": ["queued", "in_progress", "completed"] },
+                "conclusion": { "type": "string" }
+              },
+              "oneOf": [
+                { "properties": { "status": { "enum": ["completed"] } }, "required": ["status", "conclusion"] },
+                { "properties": { "status": { "enum": ["queued", "in_progress"] } } }
+              ]
+            }
+            """,
+        )
+        assertEquals(listOf(setOf("name", "conclusion"), setOf("name", "conclusion")), model.inherited())
+    }
+
+    test("the inline type of an inherited property is one type of the union, not one of each case") {
+        val [model, _] = modelAndWarnings(
+            "Result",
+            """
+            "Result": {
+              "type": "object",
+              "properties": {
+                "detail": { "type": "object", "properties": { "url": { "type": "string" } } }
+              },
+              "oneOf": [
+                { "required": ["projects"], "properties": { "projects": { "type": "array", "items": { "type": "string" } } } },
+                { "required": ["project"], "properties": { "project": { "type": "string" } } }
+              ]
+            }
+            """,
+        )
+        val union = assertIs<Model.Union>(model)
+        val details = union.cases.map { case ->
+            assertIs<Model.Object>(assertIs<Model.Object>(case.model).properties.getValue("detail").model)
+        }
+        val expected = union.context.nest(NamingContext.ObjectProperty("detail"))
+        assertEquals(listOf(expected, expected), details.map { it.context })
+        // A case does not declare it: the union does.
+        assertEquals(listOf(emptySet(), emptySet()), union.cases.map { assertIs<Model.Object>(it.model).inline })
+        assertEquals(setOf(expected), union.inline.filterIsInstance<Model.Object>().map { it.context }.toSet() - union.cases.map { (it.model as Model.Object).context }.toSet())
+    }
+
+    test("a case that is a reference inherits nothing, and neither do the cases next to it") {
+        val [model, _] = modelAndWarnings(
+            "Mixed",
+            """
+            "Whole": { "type": "object", "required": ["id", "whole"],
+              "properties": { "id": { "type": "string" }, "whole": { "type": "boolean" } } },
+            "Mixed": {
+              "properties": { "id": { "type": "string" } },
+              "required": ["id"],
+              "oneOf": [${ref("Whole")}, { "required": ["part"], "properties": { "part": { "type": "string" } } }]
+            }
+            """,
+        )
+        val cases = assertIs<Model.Union>(model).cases.map { it.model }
+        assertIs<Model.Reference>(cases[0])
+        assertEquals(emptySet(), assertIs<Model.Object>(cases[1]).inherited)
+    }
+
+    test("github.com create check run: with a discriminator the inline types of inherited properties are shared too") {
+        val [model, _] = modelAndWarnings(
+            "CheckRun",
+            """
+            "CheckRun": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string" },
+                "status": { "type": "string", "enum": ["queued", "in_progress", "completed"] },
+                "output": { "type": "object", "required": ["title"], "properties": {
+                  "title": { "type": "string" },
+                  "annotations": { "type": "array", "items": { "type": "object", "properties": {
+                    "level": { "type": "string", "enum": ["notice", "warning"] } } } }
+                } },
+                "actions": { "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" } } } }
+              },
+              "discriminator": { "propertyName": "status" },
+              "oneOf": [
+                { "properties": { "status": { "enum": ["completed"] } }, "required": ["status"], "additionalProperties": true },
+                { "properties": { "status": { "enum": ["queued", "in_progress"] } }, "additionalProperties": true }
+              ]
+            }
+            """,
+        )
+        assertEquals(listOf(setOf("name", "output", "actions"), setOf("name", "output", "actions")), model.inherited())
+    }
 }

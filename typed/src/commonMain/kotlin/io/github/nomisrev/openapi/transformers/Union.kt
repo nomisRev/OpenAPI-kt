@@ -42,7 +42,7 @@ suspend fun ResolvedSchema.buildOneOf(
     val dispatch = classifyDispatch(discriminator)
     val built = buildUnionCases(context, branches.declared, branches.modelled, discriminator, dispatch)
     built.single?.let { return collapsedUnion(it, subtypes) }
-    val cases = built.cases
+    val cases = built.cases.inheritingDeclaredNextTo(this, context)
     return Model.OneOf(
         name,
         cases,
@@ -65,7 +65,7 @@ suspend fun ResolvedSchema.buildAnyOf(
     val dispatch = classifyDispatch(discriminator)
     val built = buildUnionCases(context, branches.declared, branches.modelled, discriminator, dispatch)
     built.single?.let { return collapsedUnion(it, subtypes) }
-    val cases = built.cases
+    val cases = built.cases.inheritingDeclaredNextTo(this, context)
     return Model.AnyOf(
         name,
         cases,
@@ -130,6 +130,52 @@ private suspend fun ResolvedSchema.withDeclaredNextTo(subtypes: List<ReferenceOr
         modelled += if (merged == null) branch else ReferenceOr.value(Schema(allOf = listOf(ReferenceOr.value(own), branch)))
     }
     return UnionBranches(declared, modelled)
+}
+
+/**
+ * The cases with the properties they inherit from next to the union ([Model.Object.inherited]): those every case has
+ * with the type declared there. GitHub's check runs inherit `name` and `output`, not the `status` each branch narrows;
+ * a property a branch only requires is inherited, as a case may require what the union leaves optional. The model of
+ * an inherited property is the one of the union's own declaration, so an inline type (`output`) is one type named
+ * after the union, not one of each case.
+ *
+ * Only where every case is an object of this union: a case that is a `$ref` is a class of its own, which cannot
+ * implement members of this union.
+ */
+context(ctx: Registry.Scope)
+private suspend fun List<Model.Union.Case>.inheritingDeclaredNextTo(
+    union: ResolvedSchema,
+    context: SchemaContext,
+): List<Model.Union.Case> {
+    val declared = union.schema.properties?.takeIf { it.isNotEmpty() } ?: return this
+    val objects = map { case ->
+        (case.model as? Model.Object)?.takeIf { model ->
+            model.context.head == union.name.head && model.context.nested.dropLast(1) == union.name.nested &&
+                model.context.nested.lastOrNull() is NamingContext.UnionCase && !model.isTransparentWrapper
+        } ?: return this
+    }
+    val own = union.properties(declared, context)
+    val inherited = own.filter { [name, property] ->
+        objects.all { case ->
+            val model = case.properties[name]?.model ?: return@all false
+            model.wireShape(byName = false) == property.model.wireShape(byName = false) &&
+                model.isNullable == property.model.isNullable
+        } &&
+            // A nullable property is another Kotlin type when it is optional (absent, `null` or a value) than when
+            // it is required: the cases must agree on it.
+            (!property.model.isNullable || objects.map { it.properties.getValue(name).isRequired }.distinct().size == 1)
+    }
+    if (inherited.isEmpty()) return this
+    return zip(objects) { case, model ->
+        case.copy(
+            model = model.copy(
+                properties = model.properties.mapValues { [name, property] ->
+                    inherited[name]?.let { property.copy(model = it.model) } ?: property
+                },
+                inherited = inherited.keys,
+            )
+        )
+    }
 }
 
 /**
@@ -474,7 +520,7 @@ private suspend fun List<Schema>.enumNames(): List<String>? {
  * What a decoder can tell apart: the shape of the model without its name (context), descriptions, titles and
  * constraints. Referenced types are told apart by name.
  */
-private fun Model.wireShape(): String = when (this) {
+private fun Model.wireShape(byName: Boolean = true): String = when (this) {
     is Model.Reference -> "ref(${context})"
     is Model.Primitive.String -> "String"
     is Model.Primitive.Int -> "Int"
@@ -488,29 +534,32 @@ private fun Model.wireShape(): String = when (this) {
     is Model.DateTime -> "DateTime"
     is Model.Uuid -> "Uuid"
     is Model.FreeFormJson -> if (isObject) "JsonObject" else "Json"
-    is Model.Collection -> "List<${inner.nestedShape()}>"
+    is Model.Collection -> "List<${inner.nestedShape(byName)}>"
     // Any JSON object, which a free-form object branch admits too: both are a `JsonObject`, and one case.
-    is Model.Dictionary -> if (isAnyJsonObject) "JsonObject" else "Map<${inner.nestedShape()}>"
+    is Model.Dictionary -> if (isAnyJsonObject) "JsonObject" else "Map<${inner.nestedShape(byName)}>"
     is Model.Object -> "Object(${properties.entries.joinToString(",") { [name, property] ->
-        "$name${if (property.isRequired) "!" else "?"}${if (property.model.isNullable) "~" else ""}:${property.model.wireShape()}"
-    }};${additionalProperties.shape()};${isTransparentWrapper})"
+        "$name${if (property.isRequired) "!" else "?"}${if (property.model.isNullable) "~" else ""}:${property.model.wireShape(byName)}"
+    }};${additionalProperties.shape(byName)};${isTransparentWrapper})"
     // The members of an enum of JSON values are told apart by their JSON type too: `"1"` is not `1`.
-    is Model.Enum -> "Enum(${inner.wireShape()};${values.joinToString(",") {
+    is Model.Enum -> "Enum(${inner.wireShape(byName)};${values.joinToString(",") {
         if (isJsonPrimitiveEnum && it is Model.EnumValue.String) "\"${it.value}\"" else it.rawValue.toString()
     }})"
-    is Model.Union -> "Union(${dispatch};${cases.joinToString("|") { "${it.discriminatorValues}${it.model.wireShape()}" }})"
+    is Model.Union -> "Union(${dispatch};${cases.joinToString("|") { "${it.discriminatorValues}${it.model.wireShape(byName)}" }})"
     is Model.DiscriminatedObject -> "Discriminated(${context})"
 }
 
-/** A collection of inline objects are told apart by name too: they are rendered under the name of their context. */
-private fun Model.nestedShape(): String = when (this) {
-    is Model.ContextHolder -> "${this::class.simpleName}(${context})"
-    else -> wireShape()
+/**
+ * A collection of inline objects are told apart by name too: they are rendered under the name of their context. Not
+ * when comparing one declaration modelled under two names ([byName] `false`).
+ */
+private fun Model.nestedShape(byName: Boolean): String = when (this) {
+    is Model.ContextHolder if byName -> "${this::class.simpleName}(${context})"
+    else -> wireShape(byName)
 }
 
-private fun Model.Object.AdditionalProperties.shape(): String = when (this) {
+private fun Model.Object.AdditionalProperties.shape(byName: Boolean): String = when (this) {
     is Model.Object.AdditionalProperties.Allowed -> value.toString()
-    is Model.Object.AdditionalProperties.Schema -> value.wireShape()
+    is Model.Object.AdditionalProperties.Schema -> value.wireShape(byName)
 }
 
 /** The constraints and defaults of a primitive, which the cases of one Kotlin type may differ in. */

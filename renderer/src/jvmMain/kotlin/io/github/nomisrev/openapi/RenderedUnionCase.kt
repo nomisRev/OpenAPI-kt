@@ -38,6 +38,7 @@ internal fun Model.Union.Case.renderDiscriminatedCase(
                         parentInterface,
                         serialName,
                         nameOverride = caseName,
+                        overridePropertyNames = caseModel.inherited,
                         classNameOverride = parentInterface.nestedClass(caseName),
                         externalTypeNames = externalTypeNames,
                     ),
@@ -83,6 +84,8 @@ internal fun Model.Union.Case.renderNonDiscriminatedCase(
                     caseModel.toTypeSpec(
                         config,
                         parentInterface,
+                        // The members of the sealed interface it inherits from next to the union.
+                        overridePropertyNames = caseModel.inherited,
                         classNameOverride = parentInterface.nestedClass(simpleName),
                         externalTypeNames = externalTypeNames,
                     ),

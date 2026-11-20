@@ -79,7 +79,7 @@ class InlineRequestBodyCompositeRuntimeTest {
                 name = "build",
                 headSha = "abc",
                 status = CheckRuns.Post.Completed.Status.Completed,
-                conclusion = CheckRuns.Post.Completed.Conclusion.Success,
+                conclusion = CheckRuns.Post.Conclusion.Success,
             )
         )
         post(CheckRuns.Post.QueuedOrInProgress(name = "build", headSha = "abc"))

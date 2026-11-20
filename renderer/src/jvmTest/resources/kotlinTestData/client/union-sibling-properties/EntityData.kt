@@ -20,10 +20,12 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable(with = EntityData.Serializer::class)
 public sealed interface EntityData {
+  public val success: Boolean
+
   @OptIn(ExperimentalSerializationApi::class)
   @Serializable
   public data class Portfolios(
-    public val success: Boolean,
+    override val success: Boolean,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val portfolios: List<String>? = null,
   ) : EntityData
@@ -31,7 +33,7 @@ public sealed interface EntityData {
   @OptIn(ExperimentalSerializationApi::class)
   @Serializable
   public data class Accounts(
-    public val success: Boolean,
+    override val success: Boolean,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val accounts: List<String>? = null,
   ) : EntityData

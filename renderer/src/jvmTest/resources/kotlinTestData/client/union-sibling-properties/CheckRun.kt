@@ -23,13 +23,17 @@ import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable(with = CheckRun.Serializer::class)
 public sealed interface CheckRun {
+  public val name: String
+
+  public val conclusion: String?
+
   @OptIn(ExperimentalSerializationApi::class)
   @KeepGeneratedSerializer
   @Serializable(with = Completed.Serializer::class)
   public data class Completed(
-    public val name: String,
+    override val name: String,
     public val status: Status,
-    public val conclusion: String,
+    override val conclusion: String,
     public val additional: JsonObject? = null,
   ) : CheckRun {
     @Serializable
@@ -74,11 +78,11 @@ public sealed interface CheckRun {
   @KeepGeneratedSerializer
   @Serializable(with = QueuedOrInProgress.Serializer::class)
   public data class QueuedOrInProgress(
-    public val name: String,
+    override val name: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val status: Status? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    public val conclusion: String? = null,
+    override val conclusion: String? = null,
     public val additional: JsonObject? = null,
   ) : CheckRun {
     @Serializable

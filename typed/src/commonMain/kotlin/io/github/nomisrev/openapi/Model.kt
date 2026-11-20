@@ -362,10 +362,21 @@ sealed interface Model {
          * exactly one property: on the wire it is a JSON object `{"name": value}`.
          */
         val isTransparentWrapper: Boolean = false,
+        /**
+         * The properties this case of a union has from next to the union's `oneOf` / `anyOf`, with the type declared
+         * there (`issues/union-sibling-properties-dropped.md`): every case of the union has them, so they are members
+         * of the sealed interface, which this case overrides. Their inline types are named after the union and
+         * declared by it ([Union.inline]), not by this case. Empty for any other object.
+         */
+        val inherited: Set<String> = emptySet(),
     ) : Model, ContextHolder {
         val inline: Set<Model> =
-            properties.mapNotNullTo(mutableSetOf()) { [_, prop] -> prop.model.nestedOrNull() } +
+            properties.mapNotNullTo(mutableSetOf()) { [name, prop] -> prop.model.takeIf { name !in inherited }?.nestedOrNull() } +
                     setOfNotNull((additionalProperties as? AdditionalProperties.Schema)?.value?.nestedOrNull())
+
+        /** The inline types of the [inherited] properties, which the union declares. */
+        val inheritedInline: Set<Model>
+            get() = properties.mapNotNullTo(mutableSetOf()) { [name, prop] -> prop.model.takeIf { name in inherited }?.nestedOrNull() }
 
         constructor(
             context: NamingContext,
@@ -441,8 +452,10 @@ sealed interface Model {
          */
         val decision: UnionDecision?
 
+        /** The inline cases, and the inline types of the properties the cases inherit ([Object.inherited]). */
         val inline: Set<Model>
-            get() = cases.mapNotNullTo(mutableSetOf()) { it.model.nestedOrNull() }
+            get() = cases.mapNotNullTo(mutableSetOf()) { it.model.nestedOrNull() } +
+                cases.flatMap { (it.model as? Object)?.inheritedInline.orEmpty() }
 
         @Serializable
         data class Case(

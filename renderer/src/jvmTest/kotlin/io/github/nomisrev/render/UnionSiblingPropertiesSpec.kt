@@ -7,9 +7,12 @@ import io.github.nomisrev.openapi.render
  * `properties` declared next to a `oneOf` / `anyOf` are properties of every case
  * (`issues/union-sibling-properties-dropped.md`). `UnionSiblingPropertiesRuntimeTest` decodes and encodes them.
  *
- * - `Result` (snyk.io): `issue` and `fixed` next to `oneOf: [{projects}, {project}]`.
+ * - `Result` (snyk.io): `issue`, `fixed` and `detail` next to `oneOf: [{projects}, {project}]`. They are members of
+ *   the sealed interface, and the inline type of `detail` is declared once, by the union.
  * - `EntityData` (wealthreader.com): the same for `anyOf`, with optional properties in the branches.
  * - `CheckRun` (github.com): the branches narrow `status`, declared next to them, and one requires `conclusion`.
+ *   `name` and `conclusion` are members of the interface (`conclusion` nullable, and not in the case that requires
+ *   it); `status` is not, since each case has its own enum.
  * - `ReadyToPay` (rebilly.com): `$ref` branches: each case is a class of its own, with `websiteId` and the
  *   properties of its `$ref`.
  * - `Record` (vercel.com): the branches declare `kind` themselves: they stay the `$ref`s they are.
@@ -43,7 +46,11 @@ private val unionSiblingPropertiesDocument = $$"""
               "Result": {
                 "type": "object",
                 "required": ["issue"],
-                "properties": { "issue": { "type": "string" }, "fixed": { "type": "boolean" } },
+                "properties": {
+                  "issue": { "type": "string" },
+                  "fixed": { "type": "boolean" },
+                  "detail": { "type": "object", "properties": { "url": { "type": "string" } } }
+                },
                 "oneOf": [
                   { "title": "ForProjects", "required": ["projects"],
                     "properties": { "projects": { "type": "array", "items": { "type": "string" } } } },
