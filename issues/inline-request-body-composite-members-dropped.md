@@ -3,8 +3,8 @@
 **Status:** fixed in `16e9a9d7` (decided 2026-11-19): `allOf` is merged with the keywords next to it and the merged
 object is flattened into the operation's parameters; `required`-only branches constrain the object, with the existing
 warning; real branches without `properties` next to them are the union body (an overload per branch); real branches
-with `properties` next to them are still the object of those properties, now with a warning that names the operation
-and says the branches are not generated, until `union-sibling-properties-dropped` is fixed.
+with `properties` next to them were the object of those properties with a warning, and are the union since
+`95376761` (`union-sibling-properties-dropped`), each case with those properties.
 **Confirmed:** 2026-11-17, code trace (branch openapi-3.2-streaming); found with `allof-sibling-properties-dropped`
 **Stage:** typed (silent wrong output)
 **Impact:** 150 request bodies in 28 documents (counted 2026-11-19 with a `python3 -I` script over the pinned

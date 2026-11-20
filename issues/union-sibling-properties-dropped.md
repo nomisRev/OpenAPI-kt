@@ -1,6 +1,9 @@
 # `properties` next to `oneOf` / `anyOf` are dropped when the branches are real schemas
 
-**Status:** open, not yet decided; belongs with the union work (`design-deterministic-union-deserializers`)
+**Status:** fixed in `76d31040` (components, responses, nested schemas) and `95376761` (inline request bodies),
+decided 2026-11-20: each case is its branch with the properties declared next to the union. Open: the shared
+properties as members of the sealed interface (decided: later, separately), and `required` without `properties` next
+to a union.
 **Confirmed:** 2026-11-17, code trace and the generated wealthreader.com client (branch openapi-3.2-streaming); found
 with `allof-sibling-properties-dropped`
 **Stage:** typed (silent wrong output)
@@ -33,7 +36,75 @@ is generated as a sealed interface of `One(portfolios)`, `Two(accounts)`, `Three
 `OneOfPlugin` / `AnyOfPlugin` pass only the branches to `buildOneOf` / `buildAnyOf` (`transformers/Union.kt:34-72`),
 which read the branches, the discriminator, the description and the title.
 
-## To decide
+## Decided (2026-11-20)
 
-The keywords next to the union apply to every branch: each case is `allOf: [siblings, branch]`, and the shared
-properties can be members of the sealed interface, as for a discriminated base.
+The keywords of a schema all apply, so each object branch is modelled as `allOf: [<properties and required next to
+the union>, <the branch>]`.
+
+- A branch that already declares them stays what it is, a `$ref` included (vercel.com, atlassian.com). A branch that
+  is no object is not touched: `properties` say nothing about a string.
+- A `$ref` branch that gains properties is a class of its own, nested in the union and named after the `$ref`
+  (rebilly.com `ReadyToPay.ReadyToPayAmount`): a referenced class cannot carry them.
+- Inline branches that are the same object afterwards are one case; when one is left, the union is that object
+  (wealthreader.com `transactions`, whose branches restate properties and add nothing).
+- Inline branches without a name of their own (`One`, `Two`) are named by the values of an enum property that tells
+  them apart: GitHub's check runs are `Completed` and `QueuedOrInProgress`.
+- `additionalProperties` next to the union is not carried into the branches: `false` there (atlassian.com
+  `CustomContextVariable`) would forbid what the branches declare.
+- A branch whose declarations cannot be merged with the properties is generated without them, with a warning. No
+  corpus document has one.
+- Inline request bodies are the union too (`95376761`): an overload per case, or one sealed type when the body
+  declares a discriminator. The object of the properties with its warning
+  (`inline-request-body-composite-members-dropped`) is gone.
+
+```kotlin
+// snyk.io results: `issue` and `fixed` are declared next to oneOf: [{projects}, {project}]
+public sealed interface Result {
+  public data class ForProjects(val issue: String, val fixed: Boolean? = null, val projects: List<String>) : Result
+  public data class ForProject(val issue: String, val fixed: Boolean? = null, val project: String) : Result
+}
+
+// GitHub create check run: `conclusion` is required of a completed one
+post(Post.Body.Completed(name = "build", headSha = sha, status = Status.Completed, conclusion = Conclusion.Success))
+```
+
+## Proof
+
+Typed `UnionSiblingPropertiesSpec` (10 tests) and the two check-runs tests of `InlineRequestBodyCompositeSpec` and
+`RouteSpec`, which pinned the object and now expect the union. Renderer golden `client/union-sibling-properties`
+with `UnionSiblingPropertiesRuntimeTest` (7 tests, default `Json` and Ktor's `json()`, `MockEngine`), and the
+check-runs bodies in `client/inline-body-composite` with two send tests.
+
+## Corpus (recounted 2026-11-20, 1,548 documents)
+
+49 schemas in 26 documents have `properties` next to a `oneOf` / `anyOf` of real branches:
+
+| Shape | Schemas | Where | Now |
+| --- | ---: | --- | --- |
+| branches narrow a property declared next to them | 43 | GitHub check-runs bodies (42 in 21 documents), webflow.com | cases with all properties; the body is the union |
+| branches add their own properties | 3 | snyk.io `results` (2), wealthreader.com `entity-data` | cases with both |
+| `$ref` branches, properties are extra | 1 | rebilly.com `ReadyToPay` | a class per case with both |
+| branches already declare them | 3 | vercel.com (2), atlassian.com | unchanged |
+| branches restate them and add nothing | 1 | wealthreader.com `transactions` | the object |
+
+Census: no document changes outcome. Generated sources change in 22 documents: the 20 github.com documents that
+generate (each loses its two warnings and compiles with the union bodies), wealthreader.com (`entity-data` gains
+`payload`, `statistics` and `success`; five schemas they refer to are generated now, 11 to 16 files) and webflow.com
+(`PatchTransistionExecutionId` gains `error`, `output` and `startTime`). snyk.io, rebilly.com and vercel.com stop
+earlier in typed, atlassian.com on a parameter, so their schemas are covered by the tests only. The integration
+client of github.com changes in `Repos.kt` (the two check-runs operations).
+
+The full run for `76d31040` was on the version before two corrections the run itself showed (the case names of
+webflow.com, the `additionalProperties` of atlassian.com); the six documents with such schemas were run again after
+them, and the full run for `95376761` includes both.
+
+## Open
+
+- The shared properties are not members of the sealed interface: `result.issue` needs a `when` on the case. Decided
+  2026-11-20: implemented separately, later.
+- Types declared inline in the shared properties are generated once per case (`Completed.Output`,
+  `QueuedOrInProgress.Output`), because each case is its own merged class.
+- `required` without `properties` next to a union of real branches is still not applied to the cases: 17 schemas in
+  3 documents (gerermesaffaires.com, shipengine.com, telnyx.com).
+- A discriminated body is one sealed type whose deserializer needs the tag, so an object without `status` is not
+  read as `QueuedOrInProgress`, though that branch does not require it. Only sending is generated for a body.
