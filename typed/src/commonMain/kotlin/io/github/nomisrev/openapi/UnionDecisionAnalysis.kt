@@ -276,6 +276,12 @@ private class Candidate(
     val isNullable: Boolean = model.isNullable,
     /** Whether [model] is a reference or union met again while it is resolved: the analysis stops there. */
     val isCyclic: Boolean = false,
+    /**
+     * The discriminator property and the tags of this case in the union with a discriminator that it is a case of: an
+     * object of it always has the property, with one of the tags, also when the model does not declare it (the case
+     * of a native discriminator, whose property is the class discriminator).
+     */
+    val tag: Pair<String, List<String>>? = null,
 ) {
     fun case(): Case = Case(leaf, nested)
 }
@@ -430,8 +436,11 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             model = when {
                 model is Model.Reference -> {
                     val context = model.context
-                    if (context in path) return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable, isCyclic = true))
-                    val target = resolve(model) ?: return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable))
+                    if (context in path) {
+                        return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable, isCyclic = true, tag = candidate.tag))
+                    }
+                    val target = resolve(model)
+                        ?: return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable, tag = candidate.tag))
                     path = path + context
                     target
                 }
@@ -440,13 +449,27 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             }
             nullable = nullable || model.isNullable
         }
-        val union = model as? Model.Union ?: return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable))
+        val union = model as? Model.Union
+            ?: return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable, tag = candidate.tag))
         if (union.context.isTopLevel() && union.context in candidate.path) {
-            return listOf(Candidate(candidate.leaf, candidate.nested, union, path, nullable, isCyclic = true))
+            return listOf(Candidate(candidate.leaf, candidate.nested, union, path, nullable, isCyclic = true, tag = candidate.tag))
         }
         val unionPath = path + union.context
+        val discriminator = when (val dispatch = union.dispatch) {
+            is UnionDispatch.NativeDiscriminator -> dispatch.propertyName
+            is UnionDispatch.TaggedCustom -> dispatch.propertyName
+            UnionDispatch.Structural -> null
+        }
         return UnionDecisionRules.flattenNestedUnions(union) { index, case ->
-            Candidate(candidate.leaf, if (top) candidate.nested + index else candidate.nested, case, unionPath, nullable || case.isNullable)
+            val tags = union.cases[index].discriminatorValues
+            Candidate(
+                candidate.leaf,
+                if (top) candidate.nested + index else candidate.nested,
+                case,
+                unionPath,
+                nullable || case.isNullable,
+                tag = discriminator?.takeIf { tags.isNotEmpty() }?.let { it to tags.toList() } ?: candidate.tag,
+            )
         }.flatMap { resolveAndFlatten(it, top) }
     }
 
@@ -654,12 +677,19 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     // Objects.
 
     private fun Shaped.objectCandidate(): ObjectCandidate = when (val model = (shape as KindShape.Object).model) {
-        is Model.Object -> ObjectCandidate(
-            candidate,
-            model.properties,
-            model.properties.mapNotNull { [name, property] -> property.model.tagValuesOrNull(candidate.path)?.let { name to it } }.toMap(),
-            isFreeForm = UnionDecisionRules.isFreeFormObject(model),
-        )
+        is Model.Object -> {
+            val tags = model.properties
+                .mapNotNull { [name, property] -> property.model.tagValuesOrNull(candidate.path)?.let { name to it } }
+                .toMap()
+            // The discriminator of the union this is a case of, when the model does not declare it.
+            val tag = candidate.tag?.takeIf { it.first !in model.properties }
+            ObjectCandidate(
+                candidate,
+                if (tag == null) model.properties else model.properties + (tag.first to Model.Object.Property(TagModel, isRequired = true)),
+                if (tag == null) tags else tags + (tag.first to tag.second.toSet()),
+                isFreeForm = UnionDecisionRules.isFreeFormObject(model),
+            )
+        }
         is Model.Dictionary, is Model.FreeFormJson ->
             ObjectCandidate(candidate, emptyMap(), emptyMap(), isFreeForm = UnionDecisionRules.isFreeFormObject(model))
         is Model.DiscriminatedObject -> {

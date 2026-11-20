@@ -112,6 +112,24 @@ val unionDecisionSpec by testSuite {
         assertEquals(emptyList(), warnings)
     }
 
+    test("the cases of a nested union with a discriminator have its property, though their models do not declare it") {
+        // The property of a native discriminator is the class discriminator, not a property of the case's model: an
+        // object of `Text` or `Call` still always has `kind`, so `kind` does not tell `Plain` apart from them.
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Plain")}, ${ref("Item")}] }""",
+                "Plain" to obj(listOf("kind", "role"), """"kind": { "type": "string" }, "role": { "type": "string" }"""),
+                "Item" to """{ "oneOf": [${ref("Text")}, ${ref("Call")}], "discriminator": { "propertyName": "kind" } }""",
+                "Text" to obj(listOf("kind"), """"kind": { "type": "string", "enum": ["text"] }, "text": { "type": "string" }"""),
+                "Call" to obj(listOf("kind"), """"kind": { "type": "string", "enum": ["call"] }, "id": { "type": "string" }"""),
+            )
+        )
+        val keys = (decision as ByKey).keys
+        assertTrue("kind" !in keys, decision.toString())
+        assertEquals(Case(0), keys["role"])
+        assertEquals(emptyList(), warnings)
+    }
+
     test("objects are selected by a required key only one case declares") {
         val [decision, warnings] = decision(shapes + ("U" to """{ "oneOf": [${ref("Circle")}, ${ref("Square")}] }"""))
         assertEquals(ByKey(mapOf("radius" to Case(0), "side" to Case(1)), otherwise = null), decision)
