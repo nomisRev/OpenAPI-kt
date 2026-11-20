@@ -14,6 +14,7 @@ import io.github.nomisrev.render.test.client.union.decision.arrays.Share
 import io.github.nomisrev.render.test.client.union.decision.arrays.SharesOrAmounts
 import io.github.nomisrev.render.test.client.union.decision.arrays.Api
 import io.github.nomisrev.render.test.client.union.decision.arrays.Bank
+import io.github.nomisrev.render.test.client.union.decision.arrays.BytesOrChunks
 import io.github.nomisrev.render.test.client.union.decision.arrays.Card
 import io.github.nomisrev.render.test.client.union.decision.arrays.CardsOrBanks
 import io.github.nomisrev.render.test.client.union.decision.arrays.Cat
@@ -459,5 +460,21 @@ class UnionDecisionArraysRuntimeTest {
         )
         assertEquals(Forest.CaseForestList(listOf(Forest.CaseStrings(listOf("x")))), api("[[\"x\"]]").forests.get())
         assertEquals(listOf("CaseStrings", "CaseForestList"), Forest.serializer().descriptor.let { d -> (0 until d.elementsCount).map(d::getElementName) })
+    }
+
+    /** A `ByteArray` is an array of numbers in JSON: the first element is a number, or an array of them. */
+    @Test
+    fun bytesAndArraysOfBytesAreToldApartByTheFirstElement(): Unit = runBlocking {
+        val bytes = api("[1,2]").bytesOrChunkss.get()
+        assertTrue(bytes is BytesOrChunks.CaseBinary && bytes.value.contentEquals(byteArrayOf(1, 2)), "$bytes")
+        val chunks = decode<BytesOrChunks>("[[1,2],[3]]")
+        assertTrue(chunks is BytesOrChunks.CaseBinaries, "$chunks")
+        assertEquals(listOf(listOf<Byte>(1, 2), listOf<Byte>(3)), chunks.value.map { it.toList() })
+        assertTrue(decode<BytesOrChunks>("[]") is BytesOrChunks.CaseBinary)
+        // No case is tried: a malformed later element is the selected case's own error.
+        assertCaseError<BytesOrChunks>("[1,\"a\"]", "a")
+        assertCaseError<BytesOrChunks>("[[1],2]", "2")
+        assertNoCase<BytesOrChunks>("[\"a\"]", "expected the first element to be a number or an array")
+        assertNoCase<BytesOrChunks>("5", "expected an array")
     }
 }

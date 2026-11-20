@@ -24,6 +24,8 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -115,11 +117,14 @@ public data class CreateImageEditRequest(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
-        return json.attemptDeserialize(
-          value,
-          CaseBinaries::class to { CaseBinaries(decodeFromJsonElement(ListSerializer(ByteArraySerializer()), it)) },
-          CaseBinary::class to { CaseBinary(decodeFromJsonElement(ByteArraySerializer(), it)) },
-        )
+        return when (val first = value.firstOrNull()) {
+          null -> CaseBinary(json.decodeFromJsonElement(ByteArraySerializer(), value))
+          else -> when {
+            first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseBinary(json.decodeFromJsonElement(ByteArraySerializer(), value))
+            first is JsonArray -> CaseBinaries(json.decodeFromJsonElement(ListSerializer(ByteArraySerializer()), value))
+            else -> throw UnionSerializationException(value, "expected the first element to be a number or an array")
+          }
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Image) {

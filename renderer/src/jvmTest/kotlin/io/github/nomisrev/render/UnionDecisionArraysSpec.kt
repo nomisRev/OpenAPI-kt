@@ -31,6 +31,8 @@ import io.github.nomisrev.openapi.render
  * - `PetsOrAnimals`: items of the same shape under different names: still tried.
  * - `PetsOrPuppies`: items told apart by an optional key: the puppies when any element has it, otherwise still tried.
  *   `PetsOrPuppiesOrKittens`: two such keys.
+ * - `BytesOrChunks`: a `binary` or an array of them (OpenAI's `image`): a `ByteArray` is an array of numbers in JSON,
+ *   so the first element is a number or an array.
  * - `Tree`: `oneOf [string, array of Tree]`; `Forest`: `oneOf [array of string, array of Forest]`: the element
  *   descriptor of the array of itself is deferred (`issues/recursive-union-descriptor-crash.md`).
  */
@@ -47,7 +49,7 @@ private val unionNames = listOf(
     "SharesOrAmounts", "PortionsOrAmounts", "FlagsOrBits", "MaybeTextRowsOrMaybeCountRows",
     "PetsOrMaybeNamesOrMaybeCounts", "PetsOrPuppiesOrKittens",
     "TextRowsOrCountRows", "NameOrNamesOrPets", "NamesOrPetsOrAnything", "NamesOrAnything", "NamesOrValues",
-    "MaybeNamesOrPets", "MaybeNamesOrMaybeCounts", "PetsOrAnimals", "PetsOrPuppies", "Tree", "Forest",
+    "MaybeNamesOrPets", "MaybeNamesOrMaybeCounts", "PetsOrAnimals", "PetsOrPuppies", "Tree", "Forest", "BytesOrChunks",
 )
 
 private val unionDecisionArraysPaths = unionNames.joinToString(",\n") { name ->
@@ -191,6 +193,10 @@ private val unionDecisionArraysDocument = $$"""
               "PetsOrAnimals": { "oneOf": [
                 { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } },
                 { "type": "array", "items": { "$ref": "#/components/schemas/Animal" } }
+              ] },
+              "BytesOrChunks": { "oneOf": [
+                { "type": "string", "format": "binary" },
+                { "type": "array", "items": { "type": "string", "format": "binary" } }
               ] },
               "PetsOrPuppies": { "anyOf": [
                 { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } },

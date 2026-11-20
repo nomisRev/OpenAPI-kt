@@ -71,6 +71,8 @@ public class Api internal constructor(
 
   public val forests: Forests = Forests(__client)
 
+  public val bytesOrChunkss: BytesOrChunkss = BytesOrChunkss(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

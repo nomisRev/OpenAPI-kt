@@ -95,6 +95,9 @@ internal fun Model.Union.decisionDeserializeCode(
     return renderer.deserializeCode(decision, rootKinds)
 }
 
+/** An element of a `ByteArray`, as the items of an array. */
+private val ByteItem: Model = Model.Primitive.Int(null, null, null, false, null)
+
 private val AllTokenKinds: Set<JsonTokenKind> = JsonTokenKind.entries.toSet()
 
 private fun UnionDecision.JsonKind.tokenKind(): JsonTokenKind = when (this) {
@@ -549,14 +552,20 @@ private class DecisionRenderer(
     }
 
     /**
-     * The model of case [case] at [at], unresolved: the case's model itself at the value, the items of an array for an
-     * element, the declared property of an object for a property. `null` when the case has no such part.
+     * The model of case [case] at [at], unresolved: the case's model itself at the value, the items of an array (the
+     * bytes of a `ByteArray`) for an element, the declared property of an object for a property. `null` when the case
+     * has no such part.
      */
     private fun modelAtOrNull(case: Int, at: Subject): Model? {
         var model: Model = cases[case].first.model
         at.steps.forEach { step ->
             model = when (step) {
-                Subject.Step.Element -> (model.resolved() as? Model.Collection)?.inner
+                Subject.Step.Element -> when (val array = model.resolved()) {
+                    is Model.Collection -> array.inner
+                    // `ByteArraySerializer()` reads an array of numbers.
+                    is Model.ByteArray, is Model.RawResponse -> ByteItem
+                    else -> null
+                }
                 is Subject.Step.Property -> (model.resolved() as? Model.Object)?.properties?.get(step.name)?.model
             } ?: return null
         }
