@@ -1,9 +1,9 @@
 # `properties` next to `oneOf` / `anyOf` are dropped when the branches are real schemas
 
 **Status:** fixed in `76d31040` (components, responses, nested schemas) and `95376761` (inline request bodies),
-decided 2026-11-20: each case is its branch with the properties declared next to the union. Open: the shared
-properties as members of the sealed interface (decided: later, separately), and `required` without `properties` next
-to a union.
+decided 2026-11-20: each case is its branch with the properties declared next to the union. Since `d1a91cef` those
+properties are members of the sealed interface, and their inline types are declared once. Open: `required` without
+`properties` next to a union, and a discriminated case that does not require its tag.
 **Confirmed:** 2026-11-17, code trace and the generated wealthreader.com client (branch openapi-3.2-streaming); found
 with `allof-sibling-properties-dropped`
 **Stage:** typed (silent wrong output)
@@ -98,13 +98,40 @@ The full run for `76d31040` was on the version before two corrections the run it
 webflow.com, the `additionalProperties` of atlassian.com); the six documents with such schemas were run again after
 them, and the full run for `95376761` includes both.
 
+## Members of the sealed interface (`d1a91cef`, decided 2026-11-20)
+
+A property every case has with the type declared next to the union is a member of the sealed interface, which each
+case overrides (`Model.Object.inherited`). Its inline type is named after the union and declared once, by the union.
+
+```kotlin
+public sealed interface Result {
+  public val issue: String
+  public val detail: Detail?
+  public data class ForProjects(override val issue: String, override val detail: Detail? = null, val projects: List<String>) : Result
+  public data class ForProject(override val issue: String, override val detail: Detail? = null, val project: String) : Result
+  public data class Detail(val url: String? = null)
+}
+```
+
+- Required by some cases and optional in others (`conclusion` of a check run): nullable on the interface, not in the
+  cases that require it.
+- Narrowed by a branch (`status` of a check run, an enum of its own per case): not a member; it stays on the cases
+  (decided).
+- Only properties declared next to the union, not every property the cases happen to share (decided).
+- Only where every case is an object of the union. A case that is a `$ref` is a class of its own.
+- A nullable property that only some cases require is not inherited: its Kotlin type differs between them.
+- A request body that is an overload per case (no discriminator) has no sealed interface; its shared types are
+  declared once by the operation (`Patch.Output`). A body with a discriminator is the sealed type, with the members.
+
+Proof: four more typed tests, three more runtime tests that read the members without a `when`, the goldens above.
+GitHub's two check-runs operations declare `Output`, `Actions` and `Conclusion` once each. Census: no document
+changes outcome or warnings; the same 22 documents change.
+
 ## Open
 
-- The shared properties are not members of the sealed interface: `result.issue` needs a `when` on the case. Decided
-  2026-11-20: implemented separately, later.
-- Types declared inline in the shared properties are generated once per case (`Completed.Output`,
-  `QueuedOrInProgress.Output`), because each case is its own merged class.
 - `required` without `properties` next to a union of real branches is still not applied to the cases: 17 schemas in
   3 documents (gerermesaffaires.com, shipengine.com, telnyx.com).
 - A discriminated body is one sealed type whose deserializer needs the tag, so an object without `status` is not
   read as `QueuedOrInProgress`, though that branch does not require it. Only sending is generated for a body.
+- A union whose cases are `$ref`s that declare the shared properties themselves (vercel.com, atlassian.com) gets no
+  members: the cases wrap the referenced classes.
