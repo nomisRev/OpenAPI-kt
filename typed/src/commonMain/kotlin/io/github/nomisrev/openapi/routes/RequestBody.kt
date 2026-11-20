@@ -12,6 +12,7 @@ import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.RequestBody
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.parser.Style
+import io.github.nomisrev.openapi.pipeline.plugins.composite.hasOnlyConstraintBranches
 import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.resolveComponent
 import io.github.nomisrev.openapi.registry.toModel
@@ -58,7 +59,7 @@ private suspend fun RequestBody.toBodies(
             declared.match(ContentType.Application.FormUrlEncoded) ->
                 formUrlEncoded(path, segments, method, mediaType, schema)
 
-            else -> toBody(segments, method, declared, mediaType, schema)
+            else -> toBody(path, segments, method, declared, mediaType, schema)
         }
         Pair(declared, body)
     }.toMap()
@@ -175,6 +176,7 @@ private suspend fun RequestBody.formUrlEncoded(
 
 context(scope: Registry)
 private suspend fun RequestBody.toBody(
+    path: String,
     segments: List<PathSegment>,
     method: HttpMethod,
     declared: ContentType,
@@ -183,7 +185,7 @@ private suspend fun RequestBody.toBody(
 ): Route.Body {
     val name = NamingContext.path(segments, method).nest(NamingContext.RouteBody)
     val resolvedSchema = schema.resolveSchema()
-    val model = schema.toRequestBodyModel(name, SchemaContext.Write)
+    val model = schema.toRequestBodyModel(name, SchemaContext.Write, "${method.value} $path ($declared)")
     val contentType = declared.requestContentType(model)
     val hasExplicitDiscriminator = resolvedSchema.discriminator != null
     val isStructuralPathUnion =
@@ -211,42 +213,56 @@ context(ctx: Registry)
 private suspend fun ReferenceOr<Schema>.toRequestBodyModel(
     name: NamingContext,
     context: SchemaContext,
+    operation: String,
 ): Model =
     when (this) {
         is ReferenceOr.Value<Schema> -> {
-            val normalizedValue = value.normalizedInlineRequestBodySchema()
-            val additionalProperties = normalizedValue.additionalProperties as? AdditionalProperties.PSchema
-            if (normalizedValue.properties.isNullOrEmpty() && additionalProperties != null) {
+            val schema = value.withoutBranchesNextToProperties(operation)
+            val additionalProperties = schema.additionalProperties as? AdditionalProperties.PSchema
+            val isComposite = schema.allOf != null || schema.oneOf != null || schema.anyOf != null
+            if (schema.properties.isNullOrEmpty() && additionalProperties != null && !isComposite) {
                 Model.Object(
                     context = name,
-                    description = normalizedValue.description?.valueOrNull(),
-                    title = normalizedValue.title,
+                    description = schema.description?.valueOrNull(),
+                    title = schema.title,
                     properties = emptyMap(),
                     additionalProperties = Model.Object.AdditionalProperties.Schema(
                         additionalProperties.value.toModel(name.nest(NamingContext.AdditionalProperties), context)
                     ),
-                    isNullable = normalizedValue.nullable == true,
+                    isNullable = schema.nullable == true,
                 )
             } else {
-                ReferenceOr.value(normalizedValue).toModel(name, context)
+                ReferenceOr.value(schema).toModel(name, context)
             }
         }
 
         is ReferenceOr.Reference -> toModel(name, context)
     }
 
-// Client operations are not ready to expose typed object composites as request-body unions yet.
-private fun Schema.normalizedInlineRequestBodySchema(): Schema =
-    if (type == Schema.Type.Basic.Object && (allOf != null || oneOf != null || anyOf != null)) {
-        copy(
-            allOf = null,
-            oneOf = null,
-            anyOf = null,
-            discriminator = null,
-        )
-    } else {
-        this
+/**
+ * An inline `type: object` body with `properties` next to a `oneOf` / `anyOf` of schemas (GitHub's `check-runs`) is
+ * the object of those properties, with a warning: the union of the branches would be generated without the
+ * properties next to it (`issues/union-sibling-properties-dropped.md`), which is the larger loss. Every other
+ * composite is the schema as written: `allOf` is merged with the keywords next to it, branches that only list
+ * `required` properties constrain the object ([hasOnlyConstraintBranches]), and branches without properties next to
+ * them are the union.
+ */
+context(ctx: Registry)
+private fun Schema.withoutBranchesNextToProperties(operation: String): Schema {
+    val keyword = when {
+        !oneOf.isNullOrEmpty() -> "oneOf"
+        !anyOf.isNullOrEmpty() -> "anyOf"
+        else -> return this
     }
+    if (type != Schema.Type.Basic.Object || properties.isNullOrEmpty() || !allOf.isNullOrEmpty()) return this
+    if (hasOnlyConstraintBranches()) return this
+    ctx.warn(
+        "Request body of $operation declares properties next to a `$keyword` of schemas. The body is generated " +
+            "with those properties only: the `$keyword` branches are not generated, so what they add or require " +
+            "is not part of the body's type."
+    )
+    return copy(oneOf = null, anyOf = null, discriminator = null)
+}
 
 context(ctx: Registry)
 private fun ReferenceOr<RequestBody>.resolve(): RequestBody =

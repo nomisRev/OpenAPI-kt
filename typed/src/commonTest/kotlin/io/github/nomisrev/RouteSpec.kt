@@ -574,7 +574,7 @@ val routeSpec by testSuite {
         assertEquals(setOf("name", "status", "conclusion"), bodyModel.properties.keys)
     }
 
-    test("typed object request body without top-level properties stays opaque json") {
+    test("typed object request body without top-level properties is the union of its branches") {
         val bodySchema = Schema(
             type = Schema.Type.Basic.Object,
             oneOf = listOf(
@@ -617,8 +617,9 @@ val routeSpec by testSuite {
             )
         ).single()
 
-        val body = assertIs<Route.Body.SetBody>(route.body?.defaultOrNull())
-        val bodyModel = assertIs<Model.FreeFormJson>(body.type)
+        val body = assertIs<Route.Body.OverloadedBody>(route.body?.defaultOrNull())
+        val bodyModel = assertIs<Model.Union>(body.type)
+        assertEquals(2, bodyModel.cases.size)
         assertTrue(!bodyModel.isNullable)
     }
 
