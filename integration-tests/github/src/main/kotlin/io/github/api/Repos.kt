@@ -255,6 +255,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
@@ -12290,7 +12291,11 @@ public class Repos internal constructor(
                       value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                       "errors" in value -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
                       "status" in value || "metadata" in value -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
-                      else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                      else -> when {
+                        value["message"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
+                        value["documentation_url"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
+                        else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                      }
                     }
                   }
 

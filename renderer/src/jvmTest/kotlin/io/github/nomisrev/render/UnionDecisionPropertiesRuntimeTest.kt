@@ -1,6 +1,9 @@
 package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.union.decision.properties.Api
+import io.github.nomisrev.render.test.client.union.decision.properties.Assigned
+import io.github.nomisrev.render.test.client.union.decision.properties.AssignedOrUnassigned
+import io.github.nomisrev.render.test.client.union.decision.properties.Unassigned
 import io.github.nomisrev.render.test.client.union.decision.properties.BoxedOrWrapped
 import io.github.nomisrev.render.test.client.union.decision.properties.Boxed
 import io.github.nomisrev.render.test.client.union.decision.properties.ByName
@@ -194,6 +197,19 @@ class UnionDecisionPropertiesRuntimeTest {
         assertDecodes<CountedOrLabelledOrAnything>("[1]", CountedOrLabelledOrAnything.CaseJsonElement(buildJsonArray { add(JsonPrimitive(1)) }))
         // A typed case that is selected and malformed is its own error, not the free-form case.
         assertCaseError<CountedOrLabelledOrAnything>("{\"amount\":1,\"note\":5}", "note")
+    }
+
+    /** Only `Unassigned` admits `null` for `app`: `null` selects it, and its error is then its own. */
+    @Test
+    fun aNullPropertySelectsTheCaseThatAdmitsNullThere(): Unit = runBlocking {
+        assertEquals(
+            AssignedOrUnassigned.CaseUnassigned(Unassigned("a", null)),
+            api("{\"assignee\":\"a\",\"app\":null}").assignedOrUnassigneds.get(),
+        )
+        assertDecodes<AssignedOrUnassigned>("{\"assignee\":\"a\",\"app\":null}", AssignedOrUnassigned.CaseUnassigned(Unassigned("a", null)))
+        // Any other value both read alike: the first case.
+        assertDecodes<AssignedOrUnassigned>("{\"assignee\":\"a\",\"app\":\"x\"}", AssignedOrUnassigned.CaseAssigned(Assigned("a", "x")))
+        assertCaseError<AssignedOrUnassigned>("{\"assignee\":5,\"app\":null}", "assignee")
     }
 
     @Test

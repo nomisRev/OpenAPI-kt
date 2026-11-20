@@ -18,6 +18,9 @@ import io.github.nomisrev.openapi.render
  * - `BoxedOrWrapped`: the property is named `value`, as the variable of the decoded JSON is.
  * - `CountedOrLabelledOrAnything`: next to a free-form case, which an object neither admits is.
  * - `CountedsOrLabelleds`: arrays of them, by the property of the first element.
+ * - `AssignedOrUnassigned`: the same shape but for an `app` that only one case admits `null` for
+ *   ([io.github.nomisrev.openapi.UnionDecision.ByNullProperty]; GitHub's `assigned-issue-event` next to
+ *   `unassigned-issue-event`): `null` is that case, anything else is read by both.
  */
 val unionDecisionPropertiesSpec by testSuite {
     renderSpec(
@@ -28,7 +31,7 @@ val unionDecisionPropertiesSpec by testSuite {
 
 private val unionNames = listOf(
     "CountedOrLabelled", "MaybeCountedOrLabelled", "KnownOrCustom", "WholeOrFraction", "DetailedOrSimple",
-    "ByNumberOrByName", "BoxedOrWrapped", "CountedOrLabelledOrAnything", "CountedsOrLabelleds",
+    "ByNumberOrByName", "BoxedOrWrapped", "CountedOrLabelledOrAnything", "CountedsOrLabelleds", "AssignedOrUnassigned",
 )
 
 private val unionDecisionPropertiesPaths = unionNames.joinToString(",\n") { name ->
@@ -87,6 +90,13 @@ private val unionDecisionPropertiesDocument = $$"""
               } },
               "Boxed": { "type": "object", "required": ["value"], "properties": { "value": { "type": "integer" } } },
               "Wrapped": { "type": "object", "required": ["value"], "properties": { "value": { "type": "string" } } },
+              "Assigned": { "type": "object", "required": ["assignee", "app"], "properties": {
+                "assignee": { "type": "string" }, "app": { "type": "string" }
+              } },
+              "Unassigned": { "type": "object", "required": ["assignee", "app"], "properties": {
+                "assignee": { "type": "string" }, "app": { "type": ["string", "null"] }
+              } },
+              "AssignedOrUnassigned": $${union("Assigned", "Unassigned")},
               "CountedOrLabelled": $${union("Counted", "Labelled")},
               "MaybeCountedOrLabelled": $${union("MaybeCounted", "Labelled")},
               "KnownOrCustom": $${union("Known", "Custom")},

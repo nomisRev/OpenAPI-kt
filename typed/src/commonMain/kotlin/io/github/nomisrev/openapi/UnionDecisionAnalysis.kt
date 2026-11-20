@@ -8,6 +8,7 @@ import io.github.nomisrev.openapi.UnionDecision.ByFirstElement
 import io.github.nomisrev.openapi.UnionDecision.ByFormat
 import io.github.nomisrev.openapi.UnionDecision.ByKey
 import io.github.nomisrev.openapi.UnionDecision.ByKind
+import io.github.nomisrev.openapi.UnionDecision.ByNullProperty
 import io.github.nomisrev.openapi.UnionDecision.ByNumberShape
 import io.github.nomisrev.openapi.UnionDecision.ByProperty
 import io.github.nomisrev.openapi.UnionDecision.ByTag
@@ -96,6 +97,10 @@ fun UnionDecision.nodes(): Sequence<UnionDecision> = sequence {
         is ByProperty -> {
             yieldAll(node.value.nodes())
             node.absent?.let { yieldAll(it.nodes()) }
+        }
+        is ByNullProperty -> {
+            yieldAll(node.isNull.nodes())
+            yieldAll(node.otherwise.nodes())
         }
         is MostSpecific -> yield(node.case)
         is Fallback -> {
@@ -746,7 +751,8 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     /**
      * Decides among object candidates, in this order: a free-form object is the fallback of the others; a tag; a key
      * only one case declares (required, then optional); the value of a property every case declares; a key every case
-     * declares and only some require (see [byRequired]). [mustReject]: the
+     * declares and only some require (see [byRequired]); a property only some cases admit `null` for
+     * (see [byNullProperty]). [mustReject]: the
      * decision is the inner one of a [Fallback], so it must select nothing for an object that no candidate has the keys
      * of, rather than always select its last candidate.
      */
@@ -826,7 +832,35 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             }
             ambiguous.mapNotNullTo(limits) { node -> node.limit?.let { it to name } }
         }
-        return byRequired(candidates, depth, mustReject) ?: terminal(candidates, limits)
+        return byRequired(candidates, depth, mustReject)
+            ?: byNullProperty(candidates, depth, mustReject)
+            ?: terminal(candidates, limits)
+    }
+
+    /**
+     * By a property that every candidate declares and only some admit `null` for, when nothing else tells them apart:
+     * an object with `null` there is one of those, and any other object is decided among all of them without the
+     * property, the candidates that do not admit `null` first (they are the more specific ones). One property at a
+     * time; the decisions below it apply the next.
+     */
+    private fun byNullProperty(candidates: List<ObjectCandidate>, depth: Int, mustReject: Boolean): UnionDecision? {
+        val shared = candidates.first().properties.keys.filter { name -> candidates.all { name in it.properties } }
+        for (name in shared) {
+            val [nullable, strict] = candidates.partition { it.admitsNull(name) }
+            if (nullable.isEmpty() || strict.isEmpty()) continue
+            val isNull = checkNotNull(objects(nullable.map { it.checked(name, isPresent = true) }, depth, mustReject))
+            val otherwise = checkNotNull(objects((strict + nullable).map { it.checked(name, isPresent = true) }, depth, mustReject))
+            return ByNullProperty(name, isNull, otherwise)
+        }
+        return null
+    }
+
+    /** Whether the candidate reads `null` at [name]: a nullable property, or one that is not required. */
+    private fun ObjectCandidate.admitsNull(name: String): Boolean {
+        val property = properties.getValue(name)
+        if (!property.isRequired) return true
+        return resolveAndFlatten(Candidate(leaf, emptyList(), property.model, candidate.path), top = false)
+            .any { it.isFreeForm() || JsonKind.Null in it.shapes() }
     }
 
     /**
@@ -937,6 +971,7 @@ private fun UnionDecision.mapAmbiguous(transform: (Ambiguous) -> Ambiguous): Uni
     is ByFormat -> copy(formats = formats.mapValues { [_, it] -> it.mapAmbiguous(transform) }, otherwise = otherwise?.mapAmbiguous(transform))
     is ByFirstElement -> copy(element = element.mapAmbiguous(transform), empty = empty.mapAmbiguous(transform))
     is ByProperty -> copy(value = value.mapAmbiguous(transform), absent = absent?.mapAmbiguous(transform))
+    is ByNullProperty -> copy(isNull = isNull.mapAmbiguous(transform), otherwise = otherwise.mapAmbiguous(transform))
     is MostSpecific -> this
     is Fallback -> copy(decision = decision.mapAmbiguous(transform), fallback = fallback.mapAmbiguous(transform))
 }

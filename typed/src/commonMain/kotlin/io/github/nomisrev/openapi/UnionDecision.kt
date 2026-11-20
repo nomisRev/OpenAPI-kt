@@ -98,6 +98,16 @@ sealed interface UnionDecision {
     data class ByProperty(val property: String, val value: UnionDecision, val absent: UnionDecision?) : UnionDecision
 
     /**
+     * By whether the object property [property] is `null`, when some cases admit `null` there and others do not, and
+     * nothing else tells the cases apart: `null` selects [isNull], decided among the cases that admit it (a nullable
+     * property, or one that is not required, which reads `null` as absent); any other value, and an object without
+     * the property, selects [otherwise], decided among all the cases, the ones that do not admit `null` first.
+     */
+    @Serializable
+    @SerialName("ByNullProperty")
+    data class ByNullProperty(val property: String, val isNull: UnionDecision, val otherwise: UnionDecision) : UnionDecision
+
+    /**
      * The values that every case of [among] admits, and that nothing tells apart, select [case] without a warning:
      * the cases read such a value alike, so the choice loses nothing (an empty array, `null`, an object without the
      * one optional property that distinguishes them). [reason] says which values these are.

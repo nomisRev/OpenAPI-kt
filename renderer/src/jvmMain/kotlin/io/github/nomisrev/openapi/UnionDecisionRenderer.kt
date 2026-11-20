@@ -12,6 +12,7 @@ import io.github.nomisrev.openapi.UnionDecision.ByFormat
 import io.github.nomisrev.openapi.UnionDecision.ByKey
 import io.github.nomisrev.openapi.UnionDecision.ByKind
 import io.github.nomisrev.openapi.UnionDecision.ByNumberShape
+import io.github.nomisrev.openapi.UnionDecision.ByNullProperty
 import io.github.nomisrev.openapi.UnionDecision.ByProperty
 import io.github.nomisrev.openapi.UnionDecision.ByTag
 import io.github.nomisrev.openapi.UnionDecision.Case
@@ -51,6 +52,7 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
  * it is its [ByProperty.absent], any other is decided by the checks of [ByProperty.value] on the property's value,
  * whose messages name the property. The selected case decodes the whole object. Not rendered (`attemptDeserialize`)
  * when a case does not declare the property as an object's property ([DecisionRenderer.rendersProperty]).
+ * [ByNullProperty] is the check that the property is `null` (`value["app"] is JsonNull`), for the value only.
  *
  * [ByFirstElement] selects the array case that admits every element, the most specific of those that do; the case
  * decodes the whole array once. It is a `when` over the first element (`first`, and `firstOfFirst` for the first
@@ -297,6 +299,9 @@ private fun UnionDecision.selection(
                 val absent = absent?.selection(kind, fallbackCases, at, renderer) ?: Selection(emptySet(), nothing = true)
                 Selection(value.flatMapTo(mutableSetOf()) { it.cases } + absent.cases, value.any { it.nothing } || absent.nothing)
             }
+        is ByNullProperty ->
+            if (kind != JsonTokenKind.Object) Selection(emptySet(), nothing = true)
+            else branchesSelection(listOf(isNull, otherwise), kind, fallbackCases, at, renderer)
         is Ambiguous -> error("Not rendered as a check: $this")
     }
 }
@@ -485,7 +490,9 @@ private class DecisionRenderer(
             is ByFormat if rendersCheck(node, kind, at) -> byFormat(node, otherwise, at)
             is ByFirstElement if rendersCheck(node, kind, at) -> byFirstElement(node, otherwise, at)
             is ByProperty if rendersCheck(node, kind, at) -> objectOnly(kind, otherwise, at) { byProperty(node, otherwise, at) }
-            is ByNumberShape, is ByFormat, is ByFirstElement, is ByProperty, is Ambiguous ->
+            is ByNullProperty if rendersCheck(node, kind, at) ->
+                objectOnly(kind, otherwise, at) { byNullProperty(node, otherwise, at) }
+            is ByNumberShape, is ByFormat, is ByFirstElement, is ByProperty, is ByNullProperty, is Ambiguous ->
                 attempt(node.selectableCases(), otherwise.fallbackCases)
         }
     }
@@ -525,6 +532,8 @@ private class DecisionRenderer(
             at.isRoot && kind == JsonTokenKind.String && node.formats.values.all { it is Case || it is MostSpecific }
         is ByFirstElement -> kind == JsonTokenKind.Array && rendersFirstElement(node, at)
         is ByProperty -> rendersProperty(node, at)
+        // Below an element, an element with another value there would decide nothing, while a later one has `null`.
+        is ByNullProperty -> at.isValue
         is Ambiguous -> false
     }
 
@@ -648,6 +657,24 @@ private class DecisionRenderer(
             .unindent()
             .add("}\n")
             .build()
+    }
+
+    /**
+     * Whether the property of the object at [at] is `null`: [ByNullProperty.isNull] then, among the cases that read
+     * `null` there, and [ByNullProperty.otherwise] for any other value and for an object without the property.
+     */
+    private fun byNullProperty(node: ByNullProperty, otherwise: Otherwise, at: Subject): CodeBlock {
+        // The next property of the same kind of check is a branch of the same `when`.
+        val chain = generateSequence(node) { it.otherwise as? ByNullProperty }.toList()
+        return whenOf(
+            chain.map {
+                Branch(
+                    CodeBlock.of("%L[%S] is %T", at.name, it.property, DecisionJsonNullType),
+                    expression(it.isNull, JsonTokenKind.Object, otherwise, at),
+                )
+            },
+            expression(chain.last().otherwise, JsonTokenKind.Object, otherwise, at),
+        )
     }
 
     /**

@@ -32,6 +32,8 @@ public class Api internal constructor(
 
   public val countedsOrLabelledss: CountedsOrLabelledss = CountedsOrLabelledss(__client)
 
+  public val assignedOrUnassigneds: AssignedOrUnassigneds = AssignedOrUnassigneds(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

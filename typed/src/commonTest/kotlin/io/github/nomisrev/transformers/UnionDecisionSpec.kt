@@ -13,6 +13,7 @@ import io.github.nomisrev.openapi.UnionDecision.ByFormat
 import io.github.nomisrev.openapi.UnionDecision.ByKey
 import io.github.nomisrev.openapi.UnionDecision.ByKind
 import io.github.nomisrev.openapi.UnionDecision.ByNumberShape
+import io.github.nomisrev.openapi.UnionDecision.ByNullProperty
 import io.github.nomisrev.openapi.UnionDecision.ByProperty
 import io.github.nomisrev.openapi.UnionDecision.ByTag
 import io.github.nomisrev.openapi.UnionDecision.Case
@@ -25,6 +26,7 @@ import io.github.nomisrev.openapi.UnionDecision.StringFormat
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.toApiTree
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -341,6 +343,32 @@ val unionDecisionSpec by testSuite {
             decision,
         )
         assertEquals(emptyList(), warnings)
+    }
+
+    test("objects with the same keys, of which one admits null for a property, are told apart by null there") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Unassigned")}, ${ref("Assigned")}] }""",
+                "Unassigned" to obj(listOf("actor", "app"), """"actor": { "type": "string" }, "app": { "type": ["string", "null"] }"""),
+                "Assigned" to obj(listOf("actor", "app"), """"actor": { "type": "string" }, "app": { "type": "string" }"""),
+            )
+        )
+        val byNull = assertIs<ByNullProperty>(decision, decision.toString())
+        assertEquals("app", byNull.property)
+        assertEquals(Case(0), byNull.isNull)
+        assertEquals(listOf(0, 1), assertIs<Ambiguous>(byNull.otherwise).cases)
+        assertEquals(1, warnings.size, warnings.toString())
+    }
+
+    test("a property that is not required reads null as absent: null there tells nothing apart") {
+        val [decision, _] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}] }""",
+                "A" to obj(listOf("actor"), """"actor": { "type": "string" }, "app": { "type": ["string", "null"] }"""),
+                "B" to obj(listOf("actor"), """"actor": { "type": "string" }, "app": { "type": "string" }"""),
+            )
+        )
+        assertIs<Ambiguous>(decision, decision.toString())
     }
 
     test("objects with the same keys are told apart by recursing into a shared property") {
