@@ -6,8 +6,9 @@ with `allof-sibling-properties-dropped`
 **Stage:** typed (silent wrong output)
 **Impact:** 148 schemas have `properties` next to `oneOf` (28) or `anyOf` (120). 99 have only `required` /
 `minProperties` branches and are handled (`hasOnlyConstraintBranches`: the object is generated, with a warning that
-"at least one of" is not enforced). 49 have real branches; most are GitHub request bodies, which
-`inline-request-body-composite-members-dropped` covers the other way round. Confirmed on a component: wealthreader.com
+"at least one of" is not enforced). 49 have real branches; most are GitHub request bodies (`check-runs`, 40 in 20 documents), which are
+generated as the object of the properties with a warning since `16e9a9d7`
+(`inline-request-body-composite-members-dropped`): fixing this issue lets them be the union. Confirmed on a component: wealthreader.com
 `entity-data` [499e4994bdbdf52b6994]; snyk.io `results/items` has the shape but was not generated.
 **Source spec valid:** yes: a value validates against the keywords next to `oneOf` and against one branch.
 

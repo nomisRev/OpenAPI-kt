@@ -104,8 +104,8 @@ subtypes of a mapped discriminator (`properties`, `required`, `additionalPropert
 ## Left out, reported separately
 
 - `oneOf`, `anyOf` or `discriminator` next to `allOf` (17 schemas in one document).
-- An inline request body with `type: object` loses its `allOf` members instead: `normalizedInlineRequestBodySchema`
-  (`routes/RequestBody.kt:230-241`) removes `allOf`, `oneOf` and `anyOf` and keeps the keywords next to them.
+- Fixed in `16e9a9d7`: an inline request body with `type: object` lost its `allOf` members instead: `normalizedInlineRequestBodySchema`
+  (`routes/RequestBody.kt`) removed `allOf`, `oneOf` and `anyOf` and kept the keywords next to them.
 - `properties` next to `oneOf` / `anyOf` on a component are dropped (wealthreader.com `entity-data`: a sealed interface
   of four cases without `payload`, `statistics` and `success`); 49 schemas have real union branches, most of them
   GitHub request bodies that the normalization above covers.

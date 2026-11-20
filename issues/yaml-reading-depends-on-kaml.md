@@ -30,6 +30,13 @@ own piece of work.
 
 ## Correct final API
 
-To be proposed. `OpenAPI.fromYaml` and `Schema.fromYaml` keep their signatures; the YAML text is read from
+Proposed 2026-11-19, not started: YAML text -> snakeyaml-engine-kmp `Composer` nodes -> `JsonElement` -> the existing
+JSON decode path. Two findings from that proposal:
+
+- The `Composer` refuses more than 50 aliases to maps or lists per document (`maxAliasesForCollections`). kaml never
+  hits that limit, so it must be raised together with the 3 MB code point limit.
+- A plain YAML number must keep its text on the way to `JsonElement`: `version: 1.10` must not become `1.1`.
+
+`OpenAPI.fromYaml` and `Schema.fromYaml` keep their signatures; the YAML text is read from
 snakeyaml-engine-kmp events or nodes into the same model, on every target the parser has (jvm, js, native), with the
 scalar style and tag available where a JSON value is produced, and with a code point limit that fits real documents.
