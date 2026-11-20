@@ -1,10 +1,44 @@
 # A schema with `type: "null"` crashes with "Null should always be resolved ... Please report this bug"
 
-**Status:** open
+**Status:** fixed in `48ee0043` (decided 2026-11-19 and 2026-11-20): the null type is a model of its own, generated as
+`JsonNull`; `type: "null"` next to a `oneOf` / `anyOf` without a branch that admits `null` is a precise error, not a
+repair into a nullable union; a query, header or cookie parameter of the null type is left out with a warning, and a
+path parameter of it is an error. vercel.com still stops in typed, now on that error for `EdgeConfigItemValue`. See
+"Decided and fixed" below; the sections after it describe the state before the fix.
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** typed
 **Impact:** 1 of 1,547 documents (vercel.com)
 **Source spec valid:** mixed — `{type: "null"}` alone is valid OAS 3.1; `{type: "null", oneOf: [...non-null...]}` is legal syntax that no value satisfies
+
+## Decided and fixed
+
+- `{type: "null"}`, `{type: ["null"]}` and a `$ref` to a component of the null type are `Model.FreeFormJson(isNull =
+  true)`, rendered as `kotlinx.serialization.json.JsonNull`. The model is not nullable: `null` is its value. A required
+  property is `JsonNull`, an optional one `JsonNull? = null` (absent or `null`; a `null` read from the wire is the
+  Kotlin `null`, so it is not written back), an array is `List<JsonNull>`. Anything but `null` fails to decode. A
+  component of the null type declares no class.
+- `{type: "null", oneOf|anyOf: [...]}`: every keyword applies. With a branch that admits `null` the only value is
+  `null`, so it is the null model. Without one no value is valid: an `IllegalStateException` names the schema and says
+  how to write "one of the branches, or `null`" (remove `type`, add the branch `{ "type": "null" }`). The
+  "recommended" repair below was not taken: no silent repair.
+- A query, header or cookie parameter of the null type has no value to send: it is left out, with a warning that
+  names the operation and the parameter. A path parameter of the null type is an error, since the path cannot be
+  built.
+- Not covered: `allOf` next to `type: "null"` is not checked (the null model is generated); a form field of the null
+  type is reported like any field without a form serialization; `{enum: [null]}` is still the nullable free-form JSON
+  (`JsonElement?`) of `OnlyNullEnumSpec`, not `JsonNull`.
+
+Proof: typed `NullTypeSpec` (13 tests, all failing before the fix), renderer golden `client/nulltype` and
+`NullTypeRuntimeTest` with the default `Json` and `MockEngine`. The two tests that pinned the crash
+(`SchemaTransformerEngineSpec`, `PrimitiveSpec`) are updated or removed. Corpus count (script, pinned snapshot):
+`type: "null"` outside a union branch occurs in vercel.com only, 17 times next to `oneOf` and once bare
+(`joinedFrom.ssoUserId`); no document has a parameter of the null type or `type: ["null"]`.
+
+Census 2026-11-20 (1,548 documents, against the run of 2026-11-19 on `16e9a9d7`): no document changes status, file
+count or warnings. The only difference is vercel.com's typed message, from the "Please report this bug" crash to
+`Schema EdgeConfigItemValue: `type: "null"` next to `oneOf` admits only `null`, and no branch of the `oneOf`
+admits `null`, so no value is valid. [...]`. vercel.com generates once its 17 schemas are written as a `oneOf` with
+a `{ "type": "null" }` branch (an overlay can do that); the generator does not do it for the author.
 
 ## Symptom
 

@@ -78,6 +78,7 @@ Read these numbers with three caveats:
 | [discriminator-without-mapping-ignored](discriminator-without-mapping-ignored.md) | `b0f88b5f`, `db1b4fb2` | the default of `discriminatorValueExtensions` should become empty; a value whose tag names a subtype must have that subtype's required properties; appcenter.ms copies its bases inline; vmware.local:vrni was not reached (it stops on a content key `expiry`) |
 | [recursive-union-descriptor-crash](recursive-union-descriptor-crash.md) | `998f06b5` | the client package's copy of the helpers never has `deferredDescriptor` (an inline union of an operation is on no cycle, no `$ref` names it); found 2026-11-19; the 1 corpus document with such a union (vercel.com) fails earlier, in `typed` |
 | [inline-request-body-composite-members-dropped](inline-request-body-composite-members-dropped.md) | `16e9a9d7` | `properties` next to a `oneOf` / `anyOf` of real branches are still the object, with a warning (GitHub `check-runs`, 40 bodies), until `union-sibling-properties-dropped`; the inline body of an `allOf` has its member's description; digitalocean.com, linode.com and zoom.us stop earlier in typed, so their 17 `allOf` bodies were not generated |
+| [null-type-schema-crash](null-type-schema-crash.md) | `48ee0043` | vercel.com still stops in typed, now on the precise error for `type: "null"` next to a `oneOf` without a null branch (17 schemas; not repaired, by decision); `allOf` next to `type: "null"` is not checked; `{enum: [null]}` is still `JsonElement?` |
 
 A second census after these commits (`exploration/build/census-2026-11-14b/`, taken before `01f1fe46` and
 `fde99b78`): 457 generate and compile (was 445), 541 fail to compile (was 555), 387 fail in typed (was 380), none
@@ -273,7 +274,8 @@ Counts are documents affected; see each report for how they were counted.
 - Compile:
   [discriminated-base-inline-property-class-in-case](discriminated-base-inline-property-class-in-case.md) (0, latent).
   [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) (8, includes Stripe),
-  [null-type-schema-crash](null-type-schema-crash.md) (1),
+  [null-type-schema-crash](null-type-schema-crash.md) (1, fixed in `48ee0043`: vercel.com now stops on a precise
+  error),
   [remote-references-not-supported](remote-references-not-supported.md) (0 in the corpus),
   [model-and-api-package-names-escaped-differently](model-and-api-package-names-escaped-differently.md) (0 in the
   corpus, depends on the configured packages).
