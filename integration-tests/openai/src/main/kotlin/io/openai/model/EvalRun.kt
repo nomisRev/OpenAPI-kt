@@ -284,11 +284,7 @@ public data class EvalRun(
                 return when ((value["role"] as? JsonPrimitive)?.content) {
                   "user", "assistant", "system", "developer" -> when {
                     "phase" in value -> json.decodeFromJsonElement(EasyInputMessage.serializer(), value)
-                    else -> json.attemptDeserialize(
-                      value,
-                      EasyInputMessage::class to { decodeFromJsonElement(EasyInputMessage.serializer(), it) },
-                      EvalItem::class to { decodeFromJsonElement(EvalItem.serializer(), it) },
-                    )
+                    else -> json.decodeFromJsonElement(EvalItem.serializer(), value)
                   }
                   else -> throw UnionSerializationException(value, "expected 'role' to be one of [user, assistant, system, developer]")
                 }

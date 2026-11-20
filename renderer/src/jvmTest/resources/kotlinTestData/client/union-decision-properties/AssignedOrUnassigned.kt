@@ -47,11 +47,7 @@ public sealed interface AssignedOrUnassigned {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
         value["app"] is JsonNull -> CaseUnassigned(json.decodeFromJsonElement(Unassigned.serializer(), value))
-        else -> json.attemptDeserialize(
-          value,
-          CaseAssigned::class to { CaseAssigned(decodeFromJsonElement(Assigned.serializer(), it)) },
-          CaseUnassigned::class to { CaseUnassigned(decodeFromJsonElement(Unassigned.serializer(), it)) },
-        )
+        else -> CaseAssigned(json.decodeFromJsonElement(Assigned.serializer(), value))
       }
     }
 

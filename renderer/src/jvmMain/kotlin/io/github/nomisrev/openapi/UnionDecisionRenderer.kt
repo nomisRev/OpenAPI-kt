@@ -44,8 +44,9 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
  * selects nothing for, [Case] and [MostSpecific] the decoding of their case. [ByFormat] decodes the string with the
  * serializer of each format case in turn, and takes the first that parses it (decision 4 of the design). A [ByEnum]
  * whose enum cases do not read exactly the values it lists (see [DecisionRenderer.enumCheckOrNull]), a [ByFormat] that
- * selects more than one case per format or that is not about the value itself, and an [Ambiguous] are today's
- * `attemptDeserialize`, narrowed to the cases they can select. A value that the decision selects nothing for is a
+ * selects more than one case per format or that is not about the value itself, and an [Ambiguous] whose analysis
+ * stopped at a limit are today's `attemptDeserialize`, narrowed to the cases they can select. Any other [Ambiguous]
+ * decodes its [Ambiguous.selected] case: the cases admit the same values, and the warning says which one is read. A value that the decision selects nothing for is a
  * `UnionSerializationException` that says what was expected.
  *
  * [ByProperty] is a `when` over the property of the object (`when (val errors = value["errors"])`): an object without
@@ -121,7 +122,7 @@ private fun UnionDecision.caseIndices(): List<Int> = when (this) {
     else -> emptyList()
 }
 
-/** The cases a decision can select, in [Model.Union.cases] order. */
+/** The cases a decision can select, or tries where it is not rendered as its checks, in [Model.Union.cases] order. */
 private fun UnionDecision.selectableCases(): List<Int> =
     nodes().flatMap {
         when (it) {
@@ -131,7 +132,7 @@ private fun UnionDecision.selectableCases(): List<Int> =
         }
     }.distinct().sorted().toList()
 
-/** The cases a decision names: those it can select, and those a [MostSpecific] selects among. */
+/** The cases a decision names: those it can select, and those a [MostSpecific] or an [Ambiguous] selects among. */
 private fun UnionDecision.leafCases(): List<Int> =
     nodes().flatMap {
         when (it) {
@@ -302,7 +303,8 @@ private fun UnionDecision.selection(
         is ByNullProperty ->
             if (kind != JsonTokenKind.Object) Selection(emptySet(), nothing = true)
             else branchesSelection(listOf(isNull, otherwise), kind, fallbackCases, at, renderer)
-        is Ambiguous -> error("Not rendered as a check: $this")
+        // The other cases admit the same values: they are deliberately not selected, which the warning says.
+        is Ambiguous -> Selection(cases.toSet(), nothing = false)
     }
 }
 
@@ -474,6 +476,7 @@ private class DecisionRenderer(
         return when (node) {
             is Case -> decode(node.case)
             is MostSpecific -> decode(node.case.case)
+            is Ambiguous if rendersCheck(node, kind, at) -> decode(node.selected)
             is ByKind -> byKind(node, otherwise, at)
             is ByTag -> objectOnly(kind, otherwise, at) { byTag(node, otherwise, at) }
             is ByKey -> byKey(node, kind, otherwise, at, guard)
@@ -534,7 +537,9 @@ private class DecisionRenderer(
         is ByProperty -> rendersProperty(node, at)
         // Below an element, an element with another value there would decide nothing, while a later one has `null`.
         is ByNullProperty -> at.isValue
-        is Ambiguous -> false
+        // Cases that admit the same values: the selected one. Not when the analysis stopped at a limit (they may
+        // differ beyond it), and not below an element (another element may be what tells them apart).
+        is Ambiguous -> node.limit == null && at.isValue
     }
 
     /**

@@ -119,10 +119,11 @@ class UnionDecisionTaggedRuntimeTest {
         assertNoCase<Pet>("5", "expected an object")
     }
 
-    /** Nothing tells `Sent` from `Received`: still tried, the first one reads it. */
+    /** Nothing tells `Sent` from `Received`: the first declared one reads it, and its error is its own. */
     @Test
-    fun twoCasesOfOneTagAndOneShapeAreStillTried(): Unit = runBlocking {
+    fun twoCasesOfOneTagAndOneShapeAreTheFirstDeclared(): Unit = runBlocking {
         assertEquals(Event.Sent(Event.Sent.Type.Message, "t"), api("{\"type\":\"message\",\"text\":\"t\"}").events.get())
+        assertCaseError<Event>("{\"type\":\"message\",\"text\":5}", "text")
         assertDecodes<Event>("{\"type\":\"note\",\"text\":\"t\"}", Event.Note(Event.Note.Type.Note, "t"))
         assertNoCase<Event>("{\"type\":\"memo\"}", "expected 'type' to be one of [message, note]")
     }

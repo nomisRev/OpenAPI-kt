@@ -306,17 +306,21 @@ private class ObjectCandidate(
     val isFreeForm: Boolean,
     val stripped: List<String> = emptyList(),
     val present: List<String> = emptyList(),
+    /** Lower is preferred where nothing tells the candidates apart: `1` for one that admits `null` where others do not. */
+    val rank: Int = 0,
 ) {
     val leaf: Int get() = candidate.leaf
     val required: Set<String> get() = properties.filterValues { it.isRequired }.keys
 
     fun without(keys: Collection<String>): ObjectCandidate =
-        ObjectCandidate(candidate, properties - keys.toSet(), tags - keys.toSet(), isFreeForm, stripped + keys, present)
+        ObjectCandidate(candidate, properties - keys.toSet(), tags - keys.toSet(), isFreeForm, stripped + keys, present, rank)
 
     /** Without [key], which did not tell it apart: an object known to have it ([isPresent]) or known not to. */
     fun checked(key: String, isPresent: Boolean): ObjectCandidate = ObjectCandidate(
-        candidate, properties - key, tags - key, isFreeForm, stripped, if (isPresent) present + key else present,
+        candidate, properties - key, tags - key, isFreeForm, stripped, if (isPresent) present + key else present, rank,
     )
+
+    fun ranked(rank: Int): ObjectCandidate = ObjectCandidate(candidate, properties, tags, isFreeForm, stripped, present, rank)
 }
 
 private val AnyKind = JsonKind.entries.toSet()
@@ -379,7 +383,11 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             }
             val cases = if (labels.size == 2) labels.joinToString(" and ")
             else labels.dropLast(1).joinToString(", ") + " and " + labels.last()
-            warnings += "Union '${union.context.displayName()}': cases $cases admit the same values (${node.reason})."
+            val selected = labels[node.cases.indexOf(node.selected)]
+            val read = if (node.limit != null) "The cases are tried in turn, and the first that reads the value is selected."
+            else "Such a value is read as $selected."
+            val advice = if (node.cases in objectCases) " $TellObjectsApart" else ""
+            warnings += "Union '${union.context.displayName()}': cases $cases admit the same values (${node.reason}). $read$advice"
         }
         // A format case and the plain string case both admit a string of the format. Parsing tells them apart, and
         // a malformed value meant for the format case is then the plain string: accepted, with a warning.
@@ -422,7 +430,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     ): UnionDecision {
         singleCase(candidates.map { it.leaf }, candidates)?.takeIf { candidates.size > 1 }?.let { return it }
         if (depth > UnionDecisionMaxDepth) {
-            return Ambiguous(leaves(candidates.map { it.leaf }), depthReason, Limit.Depth)
+            return ambiguous(candidates.map { it.leaf }, depthReason, Limit.Depth)
         }
         val resolved = candidates.flatMap { resolveAndFlatten(it, top) }
         singleCase(resolved.map { it.leaf }, resolved)?.let { return it }
@@ -435,6 +443,13 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         )
     }
 
+    /** The cases that nothing tells apart: the first declared of them is selected. */
+    private fun ambiguous(cases: List<Int>, reason: String, limit: Limit? = null): Ambiguous =
+        leaves(cases).let { Ambiguous(it, reason, limit, selected = it.first()) }
+
+    /** The sets of cases that are ambiguous as objects: their warning says how the document can tell them apart. */
+    private val objectCases = mutableSetOf<List<Int>>()
+
     /** One [Case] when every candidate selects one case; with [Case.nested] only when there is one candidate. */
     private fun singleCase(leaves: List<Int>, candidates: List<Candidate>): Case? = when {
         leaves.distinct().size != 1 -> null
@@ -443,7 +458,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     }
 
     private fun leafDecision(leaves: List<Int>, candidates: List<Candidate>, reason: () -> String): UnionDecision =
-        singleCase(leaves, candidates) ?: Ambiguous(leaves(leaves), reason())
+        singleCase(leaves, candidates) ?: ambiguous(leaves, reason())
 
     private fun Candidate.isFreeForm(): Boolean = !isCyclic && UnionDecisionRules.isFreeForm(model)
 
@@ -531,7 +546,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             singleCase(shaped.map { it.leaf }, shaped.map { it.candidate })?.let { return it }
         }
         if (shaped.any { it.shape == KindShape.Cyclic }) {
-            return Ambiguous(leaves(shaped.map { it.leaf }), "nothing tells them apart before they refer to themselves", Limit.Cycle)
+            return ambiguous(shaped.map { it.leaf }, "nothing tells them apart before they refer to themselves", Limit.Cycle)
         }
         return when (kind) {
             JsonKind.Null -> MostSpecific(shaped.first().candidate.case(), leaves(shaped.map { it.leaf }), "null")
@@ -674,7 +689,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             .entries.groupBy({ leaves(it.value.map(Shaped::leaf)) }, { it.key })
             .mapValues { [cases, values] ->
                 val listed = values.joinToString { "'$it'" }
-                Ambiguous(cases, if (values.size == 1) "both list the value $listed" else "both list the values $listed")
+                ambiguous(cases, if (values.size == 1) "both list the value $listed" else "both list the values $listed")
             }
         return byValue.mapValues { [_, cases] ->
             singleCase(cases.map { it.leaf }, cases.map { it.candidate }) ?: shared.getValue(leaves(cases.map { it.leaf }))
@@ -840,7 +855,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     /**
      * By a property that every candidate declares and only some admit `null` for, when nothing else tells them apart:
      * an object with `null` there is one of those, and any other object is decided among all of them without the
-     * property, the candidates that do not admit `null` first (they are the more specific ones). One property at a
+     * property, where the candidates that do not admit `null` are preferred (they are the more specific ones). One property at a
      * time; the decisions below it apply the next.
      */
     private fun byNullProperty(candidates: List<ObjectCandidate>, depth: Int, mustReject: Boolean): UnionDecision? {
@@ -849,7 +864,9 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             val [nullable, strict] = candidates.partition { it.admitsNull(name) }
             if (nullable.isEmpty() || strict.isEmpty()) continue
             val isNull = checkNotNull(objects(nullable.map { it.checked(name, isPresent = true) }, depth, mustReject))
-            val otherwise = checkNotNull(objects((strict + nullable).map { it.checked(name, isPresent = true) }, depth, mustReject))
+            val otherwise = checkNotNull(
+                objects(candidates.map { it.checked(name, isPresent = true).ranked(if (it in nullable) 1 else it.rank) }, depth, mustReject)
+            )
             return ByNullProperty(name, isNull, otherwise)
         }
         return null
@@ -880,13 +897,27 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         return ByKey(mapOf(key to present), objects(absent, depth, mustReject))
     }
 
-    /** Nothing tells the candidates apart. */
+    /**
+     * Nothing tells the candidates apart: the preferred one ([ObjectCandidate.rank]), and of those the first declared,
+     * is selected, with a warning.
+     */
     private fun terminal(candidates: List<ObjectCandidate>, limits: List<Pair<Limit, String>>): UnionDecision {
         val leaves = leaves(candidates.map { it.leaf })
+        objectCases += leaves
+        fun List<ObjectCandidate>.preferred(): Int = minWith(compareBy({ it.rank }, { it.leaf })).leaf
+        @Suppress("FunctionName")
+        fun Ambiguous(cases: List<Int>, reason: String, limit: Limit? = null, among: List<ObjectCandidate> = candidates): Ambiguous =
+            UnionDecision.Ambiguous(cases, reason, limit, among.preferred())
         limits.firstOrNull { it.first == Limit.Cycle }?.let { [_, name] ->
             return Ambiguous(leaves, "nothing tells them apart before the cycle through '$name'", Limit.Cycle)
         }
         if (limits.any { it.first == Limit.Depth }) return Ambiguous(leaves, depthReason, Limit.Depth)
+        limits.firstOrNull { it.first == Limit.Values }?.let { [_, name] ->
+            return Ambiguous(leaves, "nothing tells them apart but the values of the map '$name', which are not looked at", Limit.Values)
+        }
+        if (candidates.map { it.valuesKey() }.distinct().size > 1) {
+            return Ambiguous(leaves, "nothing tells them apart but the values of the map, which are not looked at", Limit.Values)
+        }
         val [stripped, declared] = candidates.partition { it.stripped.isNotEmpty() }
         return when {
             declared.isEmpty() -> MostSpecific(
@@ -894,7 +925,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
                 leaves,
                 "an object without " + stripped.flatMap { it.stripped }.distinct().joinToString(" or ") { "'$it'" },
             )
-            stripped.isNotEmpty() -> Ambiguous(leaves, plusOptionalReason(stripped, declared))
+            stripped.isNotEmpty() -> Ambiguous(leaves, plusOptionalReason(stripped, declared), among = declared)
             candidates.map { shapeKey(it.candidate.model) }.distinct().size == 1 -> Ambiguous(leaves, "identical shapes")
             else -> {
                 val present = candidates.flatMap { it.present }.distinct()
@@ -902,6 +933,13 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
                 else Ambiguous(leaves, "no key or property tells apart an object with " + present.joinToString(" and ") { "'$it'" })
             }
         }
+    }
+
+    /** The shape of the values of a map candidate (its `additionalProperties` schema), which no rule looks at. */
+    private fun ObjectCandidate.valuesKey(): String? = when (val model = candidate.model) {
+        is Model.Dictionary -> shapeKey(model.inner)
+        is Model.Object -> (model.additionalProperties as? Model.Object.AdditionalProperties.Schema)?.let { shapeKey(it.value) }
+        else -> null
     }
 
     /** `'B' is 'A' plus optional properties`, `'B' and 'C' are 'A' or 'D' plus optional properties`. */
@@ -954,6 +992,13 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         } + nullable
     }
 }
+
+/**
+ * How a document tells apart object cases that nothing tells apart today, at the end of their warning.
+ * (An overlay that does this without changing the document is to be referred to here.)
+ */
+private const val TellObjectsApart: String =
+    "To tell them apart, give each case a required property with its own `enum` or `const` value, or declare a `discriminator`."
 
 private val ByteModel: Model = Model.Primitive.Int(null, null, null, false, null)
 private val TagModel: Model = Model.Primitive.String(null, null, null, false, null)

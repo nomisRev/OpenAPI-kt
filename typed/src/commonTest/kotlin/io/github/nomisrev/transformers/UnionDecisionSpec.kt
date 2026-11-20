@@ -63,6 +63,8 @@ val unionDecisionSpec by testSuite {
     }
 
     fun ApiTree.unionWarnings(): List<String> = warnings.filter { "admit the same values" in it }
+    val tellObjectsApart = "To tell them apart, give each case a required property with its own `enum` or `const` value, " +
+        "or declare a `discriminator`."
 
     suspend fun decision(schemas: Map<String, String>, root: String = "U"): Pair<UnionDecision?, List<String>> {
         val tree = tree(schemas, root)
@@ -220,7 +222,7 @@ val unionDecisionSpec by testSuite {
             decision,
         )
         assertEquals(
-            listOf("Union 'U': cases 'Labeled' and 'Unlabeled' admit the same values (identical shapes)."),
+            listOf("Union 'U': cases 'Labeled' and 'Unlabeled' admit the same values (identical shapes). Such a value is read as 'Labeled'. $tellObjectsApart"),
             warnings,
         )
     }
@@ -356,8 +358,17 @@ val unionDecisionSpec by testSuite {
         val byNull = assertIs<ByNullProperty>(decision, decision.toString())
         assertEquals("app", byNull.property)
         assertEquals(Case(0), byNull.isNull)
-        assertEquals(listOf(0, 1), assertIs<Ambiguous>(byNull.otherwise).cases)
-        assertEquals(1, warnings.size, warnings.toString())
+        // Any other value both read alike: the case that does not admit `null` is the more specific one.
+        val otherwise = assertIs<Ambiguous>(byNull.otherwise)
+        assertEquals(listOf(0, 1), otherwise.cases)
+        assertEquals(1, otherwise.selected)
+        assertEquals(
+            listOf(
+                "Union 'U': cases 'Unassigned' and 'Assigned' admit the same values (no key or property tells apart an " +
+                    "object with 'app'). Such a value is read as 'Assigned'. $tellObjectsApart"
+            ),
+            warnings,
+        )
     }
 
     test("a property that is not required reads null as absent: null there tells nothing apart") {
@@ -369,6 +380,28 @@ val unionDecisionSpec by testSuite {
             )
         )
         assertIs<Ambiguous>(decision, decision.toString())
+    }
+
+    test("maps whose values differ are tried in turn: the analysis does not look at the values of a map") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Texts")}, ${ref("Numbers")}] }""",
+                "Texts" to """{ "type": "object", "additionalProperties": { "type": "string" } }""",
+                "Numbers" to """{ "type": "object", "additionalProperties": { "type": "number" } }""",
+            )
+        )
+        assertEquals(
+            Ambiguous(listOf(0, 1), "nothing tells them apart but the values of the map, which are not looked at", Limit.Values),
+            decision,
+        )
+        assertEquals(
+            listOf(
+                "Union 'U': cases 'Texts' and 'Numbers' admit the same values (nothing tells them apart but the values of " +
+                    "the map, which are not looked at). The cases are tried in turn, and the first that reads the value " +
+                    "is selected. $tellObjectsApart"
+            ),
+            warnings,
+        )
     }
 
     test("objects with the same keys are told apart by recursing into a shared property") {
@@ -529,7 +562,7 @@ val unionDecisionSpec by testSuite {
             root = "Shape",
         )
         assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), tree.union("Shape").decision)
-        val warning = "Union 'Shape': cases 'Circle' and 'RoundThing' admit the same values (identical shapes)."
+        val warning = "Union 'Shape': cases 'Circle' and 'RoundThing' admit the same values (identical shapes). Such a value is read as 'Circle'. $tellObjectsApart"
         assertEquals(listOf(warning), tree.unionWarnings())
         assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
     }
@@ -555,7 +588,7 @@ val unionDecisionSpec by testSuite {
         assertEquals(
             listOf(
                 "Union 'U': cases 'Plain' and 'Detailed' admit the same values ('Detailed' is 'Plain' plus optional " +
-                    "properties)."
+                    "properties). Such a value is read as 'Plain'. $tellObjectsApart"
             ),
             warnings,
         )
@@ -579,7 +612,7 @@ val unionDecisionSpec by testSuite {
             decision,
         )
         assertEquals(
-            listOf("Union 'U': cases 'A' and 'B' admit the same values (no key or property tells apart an object with 'x')."),
+            listOf("Union 'U': cases 'A' and 'B' admit the same values (no key or property tells apart an object with 'x'). Such a value is read as 'A'. $tellObjectsApart"),
             warnings,
         )
     }
@@ -602,8 +635,8 @@ val unionDecisionSpec by testSuite {
         )
         assertEquals(
             listOf(
-                "Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x').",
-                "Union 'U': cases 'B' and 'C' admit the same values (identical shapes).",
+                "Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x'). Such a value is read as 'A'. $tellObjectsApart",
+                "Union 'U': cases 'B' and 'C' admit the same values (identical shapes). Such a value is read as 'B'. $tellObjectsApart",
             ).sorted(),
             warnings.sorted(),
         )
@@ -626,7 +659,7 @@ val unionDecisionSpec by testSuite {
             decision,
         )
         assertEquals(
-            listOf("Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x')."),
+            listOf("Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x'). Such a value is read as 'A'. $tellObjectsApart"),
             warnings,
         )
     }
@@ -657,8 +690,8 @@ val unionDecisionSpec by testSuite {
         )
         assertEquals(
             listOf(
-                "Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x' and 'y').",
-                "Union 'U': cases 'B' and 'C' admit the same values (no key or property tells apart an object with 'y').",
+                "Union 'U': cases 'A', 'B' and 'C' admit the same values (no key or property tells apart an object with 'x' and 'y'). Such a value is read as 'A'. $tellObjectsApart",
+                "Union 'U': cases 'B' and 'C' admit the same values (no key or property tells apart an object with 'y'). Such a value is read as 'B'. $tellObjectsApart",
             ).sorted(),
             warnings.sorted(),
         )
@@ -683,7 +716,7 @@ val unionDecisionSpec by testSuite {
             decision,
         )
         assertEquals(
-            listOf("Union 'U': cases 'A' and 'B' admit the same values (no key or property tells apart an object with 'x')."),
+            listOf("Union 'U': cases 'A' and 'B' admit the same values (no key or property tells apart an object with 'x'). Such a value is read as 'A'. $tellObjectsApart"),
             warnings,
         )
     }
@@ -697,7 +730,7 @@ val unionDecisionSpec by testSuite {
             )
         )
         assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), none)
-        assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes)."), noneWarnings)
+        assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes). Such a value is read as 'A'. $tellObjectsApart"), noneWarnings)
 
         val [all, allWarnings] = decision(
             mapOf(
@@ -707,7 +740,7 @@ val unionDecisionSpec by testSuite {
             )
         )
         assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), all)
-        assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes)."), allWarnings)
+        assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes). Such a value is read as 'A'. $tellObjectsApart"), allWarnings)
     }
 
     test("cases that differ only below the depth limit are ambiguous, with a warning") {
@@ -726,7 +759,7 @@ val unionDecisionSpec by testSuite {
             decision,
         )
         val warning =
-            "Union 'U': cases 'A' and 'B' admit the same values (nothing tells them apart within the depth limit of 3)."
+            "Union 'U': cases 'A' and 'B' admit the same values (nothing tells them apart within the depth limit of 3). The cases are tried in turn, and the first that reads the value is selected. $tellObjectsApart"
         assertEquals(listOf(warning), tree.unionWarnings())
         assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
     }
@@ -744,7 +777,7 @@ val unionDecisionSpec by testSuite {
             tree.union().decision,
         )
         val warning =
-            "Union 'U': cases 'A' and 'B' admit the same values (nothing tells them apart before the cycle through 'child')."
+            "Union 'U': cases 'A' and 'B' admit the same values (nothing tells them apart before the cycle through 'child'). The cases are tried in turn, and the first that reads the value is selected. $tellObjectsApart"
         assertEquals(listOf(warning), tree.unionWarnings())
         assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
     }
@@ -759,7 +792,7 @@ val unionDecisionSpec by testSuite {
         )
         assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), decision)
         assertEquals(
-            listOf("Union 'U': cases 'Email' and 'Name' admit the same values (identical shapes)."),
+            listOf("Union 'U': cases 'Email' and 'Name' admit the same values (identical shapes). Such a value is read as 'Email'."),
             warnings,
         )
     }

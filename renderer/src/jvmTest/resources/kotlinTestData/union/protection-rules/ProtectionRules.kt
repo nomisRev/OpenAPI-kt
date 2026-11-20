@@ -76,12 +76,7 @@ public sealed interface ProtectionRules {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "wait_timer" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
         "prevent_self_review" in value || "reviewers" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
-        else -> json.attemptDeserialize(
-          value,
-          IdAndNodeIdAndType::class to { decodeFromJsonElement(IdAndNodeIdAndType.serializer(), it) },
-          IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers::class to { decodeFromJsonElement(IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), it) },
-          IdAndNodeIdAndTypeAndWaitTimer::class to { decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), it) },
-        )
+        else -> json.decodeFromJsonElement(IdAndNodeIdAndType.serializer(), value)
       }
     }
 

@@ -56,11 +56,7 @@ public sealed interface Twin {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-        value is JsonObject -> json.attemptDeserialize(
-          value,
-          CaseLeft::class to { CaseLeft(decodeFromJsonElement(Left.serializer(), it)) },
-          CaseRight::class to { CaseRight(decodeFromJsonElement(Right.serializer(), it)) },
-        )
+        value is JsonObject -> CaseLeft(json.decodeFromJsonElement(Left.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a number or an object")
       }
     }

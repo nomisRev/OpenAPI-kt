@@ -130,11 +130,7 @@ public sealed interface Union {
         }
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
           value.intOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))
-          else -> json.attemptDeserialize(
-            value,
-            CaseFloat::class to { CaseFloat(decodeFromJsonElement(Float.serializer(), it)) },
-            CaseDouble::class to { CaseDouble(decodeFromJsonElement(Double.serializer(), it)) },
-          )
+          else -> CaseFloat(json.decodeFromJsonElement(Float.serializer(), value))
         }
         value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
         value is JsonArray -> CaseBinary(json.decodeFromJsonElement(ByteArraySerializer(), value))

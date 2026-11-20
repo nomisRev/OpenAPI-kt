@@ -38,7 +38,9 @@ val diagnosticCategorySpec by testSuite {
         assertTrue(
             GenerationDiagnostic(
                 GenerationDiagnosticSeverity.Warning,
-                "Union 'Shape': cases 'Circle' and 'RoundThing' admit the same values (identical shapes).",
+                "Union 'Shape': cases 'Circle' and 'RoundThing' admit the same values (identical shapes). Such a value " +
+                    "is read as 'Circle'. To tell them apart, give each case a required property with its own `enum` " +
+                    "or `const` value, or declare a `discriminator`.",
                 AmbiguousUnionCategory,
             ) in result.diagnostics,
             result.diagnostics.toString(),

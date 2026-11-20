@@ -156,12 +156,7 @@ public data class Environment(
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "wait_timer" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
           "prevent_self_review" in value || "reviewers" in value -> json.decodeFromJsonElement(IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.serializer(), value)
-          else -> json.attemptDeserialize(
-            value,
-            IdAndNodeIdAndType::class to { decodeFromJsonElement(IdAndNodeIdAndType.serializer(), it) },
-            IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers::class to { decodeFromJsonElement(IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.serializer(), it) },
-            IdAndNodeIdAndTypeAndWaitTimer::class to { decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), it) },
-          )
+          else -> json.decodeFromJsonElement(IdAndNodeIdAndType.serializer(), value)
         }
       }
 

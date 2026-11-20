@@ -45,11 +45,7 @@ public sealed interface Coord {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "x" in value -> json.attemptDeserialize(
-          value,
-          CaseFull::class to { CaseFull(decodeFromJsonElement(Full.serializer(), it)) },
-          CaseHalf::class to { CaseHalf(decodeFromJsonElement(Half.serializer(), it)) },
-        )
+        "x" in value -> CaseFull(json.decodeFromJsonElement(Full.serializer(), value))
         else -> CaseHalf(json.decodeFromJsonElement(Half.serializer(), value))
       }
     }

@@ -134,14 +134,13 @@ class UnionDecisionDeserializerRuntimeTest {
     }
 
     @Test
-    fun aKeyOnlySomeCasesRequireTriesThemAllWhenPresentAndSelectsTheOthersWhenAbsent(): Unit = runBlocking {
+    fun aKeyOnlySomeCasesRequireSelectsTheFirstWhenPresentAndTheOthersWhenAbsent(): Unit = runBlocking {
         assertEquals(Coord.CaseFull(Full(x = "1", y = "2")), api("""{"x":"1","y":"2"}""").coords.get())
         assertEquals(Coord.CaseHalf(Half(y = "2")), decode<Coord>("""{"y":"2"}"""))
         // Without `x` only `Half` admits the object: its own error.
         assertCaseError<Coord>("""{"y":[2]}""", "y")
-        // With `x` both admit it, and both are still tried (a later slice): neither decodes it.
-        val both = assertFailsWith<UnionSerializationException> { decode<Coord>("""{"x":"1"}""") }
-        assertEquals(2, both.errors.size)
+        // With `x` both admit it: the first declared one, whose error is its own.
+        assertCaseError<Coord>("""{"x":"1"}""", "y")
         assertNoCase<Coord>("true", "expected an object")
         assertRoundTrips<Coord>(Coord.CaseFull(Full(x = "1", y = "2")))
         assertRoundTrips<Coord>(Coord.CaseHalf(Half(y = "2")))
@@ -218,12 +217,11 @@ class UnionDecisionDeserializerRuntimeTest {
     }
 
     @Test
-    fun objectsOfIdenticalShapeAreStillTriedInOrder(): Unit = runBlocking {
+    fun objectsOfIdenticalShapeAreTheFirstDeclared(): Unit = runBlocking {
         assertEquals(Twin.CaseLeft(Left(x = "a")), api("""{"x":"a"}""").twins.get())
         assertEquals(Twin.CaseLong(5), decode<Twin>("5"))
         assertCaseError<Twin>("5.5", "5.5")
-        val both = assertFailsWith<UnionSerializationException> { decode<Twin>("""{"y":1}""") }
-        assertEquals(2, both.errors.size)
+        assertCaseError<Twin>("""{"y":1}""", "y")
         assertNoCase<Twin>("\"s\"", "expected a number or an object")
         assertRoundTrips<Twin>(Twin.CaseLeft(Left(x = "a")))
         assertRoundTrips<Twin>(Twin.CaseLong(5))

@@ -193,38 +193,15 @@ public sealed interface TimelineIssueEvents {
         "id" in value -> when {
           "url" in value -> when {
             "commit_id" in value -> when {
-              "label" in value -> json.attemptDeserialize(
-                value,
-                CaseLabeledIssueEvent::class to { CaseLabeledIssueEvent(decodeFromJsonElement(LabeledIssueEvent.serializer(), it)) },
-                CaseUnlabeledIssueEvent::class to { CaseUnlabeledIssueEvent(decodeFromJsonElement(UnlabeledIssueEvent.serializer(), it)) },
-              )
-              "milestone" in value -> json.attemptDeserialize(
-                value,
-                CaseMilestonedIssueEvent::class to { CaseMilestonedIssueEvent(decodeFromJsonElement(MilestonedIssueEvent.serializer(), it)) },
-                CaseDemilestonedIssueEvent::class to { CaseDemilestonedIssueEvent(decodeFromJsonElement(DemilestonedIssueEvent.serializer(), it)) },
-              )
+              "label" in value -> CaseLabeledIssueEvent(json.decodeFromJsonElement(LabeledIssueEvent.serializer(), value))
+              "milestone" in value -> CaseMilestonedIssueEvent(json.decodeFromJsonElement(MilestonedIssueEvent.serializer(), value))
               "rename" in value -> CaseRenamedIssueEvent(json.decodeFromJsonElement(RenamedIssueEvent.serializer(), value))
-              "review_requester" in value -> json.attemptDeserialize(
-                value,
-                CaseReviewRequestedIssueEvent::class to { CaseReviewRequestedIssueEvent(decodeFromJsonElement(ReviewRequestedIssueEvent.serializer(), it)) },
-                CaseReviewRequestRemovedIssueEvent::class to { CaseReviewRequestRemovedIssueEvent(decodeFromJsonElement(ReviewRequestRemovedIssueEvent.serializer(), it)) },
-              )
+              "review_requester" in value -> CaseReviewRequestedIssueEvent(json.decodeFromJsonElement(ReviewRequestedIssueEvent.serializer(), value))
               "dismissed_review" in value -> CaseReviewDismissedIssueEvent(json.decodeFromJsonElement(ReviewDismissedIssueEvent.serializer(), value))
               "lock_reason" in value -> CaseLockedIssueEvent(json.decodeFromJsonElement(LockedIssueEvent.serializer(), value))
-              "assignee" in value -> json.attemptDeserialize(
-                value,
-                CaseTimelineAssignedIssueEvent::class to { CaseTimelineAssignedIssueEvent(decodeFromJsonElement(TimelineAssignedIssueEvent.serializer(), it)) },
-                CaseTimelineUnassignedIssueEvent::class to { CaseTimelineUnassignedIssueEvent(decodeFromJsonElement(TimelineUnassignedIssueEvent.serializer(), it)) },
-              )
+              "assignee" in value -> CaseTimelineAssignedIssueEvent(json.decodeFromJsonElement(TimelineAssignedIssueEvent.serializer(), value))
               "state_reason" in value -> CaseStateChangeIssueEvent(json.decodeFromJsonElement(StateChangeIssueEvent.serializer(), value))
-              else -> json.attemptDeserialize(
-                value,
-                CaseAddedToProjectIssueEvent::class to { CaseAddedToProjectIssueEvent(decodeFromJsonElement(AddedToProjectIssueEvent.serializer(), it)) },
-                CaseMovedColumnInProjectIssueEvent::class to { CaseMovedColumnInProjectIssueEvent(decodeFromJsonElement(MovedColumnInProjectIssueEvent.serializer(), it)) },
-                CaseRemovedFromProjectIssueEvent::class to { CaseRemovedFromProjectIssueEvent(decodeFromJsonElement(RemovedFromProjectIssueEvent.serializer(), it)) },
-                CaseConvertedNoteToIssueIssueEvent::class to { CaseConvertedNoteToIssueIssueEvent(decodeFromJsonElement(ConvertedNoteToIssueIssueEvent.serializer(), it)) },
-                CaseStateChangeIssueEvent::class to { CaseStateChangeIssueEvent(decodeFromJsonElement(StateChangeIssueEvent.serializer(), it)) },
-              )
+              else -> CaseAddedToProjectIssueEvent(json.decodeFromJsonElement(AddedToProjectIssueEvent.serializer(), value))
             }
             "html_url" in value -> CaseTimelineCommentEvent(json.decodeFromJsonElement(TimelineCommentEvent.serializer(), value))
             else -> throw UnionSerializationException(value, "expected one of the keys [commit_id, html_url]")

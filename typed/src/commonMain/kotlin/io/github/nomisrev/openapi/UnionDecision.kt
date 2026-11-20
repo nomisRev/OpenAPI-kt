@@ -9,6 +9,8 @@ import kotlinx.serialization.Serializable
  * are [Case]s, so that one value always selects one case, without decoding a case speculatively and without depending
  * on the order of the cases.
  *
+ * (An [Ambiguous] node whose analysis stopped at a limit is the exception: its cases are tried in turn.)
+ *
  * A node selects nothing for a value it has no branch for (a `null` `otherwise`, a kind without a branch): no case
  * admits the value, unless an enclosing [Fallback] does. A [Case] always selects its case. A decision below a check
  * of one JSON kind (the decision of a [ByKind] branch, of a [ByProperty] value, of a [ByFirstElement] element) is only
@@ -126,13 +128,20 @@ sealed interface UnionDecision {
     data class Fallback(val decision: UnionDecision, val fallback: UnionDecision) : UnionDecision
 
     /**
-     * The [cases] admit the same values and nothing the analysis looks at tells them apart ([reason]), or the
-     * analysis stopped at its [limit] before it could. Each is reported as a warning of category
-     * [AmbiguousUnionCategory]. Which case such a value selects is for the generated code to decide.
+     * The [cases] admit the same values and nothing tells them apart ([reason]): such a value selects [selected], the
+     * first declared of them, or the one that is the others without their optional properties, or that does not admit
+     * `null` where the others do. With a [limit], the analysis stopped before it could tell them apart, so that they
+     * may not admit the same values: the generated code then tries each of [cases] in turn. Each is reported as a
+     * warning of category [AmbiguousUnionCategory].
      */
     @Serializable
     @SerialName("Ambiguous")
-    data class Ambiguous(val cases: List<Int>, val reason: String, val limit: Limit? = null) : UnionDecision
+    data class Ambiguous(
+        val cases: List<Int>,
+        val reason: String,
+        val limit: Limit? = null,
+        val selected: Int = cases.first(),
+    ) : UnionDecision
 
     @Serializable
     enum class JsonKind { Object, Array, String, Number, Boolean, Null }
@@ -145,8 +154,12 @@ sealed interface UnionDecision {
     @Serializable
     enum class StringFormat { DateTime, Date, Uuid }
 
+    /**
+     * Where the analysis stops: below [UnionDecisionMaxDepth] levels, at a model that refers to itself, and at the
+     * values of a map (an object's `additionalProperties`), which it does not look at.
+     */
     @Serializable
-    enum class Limit { Depth, Cycle }
+    enum class Limit { Depth, Cycle, Values }
 }
 
 /** The category of the warnings for the [UnionDecision.Ambiguous] nodes of a union's decision. */

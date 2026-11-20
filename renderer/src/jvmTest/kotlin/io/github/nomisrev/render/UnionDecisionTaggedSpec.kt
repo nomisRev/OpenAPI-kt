@@ -12,7 +12,7 @@ import io.github.nomisrev.openapi.render
  * - `Message`: one tag for both cases, which the enum of another property tells apart.
  * - `Pet`: one case has a tag, the two inline others have none (a reference without one has its schema name) and are
  *   told apart by a key, for any value no tag selects.
- * - `Event`: two cases with one tag and the same shape: still tried.
+ * - `Event`: two cases with one tag and the same shape: the first declared.
  * - `Grade`: the tag is an integer.
  */
 val unionDecisionTaggedSpec by testSuite {
