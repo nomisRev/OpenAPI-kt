@@ -1,0 +1,104 @@
+package io.github.nomisrev.render
+
+import de.infix.testBalloon.framework.core.testSuite
+import io.github.nomisrev.openapi.render
+
+/**
+ * A structural union of objects that declare the same keys is decided by the value of a property they declare
+ * differently ([io.github.nomisrev.openapi.UnionDecision.ByProperty]): slice 5 of
+ * `issues/design-deterministic-union-deserializers.md`. `UnionDecisionPropertiesRuntimeTest` decodes and encodes them.
+ *
+ * - `CountedOrLabelled`: a required `amount` that is an integer or a string, by its kind.
+ * - `MaybeCountedOrLabelled`: the integer is nullable, so `null` is that case.
+ * - `KnownOrCustom`: an optional `level` that is an enum or any string, by membership; without it, the first case.
+ * - `WholeOrFraction`: an optional `total` that is an integer or a number.
+ * - `DetailedOrSimple`: an optional `errors` that is an array of objects or of strings, by its first element
+ *   (GitHub's `validation-error` next to `validation-error-simple`).
+ * - `ByNumberOrByName`: a required `owner` whose own `id` is an integer or a string: a property of a property.
+ * - `BoxedOrWrapped`: the property is named `value`, as the variable of the decoded JSON is.
+ * - `CountedOrLabelledOrAnything`: next to a free-form case, which an object neither admits is.
+ * - `CountedsOrLabelleds`: arrays of them, by the property of the first element.
+ */
+val unionDecisionPropertiesSpec by testSuite {
+    renderSpec(
+        unionDecisionPropertiesDocument,
+        "client/union-decision-properties",
+    ) { apiTree, config -> apiTree.render(config) }
+}
+
+private val unionNames = listOf(
+    "CountedOrLabelled", "MaybeCountedOrLabelled", "KnownOrCustom", "WholeOrFraction", "DetailedOrSimple",
+    "ByNumberOrByName", "BoxedOrWrapped", "CountedOrLabelledOrAnything", "CountedsOrLabelleds",
+)
+
+private val unionDecisionPropertiesPaths = unionNames.joinToString(",\n") { name ->
+    $$"""
+    "/$${name.replaceFirstChar(Char::lowercase)}s": { "get": { "responses": { "200": { "description": "ok", "content": {
+      "application/json": { "schema": { "$ref": "#/components/schemas/$$name" } } } } } } }
+    """.trimIndent()
+}
+
+private fun union(vararg cases: String): String =
+    cases.joinToString(", ", """{ "oneOf": [""", "] }") { $$"""{ "$ref": "#/components/schemas/$$it" }""" }
+
+private fun arrayOf(name: String): String =
+    $$"""{ "type": "array", "items": { "$ref": "#/components/schemas/$$name" } }"""
+
+private val unionDecisionPropertiesDocument = $$"""
+        {
+          "openapi": "3.1.0",
+          "info": { "title": "Api", "version": "0.0.1" },
+          "paths": {
+            $$unionDecisionPropertiesPaths
+          },
+          "components": {
+            "schemas": {
+              "Counted": { "type": "object", "required": ["amount"], "properties": {
+                "amount": { "type": "integer" }, "note": { "type": "string" }
+              } },
+              "MaybeCounted": { "type": "object", "required": ["amount"], "properties": {
+                "amount": { "type": ["integer", "null"] }, "note": { "type": "string" }
+              } },
+              "Labelled": { "type": "object", "required": ["amount"], "properties": {
+                "amount": { "type": "string" }, "note": { "type": "string" }
+              } },
+              "Known": { "type": "object", "required": ["name"], "properties": {
+                "name": { "type": "string" }, "level": { "type": "string", "enum": ["low", "high"] }
+              } },
+              "Custom": { "type": "object", "required": ["name"], "properties": {
+                "name": { "type": "string" }, "level": { "type": "string" }
+              } },
+              "Whole": { "type": "object", "properties": { "total": { "type": "integer" } } },
+              "Fraction": { "type": "object", "properties": { "total": { "type": "number" } } },
+              "Problem": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" } } },
+              "Detailed": { "type": "object", "required": ["message"], "properties": {
+                "message": { "type": "string" }, "errors": $${arrayOf("Problem")}
+              } },
+              "Simple": { "type": "object", "required": ["message"], "properties": {
+                "message": { "type": "string" }, "errors": { "type": "array", "items": { "type": "string" } }
+              } },
+              "NumberedOwner": { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } },
+              "NamedOwner": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+              "ByNumber": { "type": "object", "required": ["owner"], "properties": {
+                "owner": { "$ref": "#/components/schemas/NumberedOwner" }
+              } },
+              "ByName": { "type": "object", "required": ["owner"], "properties": {
+                "owner": { "$ref": "#/components/schemas/NamedOwner" }
+              } },
+              "Boxed": { "type": "object", "required": ["value"], "properties": { "value": { "type": "integer" } } },
+              "Wrapped": { "type": "object", "required": ["value"], "properties": { "value": { "type": "string" } } },
+              "CountedOrLabelled": $${union("Counted", "Labelled")},
+              "MaybeCountedOrLabelled": $${union("MaybeCounted", "Labelled")},
+              "KnownOrCustom": $${union("Known", "Custom")},
+              "WholeOrFraction": $${union("Whole", "Fraction")},
+              "DetailedOrSimple": $${union("Detailed", "Simple")},
+              "ByNumberOrByName": $${union("ByNumber", "ByName")},
+              "BoxedOrWrapped": $${union("Boxed", "Wrapped")},
+              "CountedOrLabelledOrAnything": { "oneOf": [
+                { "$ref": "#/components/schemas/Counted" }, { "$ref": "#/components/schemas/Labelled" }, {}
+              ] },
+              "CountedsOrLabelleds": { "oneOf": [$${arrayOf("Counted")}, $${arrayOf("Labelled")}] }
+            }
+          }
+        }
+        """.trimIndent()

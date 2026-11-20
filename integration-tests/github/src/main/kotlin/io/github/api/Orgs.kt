@@ -165,6 +165,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
@@ -551,11 +552,20 @@ public class Orgs internal constructor(
               val value = decoder.decodeSerializableValue(JsonElement.serializer())
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-              return json.attemptDeserialize(
-                value,
-                CaseValidationError::class to { CaseValidationError(decodeFromJsonElement(ValidationError.serializer(), it)) },
-                CaseValidationErrorSimple::class to { CaseValidationErrorSimple(decodeFromJsonElement(ValidationErrorSimple.serializer(), it)) },
-              )
+              return when (val errors = value["errors"]) {
+                null, JsonNull -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                else -> when {
+                  !(errors is JsonArray) -> throw UnionSerializationException(value, "expected 'errors' to be an array")
+                  else -> when (val firstOfErrors = errors.firstOrNull()) {
+                    null -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                    else -> when {
+                      firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseValidationErrorSimple(json.decodeFromJsonElement(ValidationErrorSimple.serializer(), value))
+                      firstOfErrors is JsonObject -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                      else -> throw UnionSerializationException(value, "expected the first element of 'errors' to be a string or an object")
+                    }
+                  }
+                }
+              }
             }
 
             override fun serialize(encoder: Encoder, `value`: UnprocessableEntity) {
@@ -3951,7 +3961,7 @@ public class Orgs internal constructor(
           private val __client: HttpClient,
           private val _org: String,
         ) {
-          public suspend operator fun invoke(body: JsonElement): Response {
+          public suspend operator fun invoke(body: One): Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/attestations/delete-request") {
               contentType(ContentType.Application.Json)
               setBody(body)
@@ -3962,6 +3972,30 @@ public class Orgs internal constructor(
               else -> throw ResponseException(response, "")
             }
           }
+
+          public suspend operator fun invoke(body: Two): Response {
+            val response = __client.post("orgs/${this._org.encodeURLParameter()}/attestations/delete-request") {
+              contentType(ContentType.Application.Json)
+              setBody(body)
+            }
+            return when (response.status.value) {
+              200 -> Response.Ok
+              404 -> Response.NotFound(response.body())
+              else -> throw ResponseException(response, "")
+            }
+          }
+
+          @Serializable
+          public data class One(
+            @SerialName("subject_digests")
+            public val subjectDigests: List<String>,
+          )
+
+          @Serializable
+          public data class Two(
+            @SerialName("attestation_ids")
+            public val attestationIds: List<Long>,
+          )
 
           public sealed interface Response {
             public data object Ok : Response

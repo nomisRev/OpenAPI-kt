@@ -15,6 +15,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * A chat message that makes up the prompt or context. May include variable references to the `item` namespace, ie {{item.name}}.
@@ -50,11 +51,16 @@ public sealed interface CreateEvalItem {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "type" in value -> CaseEvalItem(json.decodeFromJsonElement(EvalItem.serializer(), value))
-        else -> json.attemptDeserialize(
-          value,
-          CaseElse::class to { decodeFromJsonElement(CaseElse.serializer(), it) },
-          CaseEvalItem::class to { CaseEvalItem(decodeFromJsonElement(EvalItem.serializer(), it)) },
-        )
+        else -> when (val role = value["role"]) {
+          null -> throw UnionSerializationException(value, "expected the key 'role'")
+          else -> when {
+            !(role is JsonPrimitive && role.isString) -> throw UnionSerializationException(value, "expected 'role' to be a string")
+            else -> when (role.content) {
+              "user", "assistant", "system", "developer" -> CaseEvalItem(json.decodeFromJsonElement(EvalItem.serializer(), value))
+              else -> json.decodeFromJsonElement(CaseElse.serializer(), value)
+            }
+          }
+        }
       }
     }
 

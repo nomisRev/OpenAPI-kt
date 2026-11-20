@@ -19,7 +19,9 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable(with = RealtimeAudioFormats.Serializer::class)
 public sealed interface RealtimeAudioFormats {
@@ -123,12 +125,18 @@ public sealed interface RealtimeAudioFormats {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "rate" in value -> json.decodeFromJsonElement(AudioPcm.serializer(), value)
-        else -> json.attemptDeserialize(
-          value,
-          AudioPcm::class to { decodeFromJsonElement(AudioPcm.serializer(), it) },
-          AudioPcmu::class to { decodeFromJsonElement(AudioPcmu.serializer(), it) },
-          AudioPcma::class to { decodeFromJsonElement(AudioPcma.serializer(), it) },
-        )
+        else -> when (val type = value["type"]) {
+          null, JsonNull -> json.decodeFromJsonElement(AudioPcmu.serializer(), value)
+          else -> when {
+            !(type is JsonPrimitive && type.isString) -> throw UnionSerializationException(value, "expected 'type' to be a string")
+            else -> when (type.content) {
+              "audio/pcmu" -> json.decodeFromJsonElement(AudioPcmu.serializer(), value)
+              "audio/pcma" -> json.decodeFromJsonElement(AudioPcma.serializer(), value)
+              "audio/pcm" -> json.decodeFromJsonElement(AudioPcm.serializer(), value)
+              else -> throw UnionSerializationException(value, "expected 'type' to be one of [audio/pcmu, audio/pcma, audio/pcm]")
+            }
+          }
+        }
       }
     }
 

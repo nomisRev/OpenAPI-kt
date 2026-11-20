@@ -595,7 +595,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _username: String,
         ) {
-          public suspend operator fun invoke(body: JsonElement): Response {
+          public suspend operator fun invoke(body: One): Response {
             val response = __client.post("users/${this._username.encodeURLParameter()}/attestations/delete-request") {
               contentType(ContentType.Application.Json)
               setBody(body)
@@ -606,6 +606,30 @@ public class Users internal constructor(
               else -> throw ResponseException(response, "")
             }
           }
+
+          public suspend operator fun invoke(body: Two): Response {
+            val response = __client.post("users/${this._username.encodeURLParameter()}/attestations/delete-request") {
+              contentType(ContentType.Application.Json)
+              setBody(body)
+            }
+            return when (response.status.value) {
+              200 -> Response.Ok
+              404 -> Response.NotFound(response.body())
+              else -> throw ResponseException(response, "")
+            }
+          }
+
+          @Serializable
+          public data class One(
+            @SerialName("subject_digests")
+            public val subjectDigests: List<String>,
+          )
+
+          @Serializable
+          public data class Two(
+            @SerialName("attestation_ids")
+            public val attestationIds: List<Long>,
+          )
 
           public sealed interface Response {
             public data object Ok : Response

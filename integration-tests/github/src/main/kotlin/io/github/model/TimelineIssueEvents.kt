@@ -11,8 +11,10 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -233,11 +235,20 @@ public sealed interface TimelineIssueEvents {
         "source" in value -> CaseTimelineCrossReferencedEvent(json.decodeFromJsonElement(TimelineCrossReferencedEvent.serializer(), value))
         "sha" in value -> CaseTimelineCommittedEvent(json.decodeFromJsonElement(TimelineCommittedEvent.serializer(), value))
         "commit_id" in value -> CaseTimelineCommitCommentedEvent(json.decodeFromJsonElement(TimelineCommitCommentedEvent.serializer(), value))
-        else -> json.attemptDeserialize(
-          value,
-          CaseTimelineLineCommentedEvent::class to { CaseTimelineLineCommentedEvent(decodeFromJsonElement(TimelineLineCommentedEvent.serializer(), it)) },
-          CaseTimelineCommitCommentedEvent::class to { CaseTimelineCommitCommentedEvent(decodeFromJsonElement(TimelineCommitCommentedEvent.serializer(), it)) },
-        )
+        else -> when (val comments = value["comments"]) {
+          null, JsonNull -> CaseTimelineLineCommentedEvent(json.decodeFromJsonElement(TimelineLineCommentedEvent.serializer(), value))
+          else -> when {
+            !(comments is JsonArray) -> throw UnionSerializationException(value, "expected 'comments' to be an array")
+            else -> when (val firstOfComments = comments.firstOrNull()) {
+              null -> CaseTimelineLineCommentedEvent(json.decodeFromJsonElement(TimelineLineCommentedEvent.serializer(), value))
+              else -> when {
+                firstOfComments !is JsonObject -> throw UnionSerializationException(value, "expected the first element of 'comments' to be an object")
+                "pull_request_review_id" in firstOfComments -> CaseTimelineLineCommentedEvent(json.decodeFromJsonElement(TimelineLineCommentedEvent.serializer(), value))
+                else -> CaseTimelineCommitCommentedEvent(json.decodeFromJsonElement(TimelineCommitCommentedEvent.serializer(), value))
+              }
+            }
+          }
+        }
       }
     }
 

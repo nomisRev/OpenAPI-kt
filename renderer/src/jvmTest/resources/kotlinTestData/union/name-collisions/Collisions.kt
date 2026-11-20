@@ -21,6 +21,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
@@ -145,11 +146,14 @@ public data class Collisions(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-        return json.attemptDeserialize(
-          value,
-          Value1::class to { decodeFromJsonElement(Value1.serializer(), it) },
-          Value2::class to { decodeFromJsonElement(Value2.serializer(), it) },
-        )
+        return when (val valueProperty = value["value"]) {
+          null, JsonNull -> json.decodeFromJsonElement(Value1.serializer(), value)
+          else -> when {
+            valueProperty is JsonPrimitive && valueProperty.isString -> json.decodeFromJsonElement(Value1.serializer(), value)
+            valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> json.decodeFromJsonElement(Value2.serializer(), value)
+            else -> throw UnionSerializationException(value, "expected 'value' to be a string or a number")
+          }
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Positional) {
@@ -212,11 +216,17 @@ public data class Collisions(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-        return json.attemptDeserialize(
-          value,
-          Succeeded::class to { decodeFromJsonElement(Succeeded.serializer(), it) },
-          FailedOrRejected::class to { decodeFromJsonElement(FailedOrRejected.serializer(), it) },
-        )
+        return when (val status = value["status"]) {
+          null, JsonNull -> json.decodeFromJsonElement(Succeeded.serializer(), value)
+          else -> when {
+            !(status is JsonPrimitive && status.isString) -> throw UnionSerializationException(value, "expected 'status' to be a string")
+            else -> when (status.content) {
+              "succeeded" -> json.decodeFromJsonElement(Succeeded.serializer(), value)
+              "failed", "rejected" -> json.decodeFromJsonElement(FailedOrRejected.serializer(), value)
+              else -> throw UnionSerializationException(value, "expected 'status' to be one of [succeeded, failed, rejected]")
+            }
+          }
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Result) {
@@ -259,11 +269,14 @@ public data class Collisions(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-        return json.attemptDeserialize(
-          value,
-          First::class to { decodeFromJsonElement(First.serializer(), it) },
-          Second::class to { decodeFromJsonElement(Second.serializer(), it) },
-        )
+        return when (val valueProperty = value["value"]) {
+          null, JsonNull -> json.decodeFromJsonElement(First.serializer(), value)
+          else -> when {
+            valueProperty is JsonPrimitive && valueProperty.isString -> json.decodeFromJsonElement(First.serializer(), value)
+            valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> json.decodeFromJsonElement(Second.serializer(), value)
+            else -> throw UnionSerializationException(value, "expected 'value' to be a string or a number")
+          }
+        }
       }
 
       override fun serialize(encoder: Encoder, `value`: Titled) {
