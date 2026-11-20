@@ -496,3 +496,97 @@ Open:
   tested.
 - The check of a number enum repeats the kind condition (`it.doubleOrNull != null && it.doubleOrNull in ...`).
 - The open items of slices 2 and 3 still stand.
+
+## Slice 5 results (2026-11-20, `e40279ac`)
+
+Every union is deserialized from its decision. The token-kind dispatch, the unique-key dispatch of an `anyOf` and the
+tag dispatch that tried the cases of a shared tag are removed (`ad8b868d`), with the guard that fell back to them. A
+union that reaches the renderer without a decision is an error; `toApiTree` gives every union one.
+
+Step 1 of the plan, counting the remaining tries by cause in code, was not built: the warning texts and a count of
+`attemptDeserialize` calls in the generated sources of each census gave the same answer.
+
+What was added, each with a golden and runtime tests under the default `Json` and Ktor's `json()`:
+
+| Commit | Rule | Calls that try each case (corpus) |
+| --- | --- | ---: |
+| slice 4 | | 1,009 |
+| `f11868a9` | `ByProperty`: objects with the same keys, by the value of a property they declare differently | 850 |
+| `edb15d64`, `c7e243bb` | tagged unions through the decision: a tag two cases share, or that a case does not have | 447 |
+| `257592a5` | `ByNullProperty`: a property only some cases admit `null` for | 487 |
+| `51220d47` | `Ambiguous` reads one fixed case | 15 |
+| `0fb01ea6` | `binary` next to `binary[]`, by the first element | 15 |
+| `e40279ac` | the property that tells every object apart is preferred to an earlier one that does not | 14 |
+
+(`257592a5` rendered 40 more calls because it split some decisions that were one call before; `51220d47` removed
+them.)
+
+```kotlin
+// Assigned | Unassigned (golden `client/union-decision-properties`, after github.com's `assigned-issue-event` and
+// `unassigned-issue-event` in the corpus): only `Unassigned` admits null for `app`
+when {
+  value["app"] is JsonNull -> CaseUnassigned(...)
+  else -> CaseAssigned(...)
+}
+
+// PhoneNumber | InvalidPhoneNumber (ideal-postcodes.co.uk): `valid` is `enum [true]` or `enum [false]`
+when (valid.booleanOrNull) { true -> CasePhoneNumber(...); false -> CaseInvalidPhoneNumber(...); else -> throw ... }
+```
+
+**Cases that admit the same values.** The decision names the case such a value is read as
+(`Ambiguous.selected`), the generated code decodes that case only, and the warning says which:
+
+- identical shapes: the first declared case;
+- a case that is another plus optional properties: an object with one of those properties is the case that
+  declares it, an object without them the base case, wherever it is declared (dracoon:
+  `PasswordPolicyViolationResponse` with the extra key, otherwise `ErrorResponse`);
+- a property only some cases admit `null` for: `null` is one of those, any other value a case that does not admit
+  it (never drops a case class);
+- objects no key or property tells apart: the first declared case.
+
+No tag is inferred from schema names (decided 2026-11-20). The warning for objects ends with what to change in the
+document: `To tell them apart, give each case a required property with its own `enum` or `const` value, or declare a
+`discriminator`.` A reference to the overlay system goes there once it exists.
+
+Warnings in the corpus (397 in 60 documents): identical shapes 214 (34 documents), a case that is another plus
+optional properties 113 (31), no key or property tells them apart 56 (27), only the values of a map differ 12 (3).
+
+**Still tried in turn** (`attemptDeserialize`, 14 calls in 3 documents, none in the integration clients):
+
+- maps whose values differ (`additionalProperties` of string next to number): 7 calls, mist.com and influxdata.com.
+  The analysis does not look at the values of a map (`Limit.Values`), and warns. The depth and cycle limits render
+  the same way; the corpus has neither.
+- an array of a named object next to an array of any JSON value: 7 calls, optimade.local. The typed array is tried,
+  and the free-form array reads what it does not. Not warned: the order is fixed and nothing is lost.
+- not in the corpus, but still rendered so (slice 4): `ByFormat` under an element, every-element checks below the
+  first level of elements, and items of the same shape under different names (`Pet[] | Animal[]`).
+
+So the helper and the priority order it tries cases in (`deserializationPriority`) stay, for these.
+
+Behaviour that changed:
+
+- A value that several cases admit used to be the first case that decoded it, in the order of the priority table.
+  It is the selected case now, and a value that is malformed for it is that case's own error, not a union error
+  that lists every attempt.
+- `[]` for `binary | binary[]` is the first declared case; it was the array of binaries.
+
+Found on the way, each in its own commit: the discriminator property of a nested union's cases (`edb15d64`), and
+five generated files in the integration clients that the generator no longer writes (`4cc5259f`,
+`gradle-task-keeps-files-it-no-longer-generates.md`, open: the Gradle task removes nothing, and the build cache
+restores what is deleted by hand).
+
+Census at `e40279ac` (1,548 documents; 1,378 compile, 48 fail, 2 time out, 119 not run): the failure groups are those
+of slice 4, and each step was compared with the one before it: no document changed its outcome. 1,347 structural
+union deserializers in the generated sources.
+
+Integration clients: no `attemptDeserialize` call is left in github.com, openai or youtrack. The round-trip baselines
+do not change.
+
+Open, for a decision:
+
+- `UnionSerializationException.errors` is filled only by the calls above. Keep the property and drop the filling
+  constructor once nothing fills it, or remove the property.
+- Whether a map's values get their own rule (by the kind of the first value, as for arrays), which would remove 7 of
+  the 14 calls and make `Limit.Values` unnecessary.
+- Whether a union without a decision should stay an error in the renderer, or the renderer should compute it.
+- The open items of slices 2 to 4 still stand.
