@@ -520,7 +520,7 @@ val routeSpec by testSuite {
         assertTrue(union.context.head is NamingContext.Path)
     }
 
-    test("typed object request body with top-level composite stays a set body object") {
+    test("typed object request body with properties next to a oneOf is the union, each case with the properties") {
         val bodySchema = Schema(
             type = Schema.Type.Basic.Object,
             required = listOf("name"),
@@ -569,9 +569,11 @@ val routeSpec by testSuite {
             )
         ).single()
 
-        val body = assertIs<Route.Body.SetBody>(route.body?.defaultOrNull())
-        val bodyModel = assertIs<Model.Object>(body.type)
-        assertEquals(setOf("name", "status", "conclusion"), bodyModel.properties.keys)
+        val body = assertIs<Route.Body.OverloadedBody>(route.body?.defaultOrNull())
+        assertEquals(
+            listOf(setOf("name", "status", "conclusion"), setOf("name", "status", "conclusion")),
+            body.cases.map { assertIs<Model.Object>(it.model).properties.keys },
+        )
     }
 
     test("typed object request body without top-level properties is the union of its branches") {

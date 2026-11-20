@@ -332,18 +332,15 @@ private suspend fun List<NamingContext>.namedByEnumWhereByPosition(
     modelled: List<ReferenceOr<Schema>>,
     union: NamingContext,
 ): List<NamingContext> {
-    val byPosition = indices.filter { index ->
-        subtypes[index] is ReferenceOr.Value<Schema> && modelled[index] !== subtypes[index] &&
-            (this[index].nested.lastOrNull() as? NamingContext.UnionCase)?.value in caseIndex
-    }
-    if (byPosition.size < 2) return this
-    val names = byPosition.map { subtypes[it].peek() }.enumNames() ?: return this
-    val taken = (indices - byPosition.toSet()).mapNotNull { (this[it].nested.lastOrNull() as? NamingContext.UnionCase)?.value }
-    if (names.distinct().size != names.size || names.any { it in taken }) return this
-    return mapIndexed { index, context ->
-        val position = byPosition.indexOf(index)
-        if (position < 0) context else union.nest(NamingContext.UnionCase(names[position]))
-    }
+    fun nameOf(index: Int): String? = (this[index].nested.lastOrNull() as? NamingContext.UnionCase)?.value
+    val inline = indices.filter { subtypes[it] is ReferenceOr.Value<Schema> && modelled[it] !== subtypes[it] }
+    val byPosition = inline.filter { nameOf(it) in caseIndex }
+    if (inline.size < 2 || byPosition.isEmpty()) return this
+    val names = inline.map { subtypes[it].peek() }.enumNames() ?: return this
+    val renamed = byPosition.associateWith { names[inline.indexOf(it)] }
+    val taken = (indices - byPosition.toSet()).mapNotNull { nameOf(it)?.toPascalCase() }
+    if (renamed.values.distinct().size != renamed.size || renamed.values.any { it in taken }) return this
+    return mapIndexed { index, context -> renamed[index]?.let { union.nest(NamingContext.UnionCase(it)) } ?: context }
 }
 
 /**

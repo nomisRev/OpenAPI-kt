@@ -18,8 +18,8 @@ import kotlin.test.assertTrue
  * - branches that only list `required` properties constrain the object (GitHub's `PATCH /gists/{gist_id}`), which is
  *   generated with the warning that the constraint is not enforced;
  * - real branches without properties next to them are the union (portfoliooptimizer.io, zoom.us);
- * - real branches with properties next to them (GitHub's `check-runs`) are still the object of those properties, and a
- *   warning names the operation whose branches are not generated.
+ * - real branches with properties next to them (GitHub's `check-runs`) are the union too, each case with those
+ *   properties (`issues/union-sibling-properties-dropped.md`).
  */
 val InlineRequestBodyCompositeSpec by testSuite {
     class Result(val body: Route.Body?, val warnings: List<String>)
@@ -151,7 +151,7 @@ val InlineRequestBodyCompositeSpec by testSuite {
     }
 
     for (keyword in listOf("oneOf", "anyOf")) {
-        test("$keyword of real branches with properties next to it is the object, with a warning naming the operation") {
+        test("$keyword of real branches with properties next to it is the union, each case with those properties") {
             val result = body(
                 """
                 {
@@ -173,12 +173,21 @@ val InlineRequestBodyCompositeSpec by testSuite {
                 }
                 """.trimIndent()
             )
-            val model = assertIs<Model.Object>(assertIs<Route.Body.SetBody>(result.body).type)
-            assertEquals(setOf("name", "status", "conclusion"), model.properties.keys)
-            val warning = result.warnings.single()
-            assertTrue("POST /firewalls" in warning, warning)
-            assertTrue("`$keyword`" in warning, warning)
-            assertTrue("not generated" in warning, warning)
+            val union = assertIs<Model.Union>(assertIs<Route.Body.OverloadedBody>(result.body).type)
+            val cases = union.cases.map { assertIs<Model.Object>(it.model) }
+            assertEquals(
+                listOf(listOf("name", "status", "conclusion"), listOf("name", "status", "conclusion")),
+                cases.map { it.properties.keys.toList() },
+            )
+            assertEquals(
+                listOf(setOf("name", "status", "conclusion"), setOf("name")),
+                cases.map { case -> case.properties.filterValues { it.isRequired }.keys },
+            )
+            assertEquals(
+                listOf("Completed", "QueuedOrInProgress"),
+                cases.map { (it.context.nested.last() as NamingContext.UnionCase).value },
+            )
+            assertEquals(emptyList(), result.warnings)
         }
     }
 }

@@ -15,6 +15,8 @@ public class Api internal constructor(
 ) : AutoCloseable {
   public val firewalls: Firewalls = Firewalls(__client)
 
+  public val checkRuns: CheckRuns = CheckRuns(__client)
+
   public val attestations: Attestations = Attestations(__client)
 
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {

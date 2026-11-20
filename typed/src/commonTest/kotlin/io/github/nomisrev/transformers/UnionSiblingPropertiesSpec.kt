@@ -194,6 +194,31 @@ val unionSiblingPropertiesSpec by testSuite {
         assertEquals(emptyList(), warnings)
     }
 
+    test("github.com create check run: with a discriminator, the case of several tags is named by them too") {
+        val [model, _] = modelAndWarnings(
+            "CheckRun",
+            """
+            "CheckRun": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string" },
+                "status": { "type": "string", "enum": ["queued", "in_progress", "completed"] }
+              },
+              "discriminator": { "propertyName": "status" },
+              "oneOf": [
+                { "properties": { "status": { "enum": ["completed"] } }, "required": ["status"] },
+                { "properties": { "status": { "enum": ["queued", "in_progress"] } } }
+              ]
+            }
+            """,
+        )
+        val names = assertIs<Model.Union>(model).cases.map { case ->
+            (assertIs<Model.Object>(case.model).context.nested.last() as NamingContext.UnionCase).value
+        }
+        assertEquals(listOf("completed", "QueuedOrInProgress"), names)
+    }
+
     test("wealthreader.com transactions: branches that add nothing leave the object of the properties") {
         val [model, _] = modelAndWarnings(
             "Transaction",

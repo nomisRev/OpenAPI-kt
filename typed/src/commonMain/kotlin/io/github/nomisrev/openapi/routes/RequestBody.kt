@@ -12,7 +12,6 @@ import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.RequestBody
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.parser.Style
-import io.github.nomisrev.openapi.pipeline.plugins.composite.hasOnlyConstraintBranches
 import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.resolveComponent
 import io.github.nomisrev.openapi.registry.toModel
@@ -185,7 +184,7 @@ private suspend fun RequestBody.toBody(
 ): Route.Body {
     val name = NamingContext.path(segments, method).nest(NamingContext.RouteBody)
     val resolvedSchema = schema.resolveSchema()
-    val model = schema.toRequestBodyModel(name, SchemaContext.Write, "${method.value} $path ($declared)")
+    val model = schema.toRequestBodyModel(name, SchemaContext.Write)
     val contentType = declared.requestContentType(model)
     val hasExplicitDiscriminator = resolvedSchema.discriminator != null
     val isStructuralPathUnion =
@@ -213,11 +212,10 @@ context(ctx: Registry)
 private suspend fun ReferenceOr<Schema>.toRequestBodyModel(
     name: NamingContext,
     context: SchemaContext,
-    operation: String,
 ): Model =
     when (this) {
         is ReferenceOr.Value<Schema> -> {
-            val schema = value.withoutBranchesNextToProperties(operation)
+            val schema = value
             val additionalProperties = schema.additionalProperties as? AdditionalProperties.PSchema
             val isComposite = schema.allOf != null || schema.oneOf != null || schema.anyOf != null
             if (schema.properties.isNullOrEmpty() && additionalProperties != null && !isComposite) {
@@ -238,31 +236,6 @@ private suspend fun ReferenceOr<Schema>.toRequestBodyModel(
 
         is ReferenceOr.Reference -> toModel(name, context)
     }
-
-/**
- * An inline `type: object` body with `properties` next to a `oneOf` / `anyOf` of schemas (GitHub's `check-runs`) is
- * the object of those properties, with a warning: the union of the branches would be generated without the
- * properties next to it (`issues/union-sibling-properties-dropped.md`), which is the larger loss. Every other
- * composite is the schema as written: `allOf` is merged with the keywords next to it, branches that only list
- * `required` properties constrain the object ([hasOnlyConstraintBranches]), and branches without properties next to
- * them are the union.
- */
-context(ctx: Registry)
-private fun Schema.withoutBranchesNextToProperties(operation: String): Schema {
-    val keyword = when {
-        !oneOf.isNullOrEmpty() -> "oneOf"
-        !anyOf.isNullOrEmpty() -> "anyOf"
-        else -> return this
-    }
-    if (type != Schema.Type.Basic.Object || properties.isNullOrEmpty() || !allOf.isNullOrEmpty()) return this
-    if (hasOnlyConstraintBranches()) return this
-    ctx.warn(
-        "Request body of $operation declares properties next to a `$keyword` of schemas. The body is generated " +
-            "with those properties only: the `$keyword` branches are not generated, so what they add or require " +
-            "is not part of the body's type."
-    )
-    return copy(oneOf = null, anyOf = null, discriminator = null)
-}
 
 context(ctx: Registry)
 private fun ReferenceOr<RequestBody>.resolve(): RequestBody =

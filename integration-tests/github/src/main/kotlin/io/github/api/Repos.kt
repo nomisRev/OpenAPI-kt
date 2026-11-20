@@ -241,6 +241,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -255,6 +256,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -5869,165 +5871,367 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(
-            name: String,
-            headSha: String,
-            detailsUrl: String? = null,
-            externalId: String? = null,
-            status: Status? = null,
-            startedAt: Instant? = null,
-            conclusion: Conclusion? = null,
-            completedAt: Instant? = null,
-            output: Output? = null,
-            actions: List<Actions>? = null,
-          ): CheckRun {
+          public suspend operator fun invoke(body: Body): CheckRun {
             val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs") {
               contentType(ContentType.Application.Json)
-              setBody(Body(name = name, headSha = headSha, detailsUrl = detailsUrl, externalId = externalId, status = status, startedAt = startedAt, conclusion = conclusion, completedAt = completedAt, output = output, actions = actions))
+              setBody(body)
             }
             if (response.status.value != 201) throw ResponseException(response, "")
             return response.body()
           }
 
-          @Serializable
-          public enum class Status(
-            public val `value`: String,
-          ) {
-            @SerialName("queued")
-            Queued("queued"),
-            @SerialName("in_progress")
-            InProgress("in_progress"),
-            @SerialName("completed")
-            Completed("completed"),
-            @SerialName("waiting")
-            Waiting("waiting"),
-            @SerialName("requested")
-            Requested("requested"),
-            @SerialName("pending")
-            Pending("pending"),
-            ;
-          }
-
-          @Serializable
-          public enum class Conclusion(
-            public val `value`: String,
-          ) {
-            @SerialName("action_required")
-            ActionRequired("action_required"),
-            @SerialName("cancelled")
-            Cancelled("cancelled"),
-            @SerialName("failure")
-            Failure("failure"),
-            @SerialName("neutral")
-            Neutral("neutral"),
-            @SerialName("success")
-            Success("success"),
-            @SerialName("skipped")
-            Skipped("skipped"),
-            @SerialName("stale")
-            Stale("stale"),
-            @SerialName("timed_out")
-            TimedOut("timed_out"),
-            ;
-          }
-
-          /**
-           * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
-           */
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          public data class Output(
-            public val title: String,
-            public val summary: String,
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val text: String? = null,
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val annotations: List<Annotations>? = null,
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val images: List<Images>? = null,
-          ) {
+          @Serializable(with = Body.Serializer::class)
+          public sealed interface Body {
             @OptIn(ExperimentalSerializationApi::class)
-            @Serializable
-            public data class Annotations(
-              public val path: String,
-              @SerialName("start_line")
-              public val startLine: Long,
-              @SerialName("end_line")
-              public val endLine: Long,
-              @SerialName("start_column")
+            @KeepGeneratedSerializer
+            @Serializable(with = Completed.Serializer::class)
+            public data class Completed(
+              public val name: String,
+              @SerialName("head_sha")
+              public val headSha: String,
+              @SerialName("details_url")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val startColumn: Long? = null,
-              @SerialName("end_column")
+              public val detailsUrl: String? = null,
+              @SerialName("external_id")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val endColumn: Long? = null,
-              @SerialName("annotation_level")
-              public val annotationLevel: AnnotationLevel,
-              public val message: String,
+              public val externalId: String? = null,
+              public val status: Status,
+              @SerialName("started_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val title: String? = null,
-              @SerialName("raw_details")
+              public val startedAt: Instant? = null,
+              public val conclusion: Conclusion,
+              @SerialName("completed_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val rawDetails: String? = null,
-            ) {
+              public val completedAt: Instant? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val output: Output? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val actions: List<Actions>? = null,
+              public val additional: JsonObject? = null,
+            ) : Body {
               @Serializable
-              public enum class AnnotationLevel(
+              public data class Actions(
+                public val label: String,
+                public val description: String,
+                public val identifier: String,
+              )
+
+              @Serializable
+              public enum class Conclusion(
                 public val `value`: String,
               ) {
-                @SerialName("notice")
-                Notice("notice"),
-                @SerialName("warning")
-                Warning("warning"),
+                @SerialName("action_required")
+                ActionRequired("action_required"),
+                @SerialName("cancelled")
+                Cancelled("cancelled"),
                 @SerialName("failure")
                 Failure("failure"),
+                @SerialName("neutral")
+                Neutral("neutral"),
+                @SerialName("success")
+                Success("success"),
+                @SerialName("skipped")
+                Skipped("skipped"),
+                @SerialName("stale")
+                Stale("stale"),
+                @SerialName("timed_out")
+                TimedOut("timed_out"),
                 ;
+              }
+
+              /**
+               * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
+               */
+              @OptIn(ExperimentalSerializationApi::class)
+              @Serializable
+              public data class Output(
+                public val title: String,
+                public val summary: String,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val text: String? = null,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val annotations: List<Annotations>? = null,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val images: List<Images>? = null,
+              ) {
+                @OptIn(ExperimentalSerializationApi::class)
+                @Serializable
+                public data class Annotations(
+                  public val path: String,
+                  @SerialName("start_line")
+                  public val startLine: Long,
+                  @SerialName("end_line")
+                  public val endLine: Long,
+                  @SerialName("start_column")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val startColumn: Long? = null,
+                  @SerialName("end_column")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val endColumn: Long? = null,
+                  @SerialName("annotation_level")
+                  public val annotationLevel: AnnotationLevel,
+                  public val message: String,
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val title: String? = null,
+                  @SerialName("raw_details")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val rawDetails: String? = null,
+                ) {
+                  @Serializable
+                  public enum class AnnotationLevel(
+                    public val `value`: String,
+                  ) {
+                    @SerialName("notice")
+                    Notice("notice"),
+                    @SerialName("warning")
+                    Warning("warning"),
+                    @SerialName("failure")
+                    Failure("failure"),
+                    ;
+                  }
+                }
+
+                @OptIn(ExperimentalSerializationApi::class)
+                @Serializable
+                public data class Images(
+                  public val alt: String,
+                  @SerialName("image_url")
+                  public val imageUrl: String,
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val caption: String? = null,
+                )
+              }
+
+              @Serializable
+              public enum class Status(
+                public val `value`: String,
+              ) {
+                @SerialName("completed")
+                Completed("completed"),
+                ;
+              }
+
+              public object Serializer : KSerializer<Completed> {
+                override val descriptor: SerialDescriptor = generatedSerializer().descriptor
+
+                override fun serialize(encoder: Encoder, `value`: Completed) {
+                  val json = (encoder as JsonEncoder).json
+                  val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
+                  val content = mutableMapOf<String, JsonElement>()
+                  known.forEach {
+                    if (it.key != "additional") {
+                      content[it.key] = it.value
+                    }
+                  }
+                  value.additional?.forEach {
+                    content[it.key] = it.value
+                  }
+                  encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
+                }
+
+                override fun deserialize(decoder: Decoder): Completed {
+                  val json = (decoder as JsonDecoder).json
+                  val element = decoder.decodeSerializableValue(JsonObject.serializer())
+                  val knownNames = setOf("name", "head_sha", "details_url", "external_id", "status", "started_at", "conclusion", "completed_at", "output", "actions")
+                  val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
+                  val additional = JsonObject(element - knownNames).ifEmpty { null }
+                  return known.copy(additional = additional)
+                }
               }
             }
 
             @OptIn(ExperimentalSerializationApi::class)
-            @Serializable
-            public data class Images(
-              public val alt: String,
-              @SerialName("image_url")
-              public val imageUrl: String,
+            @KeepGeneratedSerializer
+            @Serializable(with = QueuedOrInProgress.Serializer::class)
+            public data class QueuedOrInProgress(
+              public val name: String,
+              @SerialName("head_sha")
+              public val headSha: String,
+              @SerialName("details_url")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val caption: String? = null,
-            )
+              public val detailsUrl: String? = null,
+              @SerialName("external_id")
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val externalId: String? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val status: Status? = null,
+              @SerialName("started_at")
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val startedAt: Instant? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val conclusion: Conclusion? = null,
+              @SerialName("completed_at")
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val completedAt: Instant? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val output: Output? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val actions: List<Actions>? = null,
+              public val additional: JsonObject? = null,
+            ) : Body {
+              @Serializable
+              public data class Actions(
+                public val label: String,
+                public val description: String,
+                public val identifier: String,
+              )
+
+              @Serializable
+              public enum class Conclusion(
+                public val `value`: String,
+              ) {
+                @SerialName("action_required")
+                ActionRequired("action_required"),
+                @SerialName("cancelled")
+                Cancelled("cancelled"),
+                @SerialName("failure")
+                Failure("failure"),
+                @SerialName("neutral")
+                Neutral("neutral"),
+                @SerialName("success")
+                Success("success"),
+                @SerialName("skipped")
+                Skipped("skipped"),
+                @SerialName("stale")
+                Stale("stale"),
+                @SerialName("timed_out")
+                TimedOut("timed_out"),
+                ;
+              }
+
+              /**
+               * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
+               */
+              @OptIn(ExperimentalSerializationApi::class)
+              @Serializable
+              public data class Output(
+                public val title: String,
+                public val summary: String,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val text: String? = null,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val annotations: List<Annotations>? = null,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val images: List<Images>? = null,
+              ) {
+                @OptIn(ExperimentalSerializationApi::class)
+                @Serializable
+                public data class Annotations(
+                  public val path: String,
+                  @SerialName("start_line")
+                  public val startLine: Long,
+                  @SerialName("end_line")
+                  public val endLine: Long,
+                  @SerialName("start_column")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val startColumn: Long? = null,
+                  @SerialName("end_column")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val endColumn: Long? = null,
+                  @SerialName("annotation_level")
+                  public val annotationLevel: AnnotationLevel,
+                  public val message: String,
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val title: String? = null,
+                  @SerialName("raw_details")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val rawDetails: String? = null,
+                ) {
+                  @Serializable
+                  public enum class AnnotationLevel(
+                    public val `value`: String,
+                  ) {
+                    @SerialName("notice")
+                    Notice("notice"),
+                    @SerialName("warning")
+                    Warning("warning"),
+                    @SerialName("failure")
+                    Failure("failure"),
+                    ;
+                  }
+                }
+
+                @OptIn(ExperimentalSerializationApi::class)
+                @Serializable
+                public data class Images(
+                  public val alt: String,
+                  @SerialName("image_url")
+                  public val imageUrl: String,
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val caption: String? = null,
+                )
+              }
+
+              @Serializable
+              public enum class Status(
+                public val `value`: String,
+              ) {
+                @SerialName("queued")
+                Queued("queued"),
+                @SerialName("in_progress")
+                InProgress("in_progress"),
+                ;
+              }
+
+              public object Serializer : KSerializer<QueuedOrInProgress> {
+                override val descriptor: SerialDescriptor = generatedSerializer().descriptor
+
+                override fun serialize(encoder: Encoder, `value`: QueuedOrInProgress) {
+                  val json = (encoder as JsonEncoder).json
+                  val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
+                  val content = mutableMapOf<String, JsonElement>()
+                  known.forEach {
+                    if (it.key != "additional") {
+                      content[it.key] = it.value
+                    }
+                  }
+                  value.additional?.forEach {
+                    content[it.key] = it.value
+                  }
+                  encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
+                }
+
+                override fun deserialize(decoder: Decoder): QueuedOrInProgress {
+                  val json = (decoder as JsonDecoder).json
+                  val element = decoder.decodeSerializableValue(JsonObject.serializer())
+                  val knownNames = setOf("name", "head_sha", "details_url", "external_id", "status", "started_at", "conclusion", "completed_at", "output", "actions")
+                  val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
+                  val additional = JsonObject(element - knownNames).ifEmpty { null }
+                  return known.copy(additional = additional)
+                }
+              }
+            }
+
+            public object Serializer : KSerializer<Body> {
+              @OptIn(
+                InternalSerializationApi::class,
+                ExperimentalSerializationApi::class,
+              )
+              override val descriptor: SerialDescriptor =
+                  buildSerialDescriptor("io.github.api.Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", PolymorphicKind.SEALED) {
+                element("Completed", Completed.serializer().descriptor)
+                element("QueuedOrInProgress", QueuedOrInProgress.serializer().descriptor)
+              }
+
+              override fun deserialize(decoder: Decoder): Body {
+                val value = decoder.decodeSerializableValue(JsonElement.serializer())
+                val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+                if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+                return when ((value["status"] as? JsonPrimitive)?.content) {
+                  "completed" -> json.decodeFromJsonElement(Completed.serializer(), value)
+                  "queued", "in_progress" -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
+                  else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
+                }
+              }
+
+              override fun serialize(encoder: Encoder, `value`: Body) {
+                when(value) {
+                  is Completed -> encoder.encodeSerializableValue(Completed.serializer(), value)
+                  is QueuedOrInProgress -> encoder.encodeSerializableValue(QueuedOrInProgress.serializer(), value)
+                }
+              }
+            }
           }
-
-          @Serializable
-          public data class Actions(
-            public val label: String,
-            public val description: String,
-            public val identifier: String,
-          )
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            public val name: String,
-            @SerialName("head_sha")
-            public val headSha: String,
-            @SerialName("details_url")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val detailsUrl: String? = null,
-            @SerialName("external_id")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val externalId: String? = null,
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val status: Status? = null,
-            @SerialName("started_at")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val startedAt: Instant? = null,
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val conclusion: Conclusion? = null,
-            @SerialName("completed_at")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val completedAt: Instant? = null,
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val output: Output? = null,
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val actions: List<Actions>? = null,
-          )
         }
 
         public class CheckRunIdPath internal constructor(
@@ -6063,141 +6267,187 @@ public class Repos internal constructor(
             private val _repo: String,
             private val _checkRunId: Long,
           ) {
-            public suspend operator fun invoke(
-              name: String? = null,
-              detailsUrl: String? = null,
-              externalId: String? = null,
-              startedAt: Instant? = null,
-              status: Status? = null,
-              conclusion: Conclusion? = null,
-              completedAt: Instant? = null,
-              output: Output? = null,
-              actions: List<Actions>? = null,
-            ): CheckRun {
+            public suspend operator fun invoke(body: Completed): CheckRun {
               val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}") {
                 contentType(ContentType.Application.Json)
-                setBody(Body(name = name, detailsUrl = detailsUrl, externalId = externalId, startedAt = startedAt, status = status, conclusion = conclusion, completedAt = completedAt, output = output, actions = actions))
+                setBody(body)
               }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
 
-            @Serializable
-            public enum class Status(
-              public val `value`: String,
-            ) {
-              @SerialName("queued")
-              Queued("queued"),
-              @SerialName("in_progress")
-              InProgress("in_progress"),
-              @SerialName("completed")
-              Completed("completed"),
-              @SerialName("waiting")
-              Waiting("waiting"),
-              @SerialName("requested")
-              Requested("requested"),
-              @SerialName("pending")
-              Pending("pending"),
-              ;
+            public suspend operator fun invoke(body: QueuedOrInProgress): CheckRun {
+              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}") {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+              }
+              if (response.status.value != 200) throw ResponseException(response, "")
+              return response.body()
             }
 
-            @Serializable
-            public enum class Conclusion(
-              public val `value`: String,
-            ) {
-              @SerialName("action_required")
-              ActionRequired("action_required"),
-              @SerialName("cancelled")
-              Cancelled("cancelled"),
-              @SerialName("failure")
-              Failure("failure"),
-              @SerialName("neutral")
-              Neutral("neutral"),
-              @SerialName("success")
-              Success("success"),
-              @SerialName("skipped")
-              Skipped("skipped"),
-              @SerialName("stale")
-              Stale("stale"),
-              @SerialName("timed_out")
-              TimedOut("timed_out"),
-              ;
-            }
-
-            /**
-             * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
-             */
             @OptIn(ExperimentalSerializationApi::class)
-            @Serializable
-            public data class Output(
+            @KeepGeneratedSerializer
+            @Serializable(with = Completed.Serializer::class)
+            public data class Completed(
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val title: String? = null,
-              public val summary: String,
+              public val name: String? = null,
+              @SerialName("details_url")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val text: String? = null,
+              public val detailsUrl: String? = null,
+              @SerialName("external_id")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val annotations: List<Annotations>? = null,
+              public val externalId: String? = null,
+              @SerialName("started_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val images: List<Images>? = null,
+              public val startedAt: Instant? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val status: Status? = null,
+              public val conclusion: Conclusion,
+              @SerialName("completed_at")
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val completedAt: Instant? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val output: Output? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val actions: List<LabelAndDescriptionAndIdentifier>? = null,
+              public val additional: JsonObject? = null,
             ) {
-              @OptIn(ExperimentalSerializationApi::class)
               @Serializable
-              public data class Annotations(
-                public val path: String,
-                @SerialName("start_line")
-                public val startLine: Long,
-                @SerialName("end_line")
-                public val endLine: Long,
-                @SerialName("start_column")
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val startColumn: Long? = null,
-                @SerialName("end_column")
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val endColumn: Long? = null,
-                @SerialName("annotation_level")
-                public val annotationLevel: AnnotationLevel,
-                public val message: String,
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val title: String? = null,
-                @SerialName("raw_details")
-                @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val rawDetails: String? = null,
+              public data class LabelAndDescriptionAndIdentifier(
+                public val label: String,
+                public val description: String,
+                public val identifier: String,
+              )
+
+              @Serializable
+              public enum class Conclusion(
+                public val `value`: String,
               ) {
-                @Serializable
-                public enum class AnnotationLevel(
-                  public val `value`: String,
-                ) {
-                  @SerialName("notice")
-                  Notice("notice"),
-                  @SerialName("warning")
-                  Warning("warning"),
-                  @SerialName("failure")
-                  Failure("failure"),
-                  ;
-                }
+                @SerialName("action_required")
+                ActionRequired("action_required"),
+                @SerialName("cancelled")
+                Cancelled("cancelled"),
+                @SerialName("failure")
+                Failure("failure"),
+                @SerialName("neutral")
+                Neutral("neutral"),
+                @SerialName("success")
+                Success("success"),
+                @SerialName("skipped")
+                Skipped("skipped"),
+                @SerialName("stale")
+                Stale("stale"),
+                @SerialName("timed_out")
+                TimedOut("timed_out"),
+                ;
               }
 
+              /**
+               * Check runs can accept a variety of data in the `output` object, including a `title` and `summary` and can optionally provide descriptive details about the run.
+               */
               @OptIn(ExperimentalSerializationApi::class)
               @Serializable
-              public data class Images(
-                public val alt: String,
-                @SerialName("image_url")
-                public val imageUrl: String,
+              public data class Output(
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val caption: String? = null,
-              )
+                public val title: String? = null,
+                public val summary: String,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val text: String? = null,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val annotations: List<Annotations>? = null,
+                @EncodeDefault(EncodeDefault.Mode.NEVER)
+                public val images: List<Images>? = null,
+              ) {
+                @OptIn(ExperimentalSerializationApi::class)
+                @Serializable
+                public data class Annotations(
+                  public val path: String,
+                  @SerialName("start_line")
+                  public val startLine: Long,
+                  @SerialName("end_line")
+                  public val endLine: Long,
+                  @SerialName("start_column")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val startColumn: Long? = null,
+                  @SerialName("end_column")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val endColumn: Long? = null,
+                  @SerialName("annotation_level")
+                  public val annotationLevel: AnnotationLevel,
+                  public val message: String,
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val title: String? = null,
+                  @SerialName("raw_details")
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val rawDetails: String? = null,
+                ) {
+                  @Serializable
+                  public enum class AnnotationLevel(
+                    public val `value`: String,
+                  ) {
+                    @SerialName("notice")
+                    Notice("notice"),
+                    @SerialName("warning")
+                    Warning("warning"),
+                    @SerialName("failure")
+                    Failure("failure"),
+                    ;
+                  }
+                }
+
+                @OptIn(ExperimentalSerializationApi::class)
+                @Serializable
+                public data class Images(
+                  public val alt: String,
+                  @SerialName("image_url")
+                  public val imageUrl: String,
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val caption: String? = null,
+                )
+              }
+
+              @Serializable
+              public enum class Status(
+                public val `value`: String,
+              ) {
+                @SerialName("completed")
+                Completed("completed"),
+                ;
+              }
+
+              public object Serializer : KSerializer<Completed> {
+                override val descriptor: SerialDescriptor = generatedSerializer().descriptor
+
+                override fun serialize(encoder: Encoder, `value`: Completed) {
+                  val json = (encoder as JsonEncoder).json
+                  val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
+                  val content = mutableMapOf<String, JsonElement>()
+                  known.forEach {
+                    if (it.key != "additional") {
+                      content[it.key] = it.value
+                    }
+                  }
+                  value.additional?.forEach {
+                    content[it.key] = it.value
+                  }
+                  encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
+                }
+
+                override fun deserialize(decoder: Decoder): Completed {
+                  val json = (decoder as JsonDecoder).json
+                  val element = decoder.decodeSerializableValue(JsonObject.serializer())
+                  val knownNames = setOf("name", "details_url", "external_id", "started_at", "status", "conclusion", "completed_at", "output", "actions")
+                  val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
+                  val additional = JsonObject(element - knownNames).ifEmpty { null }
+                  return known.copy(additional = additional)
+                }
+              }
             }
 
-            @Serializable
-            public data class Actions(
-              public val label: String,
-              public val description: String,
-              public val identifier: String,
-            )
-
             @OptIn(ExperimentalSerializationApi::class)
-            @Serializable
-            internal data class Body(
+            @KeepGeneratedSerializer
+            @Serializable(with = QueuedOrInProgress.Serializer::class)
+            public data class QueuedOrInProgress(
               @EncodeDefault(EncodeDefault.Mode.NEVER)
               public val name: String? = null,
               @SerialName("details_url")
@@ -6212,15 +6462,55 @@ public class Repos internal constructor(
               @EncodeDefault(EncodeDefault.Mode.NEVER)
               public val status: Status? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val conclusion: Conclusion? = null,
+              public val conclusion: Completed.Conclusion? = null,
               @SerialName("completed_at")
               @EncodeDefault(EncodeDefault.Mode.NEVER)
               public val completedAt: Instant? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val output: Output? = null,
+              public val output: Completed.Output? = null,
               @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val actions: List<Actions>? = null,
-            )
+              public val actions: List<Completed.LabelAndDescriptionAndIdentifier>? = null,
+              public val additional: JsonObject? = null,
+            ) {
+              @Serializable
+              public enum class Status(
+                public val `value`: String,
+              ) {
+                @SerialName("queued")
+                Queued("queued"),
+                @SerialName("in_progress")
+                InProgress("in_progress"),
+                ;
+              }
+
+              public object Serializer : KSerializer<QueuedOrInProgress> {
+                override val descriptor: SerialDescriptor = generatedSerializer().descriptor
+
+                override fun serialize(encoder: Encoder, `value`: QueuedOrInProgress) {
+                  val json = (encoder as JsonEncoder).json
+                  val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
+                  val content = mutableMapOf<String, JsonElement>()
+                  known.forEach {
+                    if (it.key != "additional") {
+                      content[it.key] = it.value
+                    }
+                  }
+                  value.additional?.forEach {
+                    content[it.key] = it.value
+                  }
+                  encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
+                }
+
+                override fun deserialize(decoder: Decoder): QueuedOrInProgress {
+                  val json = (decoder as JsonDecoder).json
+                  val element = decoder.decodeSerializableValue(JsonObject.serializer())
+                  val knownNames = setOf("name", "details_url", "external_id", "started_at", "status", "conclusion", "completed_at", "output", "actions")
+                  val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
+                  val additional = JsonObject(element - knownNames).ifEmpty { null }
+                  return known.copy(additional = additional)
+                }
+              }
+            }
           }
 
           public class Annotations internal constructor(
