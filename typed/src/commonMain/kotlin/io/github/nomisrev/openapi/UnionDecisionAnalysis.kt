@@ -833,6 +833,10 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     private fun byProperty(candidates: List<ObjectCandidate>, depth: Int, mustReject: Boolean): UnionDecision {
         val shared = candidates.first().properties.keys.filter { name -> candidates.all { name in it.properties } }
         val limits = mutableListOf<Pair<Limit, String>>()
+        // The first property that tells the candidates apart. One that every candidate requires and whose every value
+        // is one candidate's is preferred to an earlier one that leaves some values to the most specific candidate
+        // (`null`, where two candidates admit it): the candidates may differ in the later one for exactly those.
+        var first: Pair<String, UnionDecision>? = null
         for (name in shared) {
             val models = candidates.map { it.properties.getValue(name).model }
             if (models.map(::shapeKey).distinct().size == 1) continue
@@ -842,10 +846,15 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             )
             val ambiguous = value.nodes().filterIsInstance<Ambiguous>().toList()
             if (ambiguous.isEmpty()) {
-                val absent = candidates.filter { !it.properties.getValue(name).isRequired }.map { it.without(listOf(name)) }
-                return ByProperty(name, value, objects(absent, depth, mustReject))
+                val exact = candidates.all { it.properties.getValue(name).isRequired } && value.nodes().none { it is MostSpecific }
+                if (exact) return ByProperty(name, value, absent = null)
+                if (first == null) first = name to value
             }
             ambiguous.mapNotNullTo(limits) { node -> node.limit?.let { it to name } }
+        }
+        first?.let { [name, value] ->
+            val absent = candidates.filter { !it.properties.getValue(name).isRequired }.map { it.without(listOf(name)) }
+            return ByProperty(name, value, objects(absent, depth, mustReject))
         }
         return byRequired(candidates, depth, mustReject)
             ?: byNullProperty(candidates, depth, mustReject)

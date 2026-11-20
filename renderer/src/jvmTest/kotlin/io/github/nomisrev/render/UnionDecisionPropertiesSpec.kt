@@ -21,6 +21,9 @@ import io.github.nomisrev.openapi.render
  * - `AssignedOrUnassigned`: the same shape but for an `app` that only one case admits `null` for
  *   ([io.github.nomisrev.openapi.UnionDecision.ByNullProperty]; GitHub's `assigned-issue-event` next to
  *   `unassigned-issue-event`): `null` is that case, anything else is read by both.
+ * - `ValidOrInvalid`: a required `valid` that is the boolean enum `[true]` or `[false]`, declared after a `carrier`
+ *   that both cases admit `null` for (ideal-postcodes' `PhoneNumber` next to `InvalidPhoneNumber`): by `valid`,
+ *   which tells every object apart.
  */
 val unionDecisionPropertiesSpec by testSuite {
     renderSpec(
@@ -32,6 +35,7 @@ val unionDecisionPropertiesSpec by testSuite {
 private val unionNames = listOf(
     "CountedOrLabelled", "MaybeCountedOrLabelled", "KnownOrCustom", "WholeOrFraction", "DetailedOrSimple",
     "ByNumberOrByName", "BoxedOrWrapped", "CountedOrLabelledOrAnything", "CountedsOrLabelleds", "AssignedOrUnassigned",
+    "ValidOrInvalid",
 )
 
 private val unionDecisionPropertiesPaths = unionNames.joinToString(",\n") { name ->
@@ -96,6 +100,16 @@ private val unionDecisionPropertiesDocument = $$"""
               "Unassigned": { "type": "object", "required": ["assignee", "app"], "properties": {
                 "assignee": { "type": "string" }, "app": { "type": ["string", "null"] }
               } },
+              "Carrier": { "type": ["object", "null"], "required": ["name"], "properties": {
+                "name": { "type": ["string", "null"] }
+              } },
+              "Valid": { "type": "object", "required": ["carrier", "valid"], "properties": {
+                "carrier": { "$ref": "#/components/schemas/Carrier" }, "valid": { "type": "boolean", "enum": [true] }
+              } },
+              "Invalid": { "type": "object", "required": ["valid"], "properties": {
+                "carrier": { "type": ["string", "null"], "enum": [null] }, "valid": { "type": "boolean", "enum": [false] }
+              } },
+              "ValidOrInvalid": $${union("Valid", "Invalid")},
               "AssignedOrUnassigned": $${union("Assigned", "Unassigned")},
               "CountedOrLabelled": $${union("Counted", "Labelled")},
               "MaybeCountedOrLabelled": $${union("MaybeCounted", "Labelled")},

@@ -18,6 +18,7 @@ import io.github.nomisrev.render.test.client.union.decision.properties.Detailed
 import io.github.nomisrev.render.test.client.union.decision.properties.DetailedOrSimple
 import io.github.nomisrev.render.test.client.union.decision.properties.Fraction
 import io.github.nomisrev.render.test.client.union.decision.properties.Known
+import io.github.nomisrev.render.test.client.union.decision.properties.Invalid
 import io.github.nomisrev.render.test.client.union.decision.properties.KnownOrCustom
 import io.github.nomisrev.render.test.client.union.decision.properties.Labelled
 import io.github.nomisrev.render.test.client.union.decision.properties.MaybeCounted
@@ -27,6 +28,8 @@ import io.github.nomisrev.render.test.client.union.decision.properties.NumberedO
 import io.github.nomisrev.render.test.client.union.decision.properties.Problem
 import io.github.nomisrev.render.test.client.union.decision.properties.Simple
 import io.github.nomisrev.render.test.client.union.decision.properties.UnionSerializationException
+import io.github.nomisrev.render.test.client.union.decision.properties.Valid
+import io.github.nomisrev.render.test.client.union.decision.properties.ValidOrInvalid
 import io.github.nomisrev.render.test.client.union.decision.properties.Whole
 import io.github.nomisrev.render.test.client.union.decision.properties.WholeOrFraction
 import io.github.nomisrev.render.test.client.union.decision.properties.Wrapped
@@ -223,5 +226,20 @@ class UnionDecisionPropertiesRuntimeTest {
         assertCaseError<CountedsOrLabelleds>("[{\"amount\":1},{\"amount\":\"a\"}]", "a")
         assertNoCase<CountedsOrLabelleds>("[{\"note\":\"n\"}]", "expected the first element to have the key 'amount'")
         assertNoCase<CountedsOrLabelleds>("[{\"amount\":true}]", "expected 'amount' of the first element to be a string or a number")
+    }
+
+    /** Both cases admit `null` for `carrier`, which is declared first: `valid` tells every object apart. */
+    @Test
+    fun thePropertyThatTellsEveryObjectApartDecides(): Unit = runBlocking {
+        assertEquals(
+            ValidOrInvalid.CaseValid(Valid(null, Valid.Valid.True)),
+            api("{\"carrier\":null,\"valid\":true}").validOrInvalids.get(),
+        )
+        assertDecodes<ValidOrInvalid>("{\"valid\":false}", ValidOrInvalid.CaseInvalid(Invalid(valid = Invalid.Valid.False)))
+        assertTrue(decode<ValidOrInvalid>("{\"carrier\":null,\"valid\":false}") is ValidOrInvalid.CaseInvalid)
+        // No case is tried: an object that is malformed for its case is that case's own error.
+        assertCaseError<ValidOrInvalid>("{\"valid\":true}", "carrier")
+        assertNoCase<ValidOrInvalid>("{\"carrier\":null}", "expected the key 'valid'")
+        assertNoCase<ValidOrInvalid>("{\"valid\":\"yes\"}", "expected 'valid' to be a boolean")
     }
 }

@@ -404,6 +404,31 @@ val unionDecisionSpec by testSuite {
         )
     }
 
+    test("ideal-postcodes.co.uk: a property that tells every object apart is preferred to an earlier one that does not") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("PhoneNumber")}, ${ref("InvalidPhoneNumber")}] }""",
+                "Carrier" to """{ "type": ["object", "null"], "required": ["name"],
+                  "properties": { "name": { "type": "string" } } }""",
+                "PhoneNumber" to obj(
+                    listOf("carrier", "valid"),
+                    """"carrier": ${ref("Carrier")}, "valid": { "type": "boolean", "enum": [true] }""",
+                ),
+                "InvalidPhoneNumber" to obj(
+                    listOf("valid"),
+                    """"carrier": { "type": ["string", "null"], "enum": [null] },
+                      "valid": { "type": "boolean", "enum": [false] }""",
+                ),
+            )
+        )
+        // `carrier` is `null` in both: only `valid` tells an object with `"carrier": null` apart.
+        assertEquals(
+            ByProperty("valid", ByEnum(mapOf("true" to Case(0), "false" to Case(1)), otherwise = null), absent = null),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
     test("objects with the same keys are told apart by recursing into a shared property") {
         val [decision, warnings] = decision(
             mapOf(
