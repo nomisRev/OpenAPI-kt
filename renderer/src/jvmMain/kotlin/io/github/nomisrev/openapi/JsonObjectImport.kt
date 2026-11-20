@@ -3,8 +3,7 @@ package io.github.nomisrev.openapi
 import io.github.nomisrev.openapi.transformers.nestedOrNull
 
 internal fun Model.needsJsonObjectImport(): Boolean = when (this) {
-    is Model.AnyOf -> (dispatch == UnionDispatch.Structural && uniqueKeyDispatchAnalysis() != null) ||
-        inline.any { it.needsJsonObjectImport() }
+    is Model.AnyOf -> inline.any { it.needsJsonObjectImport() }
     is Model.OneOf -> inline.any { it.needsJsonObjectImport() }
     is Model.Object -> inline.any { it.needsJsonObjectImport() }
     is Model.DiscriminatedObject -> subtypes.any { subtype -> subtype.inline.any { it.needsJsonObjectImport() } }

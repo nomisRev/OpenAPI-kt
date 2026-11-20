@@ -60,8 +60,6 @@ internal fun Model.Union.buildSerializerObject(
     externalTypeNames: Map<ClassName, TypeName>,
 ): TypeSpec {
     val declarationCases = cases.zip(renderedCases)
-    val orderedCases = declarationCases.sortedByDeserializationOrder(config)
-    val anyOfDispatchAnalysis = (this as? Model.AnyOf)?.uniqueKeyDispatchAnalysis()
 
     return TypeSpec.objectBuilder("Serializer")
         .addSuperinterface(UnionKSerializerType.parameterizedBy(className))
@@ -73,8 +71,6 @@ internal fun Model.Union.buildSerializerObject(
                 originalClassName = originalClassName,
                 className = className,
                 declarationCases = declarationCases,
-                orderedCases = orderedCases,
-                anyOfDispatchAnalysis = anyOfDispatchAnalysis,
                 externalTypeNames = externalTypeNames,
             )
         )
@@ -130,38 +126,11 @@ private fun buildDeserializeFunction(
     originalClassName: ClassName,
     className: ClassName,
     declarationCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    orderedCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    anyOfDispatchAnalysis: AnyOfUniqueKeyDispatchAnalysis?,
     externalTypeNames: Map<ClassName, TypeName>,
 ): FunSpec {
     val code = when (val dispatch = union.dispatch) {
-        // The decision, if it is rendered; else the dispatch on the tag that tries the cases of a shared tag.
-        is UnionDispatch.TaggedCustom ->
-            union.decisionDeserializeCodeOrNull(config, originalClassName, className, declarationCases, externalTypeNames)
-                ?: buildTaggedCustomDeserializeCode(
-                propertyName = dispatch.propertyName,
-                config = config,
-                originalClassName = originalClassName,
-                className = className,
-                declarationCases = declarationCases,
-                externalTypeNames = externalTypeNames,
-            )
-
-        // The decision, if the union has one (`toApiTree`); else the token-kind and unique-key dispatch.
-        UnionDispatch.Structural ->
-            union.decisionDeserializeCodeOrNull(config, originalClassName, className, declarationCases, externalTypeNames)
-                ?: if (anyOfDispatchAnalysis != null) {
-                    buildAnyOfDeserializeCode(
-                        config = config,
-                        originalClassName = originalClassName,
-                        className = className,
-                        orderedCases = orderedCases,
-                        anyOfDispatchAnalysis = anyOfDispatchAnalysis,
-                        externalTypeNames = externalTypeNames,
-                    )
-                } else {
-                    buildAttemptDeserializeCode(config, originalClassName, className, orderedCases, externalTypeNames)
-                }
+        is UnionDispatch.TaggedCustom, UnionDispatch.Structural ->
+            union.decisionDeserializeCode(config, originalClassName, className, declarationCases, externalTypeNames)
 
         is UnionDispatch.NativeDiscriminator ->
             error("Custom serializer renderer does not support native discriminator dispatch: $dispatch")
@@ -172,52 +141,6 @@ private fun buildDeserializeFunction(
         .returns(className)
         .addParameter("decoder", UnionDecoderType)
         .addCode(code)
-        .build()
-}
-
-private fun buildAttemptDeserializeCode(
-    config: RenderConfig,
-    originalClassName: ClassName,
-    className: ClassName,
-    orderedCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    externalTypeNames: Map<ClassName, TypeName>,
-): CodeBlock = CodeBlock.builder()
-    .addStatement("val value = decoder.decodeSerializableValue(%T.serializer())", UnionJsonElementType)
-    .addStatement(
-        "val json = requireNotNull(decoder as? %T) { %S }.json",
-        UnionJsonDecoderType,
-        "Complex unions currently only supported for Json"
-    )
-    .add(buildAttemptDeserializeBody(config, originalClassName, className, orderedCases, externalTypeNames))
-    .build()
-
-/**
- * Returns the first of [orderedCases] that decodes `value`, trying only the cases whose JSON kind matches the value's
- * (see [tokenKindDispatchOrNull]), so the result does not depend on the `Json` configuration or the declaration order.
- */
-private fun buildAttemptDeserializeBody(
-    config: RenderConfig,
-    originalClassName: ClassName,
-    className: ClassName,
-    orderedCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    externalTypeNames: Map<ClassName, TypeName>,
-): CodeBlock {
-    fun attempt(cases: List<Pair<Model.Union.Case, RenderedUnionCase>>): CodeBlock =
-        buildAttemptDeserializeCall(config, originalClassName, className, cases, externalTypeNames)
-
-    val dispatch = orderedCases.tokenKindDispatchOrNull { [case, _] -> case.model.jsonTokenKinds(config) }
-        ?: return CodeBlock.builder().add("return ").add(attempt(orderedCases)).build()
-
-    return CodeBlock.builder()
-        .add("return when {\n")
-        .indent()
-        .apply {
-            dispatch.branches.forEach { branch -> add("%L -> ", branch.condition()).add(attempt(branch.cases)) }
-            if (dispatch.otherwise.isEmpty()) addStatement("else -> throw UnionSerializationException(value, emptyMap())")
-            else add("else -> ").add(attempt(dispatch.otherwise))
-        }
-        .unindent()
-        .add("}\n")
         .build()
 }
 
@@ -255,110 +178,6 @@ internal fun buildAttemptDeserializeCall(
     .addStatement(")")
     .build()
 
-@Suppress("LongMethod", "LongParameterList")
-private fun buildTaggedCustomDeserializeCode(
-    propertyName: String,
-    config: RenderConfig,
-    originalClassName: ClassName,
-    className: ClassName,
-    declarationCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    externalTypeNames: Map<ClassName, TypeName>,
-): CodeBlock {
-    val casesByTag = linkedMapOf<String, MutableList<Pair<Model.Union.Case, RenderedUnionCase>>>()
-    val untaggedCases = mutableListOf<Pair<Model.Union.Case, RenderedUnionCase>>()
-
-    declarationCases.forEach { declarationCase ->
-        val discriminatorValues = declarationCase.first.discriminatorValues
-        if (discriminatorValues.isEmpty()) {
-            untaggedCases += declarationCase
-        } else {
-            discriminatorValues.forEach { tag ->
-                casesByTag.getOrPut(tag) { mutableListOf() } += declarationCase
-            }
-        }
-    }
-
-    return CodeBlock.builder()
-        .addStatement("val value = decoder.decodeSerializableValue(%T.serializer())", UnionJsonElementType)
-        .addStatement(
-            "val json = requireNotNull(decoder as? %T) { %S }.json",
-            UnionJsonDecoderType,
-            "Complex unions currently only supported for Json"
-        )
-        .addStatement("val obj = value as? %T", UnionJsonObjectType)
-        .addStatement("val tag = (obj?.get(%S) as? %T)?.content", propertyName, UnionJsonPrimitiveType)
-        .beginControlFlow("when(tag)")
-        .apply {
-            declarationCases.forEach { declarationCase ->
-                val uniqueTags = declarationCase.first.discriminatorValues
-                    .filter { tag -> casesByTag.getValue(tag).size == 1 }
-                if (uniqueTags.isNotEmpty()) {
-                    addStatement(
-                        "%L -> return %L",
-                        tagLabelsCode(uniqueTags),
-                        decodeCaseExpression(
-                            case = declarationCase.first,
-                            rendered = declarationCase.second,
-                            config = config,
-                            originalClassName = originalClassName,
-                            className = className,
-                            externalTypeNames = externalTypeNames,
-                        )
-                    )
-                }
-            }
-
-            casesByTag.forEach { [tag, collisionCases] ->
-                if (collisionCases.size > 1) {
-                    beginControlFlow("%S ->", tag)
-                    add(
-                        buildTaggedCustomCollisionDispatchCode(
-                            config = config,
-                            originalClassName = originalClassName,
-                            className = className,
-                            collisionCases = collisionCases,
-                            externalTypeNames = externalTypeNames,
-                        )
-                    )
-                    endControlFlow()
-                }
-            }
-
-            if (untaggedCases.isNotEmpty()) {
-                beginControlFlow("else ->")
-                add(
-                    buildAttemptDeserializeBody(
-                        config = config,
-                        originalClassName = originalClassName,
-                        className = className,
-                        orderedCases = untaggedCases.sortedByDeserializationOrder(config),
-                        externalTypeNames = externalTypeNames,
-                    )
-                )
-                endControlFlow()
-            } else {
-                addStatement(
-                    "else -> throw %T(%S + tag + %S)",
-                    UnionSerializationExceptionType,
-                    "Unknown tag: ",
-                    " for ${className.canonicalName}",
-                )
-            }
-        }
-        .endControlFlow()
-        .build()
-}
-
-private fun tagLabelsCode(tags: List<String>): CodeBlock =
-    CodeBlock.builder()
-        .apply {
-            tags.forEachIndexed { index, tag ->
-                if (index > 0) add(", ")
-                add("%S", tag)
-            }
-        }
-        .build()
-
 @Suppress("LongParameterList")
 internal fun decodeCaseExpression(
     case: Model.Union.Case,
@@ -379,181 +198,6 @@ internal fun decodeCaseExpression(
         )
     }
 }
-
-@Suppress("LongParameterList")
-private fun buildTaggedCustomCollisionDispatchCode(
-    config: RenderConfig,
-    originalClassName: ClassName,
-    className: ClassName,
-    collisionCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    externalTypeNames: Map<ClassName, TypeName>,
-): CodeBlock {
-    val orderedCollisionCases = collisionCases.sortedByDeserializationOrder(config)
-    val anyOfDispatchAnalysis = collisionCases.map { it.first }.uniqueKeyDispatchAnalysisOrNull()
-
-    if (anyOfDispatchAnalysis == null) {
-        return buildAttemptDeserializeBody(
-            config = config,
-            originalClassName = originalClassName,
-            className = className,
-            orderedCases = orderedCollisionCases,
-            externalTypeNames = externalTypeNames,
-        )
-    }
-
-    val uniqueKeysByCase = orderedCollisionCases.map { [case, rendered] ->
-        AnyOfDispatchCase(
-            case = case,
-            rendered = rendered,
-            uniqueKeys = anyOfDispatchAnalysis.uniqueKeysFor(case),
-        )
-    }
-    return buildAnyOfUniqueKeyCollisionDispatchCode(
-        AnyOfUniqueKeyDispatchContext(
-            config = config,
-            originalClassName = originalClassName,
-            className = className,
-            orderedCases = orderedCollisionCases,
-            uniqueKeysByCase = uniqueKeysByCase,
-            externalTypeNames = externalTypeNames,
-        )
-    )
-}
-
-private fun buildAnyOfDeserializeCode(
-    config: RenderConfig,
-    originalClassName: ClassName,
-    className: ClassName,
-    orderedCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    anyOfDispatchAnalysis: AnyOfUniqueKeyDispatchAnalysis,
-    externalTypeNames: Map<ClassName, TypeName>,
-): CodeBlock {
-    val uniqueKeysByCase = orderedCases.map { [case, rendered] ->
-        AnyOfDispatchCase(
-            case = case,
-            rendered = rendered,
-            uniqueKeys = anyOfDispatchAnalysis.uniqueKeysFor(case),
-        )
-    }
-    return buildAnyOfUniqueKeyDispatchCode(
-        AnyOfUniqueKeyDispatchContext(
-            config = config,
-            originalClassName = originalClassName,
-            className = className,
-            orderedCases = orderedCases,
-            uniqueKeysByCase = uniqueKeysByCase,
-            externalTypeNames = externalTypeNames,
-        )
-    )
-}
-
-private data class AnyOfUniqueKeyDispatchContext(
-    val config: RenderConfig,
-    val originalClassName: ClassName,
-    val className: ClassName,
-    val orderedCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    val uniqueKeysByCase: List<AnyOfDispatchCase>,
-    val externalTypeNames: Map<ClassName, TypeName>,
-)
-
-private fun buildAnyOfUniqueKeyDispatchCode(
-    context: AnyOfUniqueKeyDispatchContext,
-): CodeBlock {
-    val fallbackCase = context.uniqueKeysByCase.singleOrNull { it.uniqueKeys.isEmpty() }
-    return CodeBlock.builder()
-        .addStatement("val value = decoder.decodeSerializableValue(%T.serializer())", UnionJsonElementType)
-        .addStatement(
-            "val json = requireNotNull(decoder as? %T) { %S }.json",
-            UnionJsonDecoderType,
-            "Complex unions currently only supported for Json"
-        )
-        .addStatement("val keys = value.jsonObject.keys")
-        .apply {
-            context.uniqueKeysByCase.filter { it.uniqueKeys.isNotEmpty() }.forEach { dispatchCase ->
-                val condition = dispatchCase.uniqueKeys.joinToString(separator = " || ") { "\"${it.ktStringLiteral()}\" in keys" }
-                beginControlFlow("if ($condition)")
-                addStatement(
-                    "return %L",
-                    decodeCaseExpression(
-                        case = dispatchCase.case,
-                        rendered = dispatchCase.rendered,
-                        config = context.config,
-                        originalClassName = context.originalClassName,
-                        className = context.className,
-                        externalTypeNames = context.externalTypeNames,
-                    )
-                    )
-                endControlFlow()
-            }
-
-            if (fallbackCase != null) {
-                addStatement(
-                    "return %L",
-                    decodeCaseExpression(
-                        case = fallbackCase.case,
-                        rendered = fallbackCase.rendered,
-                        config = context.config,
-                        originalClassName = context.originalClassName,
-                        className = context.className,
-                        externalTypeNames = context.externalTypeNames,
-                    )
-                )
-            } else {
-                add(
-                    buildAttemptDeserializeBody(
-                        context.config,
-                        context.originalClassName,
-                        context.className,
-                        context.orderedCases,
-                        context.externalTypeNames,
-                    )
-                )
-            }
-        }
-        .build()
-}
-
-private fun buildAnyOfUniqueKeyCollisionDispatchCode(
-    context: AnyOfUniqueKeyDispatchContext,
-): CodeBlock {
-    return CodeBlock.builder()
-        .addStatement("val keys = obj?.keys.orEmpty()")
-        .apply {
-            context.uniqueKeysByCase.filter { it.uniqueKeys.isNotEmpty() }.forEach { dispatchCase ->
-                val condition = dispatchCase.uniqueKeys.joinToString(separator = " || ") { "\"${it.ktStringLiteral()}\" in keys" }
-                beginControlFlow("if ($condition)")
-                addStatement(
-                    "return %L",
-                    decodeCaseExpression(
-                        case = dispatchCase.case,
-                        rendered = dispatchCase.rendered,
-                        config = context.config,
-                        originalClassName = context.originalClassName,
-                        className = context.className,
-                        externalTypeNames = context.externalTypeNames,
-                    )
-                    )
-                endControlFlow()
-            }
-
-            add(
-                buildAttemptDeserializeBody(
-                    config = context.config,
-                    originalClassName = context.originalClassName,
-                    className = context.className,
-                    orderedCases = context.orderedCases,
-                    externalTypeNames = context.externalTypeNames,
-                )
-            )
-        }
-        .build()
-}
-
-private data class AnyOfDispatchCase(
-    val case: Model.Union.Case,
-    val rendered: RenderedUnionCase,
-    val uniqueKeys: Set<String>,
-)
 
 private fun buildSerializeFunction(
     config: RenderConfig,

@@ -7,6 +7,7 @@ import io.github.nomisrev.openapi.KmpTarget
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.RenderConfig
+import io.github.nomisrev.openapi.UnionDecision
 import io.github.nomisrev.openapi.UnionDispatch
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.renderWithDiagnostics
@@ -101,6 +102,13 @@ val unionCaseNameCollisionsWarningsSpec by testSuite {
             title = null,
             dispatch = UnionDispatch.Structural,
             isNullable = false,
+            // A union that `toApiTree` does not build has to bring its decision.
+            decision = UnionDecision.ByKind(
+                mapOf(
+                    UnionDecision.JsonKind.String to UnionDecision.Ambiguous(listOf(0, 1), "identical shapes"),
+                    UnionDecision.JsonKind.Number to UnionDecision.Case(2),
+                )
+            ),
         )
         val tree = ApiTree(name = "Api", operations = emptyMap<HttpMethod, io.github.nomisrev.openapi.routes.Route>(), children = emptyList(), models = listOf(union))
 

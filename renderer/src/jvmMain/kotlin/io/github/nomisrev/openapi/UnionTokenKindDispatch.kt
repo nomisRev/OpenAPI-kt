@@ -109,7 +109,8 @@ internal fun Model.Object.transparentWrappedValueOrNull(): Model? =
     properties.values.singleOrNull()?.model
         ?.takeIf { isTransparentWrapper && additionalProperties == Model.Object.AdditionalProperties.False }
 
-internal class TokenKindBranch<C>(val kinds: List<JsonTokenKind>, val cases: List<C>) {
+/** The condition that a JSON value is of one of [kinds]. */
+internal class TokenKindBranch(val kinds: List<JsonTokenKind>) {
     fun condition(subject: String = "value"): CodeBlock =
         if (kinds.size == 1) kinds.single().condition(subject)
         else kinds.map { kind ->
@@ -117,27 +118,6 @@ internal class TokenKindBranch<C>(val kinds: List<JsonTokenKind>, val cases: Lis
             else kind.condition(subject)
         }.joinToCode(" || ")
 }
-
-/**
- * Splits [this] cases, in their deserialization order, by the JSON kind of the value: one branch per group of kinds
- * that share candidates, and [TokenKindDispatch.otherwise] for the cases that accept any value (free-form JSON), which
- * also decode the kinds no other case accepts. `null` when no case accepts a primitive: object and array serializers
- * reject every other kind under every `Json` configuration, so trying the cases in order is already exact.
- */
-internal fun <C> List<C>.tokenKindDispatchOrNull(kindsOf: (C) -> Set<JsonTokenKind>): TokenKindDispatch<C>? {
-    val kindsByCase = map { it to kindsOf(it) }
-    if (kindsByCase.none { [_, kinds] -> kinds.any(JsonTokenKind::isPrimitive) }) return null
-
-    val otherwise = kindsByCase.filter { [_, kinds] -> kinds == AnyJsonTokenKind }.map { it.first }
-    val branches = JsonTokenKind.entries
-        .map { kind -> kind to kindsByCase.filter { [_, kinds] -> kind in kinds }.map { it.first } }
-        .filter { [_, cases] -> cases != otherwise }
-        .groupBy(keySelector = { it.second }, valueTransform = { it.first })
-        .map { [cases, kinds] -> TokenKindBranch(kinds, cases) }
-    return if (branches.isEmpty()) null else TokenKindDispatch(branches, otherwise)
-}
-
-internal class TokenKindDispatch<C>(val branches: List<TokenKindBranch<C>>, val otherwise: List<C>)
 
 /** The JSON type of an enum member; `null` for the `null` member, which makes the enum nullable instead. */
 private fun Model.EnumValue.jsonTokenKindOrNull(): JsonTokenKind? = when (this) {

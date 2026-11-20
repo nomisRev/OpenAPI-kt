@@ -19,7 +19,6 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 
 @Serializable(with = ProtectionRules.Serializer::class)
 public sealed interface ProtectionRules {

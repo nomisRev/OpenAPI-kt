@@ -34,9 +34,8 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
 
 /**
  * The body of a structural union's `deserialize` from its [Model.Union.decision]: checks on the decoded JSON value
- * select one case, which is decoded once with its serializer. `null` (today's code applies) for a union without a
- * decision, for a native discriminator, and for a decision that would not let a case read a JSON kind its serializer reads
- * ([routesEveryKindOfEveryCase]).
+ * select one case, which is decoded once with its serializer. Every union has a decision (`toApiTree`); one with a
+ * native discriminator is kotlinx.serialization's own polymorphism and has no such body.
  *
  * The nodes are checks in a `when`: [ByKind] the kind of the value, [ByTag] the string value of the tag, [ByKey] the
  * presence of keys, [ByEnum] the value itself (the string, or the number or boolean as the enum's serializer reads it),
@@ -76,30 +75,23 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
  * is `attemptDeserialize` as a whole.
  */
 @Suppress("LongParameterList")
-internal fun Model.Union.decisionDeserializeCodeOrNull(
+internal fun Model.Union.decisionDeserializeCode(
     config: RenderConfig,
     originalClassName: ClassName,
     className: ClassName,
     declarationCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
     externalTypeNames: Map<ClassName, TypeName>,
-): CodeBlock? {
-    val decision = decision ?: return null
-    // A native discriminator is kotlinx.serialization's own polymorphism.
-    val discriminator = when (val dispatch = dispatch) {
-        is UnionDispatch.NativeDiscriminator -> return null
-        is UnionDispatch.TaggedCustom -> dispatch.propertyName
-        UnionDispatch.Structural -> null
+): CodeBlock {
+    val decision = checkNotNull(decision) {
+        "Union ${className.canonicalName} has no decision: `toApiTree` gives every union one."
     }
-    if (decision.nodes().flatMap { it.caseIndices() }.any { it !in declarationCases.indices }) return null
-    // Today an `anyOf` of objects that each but one have a key no other declares reads an object without such keys as
-    // that one (`AnyOfUniqueKeyDispatch`): it is tried first where the decision still tries several cases.
-    val uniqueKeys = (this as? Model.AnyOf)?.uniqueKeyDispatchAnalysis()
-    val withoutUniqueKeys = uniqueKeys?.let { analysis -> cases.indices.singleOrNull { analysis.uniqueKeysFor(cases[it]).isEmpty() } }
-    val renderer =
-        DecisionRenderer(config, originalClassName, className, declarationCases, externalTypeNames, withoutUniqueKeys, discriminator)
+    val discriminator = (dispatch as? UnionDispatch.TaggedCustom)?.propertyName
+    check(decision.nodes().flatMap { it.caseIndices() }.all { it in declarationCases.indices }) {
+        "The decision of union ${className.canonicalName} names a case the union does not have."
+    }
+    val renderer = DecisionRenderer(config, originalClassName, className, declarationCases, externalTypeNames, discriminator)
     val caseKinds = declarationCases.map { [case, _] -> case.model.jsonTokenKinds(config) }
     val rootKinds = if (decision is ByKind) null else caseKinds.flatMapTo(mutableSetOf()) { it }.takeIf { it != AllTokenKinds }
-    if (!routesEveryKindOfEveryCase(decision, caseKinds, rootKinds, ignoreNull = isNullable, renderer)) return null
     return renderer.deserializeCode(decision, rootKinds)
 }
 
@@ -224,27 +216,7 @@ private class Skip(
 )
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The kinds each case reads, against the kinds the decision lets it read.
-
-/**
- * Whether the rendered decision lets each case read every JSON kind its serializer reads ([jsonTokenKinds], which
- * today's token-kind dispatch tries it for): if not, a value that decodes today would select nothing or another case.
- * A case that reads any JSON value is the fallback of the others (`UnionDecisionRules.freeFormFallback`) and need only
- * be selected for what they do not read. The `null` of a nullable union is its own and never reaches the serializer.
- */
-private fun routesEveryKindOfEveryCase(
-    decision: UnionDecision,
-    caseKinds: List<Set<JsonTokenKind>>,
-    rootKinds: Set<JsonTokenKind>?,
-    ignoreNull: Boolean,
-    renderer: DecisionRenderer,
-): Boolean = caseKinds.withIndex().filter { it.value != AllTokenKinds }.all { [index, kinds] ->
-    kinds.all { kind ->
-        (ignoreNull && kind == JsonTokenKind.Null) ||
-            (rootKinds != null && kind !in rootKinds) ||
-            index in decision.selection(kind, emptyList(), Subject.Value, renderer).cases
-    }
-}
+// The cases a value can select.
 
 /** The cases a value of [kind] can select, and whether it can select nothing, as the decision is rendered. */
 private class Selection(val cases: Set<Int>, val nothing: Boolean)
@@ -414,8 +386,6 @@ private class DecisionRenderer(
     val className: ClassName,
     val cases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
     val externalTypeNames: Map<ClassName, TypeName>,
-    /** A case that `attemptDeserialize` tries before the others it can select. */
-    val triedFirst: Int?,
     /**
      * The property of the union's declared or inferred discriminator ([UnionDispatch.TaggedCustom]): its tag at the
      * value is the text of any primitive (the tag `1` of an integer property), not only of a string.
@@ -545,7 +515,7 @@ private class DecisionRenderer(
     /**
      * Whether [node], for an array at [at], is rendered as a check of its first element: every case it names is an
      * array (so that its items are known), its element is rendered as a check at its root, and the element lets each
-     * case read every kind of element its items read (as [routesEveryKindOfEveryCase] for the value).
+     * case read every kind of element its items read.
      */
     fun rendersFirstElement(node: ByFirstElement, at: Subject): Boolean {
         val element = at.next()
@@ -596,7 +566,7 @@ private class DecisionRenderer(
     /**
      * Whether [node], for an object at [at], is rendered as a check of its property: every case it names declares the
      * property, its value is rendered as a check at its root, and the value lets each case read every kind of value
-     * its property reads (as [routesEveryKindOfEveryCase] for the value). Below an element only a property every case
+     * its property reads. Below an element only a property every case
      * requires: an element without it would decide nothing, while a later element has it.
      */
     fun rendersProperty(node: ByProperty, at: Subject): Boolean {
@@ -1011,12 +981,11 @@ private class DecisionRenderer(
     }
 
     /**
-     * Today's `attemptDeserialize` over [selectable], in today's order ([triedFirst] first), and then the cases of the
+     * Today's `attemptDeserialize` over [selectable], in today's order, and then the cases of the
      * enclosing fallbacks.
      */
     private fun attempt(selectable: List<Int>, fallbackCases: List<Int>): CodeBlock {
         val own = selectable.map { cases[it] }.sortedByDeserializationOrder(config)
-            .sortedBy { triedFirst == null || it !== cases[triedFirst] }
         val fallbacks = fallbackCases.distinct().filter { it !in selectable }.map { cases[it] }.sortedByDeserializationOrder(config)
         return buildAttemptDeserializeCall(config, originalClassName, className, own + fallbacks, externalTypeNames)
     }
@@ -1134,7 +1103,7 @@ private class DecisionRenderer(
     private fun kindsCondition(kinds: List<JsonTokenKind>, at: Subject): CodeBlock = kindsCondition(kinds, at.name)
 
     private fun kindsCondition(kinds: List<JsonTokenKind>, name: String): CodeBlock =
-        TokenKindBranch(kinds, emptyList<Unit>()).condition(name)
+        TokenKindBranch(kinds).condition(name)
 }
 
 private class Branch(val condition: CodeBlock, val code: CodeBlock, val isKey: Boolean = false)
