@@ -72,10 +72,4 @@ val PrimitiveSpec by testSuite {
         Schema.boolean.copy(default = JsonPrimitive("no-bool")),
         "Default value \"no-bool\" at GET /test is not a Boolean."
     )
-
-    verifyFails<IllegalStateException>(
-        "Null",
-        Schema(type = Basic.Null),
-        "Null  should always be resolved to result in nullable types. Please report this bug. {\"type\":\"null\"}"
-    )
 }

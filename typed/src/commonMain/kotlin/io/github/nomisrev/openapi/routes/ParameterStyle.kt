@@ -142,13 +142,16 @@ internal suspend fun Model.asParameterValue(schema: ReferenceOr<Schema>?): Model
     }
     val value = (schema as? ReferenceOr.Value)?.value ?: return this
     return when (this) {
+        // The null type is `null`, not an untyped value.
+        is Model.FreeFormJson if isNull -> this
+
         is Model.FreeFormJson ->
             if (value.isObjectSchema) Model.Dictionary(copy(description = null, isPrimitive = true), description, constraint, isNullable, title)
             else copy(isPrimitive = true)
 
         is Model.Collection -> {
             val item = (value.items as? ReferenceOr.Value)?.value
-            if (inner is Model.FreeFormJson && item?.isObjectSchema != true) copy(inner = inner.copy(isPrimitive = true))
+            if (inner is Model.FreeFormJson && !inner.isNull && item?.isObjectSchema != true) copy(inner = inner.copy(isPrimitive = true))
             else this
         }
 

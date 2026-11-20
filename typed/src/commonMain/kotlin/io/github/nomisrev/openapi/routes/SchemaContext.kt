@@ -53,7 +53,7 @@ suspend fun resolveParameters(
         .reversed()
     val [ignored, inputs] = deduplicated.partition(Parameter::isIgnoredHeader)
     return ResolvedParameters(
-        inputs = inputs.map { parameter -> parameter.toRouteInput(path, segments, method) },
+        inputs = inputs.mapNotNull { parameter -> parameter.toRouteInput(path, segments, method) },
         ignored = ignored,
     )
 }
@@ -74,7 +74,7 @@ private suspend fun Parameter.toRouteInput(
     path: String,
     segments: List<PathSegment>,
     method: HttpMethod,
-): Route.Input {
+): Route.Input? {
     val context = NamingContext.path(segments, method).nest(RouteParam(name))
     val [type, contentType] = if (schema != null) {
         schema!!.toModel(context, SchemaContext.Write).asParameterValue(schema) to null
@@ -87,6 +87,18 @@ private suspend fun Parameter.toRouteInput(
         mediaTypeSchema.toModel(context, SchemaContext.Write) to ContentType.parse(contentType)
     } else {
         error("Parameter $name without schema or content for ${method.value} $path")
+    }
+    // The null type has one value, `null`, which no parameter style serializes: there is nothing to send.
+    if (contentType == null && (type as? Model.FreeFormJson)?.isNull == true) {
+        check(input != Parameter.Input.Path) {
+            "${method.value} $path declares the path parameter '$name' with `type: \"null\"`. A path segment cannot " +
+                "be null, so the path cannot be built."
+        }
+        ctx.warn(
+            "${method.value} $path declares the ${input.value} parameter '$name' with `type: \"null\"`, whose only " +
+                "value is `null`. A ${input.value} parameter cannot be null, so the parameter is left out."
+        )
+        return null
     }
     val style = style ?: input.defaultStyle
     val explode = explode ?: (style == Style.form)

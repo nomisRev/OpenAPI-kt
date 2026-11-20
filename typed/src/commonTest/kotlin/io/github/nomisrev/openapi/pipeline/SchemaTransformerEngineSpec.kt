@@ -54,15 +54,13 @@ val SchemaTransformerEngineSpec by testSuite {
         }
     }
 
-    test("Pre-check: type: null -> throws error") {
+    test("Pre-check: type: null -> the null model") {
         val engine = SchemaTransformerEngine.default()
         Registry(emptyApi).use { registry ->
             val scope = registry.scope()
             val schema = ResolvedSchema.Value(NamingContext.path("test"), Schema(type = Schema.Type.Basic.Null))
-            val e = assertFailsWith<IllegalStateException> {
-                engine.transform(scope, registry, schema, SchemaContext.Write)
-            }
-            assertTrue(e.message!!.contains("Null  should always be resolved"))
+            val model = engine.transform(scope, registry, schema, SchemaContext.Write)
+            assertEquals(Model.FreeFormJson(null, null, isNullable = false, title = null, isNull = true), model)
         }
     }
 

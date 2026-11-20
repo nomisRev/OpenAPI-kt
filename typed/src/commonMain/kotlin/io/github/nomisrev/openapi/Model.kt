@@ -269,10 +269,19 @@ sealed interface Model {
          * properties stays any `JsonElement` (see `issues/untyped-schema-parameters-and-form-fields-refused.md`).
          */
         val isObject: Boolean = false,
+        /**
+         * Whether this is the null type (`type: "null"`), whose only value is `null`: a
+         * `kotlinx.serialization.json.JsonNull`, which decodes `null` and nothing else. The model is not nullable: the
+         * `null` is its value, so an optional property of it is absent or `null`
+         * (`issues/null-type-schema-crash.md`).
+         */
+        val isNull: Boolean = false,
         //  val default: Default<String>?
     ) : Model {
         init {
-            require(!(isPrimitive && isObject)) { "A free-form JSON value is either a primitive or an object, not both" }
+            require(listOf(isPrimitive, isObject, isNull).count { it } <= 1) {
+                "A free-form JSON value is a primitive, an object or null, not several of them"
+            }
         }
 
         /** Whether this is any JSON value: neither only a primitive ([isPrimitive]) nor only an object ([isObject]). */

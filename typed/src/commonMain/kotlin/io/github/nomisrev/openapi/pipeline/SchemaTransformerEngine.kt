@@ -31,6 +31,7 @@ import io.github.nomisrev.openapi.registry.description
 import io.github.nomisrev.openapi.registry.isNullableModel
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.transformers.discriminatedSubtypeOrNull
+import io.github.nomisrev.openapi.transformers.nullType
 
 class SchemaTransformerEngine internal constructor(
     private val plugins: List<SchemaTransformerPlugin>,
@@ -57,7 +58,9 @@ class SchemaTransformerEngine internal constructor(
         // Pre-checks
         // An enum whose only member is `null` has no Kotlin enum ([toClosedEnum] generates its nullable underlying type,
         // which declares no class), so a `$ref` to it is that type, not a reference to a class no file declares.
-        if (schema is ResolvedSchema.Reference && !resolveReference && !schema.schema.isOnlyNullEnum()) {
+        // The null type declares no class either: a `$ref` to it is the null model.
+        val isNullType = schema.schema.type == Schema.Type.Basic.Null
+        if (schema is ResolvedSchema.Reference && !resolveReference && !schema.schema.isOnlyNullEnum() && !isNullType) {
             val name = with(ctx) {
                 schema.schema.discriminatedSubtypeOrNull(context, schema.reference.name)
             } ?: schema.name
@@ -71,9 +74,7 @@ class SchemaTransformerEngine internal constructor(
                 schema.schema.title
             )
         }
-        if (schema.schema.type == Schema.Type.Basic.Null) {
-            error("Null  should always be resolved to result in nullable types. Please report this bug. ${schema.schema}")
-        }
+        if (isNullType) return schema.nullType()
 
         // Plugin chain
         // A schema that permits `null` itself, `nullable: true` next to `allOf`/`anyOf`/`oneOf` included, models as a

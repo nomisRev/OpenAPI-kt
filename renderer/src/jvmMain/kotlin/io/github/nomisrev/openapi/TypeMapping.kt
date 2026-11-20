@@ -20,6 +20,7 @@ private val JsonElementType = ClassName("kotlinx.serialization.json", "JsonEleme
 private val JsonPrimitiveType = ClassName("kotlinx.serialization.json", "JsonPrimitive")
 private val JsonArrayType = ClassName("kotlinx.serialization.json", "JsonArray")
 private val JsonObjectType = ClassName("kotlinx.serialization.json", "JsonObject")
+private val JsonNullType = ClassName("kotlinx.serialization.json", "JsonNull")
 private val ListType = ClassName("kotlin.collections", "List")
 private val MapType = ClassName("kotlin.collections", "Map")
 
@@ -28,7 +29,7 @@ fun Model.toTypeName(config: RenderConfig): TypeName = when (this) {
         is Model.ByteArray -> BYTE_ARRAY
         is Model.RawResponse -> HttpResponseType
         is Model.Collection -> {
-            if ((inner as? Model.FreeFormJson)?.isPrimitive == false) JsonArrayType
+            if ((inner as? Model.FreeFormJson)?.let { !it.isPrimitive && !it.isNull } == true) JsonArrayType
             else ListType.parameterizedBy(inner.toTypeName(config))
         }
 
@@ -45,6 +46,8 @@ fun Model.toTypeName(config: RenderConfig): TypeName = when (this) {
         is Model.FreeFormJson -> when {
             isPrimitive -> JsonPrimitiveType
             isObject -> JsonObjectType
+            // The null type: `JsonNull` decodes `null` and nothing else, and encodes `null`.
+            isNull -> JsonNullType
             else -> JsonElementType
         }
         is Model.Object -> context.toClassName(config)
