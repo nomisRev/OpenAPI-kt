@@ -1,0 +1,235 @@
+package io.github.nomisrev.transformers
+
+import de.infix.testBalloon.framework.core.testSuite
+import io.github.nomisrev.openapi.Model
+import io.github.nomisrev.openapi.NamingContext
+import io.github.nomisrev.openapi.parser.OpenAPI
+import io.github.nomisrev.openapi.parser.ReferenceOr
+import io.github.nomisrev.openapi.registry.Registry
+import io.github.nomisrev.openapi.registry.toModel
+import io.github.nomisrev.openapi.routes.SchemaContext
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+/**
+ * The keywords of a schema object all apply, `oneOf` / `anyOf` being one of them: a value validates against the
+ * `properties` and `required` next to the union and against a branch. So each case is its branch with the properties
+ * declared next to the union, as if every branch were `allOf: [<the keywords next to the union>, <the branch>]`
+ * (`issues/union-sibling-properties-dropped.md`). A branch that already declares them stays what it is, a `$ref`
+ * included.
+ */
+val unionSiblingPropertiesSpec by testSuite {
+    fun ref(name: String): String = $$"""{ "$ref": "#/components/schemas/$$name" }"""
+
+    fun document(schemas: String): String = """
+        {
+          "openapi": "3.1.0",
+          "info": { "title": "test", "version": "1.0.0" },
+          "paths": {},
+          "components": { "schemas": { $schemas } }
+        }
+    """.trimIndent()
+
+    suspend fun modelAndWarnings(name: String, schemas: String): Pair<Model, List<String>> =
+        Registry(OpenAPI.fromJson(document(schemas))).use { registry ->
+            val model = with(registry) {
+                ReferenceOr.schema(name).toModel(NamingContext.reference(name, SchemaContext.Null), SchemaContext.Read)
+            }
+            model to registry.warnings()
+        }
+
+    /** The properties of each case, `!` for a required one: `[issue!, fixed, projects!]`. */
+    fun Model.cases(): List<List<String>> = assertIs<Model.Union>(this, "$this").cases.map { case ->
+        when (val model = case.model) {
+            is Model.Object -> model.properties.map { [name, property] -> if (property.isRequired) "$name!" else name }
+            is Model.Reference -> listOf("-> ${(model.context.head as NamingContext.Reference).name}")
+            else -> listOf(model.toString())
+        }
+    }
+
+    test("snyk.io: each case has the properties next to the union and those of its branch") {
+        val [model, warnings] = modelAndWarnings(
+            "Result",
+            """
+            "Result": {
+              "type": "object",
+              "required": ["issue"],
+              "properties": { "issue": { "type": "string" }, "fixed": { "type": "boolean" } },
+              "oneOf": [
+                { "required": ["projects"], "properties": { "projects": { "type": "array", "items": { "type": "string" } } } },
+                { "required": ["project"], "properties": { "project": { "type": "string" } } }
+              ]
+            }
+            """,
+        )
+        assertEquals(listOf(listOf("issue!", "fixed", "projects!"), listOf("issue!", "fixed", "project!")), model.cases())
+        assertEquals(emptyList(), warnings.filterNot { "named" in it })
+    }
+
+    test("wealthreader.com: the same for anyOf") {
+        val [model, _] = modelAndWarnings(
+            "EntityData",
+            """
+            "EntityData": {
+              "type": "object",
+              "required": ["success"],
+              "properties": { "success": { "type": "boolean" } },
+              "anyOf": [
+                { "properties": { "portfolios": { "type": "array", "items": { "type": "string" } } } },
+                { "properties": { "accounts": { "type": "array", "items": { "type": "string" } } } }
+              ]
+            }
+            """,
+        )
+        assertIs<Model.AnyOf>(model)
+        assertEquals(listOf(listOf("success!", "portfolios"), listOf("success!", "accounts")), model.cases())
+    }
+
+    test("github.com check-runs: a branch narrows and requires a property declared next to the union") {
+        val [model, warnings] = modelAndWarnings(
+            "CheckRun",
+            """
+            "CheckRun": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string" },
+                "status": { "type": "string", "enum": ["queued", "in_progress", "completed"] },
+                "conclusion": { "type": "string" }
+              },
+              "oneOf": [
+                { "properties": { "status": { "enum": ["completed"] } }, "required": ["status", "conclusion"],
+                  "additionalProperties": true },
+                { "properties": { "status": { "enum": ["queued", "in_progress"] } }, "additionalProperties": true }
+              ]
+            }
+            """,
+        )
+        assertEquals(listOf(listOf("name!", "status!", "conclusion!"), listOf("name!", "status", "conclusion")), model.cases())
+        val statuses = assertIs<Model.Union>(model).cases.map { case ->
+            val status = assertIs<Model.Object>(case.model).properties.getValue("status").model
+            assertIs<Model.Enum>(status, "$status").values.map { it.rawValue }
+        }
+        assertEquals(listOf(listOf("completed"), listOf("queued", "in_progress")), statuses)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("rebilly.com: a `\$ref` branch with the properties next to the union is a case of its own, with both") {
+        val [model, _] = modelAndWarnings(
+            "ReadyToPay",
+            """
+            "Amount": { "type": "object", "required": ["amount"], "properties": { "amount": { "type": "number" } } },
+            "Items": { "type": "object", "required": ["items"],
+              "properties": { "items": { "type": "array", "items": { "type": "string" } } } },
+            "ReadyToPay": {
+              "type": "object",
+              "required": ["websiteId"],
+              "properties": { "websiteId": { "type": "string" } },
+              "oneOf": [${ref("Amount")}, ${ref("Items")}]
+            }
+            """,
+        )
+        assertEquals(listOf(listOf("websiteId!", "amount!"), listOf("websiteId!", "items!")), model.cases())
+    }
+
+    test("vercel.com, atlassian.com: a branch that declares what is next to the union stays what it is") {
+        val [model, warnings] = modelAndWarnings(
+            "Record",
+            """
+            "A": { "type": "object", "required": ["kind", "value"],
+              "properties": { "kind": { "type": "string" }, "value": { "type": "string" } } },
+            "Mx": { "type": "object", "required": ["kind", "priority"],
+              "properties": { "kind": { "type": "string" }, "priority": { "type": "integer" } } },
+            "Record": {
+              "required": ["kind"],
+              "properties": { "kind": { "type": "string" } },
+              "oneOf": [${ref("A")}, ${ref("Mx")}]
+            }
+            """,
+        )
+        assertEquals(listOf(listOf("-> A"), listOf("-> Mx")), model.cases())
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("atlassian.com: `additionalProperties: false` next to the union does not close the branches") {
+        val [model, warnings] = modelAndWarnings(
+            "Variable",
+            """
+            "User": { "type": "object", "required": ["type", "accountId"],
+              "properties": { "type": { "type": "string" }, "accountId": { "type": "string" } } },
+            "Issue": { "type": "object", "required": ["type"],
+              "properties": { "type": { "type": "string" }, "key": { "type": "string" } } },
+            "Variable": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type"],
+              "properties": { "type": { "type": "string" } },
+              "oneOf": [${ref("User")}, ${ref("Issue")}]
+            }
+            """,
+        )
+        assertEquals(listOf(listOf("-> User"), listOf("-> Issue")), model.cases())
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("webflow.com: cases that would share a name are still named by the enum that tells them apart") {
+        val [model, warnings] = modelAndWarnings(
+            "Execution",
+            """
+            "Execution": {
+              "type": "object",
+              "properties": { "status": { "type": "string" }, "output": { "type": "string" } },
+              "anyOf": [
+                { "type": "object", "properties": { "status": { "type": "string", "enum": ["succeeded"] } } },
+                { "type": "object", "properties": { "status": { "type": "string", "enum": ["failed", "retry"] } } }
+              ]
+            }
+            """,
+        )
+        val names = assertIs<Model.Union>(model).cases.map { case ->
+            (assertIs<Model.Object>(case.model).context.nested.last() as NamingContext.UnionCase).value
+        }
+        assertEquals(listOf("Succeeded", "FailedOrRetry"), names)
+        assertEquals(listOf(listOf("status", "output"), listOf("status", "output")), model.cases())
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("wealthreader.com transactions: branches that add nothing leave the object of the properties") {
+        val [model, _] = modelAndWarnings(
+            "Transaction",
+            """
+            "Transaction": {
+              "type": "object",
+              "required": ["uuid"],
+              "properties": { "uuid": { "type": "string" }, "isin": { "type": "string" }, "dgs": { "type": "string" } },
+              "oneOf": [
+                { "properties": { "isin": { "type": "string" } } },
+                { "properties": { "dgs": { "type": "string" } } }
+              ]
+            }
+            """,
+        )
+        val transaction = assertIs<Model.Object>(model, "$model")
+        assertEquals(listOf("uuid", "isin", "dgs"), transaction.properties.keys.toList())
+        assertEquals(NamingContext.reference("Transaction", SchemaContext.Null), transaction.context)
+    }
+
+    test("a branch that is no object is not given the properties: they say nothing about a string") {
+        val [model, warnings] = modelAndWarnings(
+            "NameOrPerson",
+            """
+            "NameOrPerson": {
+              "properties": { "id": { "type": "string" } },
+              "oneOf": [
+                { "type": "string" },
+                { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }
+              ]
+            }
+            """,
+        )
+        val cases = assertIs<Model.Union>(model).cases.map { it.model }
+        assertIs<Model.Primitive.String>(cases[0])
+        assertEquals(listOf("id", "name"), assertIs<Model.Object>(cases[1]).properties.keys.toList())
+        assertEquals(emptyList(), warnings)
+    }
+}

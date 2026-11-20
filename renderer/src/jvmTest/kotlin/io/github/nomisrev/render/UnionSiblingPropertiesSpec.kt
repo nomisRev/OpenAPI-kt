@@ -1,0 +1,107 @@
+package io.github.nomisrev.render
+
+import de.infix.testBalloon.framework.core.testSuite
+import io.github.nomisrev.openapi.render
+
+/**
+ * `properties` declared next to a `oneOf` / `anyOf` are properties of every case
+ * (`issues/union-sibling-properties-dropped.md`). `UnionSiblingPropertiesRuntimeTest` decodes and encodes them.
+ *
+ * - `Result` (snyk.io): `issue` and `fixed` next to `oneOf: [{projects}, {project}]`.
+ * - `EntityData` (wealthreader.com): the same for `anyOf`, with optional properties in the branches.
+ * - `CheckRun` (github.com): the branches narrow `status`, declared next to them, and one requires `conclusion`.
+ * - `ReadyToPay` (rebilly.com): `$ref` branches: each case is a class of its own, with `websiteId` and the
+ *   properties of its `$ref`.
+ * - `Record` (vercel.com): the branches declare `kind` themselves: they stay the `$ref`s they are.
+ * - `Transaction` (wealthreader.com): the branches add nothing: the object of the properties.
+ */
+val unionSiblingPropertiesSpec by testSuite {
+    renderSpec(
+        unionSiblingPropertiesDocument,
+        "client/union-sibling-properties",
+    ) { apiTree, config -> apiTree.render(config) }
+}
+
+private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction")
+
+private val unionSiblingPropertiesPaths = unionNames.joinToString(",\n") { name ->
+    $$"""
+    "/$${name.replaceFirstChar(Char::lowercase)}s": { "get": { "responses": { "200": { "description": "ok", "content": {
+      "application/json": { "schema": { "$ref": "#/components/schemas/$$name" } } } } } } }
+    """.trimIndent()
+}
+
+private val unionSiblingPropertiesDocument = $$"""
+        {
+          "openapi": "3.1.0",
+          "info": { "title": "Api", "version": "0.0.1" },
+          "paths": {
+            $$unionSiblingPropertiesPaths
+          },
+          "components": {
+            "schemas": {
+              "Result": {
+                "type": "object",
+                "required": ["issue"],
+                "properties": { "issue": { "type": "string" }, "fixed": { "type": "boolean" } },
+                "oneOf": [
+                  { "title": "ForProjects", "required": ["projects"],
+                    "properties": { "projects": { "type": "array", "items": { "type": "string" } } } },
+                  { "title": "ForProject", "required": ["project"], "properties": { "project": { "type": "string" } } }
+                ]
+              },
+              "EntityData": {
+                "type": "object",
+                "required": ["success"],
+                "properties": { "success": { "type": "boolean" } },
+                "anyOf": [
+                  { "title": "Portfolios",
+                    "properties": { "portfolios": { "type": "array", "items": { "type": "string" } } } },
+                  { "title": "Accounts", "properties": { "accounts": { "type": "array", "items": { "type": "string" } } } }
+                ]
+              },
+              "CheckRun": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "status": { "type": "string", "enum": ["queued", "in_progress", "completed"] },
+                  "conclusion": { "type": "string" }
+                },
+                "oneOf": [
+                  { "properties": { "status": { "enum": ["completed"] } }, "required": ["status", "conclusion"],
+                    "additionalProperties": true },
+                  { "properties": { "status": { "enum": ["queued", "in_progress"] } }, "additionalProperties": true }
+                ]
+              },
+              "Amount": { "type": "object", "required": ["amount"], "properties": { "amount": { "type": "number" } } },
+              "Items": { "type": "object", "required": ["items"],
+                "properties": { "items": { "type": "array", "items": { "type": "string" } } } },
+              "ReadyToPay": {
+                "type": "object",
+                "required": ["websiteId"],
+                "properties": { "websiteId": { "type": "string" } },
+                "oneOf": [{ "$ref": "#/components/schemas/Amount" }, { "$ref": "#/components/schemas/Items" }]
+              },
+              "A": { "type": "object", "required": ["kind", "value"],
+                "properties": { "kind": { "type": "string", "enum": ["A"] }, "value": { "type": "string" } } },
+              "Mx": { "type": "object", "required": ["kind", "priority"],
+                "properties": { "kind": { "type": "string", "enum": ["MX"] }, "priority": { "type": "integer" } } },
+              "Record": {
+                "required": ["kind"],
+                "properties": { "kind": { "type": "string" } },
+                "oneOf": [{ "$ref": "#/components/schemas/A" }, { "$ref": "#/components/schemas/Mx" }]
+              },
+              "Transaction": {
+                "type": "object",
+                "required": ["uuid"],
+                "properties": { "uuid": { "type": "string" }, "isin": { "type": "string" }, "dgs": { "type": "string" } },
+                "oneOf": [
+                  { "properties": { "isin": { "type": "string" } } },
+                  { "properties": { "dgs": { "type": "string" } } }
+                ]
+              }
+            }
+          }
+        }
+        """.trimIndent()

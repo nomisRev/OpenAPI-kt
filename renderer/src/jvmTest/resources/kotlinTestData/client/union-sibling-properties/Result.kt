@@ -1,0 +1,70 @@
+package io.github.nomisrev.render.test.client.union.sibling.properties
+
+import kotlin.Boolean
+import kotlin.OptIn
+import kotlin.String
+import kotlin.collections.List
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.InternalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PolymorphicKind
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+
+@Serializable(with = Result.Serializer::class)
+public sealed interface Result {
+  @OptIn(ExperimentalSerializationApi::class)
+  @Serializable
+  public data class ForProjects(
+    public val issue: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val fixed: Boolean? = null,
+    public val projects: List<String>,
+  ) : Result
+
+  @OptIn(ExperimentalSerializationApi::class)
+  @Serializable
+  public data class ForProject(
+    public val issue: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val fixed: Boolean? = null,
+    public val project: String,
+  ) : Result
+
+  public object Serializer : KSerializer<Result> {
+    @OptIn(
+      InternalSerializationApi::class,
+      ExperimentalSerializationApi::class,
+    )
+    override val descriptor: SerialDescriptor =
+        buildSerialDescriptor("io.github.nomisrev.render.test.client.union.sibling.properties.Result", PolymorphicKind.SEALED) {
+      element("ForProjects", ForProjects.serializer().descriptor)
+      element("ForProject", ForProject.serializer().descriptor)
+    }
+
+    override fun deserialize(decoder: Decoder): Result {
+      val value = decoder.decodeSerializableValue(JsonElement.serializer())
+      val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "projects" in value -> json.decodeFromJsonElement(ForProjects.serializer(), value)
+        "project" in value -> json.decodeFromJsonElement(ForProject.serializer(), value)
+        else -> throw UnionSerializationException(value, "expected one of the keys [projects, project]")
+      }
+    }
+
+    override fun serialize(encoder: Encoder, `value`: Result) {
+      when(value) {
+        is ForProjects -> encoder.encodeSerializableValue(ForProjects.serializer(), value)
+        is ForProject -> encoder.encodeSerializableValue(ForProject.serializer(), value)
+      }
+    }
+  }
+}

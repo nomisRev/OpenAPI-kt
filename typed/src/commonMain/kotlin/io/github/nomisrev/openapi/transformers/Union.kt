@@ -36,9 +36,11 @@ suspend fun ResolvedSchema.buildOneOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
-    val discriminator = resolveUnionDiscriminator(subtypes)
+    val branches = withDeclaredNextTo(subtypes)
+    branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
+    val discriminator = resolveUnionDiscriminator(branches.declared)
     val dispatch = classifyDispatch(discriminator)
-    val built = buildUnionCases(context, subtypes, discriminator, dispatch)
+    val built = buildUnionCases(context, branches.declared, branches.modelled, discriminator, dispatch)
     built.single?.let { return collapsedUnion(it, subtypes) }
     val cases = built.cases
     return Model.OneOf(
@@ -57,9 +59,11 @@ suspend fun ResolvedSchema.buildAnyOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
-    val discriminator = resolveUnionDiscriminator(subtypes)
+    val branches = withDeclaredNextTo(subtypes)
+    branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
+    val discriminator = resolveUnionDiscriminator(branches.declared)
     val dispatch = classifyDispatch(discriminator)
-    val built = buildUnionCases(context, subtypes, discriminator, dispatch)
+    val built = buildUnionCases(context, branches.declared, branches.modelled, discriminator, dispatch)
     built.single?.let { return collapsedUnion(it, subtypes) }
     val cases = built.cases
     return Model.AnyOf(
@@ -84,6 +88,71 @@ private suspend fun ResolvedSchema.collapsedUnion(model: Model, subtypes: List<R
         isNullable = model.isNullable || isNullable || subtypes.hasNullableMember(),
         title = schema.title ?: model.title,
     )
+
+/**
+ * The branches as they are modelled: each object branch with the `properties` declared next to the union, and the
+ * `required` that comes with them, as if it were `allOf: [<those keywords>, <the branch>]`.
+ * The keywords of a schema all apply, so a value validates against them and against a branch: snyk.io's `results`
+ * declare `issue` and `isFixed` next to `oneOf: [{projects}, {project}]`, and each case has them.
+ *
+ * A branch that already declares them stays what it is, a `$ref` included (vercel.com, atlassian.com), and so does a
+ * branch that is no object, which `properties` say nothing about. A branch whose declarations cannot be merged with
+ * them is left as it is too, with a warning: such a union was generated before the keywords next to it were read,
+ * and still is.
+ */
+context(ctx: Registry.Scope)
+private suspend fun ResolvedSchema.withDeclaredNextTo(subtypes: List<ReferenceOr<Schema>>): UnionBranches {
+    if (schema.properties.isNullOrEmpty()) return UnionBranches(subtypes, subtypes)
+    // Not `additionalProperties`: `false` next to the union would forbid what the branches declare (atlassian.com).
+    val own = Schema(required = schema.required, properties = schema.properties)
+    val declared = mutableListOf<ReferenceOr<Schema>>()
+    val modelled = mutableListOf<ReferenceOr<Schema>>()
+    val mergedInline = mutableListOf<Schema>()
+    for (branch in subtypes) {
+        val target = branch.peek()
+        val merged = if (target.isNull() || !target.withoutNull().admitsObjects()) null else try {
+            // Only whether they merge, and to what: the case is modelled from the `allOf`, as one written in the
+            // document is.
+            own.merge(target).takeUnless { it.sameObjectAs(Schema().merge(target)) }
+        } catch (e: IllegalArgumentException) {
+            ctx.registry().warn(
+                "Union ${name.describe()}: the properties declared next to its branches cannot be merged with " +
+                    "a branch (${e.message}). That case is generated without them."
+            )
+            null
+        }
+        if (merged != null && branch is ReferenceOr.Value<Schema>) {
+            // An inline branch that adds nothing another one does not is that one.
+            if (mergedInline.any { it.sameObjectAs(merged) }) continue
+            mergedInline += merged
+        }
+        declared += branch
+        modelled += if (merged == null) branch else ReferenceOr.value(Schema(allOf = listOf(ReferenceOr.value(own), branch)))
+    }
+    return UnionBranches(declared, modelled)
+}
+
+/**
+ * The branches of a union: as [declared], which names and tags the cases, and as [modelled] ([withDeclaredNextTo]).
+ * Inline branches that are one object with the properties next to the union are one branch.
+ */
+private class UnionBranches(val declared: List<ReferenceOr<Schema>>, val modelled: List<ReferenceOr<Schema>>) {
+    /** The only branch left of several, an object with the properties next to the union: the union is that object. */
+    val single: ReferenceOr<Schema>? get() = modelled.singleOrNull()?.takeIf { it !== declared.single() }
+}
+
+/** Whether both schemas declare the same properties, require the same ones and are as open. */
+private fun Schema.sameObjectAs(other: Schema): Boolean =
+    properties.orEmpty() == other.properties.orEmpty() &&
+        required.toSet() == other.required.toSet() &&
+        additionalProperties == other.additionalProperties
+
+/** Whether a value of this schema can be an object: it has no `type`, or `object` is (one of) its `type`. */
+private fun Schema.admitsObjects(): Boolean = when (val type = type) {
+    null -> true
+    is Type.Basic -> type == Type.Basic.Object
+    is Type.Array -> Type.Basic.Object in type.types
+}
 
 private data class UnionDiscriminator(
     val propertyName: String,
@@ -153,10 +222,14 @@ private suspend fun List<ReferenceOr<Schema>>.inferTagOnlyDiscriminatorOrNull():
 /** The cases of a union; [single] is set instead when all its branches are one case, the type is then that model. */
 private class BuiltUnionCases(val cases: List<Model.Union.Case>, val single: Model? = null)
 
-/** One branch of a union as modelled: [context] is the name it was modelled under. */
+/**
+ * One branch of a union as modelled ([subtype]): [context] is the name it was modelled under, [declared] the branch
+ * as the document declares it, without the properties next to the union.
+ */
 private class BuiltCase(
     val index: Int,
     val subtype: ReferenceOr<Schema>,
+    val declared: ReferenceOr<Schema>,
     val context: NamingContext,
     val case: Model.Union.Case,
 )
@@ -165,10 +238,13 @@ context(ctx: Registry.Scope)
 private suspend fun ResolvedSchema.buildUnionCases(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
+    /** [subtypes] as they are modelled ([withDeclaredNextTo]); the cases are named and tagged by [subtypes]. */
+    modelled: List<ReferenceOr<Schema>>,
     discriminator: UnionDiscriminator?,
     dispatch: UnionDispatch,
 ): BuiltUnionCases {
     val uniqueSubtypes = subtypes.distinct()
+    val uniqueModelled = uniqueSubtypes.map { modelled[subtypes.indexOf(it)] }
     val caseDiscriminators = discriminator?.caseValues ?: List(uniqueSubtypes.size) { emptySet() }
     val singleTagCounts = caseDiscriminators
         .mapNotNull { it.singleOrNull() }
@@ -189,9 +265,13 @@ private suspend fun ResolvedSchema.buildUnionCases(
                                 (dispatch !is UnionDispatch.TaggedCustom || singleTagCounts[tag] == 1)
                     }
                     ?.let { name.nest(NamingContext.UnionCase(it)) }
+                    // A `$ref` with the properties next to the union is a class of its own, named after the `$ref`.
+                    ?: (refOrSchema as? ReferenceOr.Reference)
+                        ?.takeIf { uniqueModelled[index] !== refOrSchema && it.ref != "#" }
+                        ?.let { name.nest(NamingContext.UnionCase(it.ref.schemaName())) }
                     ?: name.unionCase(index, refOrSchema, uniqueSubtypes, context)
         }
-    }
+    }.namedByEnumWhereByPosition(uniqueSubtypes, uniqueModelled, name)
 
     /**
      * We need to make unionCase NamingContext name generation more powerful:
@@ -207,7 +287,7 @@ private suspend fun ResolvedSchema.buildUnionCases(
      *  then the non-referenced case should inherit the outer name.
      */
     suspend fun buildCase(index: Int, caseContext: NamingContext): Model.Union.Case =
-        uniqueSubtypes[index].resolve(caseContext, context) { scope, resolved ->
+        uniqueModelled[index].resolve(caseContext, context) { scope, resolved ->
             val discriminatorValues = caseDiscriminators[index]
             val model = when (dispatch) {
                 is UnionDispatch.NativeDiscriminator -> with(scope) {
@@ -235,10 +315,35 @@ private suspend fun ResolvedSchema.buildUnionCases(
             Model.Union.Case(model.asFreeFormObjectBranch(resolved), discriminatorValues)
         }
 
-    val built = uniqueSubtypes.mapIndexed { index, subtype ->
-        BuiltCase(index, subtype, unionContexts[index], buildCase(index, unionContexts[index]))
+    val built = uniqueModelled.mapIndexed { index, subtype ->
+        BuiltCase(index, subtype, uniqueSubtypes[index], unionContexts[index], buildCase(index, unionContexts[index]))
     }
     return separateCases(built, ::buildCase, context)
+}
+
+/**
+ * Inline branches that have the properties next to the union and no name of their own (`One`, `Two`) are named after
+ * the values of an enum property that tells them apart, when one does: GitHub's check runs are `Completed` and
+ * `QueuedOrInProgress`, by the `status` each branch narrows.
+ */
+context(ctx: Registry.Scope)
+private suspend fun List<NamingContext>.namedByEnumWhereByPosition(
+    subtypes: List<ReferenceOr<Schema>>,
+    modelled: List<ReferenceOr<Schema>>,
+    union: NamingContext,
+): List<NamingContext> {
+    val byPosition = indices.filter { index ->
+        subtypes[index] is ReferenceOr.Value<Schema> && modelled[index] !== subtypes[index] &&
+            (this[index].nested.lastOrNull() as? NamingContext.UnionCase)?.value in caseIndex
+    }
+    if (byPosition.size < 2) return this
+    val names = byPosition.map { subtypes[it].peek() }.enumNames() ?: return this
+    val taken = (indices - byPosition.toSet()).mapNotNull { (this[it].nested.lastOrNull() as? NamingContext.UnionCase)?.value }
+    if (names.distinct().size != names.size || names.any { it in taken }) return this
+    return mapIndexed { index, context ->
+        val position = byPosition.indexOf(index)
+        if (position < 0) context else union.nest(NamingContext.UnionCase(names[position]))
+    }
 }
 
 /**
@@ -349,8 +454,12 @@ private fun BuiltCase.collisionKey(): String? = when (val model = case.model) {
  * same naming the code gives a string enum case. `null` when no property does.
  */
 context(ctx: Registry.Scope)
-private suspend fun List<BuiltCase>.enumCaseNames(): List<String>? {
-    val schemas = map { it.subtype.peek() }
+private suspend fun List<BuiltCase>.enumCaseNames(): List<String>? = map { it.declared.peek() }.enumNames()
+
+/** A name for each of [this] after the values of a string enum property that tells them apart, or `null`. */
+context(ctx: Registry.Scope)
+private suspend fun List<Schema>.enumNames(): List<String>? {
+    val schemas = this
     val candidates = schemas.first().properties?.keys.orEmpty()
     for (property in candidates) {
         val values = schemas.map { schema ->

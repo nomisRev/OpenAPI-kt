@@ -1,0 +1,125 @@
+package io.github.nomisrev.render
+
+import io.github.nomisrev.render.test.client.union.sibling.properties.Api
+import io.github.nomisrev.render.test.client.union.sibling.properties.CheckRun
+import io.github.nomisrev.render.test.client.union.sibling.properties.EntityData
+import io.github.nomisrev.render.test.client.union.sibling.properties.ReadyToPay
+import io.github.nomisrev.render.test.client.union.sibling.properties.Record
+import io.github.nomisrev.render.test.client.union.sibling.properties.Result
+import io.github.nomisrev.render.test.client.union.sibling.properties.Transaction
+import io.github.nomisrev.render.test.client.union.sibling.properties.UnionSerializationException
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.http.HttpHeaders
+import io.ktor.http.headersOf
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * Runtime check for the `client/union-sibling-properties` golden, with the default `Json` and Ktor's `json()`: the
+ * properties declared next to a `oneOf` / `anyOf` are read into, and written from, every case
+ * (`issues/union-sibling-properties-dropped.md`). Before, the default `Json` refused them as unknown keys, and Ktor's
+ * dropped them.
+ */
+class UnionSiblingPropertiesRuntimeTest {
+    private fun api(body: String) =
+        Api(HttpClient(MockEngine {
+            respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        }) {
+            install(ContentNegotiation) { json() }
+        })
+
+    private inline fun <reified T> decode(json: String): T = Json.decodeFromString(serializer<T>(), json)
+
+    /** [json] decodes as [expected], and [expected] encodes back to [json]. */
+    private inline fun <reified T> assertDecodes(json: String, expected: T) {
+        val serializer: KSerializer<T> = serializer()
+        assertEquals(expected, Json.decodeFromString(serializer, json))
+        assertEquals(Json.parseToJsonElement(json), Json.parseToJsonElement(Json.encodeToString(serializer, expected)))
+    }
+
+    /** [json] is malformed for the case it selects: that case's own error, mentioning [text], not a union error. */
+    private inline fun <reified T> assertCaseError(json: String, text: String) {
+        val error = assertFailsWith<SerializationException> { decode<T>(json) }
+        assertFalse(error is UnionSerializationException, "Expected the case's own error, but was: ${error.message}")
+        assertTrue(text in error.message.orEmpty(), "Expected '$text' in: ${error.message}")
+    }
+
+    @Test
+    fun everyCaseHasThePropertiesNextToTheUnion(): Unit = runBlocking {
+        assertEquals(
+            Result.ForProjects(issue = "i", fixed = true, projects = listOf("p")),
+            api("{\"issue\":\"i\",\"fixed\":true,\"projects\":[\"p\"]}").results.get(),
+        )
+        assertDecodes<Result>("{\"issue\":\"i\",\"fixed\":true,\"projects\":[\"p\"]}", Result.ForProjects("i", true, listOf("p")))
+        assertDecodes<Result>("{\"issue\":\"i\",\"project\":\"p\"}", Result.ForProject(issue = "i", project = "p"))
+    }
+
+    /** `issue` is required next to the union, so it is required of every case. */
+    @Test
+    fun aPropertyRequiredNextToTheUnionIsRequiredOfTheCase(): Unit = runBlocking {
+        assertCaseError<Result>("{\"project\":\"p\"}", "issue")
+    }
+
+    @Test
+    fun theSameForAnyOf(): Unit = runBlocking {
+        assertEquals(
+            EntityData.Accounts(success = true, accounts = listOf("a")),
+            api("{\"success\":true,\"accounts\":[\"a\"]}").entityDatas.get(),
+        )
+        assertDecodes<EntityData>("{\"success\":true,\"portfolios\":[\"p\"]}", EntityData.Portfolios(true, listOf("p")))
+        // Neither branch requires its property: an object with the shared properties only is the first case.
+        assertDecodes<EntityData>("{\"success\":false}", EntityData.Portfolios(success = false))
+    }
+
+    /** GitHub's check runs: the branches narrow `status`, and a completed one requires `conclusion`. */
+    @Test
+    fun aBranchNarrowsAndRequiresAPropertyDeclaredNextToTheUnion(): Unit = runBlocking {
+        assertEquals(
+            CheckRun.Completed("build", CheckRun.Completed.Status.Completed, "success"),
+            api("{\"name\":\"build\",\"status\":\"completed\",\"conclusion\":\"success\"}").checkRuns.get(),
+        )
+        assertDecodes<CheckRun>(
+            "{\"name\":\"build\",\"status\":\"queued\"}",
+            CheckRun.QueuedOrInProgress(name = "build", status = CheckRun.QueuedOrInProgress.Status.Queued),
+        )
+        assertDecodes<CheckRun>("{\"name\":\"build\"}", CheckRun.QueuedOrInProgress(name = "build"))
+        assertCaseError<CheckRun>("{\"name\":\"build\",\"status\":\"completed\"}", "conclusion")
+        assertCaseError<CheckRun>("{\"status\":\"queued\"}", "name")
+    }
+
+    /** A `$ref` branch cannot carry more properties: the case is a class of its own, with those of both. */
+    @Test
+    fun aReferencedBranchIsACaseOfItsOwnWithBoth(): Unit = runBlocking {
+        assertEquals(
+            ReadyToPay.Amount(websiteId = "w", amount = 1.5),
+            api("{\"websiteId\":\"w\",\"amount\":1.5}").readyToPays.get(),
+        )
+        assertDecodes<ReadyToPay>("{\"websiteId\":\"w\",\"items\":[\"i\"]}", ReadyToPay.Items("w", listOf("i")))
+        assertCaseError<ReadyToPay>("{\"amount\":1.5}", "websiteId")
+    }
+
+    /** The branches declare `kind` themselves: nothing changes, they are the cases of a discriminated union. */
+    @Test
+    fun aBranchThatDeclaresThePropertiesStaysWhatItIs(): Unit = runBlocking {
+        assertEquals(Record.A("v"), api("{\"kind\":\"A\",\"value\":\"v\"}").records.get())
+        assertDecodes<Record>("{\"kind\":\"MX\",\"priority\":10}", Record.MX(10))
+    }
+
+    @Test
+    fun branchesThatAddNothingLeaveTheObject(): Unit = runBlocking {
+        assertEquals(Transaction("u", isin = "x"), api("{\"uuid\":\"u\",\"isin\":\"x\"}").transactions.get())
+        assertDecodes<Transaction>("{\"uuid\":\"u\",\"dgs\":\"d\"}", Transaction("u", dgs = "d"))
+    }
+}
