@@ -34,7 +34,7 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
 /**
  * The body of a structural union's `deserialize` from its [Model.Union.decision]: checks on the decoded JSON value
  * select one case, which is decoded once with its serializer. `null` (today's code applies) for a union without a
- * decision, for another dispatch, and for a decision that would not let a case read a JSON kind its serializer reads
+ * decision, for a native discriminator, and for a decision that would not let a case read a JSON kind its serializer reads
  * ([routesEveryKindOfEveryCase]).
  *
  * The nodes are checks in a `when`: [ByKind] the kind of the value, [ByTag] the string value of the tag, [ByKey] the
@@ -81,13 +81,19 @@ internal fun Model.Union.decisionDeserializeCodeOrNull(
     externalTypeNames: Map<ClassName, TypeName>,
 ): CodeBlock? {
     val decision = decision ?: return null
-    if (dispatch != UnionDispatch.Structural) return null
+    // A native discriminator is kotlinx.serialization's own polymorphism.
+    val discriminator = when (val dispatch = dispatch) {
+        is UnionDispatch.NativeDiscriminator -> return null
+        is UnionDispatch.TaggedCustom -> dispatch.propertyName
+        UnionDispatch.Structural -> null
+    }
     if (decision.nodes().flatMap { it.caseIndices() }.any { it !in declarationCases.indices }) return null
     // Today an `anyOf` of objects that each but one have a key no other declares reads an object without such keys as
     // that one (`AnyOfUniqueKeyDispatch`): it is tried first where the decision still tries several cases.
     val uniqueKeys = (this as? Model.AnyOf)?.uniqueKeyDispatchAnalysis()
     val withoutUniqueKeys = uniqueKeys?.let { analysis -> cases.indices.singleOrNull { analysis.uniqueKeysFor(cases[it]).isEmpty() } }
-    val renderer = DecisionRenderer(config, originalClassName, className, declarationCases, externalTypeNames, withoutUniqueKeys)
+    val renderer =
+        DecisionRenderer(config, originalClassName, className, declarationCases, externalTypeNames, withoutUniqueKeys, discriminator)
     val caseKinds = declarationCases.map { [case, _] -> case.model.jsonTokenKinds(config) }
     val rootKinds = if (decision is ByKind) null else caseKinds.flatMapTo(mutableSetOf()) { it }.takeIf { it != AllTokenKinds }
     if (!routesEveryKindOfEveryCase(decision, caseKinds, rootKinds, ignoreNull = isNullable, renderer)) return null
@@ -403,6 +409,11 @@ private class DecisionRenderer(
     val externalTypeNames: Map<ClassName, TypeName>,
     /** A case that `attemptDeserialize` tries before the others it can select. */
     val triedFirst: Int?,
+    /**
+     * The property of the union's declared or inferred discriminator ([UnionDispatch.TaggedCustom]): its tag at the
+     * value is the text of any primitive (the tag `1` of an integer property), not only of a string.
+     */
+    val discriminator: String? = null,
 ) {
     /**
      * [rootKinds]: the kinds the cases read, when the root is not a [ByKind] and they are not every kind: another
@@ -1004,13 +1015,11 @@ private class DecisionRenderer(
         val groups = linkedMapOf<UnionDecision, MutableList<String>>()
         node.tags.forEach { [tag, decision] -> groups.getOrPut(decision) { mutableListOf() } += tag }
         val expected = at.expectedTag(node.property, node.tags.keys.joinToString(", ", "[", "]"))
+        val tag =
+            if (at.isRoot && node.property == discriminator) CodeBlock.of("(%L[%S] as? %T)?.content", at.name, node.property, DecisionJsonPrimitiveType)
+            else CodeBlock.of("(%L[%S] as? %T)?.takeIf { it.isString }?.content", at.name, node.property, DecisionJsonPrimitiveType)
         return CodeBlock.builder()
-            .add(
-                "when ((%L[%S] as? %T)?.takeIf { it.isString }?.content) {\n",
-                at.name,
-                node.property,
-                DecisionJsonPrimitiveType,
-            )
+            .add("when (%L) {\n", tag)
             .indent()
             .apply {
                 groups.forEach { [decision, tags] ->

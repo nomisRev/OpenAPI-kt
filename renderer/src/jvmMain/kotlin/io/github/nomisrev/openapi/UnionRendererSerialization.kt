@@ -135,8 +135,10 @@ private fun buildDeserializeFunction(
     externalTypeNames: Map<ClassName, TypeName>,
 ): FunSpec {
     val code = when (val dispatch = union.dispatch) {
+        // The decision, if it is rendered; else the dispatch on the tag that tries the cases of a shared tag.
         is UnionDispatch.TaggedCustom ->
-            buildTaggedCustomDeserializeCode(
+            union.decisionDeserializeCodeOrNull(config, originalClassName, className, declarationCases, externalTypeNames)
+                ?: buildTaggedCustomDeserializeCode(
                 propertyName = dispatch.propertyName,
                 config = config,
                 originalClassName = originalClassName,

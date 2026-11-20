@@ -14,7 +14,6 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.PolymorphicKind
@@ -361,12 +360,11 @@ public data class VectorStoreSearchRequest(
           override fun deserialize(decoder: Decoder): Filters {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            val obj = value as? JsonObject
-            val tag = (obj?.get("type") as? JsonPrimitive)?.content
-            when(tag) {
-              "eq", "ne", "gt", "gte", "lt", "lte" -> return json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
-              "and", "or" -> return CaseCompoundFilter(json.decodeFromJsonElement(io.openai.model.CompoundFilter.serializer(), value))
-              else -> throw SerializationException("Unknown tag: " + tag + " for io.openai.model.VectorStoreSearchRequest.Filters.CompoundFilter.Filters")
+            if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+            return when ((value["type"] as? JsonPrimitive)?.content) {
+              "eq", "ne", "gt", "gte", "lt", "lte" -> json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
+              "and", "or" -> CaseCompoundFilter(json.decodeFromJsonElement(io.openai.model.CompoundFilter.serializer(), value))
+              else -> throw UnionSerializationException(value, "expected 'type' to be one of [eq, ne, gt, gte, lt, lte, and, or]")
             }
           }
 
@@ -405,12 +403,11 @@ public data class VectorStoreSearchRequest(
       override fun deserialize(decoder: Decoder): Filters {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        val obj = value as? JsonObject
-        val tag = (obj?.get("type") as? JsonPrimitive)?.content
-        when(tag) {
-          "eq", "ne", "gt", "gte", "lt", "lte" -> return json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
-          "and", "or" -> return json.decodeFromJsonElement(CompoundFilter.serializer(), value)
-          else -> throw SerializationException("Unknown tag: " + tag + " for io.openai.model.VectorStoreSearchRequest.Filters")
+        if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+        return when ((value["type"] as? JsonPrimitive)?.content) {
+          "eq", "ne", "gt", "gte", "lt", "lte" -> json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
+          "and", "or" -> json.decodeFromJsonElement(CompoundFilter.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [eq, ne, gt, gte, lt, lte, and, or]")
         }
       }
 

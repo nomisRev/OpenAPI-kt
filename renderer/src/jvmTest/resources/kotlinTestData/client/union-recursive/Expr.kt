@@ -14,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -47,15 +48,12 @@ public sealed interface Expr {
     override fun deserialize(decoder: Decoder): Expr {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val obj = value as? JsonObject
-      val tag = (obj?.get("kind") as? JsonPrimitive)?.content
-      when(tag) {
-        "lit" -> return json.decodeFromJsonElement(Lit.serializer(), value)
-        else -> {
-          return json.attemptDeserialize(
-            value,
-            CaseExprList::class to { CaseExprList(decodeFromJsonElement(ListSerializer(Expr.serializer()), it)) },
-          )
+      if (!(value is JsonArray || value is JsonObject)) throw UnionSerializationException(value, "expected an array or an object")
+      return when {
+        value !is JsonObject -> CaseExprList(json.decodeFromJsonElement(ListSerializer(Expr.serializer()), value))
+        else -> when ((value["kind"] as? JsonPrimitive)?.content) {
+          "lit" -> json.decodeFromJsonElement(Lit.serializer(), value)
+          else -> CaseExprList(json.decodeFromJsonElement(ListSerializer(Expr.serializer()), value))
         }
       }
     }

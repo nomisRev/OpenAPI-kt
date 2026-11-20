@@ -35,8 +35,9 @@ sealed interface UnionDecision {
 
     /**
      * By the string value of the object property [property], the tag: the decision for each tag. Either a declared
-     * or inferred discriminator ([UnionDispatch.NativeDiscriminator], [UnionDispatch.TaggedCustom]) or a required
-     * property that every case declares as an enum with values no other case has.
+     * or inferred discriminator ([UnionDispatch.NativeDiscriminator], [UnionDispatch.TaggedCustom], where a tag that
+     * several cases have is decided among them) or a required property that every case declares as an enum with
+     * values no other case has.
      */
     @Serializable
     @SerialName("ByTag")
@@ -107,7 +108,8 @@ sealed interface UnionDecision {
 
     /**
      * [decision], and [fallback] for every value [decision] selects nothing for: a free-form case (any JSON value,
-     * or any object), which is selected only when no more specific case is (see [UnionDecisionRules.freeFormFallback]).
+     * or any object), which is selected only when no more specific case is (see [UnionDecisionRules.freeFormFallback]);
+     * or the cases without a tag of a union with a discriminator, for a value that no tag selects.
      */
     @Serializable
     @SerialName("Fallback")

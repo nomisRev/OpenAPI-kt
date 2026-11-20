@@ -6,7 +6,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
@@ -45,12 +44,11 @@ public sealed interface TaggedNullableMemberPet {
     override fun deserialize(decoder: Decoder): TaggedNullableMemberPet {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val obj = value as? JsonObject
-      val tag = (obj?.get("petType") as? JsonPrimitive)?.content
-      when(tag) {
-        "cat", "kitty" -> return json.decodeFromJsonElement(NullableCat.serializer(), value)
-        "dog" -> return json.decodeFromJsonElement(Dog.serializer(), value)
-        else -> throw SerializationException("Unknown tag: " + tag + " for io.github.nomisrev.render.test.client.discriminated.union.nullable.TaggedNullableMemberPet")
+      if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+      return when ((value["petType"] as? JsonPrimitive)?.content) {
+        "cat", "kitty" -> json.decodeFromJsonElement(NullableCat.serializer(), value)
+        "dog" -> json.decodeFromJsonElement(Dog.serializer(), value)
+        else -> throw UnionSerializationException(value, "expected 'petType' to be one of [cat, kitty, dog]")
       }
     }
 

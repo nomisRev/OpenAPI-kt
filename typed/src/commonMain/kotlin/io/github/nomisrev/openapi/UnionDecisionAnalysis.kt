@@ -323,7 +323,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     fun decide(union: Model.Union): UnionDecision {
         val decision = when (val dispatch = union.dispatch) {
             is UnionDispatch.NativeDiscriminator -> taggedByDispatch(union, dispatch.propertyName)
-            is UnionDispatch.TaggedCustom -> taggedByDispatch(union, dispatch.propertyName)
+            is UnionDispatch.TaggedCustom -> taggedCustom(union, dispatch.propertyName)
             UnionDispatch.Structural -> {
                 val path = setOf(union.context)
                 decide(
@@ -343,6 +343,25 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         val tags = linkedMapOf<String, UnionDecision>()
         union.cases.forEachIndexed { index, case -> case.discriminatorValues.forEach { if (it !in tags) tags[it] = Case(index) } }
         return ByTag(property, tags)
+    }
+
+    /**
+     * A declared or inferred discriminator whose tags do not each select one case: a tag selects its cases, which are
+     * decided among themselves when it has several, and the cases without a tag are decided among themselves for
+     * every value that no tag selects.
+     */
+    private fun taggedCustom(union: Model.Union, property: String): UnionDecision {
+        val path = setOf(union.context)
+        fun among(indices: List<Int>): UnionDecision =
+            if (indices.size == 1) Case(indices.single())
+            else decide(indices.map { Candidate(it, emptyList(), union.cases[it].model, path) }, depth = 0, top = true)
+        val byTag = linkedMapOf<String, MutableList<Int>>()
+        union.cases.forEachIndexed { index, case ->
+            case.discriminatorValues.distinct().forEach { byTag.getOrPut(it) { mutableListOf() } += index }
+        }
+        val tagged = ByTag(property, byTag.mapValues { [_, indices] -> among(indices) })
+        val untagged = union.cases.indices.filter { union.cases[it].discriminatorValues.isEmpty() }
+        return if (untagged.isEmpty()) tagged else Fallback(tagged, among(untagged))
     }
 
     private fun report(union: Model.Union, decision: UnionDecision) {

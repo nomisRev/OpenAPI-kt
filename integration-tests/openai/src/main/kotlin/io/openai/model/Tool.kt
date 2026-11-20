@@ -14,7 +14,6 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.PolymorphicKind
@@ -955,25 +954,24 @@ public sealed interface Tool {
     override fun deserialize(decoder: Decoder): Tool {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val obj = value as? JsonObject
-      val tag = (obj?.get("type") as? JsonPrimitive)?.content
-      when(tag) {
-        "function" -> return json.decodeFromJsonElement(Function.serializer(), value)
-        "file_search" -> return json.decodeFromJsonElement(FileSearch.serializer(), value)
-        "computer" -> return json.decodeFromJsonElement(Computer.serializer(), value)
-        "computer_use_preview" -> return json.decodeFromJsonElement(ComputerUsePreview.serializer(), value)
-        "web_search", "web_search_2025_08_26" -> return json.decodeFromJsonElement(WebSearchTool.serializer(), value)
-        "mcp" -> return json.decodeFromJsonElement(Mcp.serializer(), value)
-        "code_interpreter" -> return json.decodeFromJsonElement(CodeInterpreter.serializer(), value)
-        "image_generation" -> return json.decodeFromJsonElement(ImageGeneration.serializer(), value)
-        "local_shell" -> return json.decodeFromJsonElement(LocalShell.serializer(), value)
-        "shell" -> return json.decodeFromJsonElement(Shell.serializer(), value)
-        "custom" -> return json.decodeFromJsonElement(Custom.serializer(), value)
-        "namespace" -> return json.decodeFromJsonElement(Namespace.serializer(), value)
-        "tool_search" -> return json.decodeFromJsonElement(ToolSearch.serializer(), value)
-        "web_search_preview", "web_search_preview_2025_03_11" -> return json.decodeFromJsonElement(WebSearchPreviewTool.serializer(), value)
-        "apply_patch" -> return json.decodeFromJsonElement(ApplyPatch.serializer(), value)
-        else -> throw SerializationException("Unknown tag: " + tag + " for io.openai.model.Tool")
+      if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+      return when ((value["type"] as? JsonPrimitive)?.content) {
+        "function" -> json.decodeFromJsonElement(Function.serializer(), value)
+        "file_search" -> json.decodeFromJsonElement(FileSearch.serializer(), value)
+        "computer" -> json.decodeFromJsonElement(Computer.serializer(), value)
+        "computer_use_preview" -> json.decodeFromJsonElement(ComputerUsePreview.serializer(), value)
+        "web_search", "web_search_2025_08_26" -> json.decodeFromJsonElement(WebSearchTool.serializer(), value)
+        "mcp" -> json.decodeFromJsonElement(Mcp.serializer(), value)
+        "code_interpreter" -> json.decodeFromJsonElement(CodeInterpreter.serializer(), value)
+        "image_generation" -> json.decodeFromJsonElement(ImageGeneration.serializer(), value)
+        "local_shell" -> json.decodeFromJsonElement(LocalShell.serializer(), value)
+        "shell" -> json.decodeFromJsonElement(Shell.serializer(), value)
+        "custom" -> json.decodeFromJsonElement(Custom.serializer(), value)
+        "namespace" -> json.decodeFromJsonElement(Namespace.serializer(), value)
+        "tool_search" -> json.decodeFromJsonElement(ToolSearch.serializer(), value)
+        "web_search_preview", "web_search_preview_2025_03_11" -> json.decodeFromJsonElement(WebSearchPreviewTool.serializer(), value)
+        "apply_patch" -> json.decodeFromJsonElement(ApplyPatch.serializer(), value)
+        else -> throw UnionSerializationException(value, "expected 'type' to be one of [function, file_search, computer, computer_use_preview, web_search, web_search_2025_08_26, mcp, code_interpreter, image_generation, local_shell, shell, custom, namespace, tool_search, web_search_preview, web_search_preview_2025_03_11, apply_patch]")
       }
     }
 

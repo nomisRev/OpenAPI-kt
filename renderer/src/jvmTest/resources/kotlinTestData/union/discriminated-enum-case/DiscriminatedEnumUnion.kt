@@ -49,18 +49,12 @@ public sealed interface DiscriminatedEnumUnion {
     override fun deserialize(decoder: Decoder): DiscriminatedEnumUnion {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val obj = value as? JsonObject
-      val tag = (obj?.get("kind") as? JsonPrimitive)?.content
-      when(tag) {
-        "manual" -> return json.decodeFromJsonElement(Manual.serializer(), value)
-        else -> {
-          return when {
-            value is JsonPrimitive && value.isString -> json.attemptDeserialize(
-              value,
-              AscOrDesc::class to { decodeFromJsonElement(AscOrDesc.serializer(), it) },
-            )
-            else -> throw UnionSerializationException(value, emptyMap())
-          }
+      if (!((value is JsonPrimitive && value.isString) || value is JsonObject)) throw UnionSerializationException(value, "expected a string or an object")
+      return when {
+        value !is JsonObject -> json.decodeFromJsonElement(AscOrDesc.serializer(), value)
+        else -> when ((value["kind"] as? JsonPrimitive)?.content) {
+          "manual" -> json.decodeFromJsonElement(Manual.serializer(), value)
+          else -> json.decodeFromJsonElement(AscOrDesc.serializer(), value)
         }
       }
     }

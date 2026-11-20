@@ -7,7 +7,6 @@ import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
@@ -84,27 +83,17 @@ public sealed interface Node {
     override fun deserialize(decoder: Decoder): Node {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val obj = value as? JsonObject
-      val tag = (obj?.get("type") as? JsonPrimitive)?.content
-      when(tag) {
-        "remote" -> return json.decodeFromJsonElement(TypeAndRemoteId.serializer(), value)
-        "local" -> return json.decodeFromJsonElement(TypeAndPath.serializer(), value)
-        "leaf" -> return json.decodeFromJsonElement(Leaf.serializer(), value)
-        "node" -> {
-          val keys = obj?.keys.orEmpty()
-          if ("remoteId" in keys) {
-            return json.decodeFromJsonElement(TypeAndRemoteId.serializer(), value)
-          }
-          if ("path" in keys) {
-            return json.decodeFromJsonElement(TypeAndPath.serializer(), value)
-          }
-          return json.attemptDeserialize(
-            value,
-            TypeAndRemoteId::class to { decodeFromJsonElement(TypeAndRemoteId.serializer(), it) },
-            TypeAndPath::class to { decodeFromJsonElement(TypeAndPath.serializer(), it) },
-          )
+      if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+      return when ((value["type"] as? JsonPrimitive)?.content) {
+        "node" -> when {
+          "remoteId" in value -> json.decodeFromJsonElement(TypeAndRemoteId.serializer(), value)
+          "path" in value -> json.decodeFromJsonElement(TypeAndPath.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected one of the keys [remoteId, path]")
         }
-        else -> throw SerializationException("Unknown tag: " + tag + " for io.github.nomisrev.render.test.union.discriminated.tagged.custom.collision.Node")
+        "remote" -> json.decodeFromJsonElement(TypeAndRemoteId.serializer(), value)
+        "local" -> json.decodeFromJsonElement(TypeAndPath.serializer(), value)
+        "leaf" -> json.decodeFromJsonElement(Leaf.serializer(), value)
+        else -> throw UnionSerializationException(value, "expected 'type' to be one of [node, remote, local, leaf]")
       }
     }
 

@@ -8,7 +8,6 @@ import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
@@ -88,21 +87,14 @@ public sealed interface MessageResource {
     override fun deserialize(decoder: Decoder): MessageResource {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val obj = value as? JsonObject
-      val tag = (obj?.get("type") as? JsonPrimitive)?.content
-      when(tag) {
-        "message" -> {
-          val keys = obj?.keys.orEmpty()
-          if ("phase" in keys) {
-            return json.decodeFromJsonElement(OutputMessage.serializer(), value)
-          }
-          return json.attemptDeserialize(
-            value,
-            OutputMessage::class to { decodeFromJsonElement(OutputMessage.serializer(), it) },
-            InputMessage::class to { decodeFromJsonElement(InputMessage.serializer(), it) },
-          )
+      if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+      return when ((value["type"] as? JsonPrimitive)?.content) {
+        "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+          "user" -> json.decodeFromJsonElement(InputMessage.serializer(), value)
+          "assistant" -> json.decodeFromJsonElement(OutputMessage.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected 'role' to be one of [user, assistant]")
         }
-        else -> throw SerializationException("Unknown tag: " + tag + " for io.github.nomisrev.render.test.union.discriminated.tagged.custom.single.tag.collision.MessageResource")
+        else -> throw UnionSerializationException(value, "expected 'type' to be one of [message]")
       }
     }
 

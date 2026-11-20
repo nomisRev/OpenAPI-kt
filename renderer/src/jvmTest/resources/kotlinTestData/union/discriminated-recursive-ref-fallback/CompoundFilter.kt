@@ -9,7 +9,6 @@ import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
@@ -65,12 +64,11 @@ public data class CompoundFilter(
       override fun deserialize(decoder: Decoder): Filters {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        val obj = value as? JsonObject
-        val tag = (obj?.get("type") as? JsonPrimitive)?.content
-        when(tag) {
-          "eq", "ne" -> return json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
-          "and", "or" -> return CaseCompoundFilter(json.decodeFromJsonElement(CompoundFilter.serializer(), value))
-          else -> throw SerializationException("Unknown tag: " + tag + " for io.github.nomisrev.render.test.union.discriminated.recursive.ref.fallback.CompoundFilter.Filters")
+        if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+        return when ((value["type"] as? JsonPrimitive)?.content) {
+          "eq", "ne" -> json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
+          "and", "or" -> CaseCompoundFilter(json.decodeFromJsonElement(CompoundFilter.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [eq, ne, and, or]")
         }
       }
 

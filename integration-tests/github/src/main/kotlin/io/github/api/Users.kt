@@ -52,7 +52,6 @@ import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.PolymorphicKind
@@ -3142,13 +3141,12 @@ public class Users internal constructor(
                 override fun deserialize(decoder: Decoder): Body {
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-                  val obj = value as? JsonObject
-                  val tag = (obj?.get("data_type") as? JsonPrimitive)?.content
-                  when(tag) {
-                    "text", "number", "date" -> return json.decodeFromJsonElement(NameAndDataType.serializer(), value)
-                    "single_select" -> return json.decodeFromJsonElement(SingleSelect.serializer(), value)
-                    "iteration" -> return json.decodeFromJsonElement(Iteration.serializer(), value)
-                    else -> throw SerializationException("Unknown tag: " + tag + " for io.github.api.Users.UsernamePath.ProjectsV2.ProjectNumberPath.Fields.Post.Body")
+                  if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+                  return when ((value["data_type"] as? JsonPrimitive)?.content) {
+                    "text", "number", "date" -> json.decodeFromJsonElement(NameAndDataType.serializer(), value)
+                    "single_select" -> json.decodeFromJsonElement(SingleSelect.serializer(), value)
+                    "iteration" -> json.decodeFromJsonElement(Iteration.serializer(), value)
+                    else -> throw UnionSerializationException(value, "expected 'data_type' to be one of [text, number, date, single_select, iteration]")
                   }
                 }
 

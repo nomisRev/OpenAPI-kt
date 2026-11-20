@@ -54,16 +54,10 @@ public sealed interface Pet {
     override fun deserialize(decoder: Decoder): Pet {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val obj = value as? JsonObject
-      val tag = (obj?.get("type") as? JsonPrimitive)?.content
-      when(tag) {
-        "cat" -> return json.decodeFromJsonElement(Cat.serializer(), value)
-        else -> {
-          return json.attemptDeserialize(
-            value,
-            Barks::class to { decodeFromJsonElement(Barks.serializer(), it) },
-          )
-        }
+      if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+      return when ((value["type"] as? JsonPrimitive)?.content) {
+        "cat" -> json.decodeFromJsonElement(Cat.serializer(), value)
+        else -> json.decodeFromJsonElement(Barks.serializer(), value)
       }
     }
 

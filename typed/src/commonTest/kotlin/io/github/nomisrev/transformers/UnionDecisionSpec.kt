@@ -112,6 +112,73 @@ val unionDecisionSpec by testSuite {
         assertEquals(emptyList(), warnings)
     }
 
+    test("a tag that two cases of a discriminator have selects them, and they are decided among themselves") {
+        fun tagged(tags: String, key: String): String =
+            obj(listOf("type", key), """"type": { "type": "string", "enum": [$tags] }, "$key": { "type": "string" }""")
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "anyOf": [${ref("Remote")}, ${ref("Local")}, ${ref("Leaf")}],
+                  "discriminator": { "propertyName": "type" } }""",
+                "Remote" to tagged(""""node", "remote"""", "remoteId"),
+                "Local" to tagged(""""node", "local"""", "path"),
+                "Leaf" to tagged(""""leaf"""", "name"),
+            )
+        )
+        assertEquals(
+            ByTag(
+                "type",
+                mapOf(
+                    "node" to ByKey(mapOf("remoteId" to Case(0), "path" to Case(1)), otherwise = null),
+                    "remote" to Case(0),
+                    "local" to Case(1),
+                    "leaf" to Case(2),
+                ),
+            ),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("two cases with one tag and the same shape are ambiguous, with a warning") {
+        fun message(): String =
+            obj(listOf("type"), """"type": { "type": "string", "enum": ["message"] }, "text": { "type": "string" }""")
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Sent")}, ${ref("Received")}, ${ref("Note")}],
+                  "discriminator": { "propertyName": "type" } }""",
+                "Sent" to message(),
+                "Received" to message(),
+                "Note" to obj(listOf("type"), """"type": { "type": "string", "enum": ["note"] }"""),
+            )
+        )
+        val tags = (decision as ByTag).tags
+        assertEquals(Case(2), tags["note"])
+        assertEquals(listOf(0, 1), (tags["message"] as Ambiguous).cases)
+        assertTrue(warnings.single().let { "'Sent'" in it && "'Received'" in it }, warnings.toString())
+    }
+
+    test("the cases without a tag of a discriminator are the fallback of the tags") {
+        val [decision, warnings] = decision(
+            mapOf(
+                // An inline case has no schema name to be its tag; a reference without a tag has its name.
+                "U" to """{ "oneOf": [
+                  ${ref("Cat")},
+                  ${obj(listOf("barks"), """"barks": { "type": "boolean" }""")},
+                  ${obj(listOf("sings"), """"sings": { "type": "boolean" }""")}
+                ], "discriminator": { "propertyName": "type" } }""",
+                "Cat" to obj(listOf("type"), """"type": { "type": "string", "enum": ["cat"] }"""),
+            )
+        )
+        assertEquals(
+            Fallback(
+                ByTag("type", mapOf("cat" to Case(0))),
+                ByKey(mapOf("barks" to Case(1), "sings" to Case(2)), otherwise = null),
+            ),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
     test("the cases of a nested union with a discriminator have its property, though their models do not declare it") {
         // The property of a native discriminator is the class discriminator, not a property of the case's model: an
         // object of `Text` or `Call` still always has `kind`, so `kind` does not tell `Plain` apart from them.

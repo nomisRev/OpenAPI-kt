@@ -9,7 +9,6 @@ import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
@@ -68,12 +67,11 @@ public sealed interface Entry {
     override fun deserialize(decoder: Decoder): Entry {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      val obj = value as? JsonObject
-      val tag = (obj?.get("type") as? JsonPrimitive)?.content
-      when(tag) {
-        "dir", "folder" -> return json.decodeFromJsonElement(DirectoryEntry.serializer(), value)
-        "file" -> return json.decodeFromJsonElement(File.serializer(), value)
-        else -> throw SerializationException("Unknown tag: " + tag + " for io.github.nomisrev.render.test.union.discriminated.tagged.custom.multivalue.Entry")
+      if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+      return when ((value["type"] as? JsonPrimitive)?.content) {
+        "dir", "folder" -> json.decodeFromJsonElement(DirectoryEntry.serializer(), value)
+        "file" -> json.decodeFromJsonElement(File.serializer(), value)
+        else -> throw UnionSerializationException(value, "expected 'type' to be one of [dir, folder, file]")
       }
     }
 

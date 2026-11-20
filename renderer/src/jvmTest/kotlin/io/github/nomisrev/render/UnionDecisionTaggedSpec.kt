@@ -1,0 +1,80 @@
+package io.github.nomisrev.render
+
+import de.infix.testBalloon.framework.core.testSuite
+import io.github.nomisrev.openapi.render
+
+/**
+ * A union with a discriminator whose tags do not each select one case
+ * ([io.github.nomisrev.openapi.UnionDispatch.TaggedCustom]) is decided by its decision too: slice 5 of
+ * `issues/design-deterministic-union-deserializers.md`. `UnionDecisionTaggedRuntimeTest` decodes and encodes them.
+ *
+ * - `Node`: the tag `node` is the tag of two cases, which a required key tells apart.
+ * - `Message`: one tag for both cases, which the enum of another property tells apart.
+ * - `Pet`: one case has a tag, the two inline others have none (a reference without one has its schema name) and are
+ *   told apart by a key, for any value no tag selects.
+ * - `Event`: two cases with one tag and the same shape: still tried.
+ * - `Grade`: the tag is an integer.
+ */
+val unionDecisionTaggedSpec by testSuite {
+    renderSpec(
+        unionDecisionTaggedDocument,
+        "client/union-decision-tagged",
+    ) { apiTree, config -> apiTree.render(config) }
+}
+
+private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade")
+
+private val unionDecisionTaggedPaths = unionNames.joinToString(",\n") { name ->
+    $$"""
+    "/$${name.replaceFirstChar(Char::lowercase)}s": { "get": { "responses": { "200": { "description": "ok", "content": {
+      "application/json": { "schema": { "$ref": "#/components/schemas/$$name" } } } } } } }
+    """.trimIndent()
+}
+
+private fun union(keyword: String, property: String, vararg cases: String): String =
+    cases.joinToString(", ", """{ "$keyword": [""", """], "discriminator": { "propertyName": "$property" } }""") {
+        $$"""{ "$ref": "#/components/schemas/$$it" }"""
+    }
+
+private fun tagged(tags: String, required: String, properties: String): String =
+    """{ "type": "object", "required": ["type"$required], "properties": {
+         "type": { "type": "string", "enum": [$tags] }$properties } }"""
+
+private val unionDecisionTaggedDocument = $$"""
+        {
+          "openapi": "3.1.0",
+          "info": { "title": "Api", "version": "0.0.1" },
+          "paths": {
+            $$unionDecisionTaggedPaths
+          },
+          "components": {
+            "schemas": {
+              "Remote": $${tagged(""""node", "remote"""", """, "remoteId"""", """, "remoteId": { "type": "string" }""")},
+              "Local": $${tagged(""""node", "local"""", """, "path"""", """, "path": { "type": "string" }""")},
+              "Leaf": $${tagged(""""leaf"""", """, "name"""", """, "name": { "type": "string" }""")},
+              "Node": $${union("anyOf", "type", "Remote", "Local", "Leaf")},
+              "InputMessage": $${tagged(""""message"""", """, "role", "content"""", """,
+                "role": { "type": "string", "enum": ["user"] }, "content": { "type": "string" }""")},
+              "OutputMessage": $${tagged(""""message"""", """, "role", "content"""", """,
+                "role": { "type": "string", "enum": ["assistant"] }, "content": { "type": "string" },
+                "phase": { "type": "string" }""")},
+              "Message": $${union("oneOf", "type", "InputMessage", "OutputMessage")},
+              "Cat": $${tagged(""""cat"""", "", """, "name": { "type": "string" }""")},
+              "Pet": { "oneOf": [
+                { "$ref": "#/components/schemas/Cat" },
+                { "type": "object", "required": ["barks"], "properties": { "barks": { "type": "boolean" } } },
+                { "type": "object", "required": ["sings"], "properties": { "sings": { "type": "boolean" } } }
+              ], "discriminator": { "propertyName": "type" } },
+              "Sent": $${tagged(""""message"""", "", """, "text": { "type": "string" }""")},
+              "Received": $${tagged(""""message"""", "", """, "text": { "type": "string" }""")},
+              "Note": $${tagged(""""note"""", "", """, "text": { "type": "string" }""")},
+              "Event": $${union("oneOf", "type", "Sent", "Received", "Note")},
+              "Low": { "type": "object", "required": ["level"], "properties": {
+                "level": { "type": "integer", "enum": [1, 2] }, "why": { "type": "string" } } },
+              "High": { "type": "object", "required": ["level"], "properties": {
+                "level": { "type": "integer", "enum": [3] }, "who": { "type": "string" } } },
+              "Grade": $${union("oneOf", "level", "Low", "High")}
+            }
+          }
+        }
+        """.trimIndent()
