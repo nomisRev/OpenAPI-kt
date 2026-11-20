@@ -313,6 +313,9 @@ Counts are documents affected; see each report for how they were counted.
   (not counted),
   [union-case-name-of-map-of-named-type](union-case-name-of-map-of-named-type.md) (1, a misleading name),
   [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) (1).
+- Gradle plugin:
+  [gradle-task-keeps-files-it-no-longer-generates](gradle-task-keeps-files-it-no-longer-generates.md)
+  (not counted; five stale files were in the integration clients).
 
 ### 5. Invalid or questionable source specs (what diagnostic should we give?)
 
