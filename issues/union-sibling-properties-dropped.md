@@ -161,8 +161,8 @@ dropped. Kept as it is.
 - 47 of the 95 unions with a `discriminator` in the corpus (about 11 documents: spotify.com, exavault.com,
   json2video.com, ably.net, doqs.dev, ...) have a case that does not require the tag, mostly because `required` was
   left out. OAS 3.0 and 3.1 expect the tag to be present.
-- Reading such an object needs a default case, which is what OAS 3.2 `discriminator.defaultMapping` declares. Both are
-  designed together: `discriminator-default-mapping-oas32.md`.
+- Each such case is reported since `ed509d1c`, and OAS 3.2 `discriminator.defaultMapping` is read since `5eb8c064`:
+  `discriminator-default-mapping-oas32.md`.
 
 ## A case that is a `$ref` (`348dd001`)
 
