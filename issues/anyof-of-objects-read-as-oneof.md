@@ -19,8 +19,8 @@ A value validates against `anyOf` when it validates against one branch or more:
 
 admits `{"number": "4242", "iban": "BE68"}`, which a `oneOf` of the same branches does not. It was generated as the
 sealed union of a `oneOf`. Such a value selected the first case whose key it has, and that case does not know the
-properties of the other: the default `Json` refuses the unknown key, and a `Json` that ignores unknown keys (Ktor's)
-drops the property.
+properties of the other: the unknown key is refused (by the default `Json`, and by Ktor's `json()`), and a `Json`
+that ignores unknown keys drops the property.
 
 ## Decided
 
