@@ -533,6 +533,13 @@ sealed interface Model {
          * a mapping, which selects each case by its tags and rejects any other tag.
          */
         val implicitMapping: ImplicitMapping? = null,
+        /**
+         * The name of the default case of a base with a mapping (OpenAPI 3.2 `discriminator.defaultMapping`): the
+         * case of a value whose tag the mapping does not select, or that has none. It keeps the discriminator
+         * property, optional, with the tag it was read with, and its serializer checks and writes no tag. `null`
+         * without a `defaultMapping`: such a value is refused.
+         */
+        val defaultCase: String? = null,
     ) : Model, ContextHolder {
         /**
          * A base without a mapping is selected by the implicit mapping: the tag is the schema name of a subtype. Each

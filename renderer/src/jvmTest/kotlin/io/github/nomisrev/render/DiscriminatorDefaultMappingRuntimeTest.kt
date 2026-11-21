@@ -1,8 +1,10 @@
 package io.github.nomisrev.render
 
+import io.github.nomisrev.render.test.client.discriminator.default.mapping.Animal
 import io.github.nomisrev.render.test.client.discriminator.default.mapping.Api
 import io.github.nomisrev.render.test.client.discriminator.default.mapping.Pet
 import io.github.nomisrev.render.test.client.discriminator.default.mapping.Shape
+import io.github.nomisrev.render.test.client.discriminator.default.mapping.Vehicle
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -66,5 +68,25 @@ class DiscriminatorDefaultMappingRuntimeTest {
         assertEquals(Shape.Circle(radius = 1.5), api("{\"kind\":\"circle\",\"radius\":1.5}").shapes.get())
         assertDecodes<Shape>("{\"kind\":\"square\",\"label\":\"s\"}", Shape.Unknown(label = "s", kind = "square"))
         assertDecodes<Shape>("{\"label\":\"s\"}", Shape.Unknown(label = "s"))
+    }
+
+    /** A base whose children extend it: the default is the base itself, its `Default` case. */
+    @Test
+    fun theDefaultOfABaseIsItsOwnCase(): Unit = runBlocking {
+        assertEquals(Animal.Feline(name = "tom", meows = true), api("{\"species\":\"feline\",\"name\":\"tom\",\"meows\":true}").animals.get())
+        assertDecodes<Animal>("{\"species\":\"feline\",\"meows\":true}", Animal.Feline(meows = true))
+        assertDecodes<Animal>("{\"species\":\"bird\",\"name\":\"tweety\"}", Animal.Default(species = "bird", name = "tweety"))
+        assertDecodes<Animal>("{\"name\":\"tweety\"}", Animal.Default(name = "tweety"))
+    }
+
+    /** The default of a base is one of its children: it keeps the tag, and is selected for any other, or none. */
+    @Test
+    fun theDefaultOfABaseIsOneOfItsChildren(): Unit = runBlocking {
+        assertEquals(Vehicle.Car(wheels = 4, doors = 2), api("{\"kind\":\"car\",\"wheels\":4,\"doors\":2}").vehicles.get())
+        assertDecodes<Vehicle>(
+            "{\"kind\":\"boat\",\"label\":\"b\"}",
+            Vehicle.OtherVehicle(kind = "boat", label = "b"),
+        )
+        assertDecodes<Vehicle>("{\"label\":\"b\"}", Vehicle.OtherVehicle(label = "b"))
     }
 }

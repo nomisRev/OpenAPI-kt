@@ -91,4 +91,44 @@ val discriminatorDefaultMappingSpec by testSuite {
         )
         assertEquals(listOf(listOf("meows"), listOf("name", "petType")), assertIs<Model.OneOf>(model).caseProperties())
     }
+
+    // A base whose children extend it through `allOf`.
+    fun vehicles(default: String): String = """
+        "Pet": { "type": "object", "required": ["kind"],
+          "properties": { "kind": { "type": "string" }, "wheels": { "type": "integer" } },
+          "discriminator": { "propertyName": "kind", "mapping": { "car": "#/components/schemas/Car" },
+            "defaultMapping": "$default" } },
+        "Car": { "allOf": [${ref("Pet")}, { "type": "object", "properties": { "doors": { "type": "integer" } } }] },
+        "Other": { "allOf": [${ref("Pet")}, { "type": "object", "properties": { "label": { "type": "string" } } }] }
+    """.trimIndent()
+
+    fun Model.DiscriminatedObject.cases(): Map<String, List<String>> = subtypes.associate { subtype ->
+        (subtype.context.nested.last() as NamingContext.DiscriminatedObjectCase).discriminator to
+            subtype.properties.map { [name, property] -> if (property.isRequired) "$name!" else name }
+    }
+
+    test("a base whose default is the base itself has a Default case with the tag, optional") {
+        val [model, warnings] = modelAndWarnings(vehicles("#/components/schemas/Pet"))
+        val base = assertIs<Model.DiscriminatedObject>(model)
+        assertEquals("Default", base.defaultCase)
+        assertEquals(listOf("kind", "wheels"), base.cases().getValue("Default"))
+        assertEquals(listOf("wheels", "doors"), base.cases().getValue("car"))
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("a base whose default is one of its children: that case keeps the tag, optional") {
+        val [model, warnings] = modelAndWarnings(vehicles("Other"))
+        val base = assertIs<Model.DiscriminatedObject>(model)
+        assertEquals("Other", base.defaultCase)
+        assertEquals(listOf("kind", "wheels", "label"), base.cases().getValue("Other"))
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("a default of a base that is neither the base nor one of its children is reported and ignored") {
+        val [model, warnings] = modelAndWarnings(
+            vehicles("#/components/schemas/Stranger") + """, "Stranger": { "type": "object" }"""
+        )
+        assertEquals(null, assertIs<Model.DiscriminatedObject>(model).defaultCase)
+        assertEquals(1, warnings.count { "defaultMapping" in it && "ignored" in it }, warnings.toString())
+    }
 }

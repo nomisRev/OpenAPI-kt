@@ -11,6 +11,9 @@ import io.github.nomisrev.openapi.render
  * - `Pet`: `cat` and `dog` are mapped, `OtherPet` is the default. `Cat` and `Dog` have no `petType` property: their
  *   serializer writes it. `OtherPet` keeps it, optional, with the tag it was read with.
  * - `Shape`: the default is no branch of the `oneOf`: it is one more case.
+ * - `Animal`: a base whose children extend it through `allOf`, and whose default is the base itself: its `Default`
+ *   case, with the base's properties and the tag.
+ * - `Vehicle`: such a base whose default is one of its children, `OtherVehicle`, which keeps the tag.
  */
 val discriminatorDefaultMappingSpec by testSuite {
     renderSpec(
@@ -26,6 +29,10 @@ private val discriminatorDefaultMappingDocument = $$"""
           "paths": {
             "/pets": { "get": { "responses": { "200": { "description": "ok", "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } } } } },
+            "/animals": { "get": { "responses": { "200": { "description": "ok", "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Animal" } } } } } } },
+            "/vehicles": { "get": { "responses": { "200": { "description": "ok", "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Vehicle" } } } } } } },
             "/shapes": { "get": { "responses": { "200": { "description": "ok", "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Shape" } } } } } } }
           },
@@ -49,6 +56,22 @@ private val discriminatorDefaultMappingDocument = $$"""
                   "defaultMapping": "#/components/schemas/OtherPet"
                 }
               },
+              "Animal": { "type": "object", "required": ["species"],
+                "properties": { "species": { "type": "string" }, "name": { "type": "string" } },
+                "discriminator": { "propertyName": "species",
+                  "mapping": { "feline": "#/components/schemas/Feline" },
+                  "defaultMapping": "#/components/schemas/Animal" } },
+              "Feline": { "allOf": [{ "$ref": "#/components/schemas/Animal" },
+                { "type": "object", "properties": { "meows": { "type": "boolean" } } }] },
+              "Vehicle": { "type": "object", "required": ["kind"],
+                "properties": { "kind": { "type": "string" }, "wheels": { "type": "integer" } },
+                "discriminator": { "propertyName": "kind",
+                  "mapping": { "car": "#/components/schemas/Car" },
+                  "defaultMapping": "#/components/schemas/OtherVehicle" } },
+              "Car": { "allOf": [{ "$ref": "#/components/schemas/Vehicle" },
+                { "type": "object", "properties": { "doors": { "type": "integer" } } }] },
+              "OtherVehicle": { "allOf": [{ "$ref": "#/components/schemas/Vehicle" },
+                { "type": "object", "properties": { "label": { "type": "string" } } }] },
               "Circle": { "type": "object", "properties": { "radius": { "type": "number" } } },
               "Unknown": { "type": "object", "properties": { "label": { "type": "string" } } },
               "Shape": {

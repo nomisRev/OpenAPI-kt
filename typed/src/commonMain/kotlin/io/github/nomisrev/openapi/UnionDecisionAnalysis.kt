@@ -365,6 +365,7 @@ private class UnionAnalysis(
                 val name = (subtype.context.nested.lastOrNull() as? NamingContext.DiscriminatedObjectCase)?.discriminator
                     ?: return@forEach
                 if (implicit != null && (name == implicit.default || name in implicit.unchecked)) return@forEach
+                if (name == base.defaultCase) return@forEach
                 val tags = (base.caseTags[name] ?: listOf(name)).filter { implicit == null || it !in implicit.ambiguousTags }
                 if (tags.isNotEmpty()) put(subtype.context, base.discriminator to tags.toSet())
             }
@@ -812,7 +813,7 @@ private class UnionAnalysis(
                     if (name !in properties) properties[name] = property.copy(isRequired = false)
                 }
             }
-            val tags = if (model.implicitMapping != null) emptyMap() else mapOf(
+            val tags = if (model.implicitMapping != null || model.defaultCase != null) emptyMap() else mapOf(
                 model.discriminator to model.subtypes.flatMapTo(mutableSetOf()) { subtype ->
                     val name = (subtype.context.nested.lastOrNull() as? NamingContext.DiscriminatedObjectCase)?.discriminator
                     model.caseTags[name] ?: listOfNotNull(name)

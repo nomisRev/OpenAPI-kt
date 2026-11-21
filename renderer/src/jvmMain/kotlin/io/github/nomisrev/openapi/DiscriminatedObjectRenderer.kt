@@ -38,6 +38,8 @@ fun Model.DiscriminatedObject.toTypeSpec(
     val cases = subtypes.map { subtype ->
         val name = subtype.caseName()
         subtype to when {
+            // The default case of a base with a mapping checks no tag either.
+            implicit == null && name == defaultCase -> emptyList()
             implicit == null -> caseTags[name] ?: listOf(subtype.discriminatorValue())
             name == implicit.default || name in implicit.unchecked -> emptyList()
             else -> caseTags[name] ?: listOfNotNull(name)
@@ -113,7 +115,8 @@ private fun Model.DiscriminatedObject.baseSerializerTypeSpec(
     cases: List<Pair<Model.Object, List<String>>>,
 ): TypeSpec {
     val implicit = implicitMapping
-    val branches = if (implicit == null) cases else {
+    val default = (implicit?.default ?: defaultCase)?.let { name -> subtypes.single { it.caseName() == name } }
+    val branches = if (implicit == null) cases.filter { [_, tags] -> tags.isNotEmpty() } else {
         val taken = implicit.ambiguousTags.toMutableSet()
         val confirmed = cases.map { [subtype, tags] -> subtype to tags.filter(taken::add) }
         val named = cases.filter { [subtype, _] -> subtype.caseName() in implicit.unchecked }
@@ -124,7 +127,7 @@ private fun Model.DiscriminatedObject.baseSerializerTypeSpec(
         .beginControlFlow(
             "return when (%L)",
             CodeBlock.of(
-                if (implicit == null) "val tag = element.%M(%S)" else "element.%M(%S)",
+                if (default == null) "val tag = element.%M(%S)" else "element.%M(%S)",
                 MemberName(config.modelPackage.toPackageName(), DiscriminatorValueName),
                 discriminator,
             ),
@@ -139,7 +142,6 @@ private fun Model.DiscriminatedObject.baseSerializerTypeSpec(
             }
         }
         .apply {
-            val default = implicit?.let { subtypes.single { it.caseName() == implicit.default } }
             if (default != null) {
                 addStatement("else -> %T.serializer()", default.context.toClassName(config))
             } else {

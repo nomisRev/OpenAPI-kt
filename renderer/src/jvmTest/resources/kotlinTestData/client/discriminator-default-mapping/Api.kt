@@ -15,6 +15,10 @@ public class Api internal constructor(
 ) : AutoCloseable {
   public val pets: Pets = Pets(__client)
 
+  public val animals: Animals = Animals(__client)
+
+  public val vehicles: Vehicles = Vehicles(__client)
+
   public val shapes: Shapes = Shapes(__client)
 
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {

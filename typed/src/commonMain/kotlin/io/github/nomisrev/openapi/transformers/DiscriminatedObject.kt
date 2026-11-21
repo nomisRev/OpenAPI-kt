@@ -91,6 +91,19 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
     // A schema can be selected by several tags: it is one case, which keeps the tag as a property.
     val tagsOf = mappings.entries.groupBy({ it.value }, { it.key })
     val selfTags = mapping.filterValues { it == self }.keys.toList()
+    // OpenAPI 3.2: the schema of a value whose tag the mapping does not select, or that has none. A base without a
+    // mapping has its own default already.
+    val defaultRef = discriminator.defaultMapping
+        ?.let { if (it.startsWith("#")) it else "#/components/schemas/$it" }
+        ?.takeUnless { implicit }
+        ?.takeIf { default ->
+            val known = (default == self && selfTags.isEmpty()) || default in tagsOf
+            if (!known) scope.registry().warn(
+                "Discriminator of '${reference.name}': its `defaultMapping` '$default' is neither the base nor a " +
+                    "schema that extends it; it is ignored, and a tag the mapping does not select is refused."
+            )
+            known
+        }
 
     // A base without a mapping has cases that keep the discriminator property: the renderer exposes it when all do.
     val abstractProperties = properties(schema.properties!!, context)
@@ -128,8 +141,10 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
                     overrides,
                 )
             }
-        // A case of a base without a mapping whose tag is not confirmed keeps the property, as its flat class has it.
-        val keepsTag = implicit && run {
+        // The default case keeps the property, for the tag it is read with. So does a case of a base without a mapping
+        // whose tag is not confirmed, as its flat class has it.
+        val isDefault = ref == defaultRef
+        val keepsTag = isDefault || implicit && run {
             val declaredBySubtype = discriminator.propertyName in peekedProperties ||
                 origins[discriminator.propertyName].let { it != null && it != reference.name }
             val tag = confirmedTag(
@@ -149,7 +164,9 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
             name,
             peeked.copy(
                 properties = properties,
-                required = superRequired + peeked.required + listOfNotNull(discriminator.propertyName.takeIf { tags.size > 1 }),
+                required = (superRequired + peeked.required + listOfNotNull(discriminator.propertyName.takeIf { tags.size > 1 }))
+                    // An object without the tag is the default case.
+                    .filterNot { isDefault && it == discriminator.propertyName },
                 additionalProperties = (superLevels + (ref.schemaName() to peeked)).mergeAdditionalProperties(),
                 discriminator = null,
             )
@@ -162,9 +179,15 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
     }
 
     val implicitMapping = if (implicit) implicitMapping(confirmedTags) else null
-    val ownCase = when (implicitMapping) {
-        null -> selfCase(selfTags, discriminator.propertyName, abstractProperties, context)
-        else -> implicitDefaultCase(implicitMapping.default, context)
+    val ownCase = when {
+        implicitMapping != null -> implicitDefaultCase(implicitMapping.default, context)
+        defaultRef == self -> implicitDefaultCase(DefaultCaseName, context, optional = discriminator.propertyName)
+        else -> selfCase(selfTags, discriminator.propertyName, abstractProperties, context)
+    }
+    val defaultCase = when (defaultRef) {
+        null -> null
+        self -> DefaultCaseName
+        else -> caseName(tagsOf.getValue(defaultRef), defaultRef.schemaName())
     }
 
     return Model.DiscriminatedObject(
@@ -182,8 +205,12 @@ suspend fun ResolvedSchema.toDiscriminatedObject(context: SchemaContext): Model.
             .filterValues { it.size > 1 } +
             confirmedTags.mapNotNull { [case, tag] -> tag?.takeIf { it != case }?.let { case to listOf(it) } },
         implicitMapping = implicitMapping,
+        defaultCase = defaultCase,
     )
 }
+
+/** The name of the case of the base itself, as a default. */
+private const val DefaultCaseName = "Default"
 
 /**
  * The tag that confirms the case of subtype [schemaName] of a base without a mapping, or null when its schemas leave
@@ -289,10 +316,15 @@ private fun ResolvedSchema.Reference.implicitMapping(
  * `additionalProperties`, and nothing checked.
  */
 context(scope: Registry.Scope)
-private suspend fun ResolvedSchema.Reference.implicitDefaultCase(caseName: String, context: SchemaContext): Model.Object =
+private suspend fun ResolvedSchema.Reference.implicitDefaultCase(
+    caseName: String,
+    context: SchemaContext,
+    /** A property that the case does not require, whatever the base says: the discriminator of a default case. */
+    optional: String? = null,
+): Model.Object =
     ResolvedSchema.Value(
         name.nest(NamingContext.DiscriminatedObjectCase(caseName)),
-        schema.copy(discriminator = null, description = null, title = null),
+        schema.copy(discriminator = null, description = null, title = null, required = schema.required - listOfNotNull(optional).toSet()),
     ).toObject(context, schema.properties!!)
 
 fun Schema.isEmpty(): Boolean =
