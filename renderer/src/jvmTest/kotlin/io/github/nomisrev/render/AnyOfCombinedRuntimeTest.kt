@@ -27,8 +27,8 @@ import kotlin.test.assertTrue
 /**
  * Runtime check for the `client/anyof-combined` golden, with the default `Json` and Ktor's `json()`: a value that
  * validates against two branches of an `anyOf` is read whole and written back as it was
- * (`issues/anyof-of-objects-read-as-oneof.md`). Before, the default `Json` refused it for an unknown key, and Ktor's
- * dropped the properties of the second branch.
+ * (`issues/anyof-of-objects-read-as-oneof.md`). Before, it was refused for an unknown key, or lost the
+ * properties of the second branch where unknown keys are ignored.
  */
 class AnyOfCombinedRuntimeTest {
     private fun api(body: String) =

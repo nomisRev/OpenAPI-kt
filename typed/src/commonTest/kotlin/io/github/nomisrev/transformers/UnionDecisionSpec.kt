@@ -468,6 +468,22 @@ val unionDecisionSpec by testSuite {
         assertEquals(emptyList(), warnings.filter { "tried in turn" in it })
     }
 
+    test("a required boolean or integer enum of each case decides before a key only one case declares") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Ok")}, ${ref("Err")}] }""",
+                "Ok" to obj(listOf("success"), """"success": { "type": "boolean", "enum": [true] }, "data": { "type": "string" }"""),
+                "Err" to obj(listOf("success"), """"success": { "type": "boolean", "enum": [false] }, "error": { "type": "string" }"""),
+            )
+        )
+        // `{"success": false, "data": null, "error": "x"}` is an `Err`: `data` is not what tells them apart.
+        val property = assertIs<ByProperty>(decision, decision.toString())
+        assertEquals("success", property.property)
+        assertNull(property.absent)
+        assertEquals(ByEnum(mapOf("true" to Case(0), "false" to Case(1)), otherwise = null), property.value)
+        assertEquals(emptyList(), warnings)
+    }
+
     test("ideal-postcodes.co.uk: a property that tells every object apart is preferred to an earlier one that does not") {
         val [decision, warnings] = decision(
             mapOf(

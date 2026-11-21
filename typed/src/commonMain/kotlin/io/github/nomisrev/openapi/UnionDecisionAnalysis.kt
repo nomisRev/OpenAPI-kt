@@ -816,7 +816,8 @@ private class UnionAnalysis(
     }
 
     /**
-     * Decides among object candidates, in this order: a free-form object is the fallback of the others; a tag; a key
+     * Decides among object candidates, in this order: a free-form object is the fallback of the others; a tag, of
+     * strings ([byTag]) or of other values ([byEnumProperty]); a key
      * only one case declares (required, then optional); the value of a property every case declares; a key every case
      * declares and only some require (see [byRequired]); a property only some cases admit `null` for
      * (see [byNullProperty]). [mustReject]: the
@@ -835,7 +836,44 @@ private class UnionAnalysis(
             val fallback = leafDecision(free.map { it.leaf }, free.map { it.candidate }) { "both admit any object" }
             return UnionDecisionRules.freeFormFallback(objects(rest, depth, mustReject = true), fallback)
         }
-        return byTag(candidates) ?: byKey(candidates, depth, mustReject) ?: byProperty(candidates, depth, mustReject)
+        return byTag(candidates)
+            ?: byEnumProperty(candidates, depth)
+            ?: byKey(candidates, depth, mustReject)
+            ?: byProperty(candidates, depth, mustReject)
+    }
+
+    /**
+     * By a property that every candidate requires as an enum, whose every value is one candidate's: a tag that is no
+     * string (`success: [true]` next to `success: [false]`, `version: [1]` next to `version: [2]`), which [byTag]
+     * does not read. Before the keys only one candidate declares: every object has the property, while such a key is
+     * optional, and an object may carry the key of another candidate as `null`.
+     */
+    private fun byEnumProperty(candidates: List<ObjectCandidate>, depth: Int): UnionDecision? {
+        val shared = candidates.first().properties.keys.filter { name ->
+            candidates.all { candidate ->
+                val property = candidate.properties[name]
+                property != null && property.isRequired && property.model.isEnum(candidate.candidate.path)
+            }
+        }
+        for (name in shared) {
+            val value = decide(
+                candidates.map { Candidate(it.leaf, emptyList(), it.properties.getValue(name).model, it.candidate.path) },
+                depth + 1,
+            )
+            if (value.nodes().none { it is Ambiguous || it is MostSpecific }) return ByProperty(name, value, absent = null)
+        }
+        return null
+    }
+
+    /** Whether the model is an enum, also through references; not one that admits `null`. */
+    private fun Model.isEnum(path: Set<NamingContext>): Boolean {
+        var model: Model = this
+        val seen = path.toMutableSet()
+        while (model is Model.Reference) {
+            if (model.isNullable || !seen.add(model.context)) return false
+            model = resolve(model) ?: return false
+        }
+        return model is Model.Enum && !model.isNullable
     }
 
     /** For a single candidate that must reject other objects: its keys, a required one or else every declared one. */

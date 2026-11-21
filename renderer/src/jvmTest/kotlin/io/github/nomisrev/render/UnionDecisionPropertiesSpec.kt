@@ -24,6 +24,9 @@ import io.github.nomisrev.openapi.render
  * - `ValidOrInvalid`: a required `valid` that is the boolean enum `[true]` or `[false]`, declared after a `carrier`
  *   that both cases admit `null` for (ideal-postcodes' `PhoneNumber` next to `InvalidPhoneNumber`): by `valid`,
  *   which tells every object apart.
+ * - `OkOrErr`: a required `success` that is `[true]` or `[false]`, next to an optional `data` and `error` of one case
+ *   each: by `success`, which every object has, before the keys an object may have with `null`
+ *   (`issues/review-allof-oneof-anyof-2026-11-21.md`, finding 5). `V1OrV2`: the same for an integer `version`.
  */
 val unionDecisionPropertiesSpec by testSuite {
     renderSpec(
@@ -35,7 +38,7 @@ val unionDecisionPropertiesSpec by testSuite {
 private val unionNames = listOf(
     "CountedOrLabelled", "MaybeCountedOrLabelled", "KnownOrCustom", "WholeOrFraction", "DetailedOrSimple",
     "ByNumberOrByName", "BoxedOrWrapped", "CountedOrLabelledOrAnything", "CountedsOrLabelleds", "AssignedOrUnassigned",
-    "ValidOrInvalid",
+    "ValidOrInvalid", "OkOrErr", "V1OrV2",
 )
 
 private val unionDecisionPropertiesPaths = unionNames.joinToString(",\n") { name ->
@@ -109,6 +112,20 @@ private val unionDecisionPropertiesDocument = $$"""
               "Invalid": { "type": "object", "required": ["valid"], "properties": {
                 "carrier": { "type": ["string", "null"], "enum": [null] }, "valid": { "type": "boolean", "enum": [false] }
               } },
+              "Ok": { "type": "object", "required": ["success"], "properties": {
+                "success": { "type": "boolean", "enum": [true] }, "data": { "type": ["string", "null"] }
+              } },
+              "Err": { "type": "object", "required": ["success"], "properties": {
+                "success": { "type": "boolean", "enum": [false] }, "error": { "type": "string" }
+              } },
+              "OkOrErr": $${union("Ok", "Err")},
+              "V1": { "type": "object", "required": ["version"], "properties": {
+                "version": { "type": "integer", "enum": [1] }, "name": { "type": "string" }
+              } },
+              "V2": { "type": "object", "required": ["version"], "properties": {
+                "version": { "type": "integer", "enum": [2, 3] }, "title": { "type": "string" }
+              } },
+              "V1OrV2": $${union("V1", "V2")},
               "ValidOrInvalid": $${union("Valid", "Invalid")},
               "AssignedOrUnassigned": $${union("Assigned", "Unassigned")},
               "CountedOrLabelled": $${union("Counted", "Labelled")},

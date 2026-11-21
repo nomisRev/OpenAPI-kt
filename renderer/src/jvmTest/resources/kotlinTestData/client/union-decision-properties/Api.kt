@@ -36,6 +36,10 @@ public class Api internal constructor(
 
   public val validOrInvalids: ValidOrInvalids = ValidOrInvalids(__client)
 
+  public val okOrErrs: OkOrErrs = OkOrErrs(__client)
+
+  public val v1OrV2s: V1OrV2s = V1OrV2s(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

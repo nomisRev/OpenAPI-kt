@@ -28,6 +28,12 @@ import io.github.nomisrev.render.test.client.union.decision.properties.NumberedO
 import io.github.nomisrev.render.test.client.union.decision.properties.Problem
 import io.github.nomisrev.render.test.client.union.decision.properties.Simple
 import io.github.nomisrev.render.test.client.union.decision.properties.UnionSerializationException
+import io.github.nomisrev.render.test.client.union.decision.properties.Err
+import io.github.nomisrev.render.test.client.union.decision.properties.Ok
+import io.github.nomisrev.render.test.client.union.decision.properties.OkOrErr
+import io.github.nomisrev.render.test.client.union.decision.properties.V1
+import io.github.nomisrev.render.test.client.union.decision.properties.V1OrV2
+import io.github.nomisrev.render.test.client.union.decision.properties.V2
 import io.github.nomisrev.render.test.client.union.decision.properties.Valid
 import io.github.nomisrev.render.test.client.union.decision.properties.ValidOrInvalid
 import io.github.nomisrev.render.test.client.union.decision.properties.Whole
@@ -241,5 +247,31 @@ class UnionDecisionPropertiesRuntimeTest {
         assertCaseError<ValidOrInvalid>("{\"valid\":true}", "carrier")
         assertNoCase<ValidOrInvalid>("{\"carrier\":null}", "expected the key 'valid'")
         assertNoCase<ValidOrInvalid>("{\"valid\":\"yes\"}", "expected 'valid' to be a boolean")
+    }
+
+    /** `data` is `Ok`'s key, but an error carries it as `null`: the required `success` decides, not the key. */
+    @Test
+    fun aRequiredBooleanTagDecidesBeforeAnOptionalKey(): Unit = runBlocking {
+        assertEquals(
+            OkOrErr.CaseErr(Err(Err.Success.False, error = "boom")),
+            api("{\"success\":false,\"error\":\"boom\"}").okOrErrs.get(),
+        )
+        // Where unknown keys are ignored it is the error; the default `Json` refuses `data`, which `Err` does not declare.
+        val lenient = Json { ignoreUnknownKeys = true }
+        assertEquals(
+            OkOrErr.CaseErr(Err(Err.Success.False, error = "boom")),
+            lenient.decodeFromString(serializer<OkOrErr>(), "{\"success\":false,\"data\":null,\"error\":\"boom\"}"),
+        )
+        assertCaseError<OkOrErr>("{\"success\":false,\"data\":null,\"error\":\"boom\"}", "data")
+        val ok = decode<OkOrErr>("{\"success\":true,\"data\":\"d\"}")
+        assertTrue(ok is OkOrErr.CaseOk && ok.value.success == Ok.Success.True, "$ok")
+        assertNoCase<OkOrErr>("{\"data\":\"d\"}", "expected the key 'success'")
+    }
+
+    @Test
+    fun aRequiredIntegerTagDecides(): Unit = runBlocking {
+        assertEquals(V1OrV2.CaseV1(V1(V1.Version.`1`, name = "n")), api("{\"version\":1,\"name\":\"n\"}").v1OrV2s.get())
+        assertTrue(decode<V1OrV2>("{\"version\":3,\"title\":\"t\"}") is V1OrV2.CaseV2)
+        assertNoCase<V1OrV2>("{\"version\":4}", "expected 'version' to be one of [1, 2, 3]")
     }
 }

@@ -34,8 +34,7 @@ import kotlin.test.assertTrue
 /**
  * Runtime check for the `client/union-sibling-properties` golden, with the default `Json` and Ktor's `json()`: the
  * properties declared next to a `oneOf` / `anyOf` are read into, and written from, every case
- * (`issues/union-sibling-properties-dropped.md`). Before, the default `Json` refused them as unknown keys, and Ktor's
- * dropped them.
+ * (`issues/union-sibling-properties-dropped.md`). Before, they were refused as unknown keys.
  */
 class UnionSiblingPropertiesRuntimeTest {
     private fun api(body: String) =
