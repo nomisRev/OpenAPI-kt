@@ -81,6 +81,9 @@ internal fun unionCounts(tree: ApiTree): JsonObject {
         put("format_parsing", decisions.count { it.dependsOnFormatParsing })
         put("free_form_fallback", decisions.count { it.dependsOnFreeFormFallback })
         put("nested_union_flattening", decisions.count { it.dependsOnNestedUnionFlattening })
+        // The unions that ask their cases whether they admit a value, and the models that have a check for it.
+        put("not_exact", decisions.count { !it.isExact })
+        put("checked_models", tree.checkedModels().size)
         put("shapes", JsonObject(tree.unions().filter { it.decision != null }.groupingBy { union ->
             val dispatch = union.dispatch::class.simpleName.orEmpty()
             val nodes = union.decision!!.nodes().map { it::class.simpleName.orEmpty() }.toSortedSet().joinToString(",")

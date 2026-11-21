@@ -243,6 +243,10 @@ internal fun summarize(out: File): JsonObject {
                         unions.add(key, counts.getValue(key).jsonPrimitive.int)
                     }
                     if (counts.getValue("ambiguous").jsonPrimitive.int > 0) unions.add("ambiguous_documents")
+                    // Not in the results of a census from before the checks.
+                    for (key in listOf("not_exact", "checked_models")) {
+                        counts[key]?.let { unions.add(key, it.jsonPrimitive.int) }
+                    }
                     counts.getValue("decisions").jsonObject.forEach { (kind, count) -> unionDecisions.add(kind, count.jsonPrimitive.int) }
                 }
             }
@@ -261,7 +265,7 @@ internal fun summarize(out: File): JsonObject {
             }
         }))
         put("unions", buildJsonObject {
-            for (key in listOf("documents", "total", "ambiguous", "ambiguous_documents", "format_parsing", "free_form_fallback", "nested_union_flattening")) {
+            for (key in listOf("documents", "total", "ambiguous", "ambiguous_documents", "format_parsing", "free_form_fallback", "nested_union_flattening", "not_exact", "checked_models")) {
                 put(key, unions.getOrDefault(key, 0))
             }
             put("decisions", JsonObject(unionDecisions.entries.sortedByDescending { it.value }.associate { it.key to JsonPrimitive(it.value) }))
