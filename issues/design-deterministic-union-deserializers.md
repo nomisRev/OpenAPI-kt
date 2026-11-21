@@ -4,7 +4,7 @@
 `58c625a3`, see "Slice 1 results". Slice 2 (kind, tag and key decide in the generated `deserialize`) is in `6a2143e6`,
 see "Slice 2 results". Slice 3 (enum membership, integer or number, string formats) is in `4b5e71e8`, see "Slice 3
 results". Slice 4 (arrays, by their elements) is in `441809ad`, see "Slice 4 results". Slice 5 (every union is read from its decision; the old deserializers are removed) is in `e40279ac`, see
-"Slice 5 results".
+"Slice 5 results". The decisions it left open are in "After slice 5".
 **Scope:** how a generated `oneOf`/`anyOf` serializer picks the case for an incoming JSON value. Not about how `typed`
 builds the cases (that is `allof-union-merge-drops-branches-silently.md`, fixed in `cfba4c52`).
 
@@ -583,11 +583,48 @@ union deserializers in the generated sources.
 Integration clients: no `attemptDeserialize` call is left in github.com, openai or youtrack. The round-trip baselines
 do not change.
 
-Open, for a decision:
+## After slice 5: decided 2026-11-21
 
-- `UnionSerializationException.errors` is filled only by the calls above. Keep the property and drop the filling
-  constructor once nothing fills it, or remove the property.
-- Whether a map's values get their own rule (by the kind of the first value, as for arrays), which would remove 7 of
-  the 14 calls and make `Limit.Values` unnecessary.
-- Whether a union without a decision should stay an error in the renderer, or the renderer should compute it.
+**Maps are told apart by their first value** (`fa8c0bf0`). A union of maps whose values differ is decided as a union
+of arrays is, by the first value of the object (`ByFirstElement.ofMap`): its kind, a key or a tag of it, an enum that
+every value is a member of; `null` values are skipped. An empty object is the first declared case. An object whose
+properties are all optional next to a map is the map when it has a value that is no property of it (influxdata.com:
+`values` is an object in one case, an array in another and a map in a third).
+
+```kotlin
+return when (val first = value.values.firstOrNull()) {
+  null -> CaseStringsMap(...)
+  else -> when {
+    first is JsonPrimitive && first.isString -> CaseStringsMap(...)
+    first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongsMap(...)
+    else -> throw UnionSerializationException(value, "expected the first value to be a string or a number")
+  }
+}
+```
+
+Proof: three typed tests, the golden `client/union-decision-maps` with `UnionDecisionMapsRuntimeTest`, and
+`TextsOrNumbers` of `client/union-decision-ambiguous`. Census 2026-11-21 (full run): no document changes outcome; 12
+warnings less (mist.com 10, influxdata.com 1, box.com 1), none added, and no "tried in turn" warning is left in the
+corpus. The integration clients do not change.
+
+Still tried in turn (`attemptDeserialize`, 12 calls in 2 documents, none warned, none in the integration clients):
+
+- optimade.local, 8: an array of a named object next to an array of any JSON value, as before.
+- mist.com, 3: maps of objects where no value has a key that tells two cases apart; those cases read such values
+  alike, as arrays of such items do (`PetsOrPuppies`).
+- mist.com, 1: two objects that are told apart by keys, for an object with none of them; as before.
+- Not in the corpus: a map that also declares properties (`Limit.Values` stays for it), and what slice 4 lists.
+
+**`UnionSerializationException.errors`**: the property stays while those calls fill it, and is dropped with the
+helper once nothing does.
+
+**A union without a decision is decided by the renderer** (`5c7f31e0`). A tree that `toApiTree` did not build is
+decided with the same analysis, from the models of the tree, when it is rendered. Cases that admit the same values
+are reported as for a document. A case that refers to a model that is not in the tree is reported too: nothing is
+known about the values it admits, so it is read as a case that admits any value. A union rendered on its own
+(`Model.Union.toFileSpec`) is decided from the models of the config, without a report. Proof:
+`UnionDecisionComputedSpec`.
+
+Open:
+
 - The open items of slices 2 to 4 still stand.
