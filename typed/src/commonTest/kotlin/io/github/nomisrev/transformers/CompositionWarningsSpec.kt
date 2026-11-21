@@ -73,4 +73,41 @@ val compositionWarningsSpec by testSuite {
             warnings,
         )
     }
+
+    // OpenAPI 3.0 and 3.1 expect the discriminating property to be present; 3.2 lets it be optional with a
+    // `defaultMapping`. A case that does not require it is reported (decided 2026-11-21): an object without the tag
+    // is refused, and the document, or an overlay, says which it is.
+    val item = """
+        "Track": { "type": "object", "properties": { "type": { "type": "string", "enum": ["track"] }, "name": { "type": "string" } } },
+        "Episode": { "type": "object", "required": ["type"], "properties": { "type": { "type": "string", "enum": ["episode"] }, "show": { "type": "string" } } },
+    """.trimIndent()
+
+    test("a case of a discriminated union that does not require the tag is reported") {
+        val warnings = warnings(
+            "Item",
+            """
+            $item
+            "Item": { "oneOf": [${ref("Track")}, ${ref("Episode")}], "discriminator": { "propertyName": "type" } }
+            """,
+        )
+        assertEquals(
+            listOf(
+                "Union Item: the case 'Track' does not require the discriminator 'type'. An object without it is " +
+                    "refused. Add 'type' to its `required`, or declare a `defaultMapping` (OpenAPI 3.2)."
+            ),
+            warnings,
+        )
+    }
+
+    test("cases that all require the tag are not reported") {
+        val warnings = warnings(
+            "Item",
+            """
+            $item
+            "Item": { "oneOf": [${ref("Episode")}, ${ref("Episode2")}], "discriminator": { "propertyName": "type" } },
+            "Episode2": { "type": "object", "required": ["type"], "properties": { "type": { "type": "string", "enum": ["episode2"] } } }
+            """,
+        )
+        assertEquals(emptyList(), warnings)
+    }
 }

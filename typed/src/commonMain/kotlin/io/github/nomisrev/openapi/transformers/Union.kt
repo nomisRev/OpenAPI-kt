@@ -435,8 +435,42 @@ private suspend fun ResolvedSchema.resolveUnionDiscriminator(
             )
         }
     }
+    if (explicit != null) warnCasesWithoutRequiredTag(explicit, uniqueSubtypes)
     return explicit ?: uniqueSubtypes.inferTagOnlyDiscriminatorOrNull()
 }
+
+/**
+ * OpenAPI 3.0 and 3.1 expect the discriminating property to be present, and 3.2 lets it be optional only with a
+ * `defaultMapping`. A union whose every tag selects one case is read by its tag alone
+ * ([UnionDispatch.NativeDiscriminator]), so an object without it is refused: reported for each case that does not
+ * require the property, since the document says such an object is valid (decided 2026-11-21: the document, or an
+ * overlay, says which it is). A union whose tags do not each select one case reads such an object.
+ */
+context(ctx: Registry.Scope)
+private suspend fun ResolvedSchema.warnCasesWithoutRequiredTag(
+    discriminator: UnionDiscriminator,
+    subtypes: List<ReferenceOr<Schema>>,
+) {
+    if (schema.discriminator?.defaultMapping != null) return
+    if (classifyDispatch(discriminator) !is UnionDispatch.NativeDiscriminator) return
+    subtypes.forEachIndexed { index, subtype ->
+        val flat = try {
+            subtype.peek().withoutNull().flattenAllOfForUnionDiscriminator()
+        } catch (_: IllegalArgumentException) {
+            return@forEachIndexed
+        }
+        if (discriminator.propertyName in flat.required) return@forEachIndexed
+        ctx.registry().warn(
+            "Union ${name.describe()}: the case ${subtype.branchName(index)} does not require the discriminator " +
+                "'${discriminator.propertyName}'. An object without it is refused. Add " +
+                "'${discriminator.propertyName}' to its `required`, or declare a `defaultMapping` (OpenAPI 3.2).",
+            OptionalDiscriminatorCategory,
+        )
+    }
+}
+
+/** The category of the warnings for a case that does not require the discriminator of its union. */
+const val OptionalDiscriminatorCategory: String = "optional-discriminator"
 
 private fun classifyDispatch(discriminator: UnionDiscriminator?): UnionDispatch = when {
     discriminator == null -> UnionDispatch.Structural

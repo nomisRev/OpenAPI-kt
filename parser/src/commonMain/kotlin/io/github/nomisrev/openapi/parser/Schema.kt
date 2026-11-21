@@ -179,6 +179,12 @@ public data class Schema(
     public data class Discriminator(
         val propertyName: String,
         val mapping: Map<String, String>? = null,
+        /**
+         * OpenAPI 3.2: the schema (a name or a reference, as the values of [mapping]) that a value is validated
+         * against when the discriminating property is absent, or has a value that no mapping selects. With it the
+         * property may be optional.
+         */
+        val defaultMapping: String? = null,
     )
 
     @Serializable(with = ExclusiveLimit.Serializer::class)
