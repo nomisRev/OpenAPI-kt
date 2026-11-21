@@ -20,6 +20,7 @@ import io.github.nomisrev.openapi.registry.peek
 import io.github.nomisrev.openapi.pipeline.plugins.composite.hasUnionBranches
 import io.github.nomisrev.openapi.pipeline.plugins.composite.unionBranchesOnlyConstrain
 import io.github.nomisrev.openapi.registry.resolve
+import io.github.nomisrev.openapi.registry.toModel
 import io.github.nomisrev.openapi.registry.schemaName
 import io.github.nomisrev.openapi.registry.hasNullableMember
 import io.github.nomisrev.openapi.registry.isNull
@@ -182,8 +183,9 @@ internal suspend fun ResolvedSchema.isUnionNextToAllOf(): Boolean {
  * an inherited property is the one of the union's own declaration, so an inline type (`output`) is one type named
  * after the union, not one of each case.
  *
- * Only where every case is an object of this union: a case that is a `$ref` is a class of its own, which cannot
- * implement members of this union.
+ * A case that is a `$ref` to an object is a class of its own, which the case wraps: it inherits what it declares
+ * with the very type declared next to the union ([Model.Union.Case.inherited]). An inline type is then one of each
+ * class and no member, as the union cannot declare it once.
  */
 context(ctx: Registry.Scope)
 private suspend fun List<Model.Union.Case>.inheritingDeclaredNextTo(
@@ -192,16 +194,23 @@ private suspend fun List<Model.Union.Case>.inheritingDeclaredNextTo(
 ): List<Model.Union.Case> {
     val declared = union.declaredNextTo().properties?.takeIf { it.isNotEmpty() } ?: return this
     val objects = map { case ->
-        (case.model as? Model.Object)?.takeIf { model ->
-            model.context.head == union.name.head && model.context.nested.dropLast(1) == union.name.nested &&
-                model.context.nested.lastOrNull() is NamingContext.UnionCase && !model.isTransparentWrapper
+        when (val model = case.model) {
+            is Model.Object -> model.takeIf {
+                model.context.head == union.name.head && model.context.nested.dropLast(1) == union.name.nested &&
+                    model.context.nested.lastOrNull() is NamingContext.UnionCase && !model.isTransparentWrapper
+            }
+            is Model.Reference -> model.referencedObjectOrNull(context)
+            else -> null
         } ?: return this
     }
+    // A referenced class keeps its own types: only a property of the same named type is a member of them all.
+    val byName = any { it.model is Model.Reference }
+    fun Model.type(): String = if (byName) nestedShape(byName = true) else wireShape(byName = false)
     val own = union.properties(declared, context)
     val inherited = own.filter { [name, property] ->
         objects.all { case ->
             val model = case.properties[name]?.model ?: return@all false
-            model.wireShape(byName = false) == property.model.wireShape(byName = false) &&
+            model.type() == property.model.type() &&
                 model.isNullable == property.model.isNullable
         } &&
             // A nullable property is another Kotlin type when it is optional (absent, `null` or a value) than when
@@ -210,7 +219,8 @@ private suspend fun List<Model.Union.Case>.inheritingDeclaredNextTo(
     }
     if (inherited.isEmpty()) return this
     return zip(objects) { case, model ->
-        case.copy(
+        if (case.model is Model.Reference) case.copy(inherited = inherited.keys)
+        else case.copy(
             model = model.copy(
                 properties = model.properties.mapValues { [name, property] ->
                     inherited[name]?.let { property.copy(model = it.model) } ?: property
@@ -219,6 +229,15 @@ private suspend fun List<Model.Union.Case>.inheritingDeclaredNextTo(
             )
         )
     }
+}
+
+/** The object this reference to a component is, or `null`: no object, or one that leads back to where it is used. */
+context(ctx: Registry.Scope)
+private suspend fun Model.Reference.referencedObjectOrNull(context: SchemaContext): Model.Object? {
+    val head = this.context.head as? NamingContext.Reference ?: return null
+    if (this.context.nested.isNotEmpty()) return null
+    val model = ReferenceOr.schema(head.name).toModel(this.context, context) as? Model.Object
+    return model?.takeUnless { it.isTransparentWrapper }
 }
 
 /**

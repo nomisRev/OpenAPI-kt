@@ -2,11 +2,14 @@ package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.union.sibling.properties.Api
 import io.github.nomisrev.render.test.client.union.sibling.properties.CheckRun
+import io.github.nomisrev.render.test.client.union.sibling.properties.Email
 import io.github.nomisrev.render.test.client.union.sibling.properties.EntityData
+import io.github.nomisrev.render.test.client.union.sibling.properties.Notice
 import io.github.nomisrev.render.test.client.union.sibling.properties.Rates
 import io.github.nomisrev.render.test.client.union.sibling.properties.ReadyToPay
 import io.github.nomisrev.render.test.client.union.sibling.properties.Record
 import io.github.nomisrev.render.test.client.union.sibling.properties.Result
+import io.github.nomisrev.render.test.client.union.sibling.properties.Sms
 import io.github.nomisrev.render.test.client.union.sibling.properties.Statement
 import io.github.nomisrev.render.test.client.union.sibling.properties.Transaction
 import io.github.nomisrev.render.test.client.union.sibling.properties.UnionSerializationException
@@ -186,5 +189,20 @@ class UnionSiblingPropertiesRuntimeTest {
         // A member of the interface, whatever the case.
         val rates: Rates = decode("{\"rate_options\":{\"carrier\":\"c\"},\"shipment_id\":\"s\"}")
         assertEquals(options, rates.rateOptions)
+    }
+
+    /** The cases wrap the classes of the `$ref`s, which declare `id` and `sent` themselves: read from the interface. */
+    @Test
+    fun aCaseThatWrapsAReferencedClassHasTheMembersOfTheInterface(): Unit = runBlocking {
+        val email: Notice = api("{\"id\":\"1\",\"address\":\"a@b.c\"}").notices.get()
+        assertEquals(Notice.CaseEmail(Email(id = "1", address = "a@b.c")), email)
+        assertEquals("1", email.id)
+        assertEquals(null, email.sent)
+        val sms: Notice = decode("{\"id\":\"2\",\"sent\":true,\"number\":\"n\"}")
+        assertEquals(listOf<Any?>("2", true), listOf(sms.id, sms.sent))
+        // `Sms` requires `sent`: not nullable in its case.
+        val sent: Boolean = (sms as Notice.CaseSms).sent
+        assertTrue(sent)
+        assertDecodes<Notice>("{\"id\":\"2\",\"sent\":true,\"number\":\"n\"}", Notice.CaseSms(Sms("2", true, "n")))
     }
 }

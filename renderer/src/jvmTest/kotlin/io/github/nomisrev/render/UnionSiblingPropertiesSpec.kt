@@ -19,6 +19,8 @@ import io.github.nomisrev.openapi.render
  * - `Transaction` (wealthreader.com): the branches add nothing: the object of the properties.
  * - `Statement` (gerermesaffaires.com): only `required` next to the union: required of each case that declares the
  *   property.
+ * - `Notice`: `$ref` branches that declare `id` and `sent` themselves: they stay the classes they are, and the cases
+ *   that wrap them have the members of the interface.
  * - `Rates` (shipengine.com): `allOf` next to the `oneOf` (`issues/allof-next-to-oneof-drops-the-branches.md`): each
  *   case has the properties of the `allOf` members and of its branch, and requires its own of the two `required`
  *   names.
@@ -30,7 +32,7 @@ val unionSiblingPropertiesSpec by testSuite {
     ) { apiTree, config -> apiTree.render(config) }
 }
 
-private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction", "Statement", "Rates")
+private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction", "Statement", "Rates", "Notice")
 
 private val unionSiblingPropertiesPaths = unionNames.joinToString(",\n") { name ->
     $$"""
@@ -126,6 +128,15 @@ private val unionSiblingPropertiesDocument = $$"""
                   { "$ref": "#/components/schemas/ShipmentIdRequest" },
                   { "$ref": "#/components/schemas/ShipmentRequest" }
                 ]
+              },
+              "Email": { "type": "object", "required": ["id", "address"], "properties": {
+                "id": { "type": "string" }, "sent": { "type": "boolean" }, "address": { "type": "string" } } },
+              "Sms": { "type": "object", "required": ["id", "sent", "number"], "properties": {
+                "id": { "type": "string" }, "sent": { "type": "boolean" }, "number": { "type": "string" } } },
+              "Notice": {
+                "required": ["id"],
+                "properties": { "id": { "type": "string" }, "sent": { "type": "boolean" } },
+                "oneOf": [{ "$ref": "#/components/schemas/Email" }, { "$ref": "#/components/schemas/Sms" }]
               },
               "Transaction": {
                 "type": "object",

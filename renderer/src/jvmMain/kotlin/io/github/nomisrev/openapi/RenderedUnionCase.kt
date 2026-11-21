@@ -181,7 +181,26 @@ private fun Model.Union.Case.renderWrappedTypeSpec(
                 addAnnotation(JvmInline::class)
             }
             serialName?.let(::addSerialNameAnnotation)
+            forwardedMembers(config).forEach(::addProperty)
         }
         .build()
     return RenderedUnionCase(typeSpec, valueType.usesExperimentalUuid(), usesInstant = valueType.usesInstant(), caseSimpleName = simpleName)
+}
+
+/**
+ * The members of the sealed interface a case that wraps a referenced class inherits ([Model.Union.Case.inherited]):
+ * each is read from the class it wraps.
+ */
+private fun Model.Union.Case.forwardedMembers(config: RenderConfig): List<PropertySpec> {
+    if (inherited.isEmpty()) return emptyList()
+    val wrapped = (model as? Model.Reference)?.let(config::resolve) as? Model.Object
+    return inherited.map { name ->
+        val declared = checkNotNull(wrapped?.renderedPropertyOrNull(name, config)) {
+            "Union case ${model}: the class it wraps does not have the inherited property '$name'."
+        }
+        PropertySpec.builder(declared.name, declared.type, KModifier.OVERRIDE)
+            .addKdoc(declared.kdoc)
+            .getter(FunSpec.getterBuilder().addStatement("return value.%N", declared.name).build())
+            .build()
+    }
 }

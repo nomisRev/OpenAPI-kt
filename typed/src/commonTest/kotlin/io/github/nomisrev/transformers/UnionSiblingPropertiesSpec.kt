@@ -329,7 +329,32 @@ val unionSiblingPropertiesSpec by testSuite {
         assertEquals(setOf(expected), union.inline.filterIsInstance<Model.Object>().map { it.context }.toSet() - union.cases.map { (it.model as Model.Object).context }.toSet())
     }
 
-    test("a case that is a reference inherits nothing, and neither do the cases next to it") {
+    /** What each case inherits: an object of the union by its model, a `$ref` by the case. */
+    fun Model.inheritedByCase(): List<Set<String>> = assertIs<Model.Union>(this, "$this").cases.map { case ->
+        (case.model as? Model.Object)?.inherited ?: case.inherited
+    }
+
+    test("a case that is a reference inherits the properties it declares as they are declared next to the union") {
+        val [model, warnings] = modelAndWarnings(
+            "Notice",
+            """
+            "Email": { "type": "object", "required": ["id", "address"],
+              "properties": { "id": { "type": "string" }, "sent": { "type": "boolean" }, "address": { "type": "string" } } },
+            "Sms": { "type": "object", "required": ["id", "number"],
+              "properties": { "id": { "type": "string" }, "sent": { "type": "boolean" }, "number": { "type": "string" } } },
+            "Notice": {
+              "properties": { "id": { "type": "string" }, "sent": { "type": "boolean" } },
+              "required": ["id"],
+              "oneOf": [${ref("Email")}, ${ref("Sms")}]
+            }
+            """,
+        )
+        assertEquals(listOf(listOf("-> Email"), listOf("-> Sms")), model.cases())
+        assertEquals(listOf(setOf("id", "sent"), setOf("id", "sent")), model.inheritedByCase())
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("a reference next to an object of the union: both inherit") {
         val [model, _] = modelAndWarnings(
             "Mixed",
             """
@@ -344,7 +369,25 @@ val unionSiblingPropertiesSpec by testSuite {
         )
         val cases = assertIs<Model.Union>(model).cases.map { it.model }
         assertIs<Model.Reference>(cases[0])
-        assertEquals(emptySet(), assertIs<Model.Object>(cases[1]).inherited)
+        assertEquals(listOf(setOf("id"), setOf("id")), model.inheritedByCase())
+    }
+
+    test("a reference that declares the property as another type does not inherit it, nor do the cases next to it") {
+        val [model, _] = modelAndWarnings(
+            "Notice",
+            """
+            "Email": { "type": "object", "required": ["id"],
+              "properties": { "id": { "type": "integer" }, "detail": { "type": "object", "properties": { "url": { "type": "string" } } } } },
+            "Sms": { "type": "object", "required": ["id"],
+              "properties": { "id": { "type": "string" }, "detail": { "type": "object", "properties": { "url": { "type": "string" } } } } },
+            "Notice": {
+              "properties": { "id": { "type": "string" }, "detail": { "type": "object", "properties": { "url": { "type": "string" } } } },
+              "oneOf": [${ref("Email")}, ${ref("Sms")}]
+            }
+            """,
+        )
+        // `id` is an integer in one; `detail` is an inline type of each class, `Email.Detail` and `Sms.Detail`.
+        assertEquals(listOf(emptySet(), emptySet()), model.inheritedByCase())
     }
 
     test("github.com create check run: with a discriminator the inline types of inherited properties are shared too") {

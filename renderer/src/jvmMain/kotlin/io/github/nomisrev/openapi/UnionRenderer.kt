@@ -100,7 +100,9 @@ private fun Model.Union.toNativeDiscriminatedTypeSpec(
  * is nullable here, and not in the cases that require it.
  */
 private fun Model.Union.inheritedMembers(renderedCases: List<RenderedUnionCase>): List<PropertySpec> {
-    if (cases.none { (it.model as? Model.Object)?.inherited?.isNotEmpty() == true }) return emptyList()
+    if (cases.none { it.inherited.isNotEmpty() || (it.model as? Model.Object)?.inherited?.isNotEmpty() == true }) {
+        return emptyList()
+    }
     val overridden = renderedCases.map { case ->
         case.typeSpec.propertySpecs.filter { KModifier.OVERRIDE in it.modifiers }
     }

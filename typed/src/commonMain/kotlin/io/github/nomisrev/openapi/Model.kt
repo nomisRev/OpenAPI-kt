@@ -460,7 +460,13 @@ sealed interface Model {
         @Serializable
         data class Case(
             val model: Model,
-            val discriminatorValues: Set<String>
+            val discriminatorValues: Set<String>,
+            /**
+             * The properties a case that is a [Reference] has as they are declared next to the union: members of the
+             * sealed interface, which the case reads from the class it wraps. An [Object] case of the union has its
+             * own in [Object.inherited].
+             */
+            val inherited: Set<String> = emptySet(),
         )
     }
 

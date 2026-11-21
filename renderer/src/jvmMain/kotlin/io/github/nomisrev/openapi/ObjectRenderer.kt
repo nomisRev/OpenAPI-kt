@@ -255,6 +255,16 @@ fun Model.Object.toFileSpec(config: RenderConfig): FileSpec {
         .build()
 }
 
+/**
+ * The property [jsonName] as the class of this object declares it, its name and type: what a union case that wraps
+ * the class forwards for a member of the sealed interface.
+ */
+internal fun Model.Object.renderedPropertyOrNull(jsonName: String, config: RenderConfig): PropertySpec? {
+    val property = properties[jsonName] ?: return null
+    val className = context.toClassName(config)
+    return renderProperty(jsonName, property, config, className, className, packageName = className.packageName).property
+}
+
 private data class RenderedProperty(
     val jsonName: String,
     val parameter: ParameterSpec,
