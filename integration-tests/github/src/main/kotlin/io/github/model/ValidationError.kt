@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -18,9 +19,11 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
@@ -104,4 +107,26 @@ public data class ValidationError(
       }
     }
   }
+}
+
+internal fun admitsValidationError(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["message"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["documentation_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsValidationError_Errors(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "message", "documentation_url", "errors" -> true; else -> false } }
+
+internal fun admitsValidationError_Errors(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["resource"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["field"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["message"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["code"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["index"]) { property -> admitsLong(property) }
+  && admitsOptional(value["value"]) { property -> admitsValidationError_Errors_Value(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "resource", "field", "message", "code", "index", "value" -> true; else -> false } }
+
+internal fun admitsValidationError_Errors_Value(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsLong(value)
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
+  else -> false
 }

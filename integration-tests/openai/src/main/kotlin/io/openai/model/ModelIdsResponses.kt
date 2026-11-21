@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.jvm.JvmInline
@@ -13,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -89,3 +91,13 @@ public sealed interface ModelIdsResponses {
     }
   }
 }
+
+internal fun admitsModelIdsResponses(`value`: JsonElement, json: Json): Boolean {
+  if (!(value is JsonPrimitive && value.isString)) return false
+  return when (value.content) {
+    "o1-pro", "o1-pro-2025-03-19", "o3-pro", "o3-pro-2025-06-10", "o3-deep-research", "o3-deep-research-2025-06-26", "o4-mini-deep-research", "o4-mini-deep-research-2025-06-26", "computer-use-preview", "computer-use-preview-2025-03-11", "gpt-5-codex", "gpt-5-pro", "gpt-5-pro-2025-10-06", "gpt-5.1-codex-max" -> admitsModelIdsResponses_ResponsesOnlyModel(value, json)
+    else -> admitsModelIdsShared(value, json)
+  }
+}
+
+internal fun admitsModelIdsResponses_ResponsesOnlyModel(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ModelIdsResponses.ResponsesOnlyModel.serializer().descriptor)

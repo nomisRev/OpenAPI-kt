@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
@@ -17,6 +18,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
@@ -166,3 +168,19 @@ public data class CreateModerationRequest(
     }
   }
 }
+
+internal fun admitsCreateModerationRequest_Input_ImageUrlOrText(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "image_url" -> admitsCreateModerationRequest_Input_ImageUrlOrText_ImageUrl(body, json)
+    "text" -> admitsCreateModerationRequest_Input_ImageUrlOrText_Text(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsCreateModerationRequest_Input_ImageUrlOrText_ImageUrl(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "url" }
+
+internal fun admitsCreateModerationRequest_Input_ImageUrlOrText_Text(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "text" }

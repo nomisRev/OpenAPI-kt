@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -7,6 +8,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Groups of organization members that gives permissions on specified repositories.
@@ -55,3 +59,24 @@ public data class NullableTeamSimple(
     ;
   }
 }
+
+internal fun admitsNullableTeamSimple(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["members_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
+  && admitsRequired(value["permission"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["privacy"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["notification_setting"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["repositories_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["slug"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["ldap_dn"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsNullableTeamSimple_Type(property, json) }
+  && admitsOptional(value["organization_id"]) { property -> admitsLong(property) }
+  && admitsOptional(value["enterprise_id"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "url", "members_url", "name", "description", "permission", "privacy", "notification_setting", "html_url", "repositories_url", "slug", "ldap_dn", "type", "organization_id", "enterprise_id" -> true; else -> false } }
+
+internal fun admitsNullableTeamSimple_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, NullableTeamSimple.Type.serializer().descriptor)

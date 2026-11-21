@@ -1,0 +1,64 @@
+package io.github.nomisrev.render.test.client.union.admits
+
+import kotlin.Boolean
+import kotlin.Int
+import kotlin.OptIn
+import kotlin.String
+import kotlin.collections.Map
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+
+@OptIn(ExperimentalSerializationApi::class)
+@KeepGeneratedSerializer
+@Serializable(with = Counted.Serializer::class)
+public data class Counted(
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val name: String? = null,
+  public val additional: Map<String, Int>? = null,
+) {
+  public object Serializer : KSerializer<Counted> {
+    override val descriptor: SerialDescriptor = generatedSerializer().descriptor
+
+    override fun serialize(encoder: Encoder, `value`: Counted) {
+      val json = (encoder as JsonEncoder).json
+      val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
+      val content = mutableMapOf<String, JsonElement>()
+      known.forEach {
+        if (it.key != "additional") {
+          content[it.key] = it.value
+        }
+      }
+      value.additional?.forEach {
+        content[it.key] = json.encodeToJsonElement(Int.serializer(), it.value)
+      }
+      encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
+    }
+
+    override fun deserialize(decoder: Decoder): Counted {
+      val json = (decoder as JsonDecoder).json
+      val element = decoder.decodeSerializableValue(JsonObject.serializer())
+      val knownNames = setOf("name")
+      val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
+      val additional = (element - knownNames)
+        .mapValues { json.decodeFromJsonElement(Int.serializer(), it.value) }
+        .ifEmpty { null }
+      return known.copy(additional = additional)
+    }
+  }
+}
+
+internal fun admitsCounted(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+  && value.all { entry -> entry.key == "name" || admitsInt(entry.value) }

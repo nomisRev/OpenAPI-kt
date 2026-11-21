@@ -14,6 +14,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -85,3 +87,21 @@ public sealed interface Result {
     }
   }
 }
+
+internal fun admitsResult_ForProjects(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["issue"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["fixed"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["detail"]) { property -> admitsResult_Detail(property, json) }
+  && admitsRequired(value["projects"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "issue", "fixed", "detail", "projects" -> true; else -> false } }
+
+internal fun admitsResult_ForProject(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["issue"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["fixed"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["detail"]) { property -> admitsResult_Detail(property, json) }
+  && admitsRequired(value["project"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "issue", "fixed", "detail", "project" -> true; else -> false } }
+
+internal fun admitsResult_Detail(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "url" }

@@ -1,12 +1,16 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @JsonClassDiscriminator("type")
@@ -57,3 +61,29 @@ public sealed interface InputContent {
     public val fileUrl: String? = null,
   ) : InputContent
 }
+
+internal fun admitsInputContent(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "input_text" -> admitsInputContent_InputText(body, json)
+    "input_image" -> admitsInputContent_InputImage(body, json)
+    "input_file" -> admitsInputContent_InputFile(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsInputContent_InputText(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "text" }
+
+internal fun admitsInputContent_InputImage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["image_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["detail"]) { property -> admitsImageDetail(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "image_url", "file_id", "detail" -> true; else -> false } }
+
+internal fun admitsInputContent_InputFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["filename"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["file_data"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["file_url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "file_id", "filename", "file_data", "file_url" -> true; else -> false } }

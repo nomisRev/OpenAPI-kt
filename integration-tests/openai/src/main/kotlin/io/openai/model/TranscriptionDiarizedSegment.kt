@@ -1,9 +1,13 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Float
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A segment of diarized transcript text with speaker metadata.
@@ -26,3 +30,14 @@ public data class TranscriptionDiarizedSegment(
     ;
   }
 }
+
+internal fun admitsTranscriptionDiarizedSegment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTranscriptionDiarizedSegment_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["start"]) { property -> admitsFloat(property, json) }
+  && admitsRequired(value["end"]) { property -> admitsFloat(property, json) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["speaker"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "start", "end", "text", "speaker" -> true; else -> false } }
+
+internal fun admitsTranscriptionDiarizedSegment_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, TranscriptionDiarizedSegment.Type.serializer().descriptor)

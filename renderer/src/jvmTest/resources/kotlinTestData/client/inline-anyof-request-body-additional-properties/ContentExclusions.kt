@@ -6,6 +6,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
@@ -23,6 +24,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
@@ -137,3 +140,11 @@ public class ContentExclusions internal constructor(
     }
   }
 }
+
+internal fun admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["ifAnyMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "ifAnyMatch" }
+
+internal fun admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["ifNoneMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "ifNoneMatch" }

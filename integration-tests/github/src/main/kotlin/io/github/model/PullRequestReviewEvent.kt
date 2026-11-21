@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -7,6 +8,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class PullRequestReviewEvent(
@@ -66,3 +70,36 @@ public data class PullRequestReviewEvent(
     }
   }
 }
+
+internal fun admitsPullRequestReviewEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["review"]) { property -> admitsPullRequestReviewEvent_Review(property, json) }
+  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestMinimal(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "action", "review", "pull_request" -> true; else -> false } }
+
+internal fun admitsPullRequestReviewEvent_Review(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsLong(property) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["user"]) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsOptional(value["body"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["commit_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["submitted_at"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["state"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["pull_request_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["_links"]) { property -> admitsPullRequestReviewEvent_Review_Links(property, json) }
+  && admitsOptional(value["updated_at"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "user", "body", "commit_id", "submitted_at", "state", "html_url", "pull_request_url", "_links", "updated_at" -> true; else -> false } }
+
+internal fun admitsPullRequestReviewEvent_Review_Links(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["html"]) { property -> admitsPullRequestReviewEvent_Review_Links_Html(property, json) }
+  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestReviewEvent_Review_Links_PullRequest(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "html", "pull_request" -> true; else -> false } }
+
+internal fun admitsPullRequestReviewEvent_Review_Links_Html(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["href"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "href" }
+
+internal fun admitsPullRequestReviewEvent_Review_Links_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["href"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "href" }

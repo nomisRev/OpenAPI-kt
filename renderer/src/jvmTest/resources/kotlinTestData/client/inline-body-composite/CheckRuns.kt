@@ -7,6 +7,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
@@ -21,6 +22,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
@@ -256,3 +258,37 @@ public class CheckRuns internal constructor(
     }
   }
 }
+
+internal fun admitsCheckRuns_Post_Completed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["head_sha"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsCheckRuns_Post_Completed_Status(property, json) }
+  && admitsRequired(value["conclusion"]) { property -> admitsCheckRuns_Post_Conclusion(property, json) }
+
+internal fun admitsCheckRuns_Post_Completed_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRuns.Post.Completed.Status.serializer().descriptor)
+
+internal fun admitsCheckRuns_Post_QueuedOrInProgress(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["head_sha"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsCheckRuns_Post_QueuedOrInProgress_Status(property, json) }
+  && admitsOptionalEnum(value["conclusion"], json) { property -> admitsCheckRuns_Post_Conclusion(property, json) }
+
+internal fun admitsCheckRuns_Post_QueuedOrInProgress_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRuns.Post.QueuedOrInProgress.Status.serializer().descriptor)
+
+internal fun admitsCheckRuns_Post_Conclusion(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRuns.Post.Conclusion.serializer().descriptor)
+
+internal fun admitsCheckRuns_Put_Body_Completed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsCheckRuns_Put_Body_Completed_Status(property, json) }
+  && admitsRequired(value["conclusion"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "name", "status", "conclusion" -> true; else -> false } }
+
+internal fun admitsCheckRuns_Put_Body_Completed_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRuns.Put.Body.Completed.Status.serializer().descriptor)
+
+internal fun admitsCheckRuns_Put_Body_QueuedOrInProgress(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsCheckRuns_Put_Body_QueuedOrInProgress_Status(property, json) }
+  && admitsOptional(value["conclusion"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "name", "status", "conclusion" -> true; else -> false } }
+
+internal fun admitsCheckRuns_Put_Body_QueuedOrInProgress_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRuns.Put.Body.QueuedOrInProgress.Status.serializer().descriptor)

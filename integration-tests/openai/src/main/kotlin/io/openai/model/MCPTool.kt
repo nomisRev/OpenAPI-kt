@@ -19,6 +19,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -200,3 +201,39 @@ public data class MCPTool(
     ;
   }
 }
+
+internal fun admitsMCPTool(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsMCPTool_Type(property, json) }
+  && admitsRequired(value["server_label"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["server_url"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["connector_id"], json) { property -> admitsMCPTool_ConnectorId(property, json) }
+  && admitsOptional(value["authorization"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["server_description"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["headers"]) { property -> (property as? JsonObject)?.values?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["allowed_tools"]) { property -> admitsMCPTool_AllowedTools(property, json) }
+  && admitsOptional(value["require_approval"]) { property -> admitsMCPTool_RequireApproval(property, json) }
+  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "server_label", "server_url", "connector_id", "authorization", "server_description", "headers", "allowed_tools", "require_approval", "defer_loading" -> true; else -> false } }
+
+internal fun admitsMCPTool_AllowedTools(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
+  value is JsonObject -> admitsMCPToolFilter(value, json)
+  else -> false
+}
+
+internal fun admitsMCPTool_ConnectorId(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, MCPTool.ConnectorId.serializer().descriptor)
+
+internal fun admitsMCPTool_RequireApproval(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsMCPTool_RequireApproval_MCPToolApprovalSetting(value, json)
+  value is JsonObject -> admitsMCPTool_RequireApproval_MCPToolApprovalFilter(value, json)
+  else -> false
+}
+
+internal fun admitsMCPTool_RequireApproval_MCPToolApprovalFilter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["always"]) { property -> admitsMCPToolFilter(property, json) }
+  && admitsOptional(value["never"]) { property -> admitsMCPToolFilter(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "always", "never" -> true; else -> false } }
+
+internal fun admitsMCPTool_RequireApproval_MCPToolApprovalSetting(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, MCPTool.RequireApproval.MCPToolApprovalSetting.serializer().descriptor)
+
+internal fun admitsMCPTool_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, MCPTool.Type.serializer().descriptor)

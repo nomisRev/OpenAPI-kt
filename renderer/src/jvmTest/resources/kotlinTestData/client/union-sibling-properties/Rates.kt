@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.sibling.properties
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
@@ -13,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -77,3 +79,17 @@ public sealed interface Rates {
     }
   }
 }
+
+internal fun admitsRates_ShipmentIdRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["rate_options"]) { property -> admitsRates_RateOptions(property, json) }
+  && admitsRequired(value["shipment_id"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "rate_options", "shipment_id" -> true; else -> false } }
+
+internal fun admitsRates_ShipmentRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["rate_options"]) { property -> admitsRates_RateOptions(property, json) }
+  && admitsRequired(value["shipment"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "rate_options", "shipment" -> true; else -> false } }
+
+internal fun admitsRates_RateOptions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["carrier"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "carrier" }

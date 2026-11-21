@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.union.discriminated.tagged.custom.nested.union.case
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
@@ -13,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -111,3 +113,34 @@ public sealed interface InputItem {
     }
   }
 }
+
+internal fun admitsInputItem_Message(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Message_Type(property, json) }
+  && admitsRequired(value["role"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["content"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "role", "content" -> true; else -> false } }
+
+internal fun admitsInputItem_Message_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Message.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "message" -> admitsInputItem_Item_Message(body, json)
+    "function_call" -> admitsInputItem_Item_FunctionCall(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsInputItem_Item_Message(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["content"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "content" }
+
+internal fun admitsInputItem_Item_FunctionCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "call_id" }
+
+internal fun admitsInputItem_ItemReference(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["type"], json) { property -> admitsInputItem_ItemReference_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id" -> true; else -> false } }
+
+internal fun admitsInputItem_ItemReference_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.ItemReference.Type.serializer().descriptor)

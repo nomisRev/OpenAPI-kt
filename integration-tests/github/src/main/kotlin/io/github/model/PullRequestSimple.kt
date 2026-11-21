@@ -10,6 +10,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Pull Request Simple
@@ -124,3 +128,79 @@ public data class PullRequestSimple(
     public val self: Link,
   )
 }
+
+internal fun admitsPullRequestSimple(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["diff_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["patch_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["issue_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["commits_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["review_comments_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["review_comment_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["comments_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["statuses_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["number"]) { property -> admitsLong(property) }
+  && admitsRequired(value["state"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["locked"]) { property -> admitsBoolean(property) }
+  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsNullable(value["body"], json) { property -> admitsString(property, json) }
+  && admitsRequired(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsPullRequestSimple_Labels(item, json) } == true }
+  && admitsNullable(value["milestone"], json) { property -> admitsNullableMilestone(property, json) }
+  && admitsOptional(value["active_lock_reason"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsNullable(value["closed_at"], json) { property -> admitsInstant(property, json) }
+  && admitsNullable(value["merged_at"], json) { property -> admitsInstant(property, json) }
+  && admitsNullable(value["merge_commit_sha"], json) { property -> admitsString(property, json) }
+  && admitsNullable(value["assignee"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsOptional(value["assignees"]) { property -> (property as? JsonArray)?.all { item -> admitsSimpleUser(item, json) } == true }
+  && admitsOptional(value["requested_reviewers"]) { property -> (property as? JsonArray)?.all { item -> admitsSimpleUser(item, json) } == true }
+  && admitsOptional(value["requested_teams"]) { property -> (property as? JsonArray)?.all { item -> admitsTeam(item, json) } == true }
+  && admitsRequired(value["head"]) { property -> admitsPullRequestSimple_Head(property, json) }
+  && admitsRequired(value["base"]) { property -> admitsPullRequestSimple_Base(property, json) }
+  && admitsRequired(value["_links"]) { property -> admitsPullRequestSimple_Links(property, json) }
+  && admitsRequired(value["author_association"]) { property -> admitsAuthorAssociation(property, json) }
+  && admitsNullable(value["auto_merge"], json) { property -> admitsAutoMerge(property, json) }
+  && admitsOptional(value["draft"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "url", "id", "node_id", "html_url", "diff_url", "patch_url", "issue_url", "commits_url", "review_comments_url", "review_comment_url", "comments_url", "statuses_url", "number", "state", "locked", "title", "user", "body", "labels", "milestone", "active_lock_reason", "created_at", "updated_at", "closed_at", "merged_at", "merge_commit_sha", "assignee", "assignees", "requested_reviewers", "requested_teams", "head", "base", "_links", "author_association", "auto_merge", "draft" -> true; else -> false } }
+
+internal fun admitsPullRequestSimple_Base(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["label"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["ref"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["repo"]) { property -> admitsRepository(property, json) }
+  && admitsRequired(value["sha"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "label", "ref", "repo", "sha", "user" -> true; else -> false } }
+
+internal fun admitsPullRequestSimple_Head(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["label"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["ref"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["repo"]) { property -> admitsRepository(property, json) }
+  && admitsRequired(value["sha"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "label", "ref", "repo", "sha", "user" -> true; else -> false } }
+
+internal fun admitsPullRequestSimple_Labels(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["description"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["color"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["default"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "url", "name", "description", "color", "default" -> true; else -> false } }
+
+internal fun admitsPullRequestSimple_Links(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["comments"]) { property -> admitsLink(property, json) }
+  && admitsRequired(value["commits"]) { property -> admitsLink(property, json) }
+  && admitsRequired(value["statuses"]) { property -> admitsLink(property, json) }
+  && admitsRequired(value["html"]) { property -> admitsLink(property, json) }
+  && admitsRequired(value["issue"]) { property -> admitsLink(property, json) }
+  && admitsRequired(value["review_comments"]) { property -> admitsLink(property, json) }
+  && admitsRequired(value["review_comment"]) { property -> admitsLink(property, json) }
+  && admitsRequired(value["self"]) { property -> admitsLink(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "comments", "commits", "statuses", "html", "issue", "review_comments", "review_comment", "self" -> true; else -> false } }

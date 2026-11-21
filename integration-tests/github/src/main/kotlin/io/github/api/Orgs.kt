@@ -125,6 +125,13 @@ import io.github.model.WebhookConfigContentType
 import io.github.model.WebhookConfigInsecureSsl
 import io.github.model.WebhookConfigSecret
 import io.github.model.WebhookConfigUrl
+import io.github.model.admitsEnum
+import io.github.model.admitsKeys
+import io.github.model.admitsLong
+import io.github.model.admitsProjectsV2FieldIterationConfiguration
+import io.github.model.admitsProjectsV2FieldSingleSelectOption
+import io.github.model.admitsRequired
+import io.github.model.admitsString
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -161,6 +168,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -19065,3 +19073,46 @@ public class Orgs internal constructor(
     }
   }
 }
+
+internal fun admitsOrgs_OrgPath_Attestations_DeleteRequest_Post_One(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "subject_digests" }
+
+internal fun admitsOrgs_OrgPath_Attestations_DeleteRequest_Post_Two(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item) } == true }
+  && admitsKeys(value, json) { key -> key == "attestation_ids" }
+
+internal fun admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["ifAnyMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "ifAnyMatch" }
+
+internal fun admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["ifNoneMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "ifNoneMatch" }
+
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_IssueFieldId(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["issue_field_id"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> key == "issue_field_id" }
+
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType_DataType(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "name", "data_type" -> true; else -> false } }
+
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType_DataType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataType.DataType.serializer().descriptor)
+
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions_DataType(property, json) }
+  && admitsRequired(value["single_select_options"]) { property -> (property as? JsonArray)?.all { item -> admitsProjectsV2FieldSingleSelectOption(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "name", "data_type", "single_select_options" -> true; else -> false } }
+
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions_DataType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataTypeAndSingleSelectOptions.DataType.serializer().descriptor)
+
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration_DataType(property, json) }
+  && admitsRequired(value["iteration_configuration"]) { property -> admitsProjectsV2FieldIterationConfiguration(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "name", "data_type", "iteration_configuration" -> true; else -> false } }
+
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration_DataType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataTypeAndIterationConfiguration.DataType.serializer().descriptor)

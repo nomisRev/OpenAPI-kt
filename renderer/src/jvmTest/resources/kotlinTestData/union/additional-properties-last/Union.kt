@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.union.additional.properties.last
 
+import kotlin.Boolean
 import kotlin.Int
 import kotlin.OptIn
 import kotlin.String
@@ -13,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
@@ -91,3 +93,11 @@ public sealed interface Union {
     }
   }
 }
+
+internal fun admitsUnion_IdAndName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsInt(property) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "name" -> true; else -> false } }
+
+internal fun admitsUnion_Name(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }

@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -11,6 +12,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -64,4 +66,11 @@ public sealed interface EvalItemContent {
       }
     }
   }
+}
+
+internal fun admitsEvalItemContent(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsEvalItemContentItem(value, json)
+  value is JsonArray -> admitsEvalItemContentArray(value, json)
+  value is JsonObject -> admitsEvalItemContentItem(value, json)
+  else -> false
 }

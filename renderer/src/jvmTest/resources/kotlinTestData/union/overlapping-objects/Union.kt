@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.union.overlapping.objects
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -11,6 +12,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -59,3 +61,14 @@ public sealed interface Union {
     }
   }
 }
+
+internal fun admitsUnion_AAndB(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["a"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["b"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "a", "b" -> true; else -> false } }
+
+internal fun admitsUnion_AAndBAndC(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["a"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["b"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["c"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "a", "b", "c" -> true; else -> false } }

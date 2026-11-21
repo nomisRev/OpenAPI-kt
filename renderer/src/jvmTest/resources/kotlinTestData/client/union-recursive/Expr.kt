@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.recursive
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
@@ -14,6 +15,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -66,3 +68,19 @@ public sealed interface Expr {
     }
   }
 }
+
+internal fun admitsExpr(`value`: JsonElement, json: Json): Boolean {
+  if (!(value is JsonArray || value is JsonObject)) return false
+  return when {
+    value !is JsonObject -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
+    else -> when ((value["kind"] as? JsonPrimitive)?.content) {
+      "lit" -> admitsExpr_Lit(value, json)
+      else -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
+    }
+  }
+}
+
+internal fun admitsExpr_Lit(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["kind"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["value"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "kind", "value" -> true; else -> false } }

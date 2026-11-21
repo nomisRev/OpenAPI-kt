@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.sibling.properties
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
@@ -14,6 +15,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
@@ -161,3 +163,17 @@ public sealed interface CheckRun {
     }
   }
 }
+
+internal fun admitsCheckRun_Completed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsCheckRun_Completed_Status(property, json) }
+  && admitsRequired(value["conclusion"]) { property -> admitsString(property, json) }
+
+internal fun admitsCheckRun_Completed_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRun.Completed.Status.serializer().descriptor)
+
+internal fun admitsCheckRun_QueuedOrInProgress(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsCheckRun_QueuedOrInProgress_Status(property, json) }
+  && admitsOptional(value["conclusion"]) { property -> admitsString(property, json) }
+
+internal fun admitsCheckRun_QueuedOrInProgress_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRun.QueuedOrInProgress.Status.serializer().descriptor)

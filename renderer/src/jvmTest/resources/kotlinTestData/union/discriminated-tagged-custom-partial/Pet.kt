@@ -13,6 +13,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -69,3 +70,14 @@ public sealed interface Pet {
     }
   }
 }
+
+internal fun admitsPet_Cat(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsPet_Cat_Type(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "name" -> true; else -> false } }
+
+internal fun admitsPet_Cat_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Pet.Cat.Type.serializer().descriptor)
+
+internal fun admitsPet_Barks(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["barks"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> key == "barks" }

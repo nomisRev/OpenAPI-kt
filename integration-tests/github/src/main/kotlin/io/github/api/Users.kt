@@ -26,6 +26,10 @@ import io.github.model.SocialAccount
 import io.github.model.SshSigningKey
 import io.github.model.StarredRepository
 import io.github.model.ValidationError
+import io.github.model.admitsKeys
+import io.github.model.admitsLong
+import io.github.model.admitsRequired
+import io.github.model.admitsString
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -59,6 +63,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
@@ -4350,3 +4355,11 @@ public class Users internal constructor(
     }
   }
 }
+
+internal fun admitsUsers_UsernamePath_Attestations_DeleteRequest_Post_One(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "subject_digests" }
+
+internal fun admitsUsers_UsernamePath_Attestations_DeleteRequest_Post_Two(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item) } == true }
+  && admitsKeys(value, json) { key -> key == "attestation_ids" }

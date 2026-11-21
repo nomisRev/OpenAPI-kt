@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
@@ -8,7 +9,11 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Configuration for a code interpreter container. Optionally specify the IDs of the files to run the code on.
@@ -60,3 +65,25 @@ public data class AutoCodeInterpreterToolParam(
     ;
   }
 }
+
+internal fun admitsAutoCodeInterpreterToolParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsAutoCodeInterpreterToolParam_Type(property, json) }
+  && admitsOptional(value["file_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptionalEnum(value["memory_limit"], json) { property -> admitsContainerMemoryLimit(property, json) }
+  && admitsOptional(value["network_policy"]) { property -> admitsAutoCodeInterpreterToolParam_NetworkPolicy(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "file_ids", "memory_limit", "network_policy" -> true; else -> false } }
+
+internal fun admitsAutoCodeInterpreterToolParam_NetworkPolicy(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "disabled" -> admitsUnit(body, json)
+    "allowlist" -> admitsAutoCodeInterpreterToolParam_NetworkPolicy_Allowlist(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsAutoCodeInterpreterToolParam_NetworkPolicy_Allowlist(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["allowed_domains"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["domain_secrets"]) { property -> (property as? JsonArray)?.all { item -> admitsContainerNetworkPolicyDomainSecretParam(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "allowed_domains", "domain_secrets" -> true; else -> false } }
+
+internal fun admitsAutoCodeInterpreterToolParam_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, AutoCodeInterpreterToolParam.Type.serializer().descriptor)

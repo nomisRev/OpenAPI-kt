@@ -91,6 +91,9 @@ private fun Model.Union.toNativeDiscriminatedTypeSpec(
     inheritedMembers(renderedCases).forEach(builder::addProperty)
     renderedCases.forEach { builder.addType(it.typeSpec) }
     nestedTypeSpecs(config, originalClassName, className, externalTypeNames, inheritedOnly = true).forEach(builder::addType)
+    builder.admits(config, context) {
+        nativeUnionAdmits(config, disc, originalClassName, className, cases.zip(renderedCases), externalTypeNames)
+    }
     return builder.build()
 }
 
@@ -206,6 +209,9 @@ private fun Model.Union.toCustomSerializedTypeSpec(
     renderedCases.forEach { builder.addType(it.typeSpec) }
     nestedTypeSpecs(config, originalClassName, className, externalTypeNames).forEach(builder::addType)
     builder.addType(buildSerializerObject(config, originalClassName, className, renderedCases, externalTypeNames))
+    builder.admitsBody(config, context) {
+        decisionAdmitsCode(config, originalClassName, className, cases.zip(renderedCases), externalTypeNames)
+    }
     return builder.build()
 }
 

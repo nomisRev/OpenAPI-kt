@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -20,6 +21,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
@@ -151,3 +154,35 @@ public data class NullableIntegration(
     }
   }
 }
+
+internal fun admitsNullableIntegration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsOptional(value["slug"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["client_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["owner"]) { property -> admitsNullableIntegration_Owner(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
+  && admitsRequired(value["external_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["permissions"]) { property -> admitsNullableIntegration_Permissions(property, json) }
+  && admitsRequired(value["events"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["installations_count"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "slug", "node_id", "client_id", "owner", "name", "description", "external_url", "html_url", "created_at", "updated_at", "permissions", "events", "installations_count" -> true; else -> false } }
+
+internal fun admitsNullableIntegration_Owner(`value`: JsonElement, json: Json): Boolean = when {
+  value !is JsonObject -> false
+  "login" in value -> admitsSimpleUser(value, json)
+  "slug" in value -> admitsEnterprise(value, json)
+  else -> false
+}
+
+internal fun admitsNullableIntegration_Permissions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["issues"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["checks"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["metadata"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["contents"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["deployments"]) { property -> admitsString(property, json) }
+  && value.all { entry -> when (entry.key) { "issues", "checks", "metadata", "contents", "deployments" -> true; else -> false } || admitsString(entry.value, json) }

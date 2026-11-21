@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.jvm.JvmInline
@@ -12,6 +13,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -72,3 +74,8 @@ public sealed interface CreateEvalItem {
     }
   }
 }
+
+internal fun admitsCreateEvalItem_CaseElse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["content"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "role", "content" -> true; else -> false } }

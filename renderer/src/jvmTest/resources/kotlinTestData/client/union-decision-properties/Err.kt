@@ -13,6 +13,11 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -44,3 +49,10 @@ public data class Err(
     }
   }
 }
+
+internal fun admitsErr(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["success"]) { property -> admitsErr_Success(property, json) }
+  && admitsOptional(value["error"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "success", "error" -> true; else -> false } }
+
+internal fun admitsErr_Success(`value`: JsonElement, json: Json): Boolean = admitsBoolean(value) && (value as JsonPrimitive).boolean.let { member -> Err.Success.entries.any { it.value == member } }

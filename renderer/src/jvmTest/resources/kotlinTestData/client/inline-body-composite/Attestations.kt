@@ -6,11 +6,16 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.String
 import kotlin.collections.List
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 public class Attestations internal constructor(
   private val __client: HttpClient,
@@ -55,3 +60,11 @@ public class Attestations internal constructor(
     }
   }
 }
+
+internal fun admitsAttestations_DeleteRequest_Post_SubjectDigestsStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "subject_digests" }
+
+internal fun admitsAttestations_DeleteRequest_Post_AttestationIdsLongs(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item) } == true }
+  && admitsKeys(value, json) { key -> key == "attestation_ids" }

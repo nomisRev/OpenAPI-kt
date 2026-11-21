@@ -1,9 +1,13 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Usage statistics for models billed by audio input duration.
@@ -22,3 +26,10 @@ public data class TranscriptTextUsageDuration(
     ;
   }
 }
+
+internal fun admitsTranscriptTextUsageDuration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTranscriptTextUsageDuration_Type(property, json) }
+  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "seconds" -> true; else -> false } }
+
+internal fun admitsTranscriptTextUsageDuration_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, TranscriptTextUsageDuration.Type.serializer().descriptor)

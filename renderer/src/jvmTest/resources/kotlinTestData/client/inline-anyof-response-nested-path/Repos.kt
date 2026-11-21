@@ -5,6 +5,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.`get`
 import io.ktor.http.encodeURLParameter
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -16,6 +17,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -101,3 +103,8 @@ public class Repos internal constructor(
     }
   }
 }
+
+internal fun admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["limit"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["origin"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "limit", "origin" -> true; else -> false } }

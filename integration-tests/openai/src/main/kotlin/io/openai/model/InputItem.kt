@@ -21,6 +21,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
@@ -1439,3 +1440,469 @@ public sealed interface InputItem {
     }
   }
 }
+
+internal fun admitsInputItem_Message(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsInputItem_Message_Role(property, json) }
+  && admitsRequired(value["content"]) { property -> admitsInputItem_Message_Content(property, json) }
+  && admitsOptionalEnum(value["phase"], json) { property -> admitsMessagePhase(property, json) }
+  && admitsOptionalEnum(value["type"], json) { property -> admitsInputItem_Message_Type(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "role", "content", "phase", "type" -> true; else -> false } }
+
+internal fun admitsInputItem_Message_Content(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonArray -> admitsInputMessageContentList(value, json)
+  else -> false
+}
+
+internal fun admitsInputItem_Message_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Message.Role.serializer().descriptor)
+
+internal fun admitsInputItem_Message_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Message.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item(`value`: JsonElement, json: Json): Boolean = when {
+  value !is JsonObject -> false
+  "type" in value -> when ((value["type"] as? JsonPrimitive)?.content) {
+    "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+      "user", "system", "developer" -> admitsInputItem_Item_InputMessage(value, json)
+      "assistant" -> admitsInputItem_Item_OutputMessage(value, json)
+      else -> false
+    }
+    "file_search_call" -> admitsInputItem_Item_FileSearchCall(value, json)
+    "computer_call" -> admitsInputItem_Item_ComputerCall(value, json)
+    "computer_call_output" -> admitsInputItem_Item_ComputerCallOutput(value, json)
+    "web_search_call" -> admitsInputItem_Item_WebSearchCall(value, json)
+    "function_call" -> admitsInputItem_Item_FunctionCall(value, json)
+    "function_call_output" -> admitsInputItem_Item_FunctionCallOutput(value, json)
+    "tool_search_call" -> admitsInputItem_Item_ToolSearchCall(value, json)
+    "tool_search_output" -> admitsInputItem_Item_ToolSearchOutput(value, json)
+    "reasoning" -> admitsInputItem_Item_Reasoning(value, json)
+    "compaction" -> admitsInputItem_Item_Compaction(value, json)
+    "image_generation_call" -> admitsInputItem_Item_ImageGenerationCall(value, json)
+    "code_interpreter_call" -> admitsInputItem_Item_CodeInterpreterCall(value, json)
+    "local_shell_call" -> admitsInputItem_Item_LocalShellCall(value, json)
+    "local_shell_call_output" -> admitsInputItem_Item_LocalShellCallOutput(value, json)
+    "shell_call" -> admitsInputItem_Item_ShellCall(value, json)
+    "shell_call_output" -> admitsInputItem_Item_ShellCallOutput(value, json)
+    "apply_patch_call" -> admitsInputItem_Item_ApplyPatchCall(value, json)
+    "apply_patch_call_output" -> admitsInputItem_Item_ApplyPatchCallOutput(value, json)
+    "mcp_list_tools" -> admitsInputItem_Item_McpListTools(value, json)
+    "mcp_approval_request" -> admitsInputItem_Item_McpApprovalRequest(value, json)
+    "mcp_approval_response" -> admitsInputItem_Item_McpApprovalResponse(value, json)
+    "mcp_call" -> admitsInputItem_Item_McpCall(value, json)
+    "custom_tool_call_output" -> admitsInputItem_Item_CustomToolCallOutput(value, json)
+    "custom_tool_call" -> admitsInputItem_Item_CustomToolCall(value, json)
+    else -> false
+  }
+  else -> admitsInputItem_Item_InputMessage(value, json)
+}
+
+internal fun admitsInputItem_Item_InputMessage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["type"], json) { property -> admitsInputItem_Item_InputMessage_Type(property, json) }
+  && admitsRequired(value["role"]) { property -> admitsInputItem_Item_InputMessage_Role(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsInputItem_Item_InputMessage_Status(property, json) }
+  && admitsRequired(value["content"]) { property -> admitsInputMessageContentList(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "role", "status", "content" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_InputMessage_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.InputMessage.Role.serializer().descriptor)
+
+internal fun admitsInputItem_Item_InputMessage_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.InputMessage.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_InputMessage_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.InputMessage.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_OutputMessage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_OutputMessage_Type(property, json) }
+  && admitsRequired(value["role"]) { property -> admitsInputItem_Item_OutputMessage_Role(property, json) }
+  && admitsRequired(value["content"]) { property -> (property as? JsonArray)?.all { item -> admitsOutputMessageContent(item, json) } == true }
+  && admitsOptionalEnum(value["phase"], json) { property -> admitsMessagePhase(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsInputItem_Item_OutputMessage_Status(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "type", "role", "content", "phase", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_OutputMessage_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.OutputMessage.Role.serializer().descriptor)
+
+internal fun admitsInputItem_Item_OutputMessage_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.OutputMessage.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_OutputMessage_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.OutputMessage.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_FileSearchCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_FileSearchCall_Type(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsInputItem_Item_FileSearchCall_Status(property, json) }
+  && admitsRequired(value["queries"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["results"]) { property -> (property as? JsonArray)?.all { item -> admitsInputItem_Item_FileSearchCall_Results(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "id", "type", "status", "queries", "results" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_FileSearchCall_Results(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["filename"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["attributes"]) { property -> admitsVectorStoreFileAttributes(property, json) }
+  && admitsOptional(value["score"]) { property -> admitsFloat(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "file_id", "text", "filename", "attributes", "score" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_FileSearchCall_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.FileSearchCall.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_FileSearchCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.FileSearchCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ComputerCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ComputerCall_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["action"]) { property -> admitsComputerAction(property, json) }
+  && admitsOptional(value["actions"]) { property -> admitsComputerActionList(property, json) }
+  && admitsRequired(value["pending_safety_checks"]) { property -> (property as? JsonArray)?.all { item -> admitsComputerCallSafetyCheckParam(item, json) } == true }
+  && admitsRequired(value["status"]) { property -> admitsInputItem_Item_ComputerCall_Status(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "call_id", "action", "actions", "pending_safety_checks", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ComputerCall_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ComputerCall.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ComputerCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ComputerCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ComputerCallOutput(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ComputerCallOutput_Type(property, json) }
+  && admitsRequired(value["output"]) { property -> admitsComputerScreenshotImage(property, json) }
+  && admitsOptional(value["acknowledged_safety_checks"]) { property -> (property as? JsonArray)?.all { item -> admitsComputerCallSafetyCheckParam(item, json) } == true }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsFunctionCallItemStatus(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "call_id", "type", "output", "acknowledged_safety_checks", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ComputerCallOutput_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ComputerCallOutput.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_WebSearchCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_WebSearchCall_Type(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsInputItem_Item_WebSearchCall_Status(property, json) }
+  && admitsRequired(value["action"]) { property -> admitsInputItem_Item_WebSearchCall_Action(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "type", "status", "action" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_WebSearchCall_Action(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "search" -> admitsInputItem_Item_WebSearchCall_Action_Search(body, json)
+    "open_page" -> admitsInputItem_Item_WebSearchCall_Action_OpenPage(body, json)
+    "find_in_page" -> admitsInputItem_Item_WebSearchCall_Action_FindInPage(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsInputItem_Item_WebSearchCall_Action_Search(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["query"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["queries"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["sources"]) { property -> (property as? JsonArray)?.all { item -> admitsInputItem_Item_WebSearchCall_Action_Search_Sources(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "query", "queries", "sources" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_WebSearchCall_Action_Search_Sources(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_WebSearchCall_Action_Search_Sources_Type(property, json) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "url" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_WebSearchCall_Action_Search_Sources_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.WebSearchCall.Action.Search.Sources.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_WebSearchCall_Action_OpenPage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "url" }
+
+internal fun admitsInputItem_Item_WebSearchCall_Action_FindInPage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["pattern"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "url", "pattern" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_WebSearchCall_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.WebSearchCall.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_WebSearchCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.WebSearchCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_FunctionCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_FunctionCall_Type(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["namespace"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["arguments"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsInputItem_Item_FunctionCall_Status(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "type", "call_id", "namespace", "name", "arguments", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_FunctionCall_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.FunctionCall.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_FunctionCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.FunctionCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_FunctionCallOutput(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_FunctionCallOutput_Type(property, json) }
+  && admitsRequired(value["output"]) { property -> admitsInputItem_Item_FunctionCallOutput_Output(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsFunctionCallItemStatus(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "call_id", "type", "output", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_FunctionCallOutput_Output(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsInputItem_Item_FunctionCallOutput_Output_InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam(item, json) } == true
+  else -> false
+}
+
+internal fun admitsInputItem_Item_FunctionCallOutput_Output_InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "input_text" -> admitsInputItem_Item_FunctionCallOutput_Output_InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam_InputText(body, json)
+    "input_image" -> admitsInputItem_Item_FunctionCallOutput_Output_InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam_InputImage(body, json)
+    "input_file" -> admitsInputItem_Item_FunctionCallOutput_Output_InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam_InputFile(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsInputItem_Item_FunctionCallOutput_Output_InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam_InputText(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "text" }
+
+internal fun admitsInputItem_Item_FunctionCallOutput_Output_InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam_InputImage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["image_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["detail"], json) { property -> admitsDetailEnum(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "image_url", "file_id", "detail" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_FunctionCallOutput_Output_InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam_InputFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["filename"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["file_data"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["file_url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "file_id", "filename", "file_data", "file_url" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_FunctionCallOutput_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.FunctionCallOutput.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ToolSearchCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ToolSearchCall_Type(property, json) }
+  && admitsOptionalEnum(value["execution"], json) { property -> admitsToolSearchExecutionType(property, json) }
+  && admitsRequired(value["arguments"]) { property -> admitsEmptyModelParam(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsFunctionCallItemStatus(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "call_id", "type", "execution", "arguments", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ToolSearchCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ToolSearchCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ToolSearchOutput(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ToolSearchOutput_Type(property, json) }
+  && admitsOptionalEnum(value["execution"], json) { property -> admitsToolSearchExecutionType(property, json) }
+  && admitsRequired(value["tools"]) { property -> (property as? JsonArray)?.all { item -> admitsTool(item, json) } == true }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsFunctionCallItemStatus(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "call_id", "type", "execution", "tools", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ToolSearchOutput_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ToolSearchOutput.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_Reasoning(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_Reasoning_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["encrypted_content"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["summary"]) { property -> (property as? JsonArray)?.all { item -> admitsSummaryTextContent(item, json) } == true }
+  && admitsOptional(value["content"]) { property -> (property as? JsonArray)?.all { item -> admitsReasoningTextContent(item, json) } == true }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsInputItem_Item_Reasoning_Status(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "encrypted_content", "summary", "content", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_Reasoning_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.Reasoning.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_Reasoning_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.Reasoning.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_Compaction(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_Compaction_Type(property, json) }
+  && admitsRequired(value["encrypted_content"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "type", "encrypted_content" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_Compaction_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.Compaction.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ImageGenerationCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ImageGenerationCall_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsInputItem_Item_ImageGenerationCall_Status(property, json) }
+  && admitsNullable(value["result"], json) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "status", "result" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ImageGenerationCall_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ImageGenerationCall.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ImageGenerationCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ImageGenerationCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_CodeInterpreterCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_CodeInterpreterCall_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsInputItem_Item_CodeInterpreterCall_Status(property, json) }
+  && admitsRequired(value["container_id"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["code"], json) { property -> admitsString(property, json) }
+  && admitsNullable(value["outputs"], json) { property -> (property as? JsonArray)?.all { item -> admitsInputItem_Item_CodeInterpreterCall_Outputs(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "status", "container_id", "code", "outputs" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_CodeInterpreterCall_Outputs(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "logs" -> admitsInputItem_Item_CodeInterpreterCall_Outputs_Logs(body, json)
+    "image" -> admitsInputItem_Item_CodeInterpreterCall_Outputs_Image(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsInputItem_Item_CodeInterpreterCall_Outputs_Logs(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["logs"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "logs" }
+
+internal fun admitsInputItem_Item_CodeInterpreterCall_Outputs_Image(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "url" }
+
+internal fun admitsInputItem_Item_CodeInterpreterCall_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.CodeInterpreterCall.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_CodeInterpreterCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.CodeInterpreterCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_LocalShellCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_LocalShellCall_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["action"]) { property -> admitsLocalShellExecAction(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsInputItem_Item_LocalShellCall_Status(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "call_id", "action", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_LocalShellCall_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.LocalShellCall.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_LocalShellCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.LocalShellCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_LocalShellCallOutput(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_LocalShellCallOutput_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["output"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsInputItem_Item_LocalShellCallOutput_Status(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "output", "status" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_LocalShellCallOutput_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.LocalShellCallOutput.Status.serializer().descriptor)
+
+internal fun admitsInputItem_Item_LocalShellCallOutput_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.LocalShellCallOutput.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ShellCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ShellCall_Type(property, json) }
+  && admitsRequired(value["action"]) { property -> admitsFunctionShellActionParam(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsFunctionShellCallItemStatus(property, json) }
+  && admitsOptional(value["environment"]) { property -> admitsInputItem_Item_ShellCall_Environment(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "call_id", "type", "action", "status", "environment" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ShellCall_Environment(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "local" -> admitsInputItem_Item_ShellCall_Environment_Local(body, json)
+    "container_reference" -> admitsInputItem_Item_ShellCall_Environment_ContainerReference(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsInputItem_Item_ShellCall_Environment_Local(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["skills"]) { property -> (property as? JsonArray)?.all { item -> admitsLocalSkillParam(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "skills" }
+
+internal fun admitsInputItem_Item_ShellCall_Environment_ContainerReference(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["container_id"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "container_id" }
+
+internal fun admitsInputItem_Item_ShellCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ShellCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ShellCallOutput(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ShellCallOutput_Type(property, json) }
+  && admitsRequired(value["output"]) { property -> (property as? JsonArray)?.all { item -> admitsFunctionShellCallOutputContentParam(item, json) } == true }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsFunctionShellCallItemStatus(property, json) }
+  && admitsOptional(value["max_output_length"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "call_id", "type", "output", "status", "max_output_length" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ShellCallOutput_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ShellCallOutput.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ApplyPatchCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ApplyPatchCall_Type(property, json) }
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsApplyPatchCallStatusParam(property, json) }
+  && admitsRequired(value["operation"]) { property -> admitsApplyPatchOperationParam(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "call_id", "status", "operation" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ApplyPatchCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ApplyPatchCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_ApplyPatchCallOutput(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_ApplyPatchCallOutput_Type(property, json) }
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsApplyPatchCallOutputStatusParam(property, json) }
+  && admitsOptional(value["output"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "call_id", "status", "output" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_ApplyPatchCallOutput_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.ApplyPatchCallOutput.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_McpListTools(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_McpListTools_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["server_label"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["tools"]) { property -> (property as? JsonArray)?.all { item -> admitsMCPListToolsTool(item, json) } == true }
+  && admitsOptional(value["error"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "server_label", "tools", "error" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_McpListTools_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.McpListTools.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_McpApprovalRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_McpApprovalRequest_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["server_label"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["arguments"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "server_label", "name", "arguments" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_McpApprovalRequest_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.McpApprovalRequest.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_McpApprovalResponse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_McpApprovalResponse_Type(property, json) }
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["approval_request_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["approve"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["reason"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "approval_request_id", "approve", "reason" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_McpApprovalResponse_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.McpApprovalResponse.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_McpCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_McpCall_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["server_label"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["arguments"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["output"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["error"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsMCPToolCallStatus(property, json) }
+  && admitsOptional(value["approval_request_id"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "server_label", "name", "arguments", "output", "error", "status", "approval_request_id" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_McpCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.McpCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_CustomToolCallOutput(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_CustomToolCallOutput_Type(property, json) }
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["output"]) { property -> admitsInputItem_Item_CustomToolCallOutput_Output(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "call_id", "output" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_CustomToolCallOutput_Output(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsFunctionAndCustomToolCallOutput(item, json) } == true
+  else -> false
+}
+
+internal fun admitsInputItem_Item_CustomToolCallOutput_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.CustomToolCallOutput.Type.serializer().descriptor)
+
+internal fun admitsInputItem_Item_CustomToolCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Item_CustomToolCall_Type(property, json) }
+  && admitsOptional(value["id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["namespace"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["input"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id", "call_id", "namespace", "name", "input" -> true; else -> false } }
+
+internal fun admitsInputItem_Item_CustomToolCall_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Item.CustomToolCall.Type.serializer().descriptor)
+
+internal fun admitsInputItem_ItemReference(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["type"], json) { property -> admitsInputItem_ItemReference_Type(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "id" -> true; else -> false } }
+
+internal fun admitsInputItem_ItemReference_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.ItemReference.Type.serializer().descriptor)

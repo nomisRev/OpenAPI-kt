@@ -9,6 +9,11 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 
 @Serializable
 public data class Valid(
@@ -38,3 +43,10 @@ public data class Valid(
     }
   }
 }
+
+internal fun admitsValid(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsNullable(value["carrier"], json) { property -> admitsCarrier(property, json) }
+  && admitsRequired(value["valid"]) { property -> admitsValid_Valid(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "carrier", "valid" -> true; else -> false } }
+
+internal fun admitsValid_Valid(`value`: JsonElement, json: Json): Boolean = admitsBoolean(value) && (value as JsonPrimitive).boolean.let { member -> Valid.Valid.entries.any { it.value == member } }

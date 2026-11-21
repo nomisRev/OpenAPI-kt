@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision.tagged
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
@@ -13,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -88,3 +90,17 @@ public sealed interface Run {
     }
   }
 }
+
+internal fun admitsRun_Completed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["status"]) { property -> admitsRun_Completed_Status(property, json) }
+  && admitsRequired(value["conclusion"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "status", "conclusion" -> true; else -> false } }
+
+internal fun admitsRun_Completed_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Run.Completed.Status.serializer().descriptor)
+
+internal fun admitsRun_Pending(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["status"], json) { property -> admitsRun_Pending_Status(property, json) }
+  && admitsOptional(value["conclusion"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "status", "conclusion" -> true; else -> false } }
+
+internal fun admitsRun_Pending_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Run.Pending.Status.serializer().descriptor)

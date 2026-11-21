@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -8,6 +9,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Commands and limits describing how to run the shell tool call.
@@ -23,3 +28,9 @@ public data class FunctionShellActionParam(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val maxOutputLength: Optional<Long> = Optional.Absent,
 )
+
+internal fun admitsFunctionShellActionParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["commands"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["timeout_ms"]) { property -> admitsLong(property) }
+  && admitsOptional(value["max_output_length"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "commands", "timeout_ms", "max_output_length" -> true; else -> false } }

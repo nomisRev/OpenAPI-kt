@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.sibling.properties
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.OptIn
 import kotlin.String
@@ -13,6 +14,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -63,3 +66,13 @@ public sealed interface ReadyToPay {
     }
   }
 }
+
+internal fun admitsReadyToPay_Amount(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["websiteId"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["amount"]) { property -> admitsDouble(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "websiteId", "amount" -> true; else -> false } }
+
+internal fun admitsReadyToPay_Items(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["websiteId"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["items"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "websiteId", "items" -> true; else -> false } }

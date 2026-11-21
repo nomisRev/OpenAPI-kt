@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
@@ -7,6 +8,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class GollumEvent(
@@ -31,3 +36,16 @@ public data class GollumEvent(
     public val htmlUrl: String? = null,
   )
 }
+
+internal fun admitsGollumEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["pages"]) { property -> (property as? JsonArray)?.all { item -> admitsGollumEvent_Pages(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "pages" }
+
+internal fun admitsGollumEvent_Pages(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["page_name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["title"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["summary"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["action"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["sha"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "page_name", "title", "summary", "action", "sha", "html_url" -> true; else -> false } }

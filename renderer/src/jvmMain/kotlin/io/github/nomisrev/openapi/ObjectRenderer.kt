@@ -220,6 +220,20 @@ fun Model.Object.toTypeSpec(
         builder.addAnnotation(Serializable::class)
     }
 
+    val admitsScope = AdmitsScope(config) { model ->
+        val raw = model.toTypeName(config).remapTypeNames(externalTypeNames)
+        if (className != effectiveClassName) raw.remapNestedClassName(className, effectiveClassName) else raw
+    }
+    builder.admits(config, context) {
+        objectAdmits(
+            scope = admitsScope,
+            wrapped = isValueClass,
+            keepsAdditional = additionalProperty != null,
+            additional = (additionalProperty?.kind as? AdditionalPropertyKind.Typed)?.valueType,
+            tag = caseTag,
+        )
+    }
+
     val generated = CodeBlock.of("%T.generatedSerializer()", effectiveClassName)
     when {
         additionalProperty != null && caseTag != null -> {

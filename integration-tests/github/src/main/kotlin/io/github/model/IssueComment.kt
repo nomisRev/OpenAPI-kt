@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -8,6 +9,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Comments provide a way for people to collaborate on an issue.
@@ -47,3 +51,21 @@ public data class IssueComment(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val pin: Optional<NullablePinnedIssueComment> = Optional.Absent,
 )
+
+internal fun admitsIssueComment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["body"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["body_text"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["body_html"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["issue_url"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["author_association"], json) { property -> admitsAuthorAssociation(property, json) }
+  && admitsOptional(value["performed_via_github_app"]) { property -> admitsNullableIntegration(property, json) }
+  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json) }
+  && admitsOptional(value["pin"]) { property -> admitsNullablePinnedIssueComment(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "url", "body", "body_text", "body_html", "html_url", "user", "created_at", "updated_at", "issue_url", "author_association", "performed_via_github_app", "reactions", "pin" -> true; else -> false } }

@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.discriminator.default.mapping
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.OptIn
 import kotlin.String
@@ -14,6 +15,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -69,3 +71,13 @@ public sealed interface Shape {
     }
   }
 }
+
+internal fun admitsShape_Circle(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsTag(value, "kind").let { tag -> tag == "circle" }
+  && admitsOptional(value["radius"]) { property -> admitsDouble(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "radius", "kind" -> true; else -> false } }
+
+internal fun admitsShape_Unknown(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["label"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["kind"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "label", "kind" -> true; else -> false } }

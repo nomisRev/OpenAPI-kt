@@ -1,11 +1,15 @@
 package io.github.nomisrev.render.test.client.union.decision.arrays
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -14,3 +18,8 @@ public data class Kitten(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val naps: Long? = null,
 )
+
+internal fun admitsKitten(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["naps"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "name", "naps" -> true; else -> false } }

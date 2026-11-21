@@ -1,11 +1,15 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.String
 import kotlin.time.Instant
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A collection of related issues and pull requests.
@@ -50,3 +54,24 @@ public data class NullableMilestone(
     ;
   }
 }
+
+internal fun admitsNullableMilestone(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["labels_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["number"]) { property -> admitsLong(property) }
+  && admitsRequired(value["state"]) { property -> admitsNullableMilestone_State(property, json) }
+  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
+  && admitsNullable(value["creator"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsRequired(value["open_issues"]) { property -> admitsLong(property) }
+  && admitsRequired(value["closed_issues"]) { property -> admitsLong(property) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsNullable(value["closed_at"], json) { property -> admitsInstant(property, json) }
+  && admitsNullable(value["due_on"], json) { property -> admitsInstant(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "url", "html_url", "labels_url", "id", "node_id", "number", "state", "title", "description", "creator", "open_issues", "closed_issues", "created_at", "updated_at", "closed_at", "due_on" -> true; else -> false } }
+
+internal fun admitsNullableMilestone_State(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, NullableMilestone.State.serializer().descriptor)

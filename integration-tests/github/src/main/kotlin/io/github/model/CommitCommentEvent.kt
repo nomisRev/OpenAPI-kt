@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -8,6 +9,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class CommitCommentEvent(
@@ -50,3 +54,24 @@ public data class CommitCommentEvent(
     public val reactions: ReactionRollup? = null,
   )
 }
+
+internal fun admitsCommitCommentEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["comment"]) { property -> admitsCommitCommentEvent_Comment(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "action", "comment" -> true; else -> false } }
+
+internal fun admitsCommitCommentEvent_Comment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["id"]) { property -> admitsLong(property) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["body"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["path"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["position"]) { property -> admitsLong(property) }
+  && admitsOptional(value["line"]) { property -> admitsLong(property) }
+  && admitsOptional(value["commit_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["user"]) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsOptional(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "html_url", "url", "id", "node_id", "body", "path", "position", "line", "commit_id", "user", "created_at", "updated_at", "reactions" -> true; else -> false } }

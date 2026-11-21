@@ -1,8 +1,12 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class IssueDependenciesSummary(
@@ -14,3 +18,10 @@ public data class IssueDependenciesSummary(
   @SerialName("total_blocking")
   public val totalBlocking: Long,
 )
+
+internal fun admitsIssueDependenciesSummary(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["blocked_by"]) { property -> admitsLong(property) }
+  && admitsRequired(value["blocking"]) { property -> admitsLong(property) }
+  && admitsRequired(value["total_blocked_by"]) { property -> admitsLong(property) }
+  && admitsRequired(value["total_blocking"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "blocked_by", "blocking", "total_blocked_by", "total_blocking" -> true; else -> false } }

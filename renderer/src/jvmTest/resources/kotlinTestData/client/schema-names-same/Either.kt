@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.schema.names.same
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.jvm.JvmInline
@@ -12,6 +13,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -59,3 +61,7 @@ public sealed interface Either {
     }
   }
 }
+
+internal fun admitsEither_CaseElse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["x"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> key == "x" }

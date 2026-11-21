@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
@@ -7,6 +8,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Repository rule violation was detected
@@ -51,3 +56,23 @@ public data class RepositoryRuleViolationError(
     }
   }
 }
+
+internal fun admitsRepositoryRuleViolationError(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["message"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["documentation_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["status"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["metadata"]) { property -> admitsRepositoryRuleViolationError_Metadata(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "message", "documentation_url", "status", "metadata" -> true; else -> false } }
+
+internal fun admitsRepositoryRuleViolationError_Metadata(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["secret_scanning"]) { property -> admitsRepositoryRuleViolationError_Metadata_SecretScanning(property, json) }
+  && admitsKeys(value, json) { key -> key == "secret_scanning" }
+
+internal fun admitsRepositoryRuleViolationError_Metadata_SecretScanning(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["bypass_placeholders"]) { property -> (property as? JsonArray)?.all { item -> admitsRepositoryRuleViolationError_Metadata_SecretScanning_BypassPlaceholders(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "bypass_placeholders" }
+
+internal fun admitsRepositoryRuleViolationError_Metadata_SecretScanning_BypassPlaceholders(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["placeholder_id"]) { property -> admitsSecretScanningPushProtectionBypassPlaceholderId(property, json) }
+  && admitsOptional(value["token_type"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "placeholder_id", "token_type" -> true; else -> false } }

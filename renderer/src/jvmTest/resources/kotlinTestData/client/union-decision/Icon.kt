@@ -1,8 +1,11 @@
 package io.github.nomisrev.render.test.client.union.decision
 
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public enum class Icon(
@@ -14,3 +17,5 @@ public enum class Icon(
   IconBitcoin("icon://bitcoin"),
   ;
 }
+
+internal fun admitsIcon(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Icon.serializer().descriptor)

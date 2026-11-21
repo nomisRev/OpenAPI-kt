@@ -13,6 +13,11 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -44,3 +49,10 @@ public data class Invalid(
     }
   }
 }
+
+internal fun admitsInvalid(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["carrier"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["valid"]) { property -> admitsInvalid_Valid(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "carrier", "valid" -> true; else -> false } }
+
+internal fun admitsInvalid_Valid(`value`: JsonElement, json: Json): Boolean = admitsBoolean(value) && (value as JsonPrimitive).boolean.let { member -> Invalid.Valid.entries.any { it.value == member } }

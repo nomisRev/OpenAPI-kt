@@ -210,6 +210,14 @@ import io.github.model.WorkflowDispatchResponse
 import io.github.model.WorkflowRun
 import io.github.model.WorkflowRunUsage
 import io.github.model.WorkflowUsage
+import io.github.model.admitsEnum
+import io.github.model.admitsInstant
+import io.github.model.admitsKeys
+import io.github.model.admitsLong
+import io.github.model.admitsOptional
+import io.github.model.admitsOptionalEnum
+import io.github.model.admitsRequired
+import io.github.model.admitsString
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -250,6 +258,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
@@ -23915,3 +23924,87 @@ public class Repos internal constructor(
     }
   }
 }
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["head_sha"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["details_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["external_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["status"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed_Status(property, json) }
+  && admitsOptional(value["started_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["conclusion"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(property, json) }
+  && admitsOptional(value["completed_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["output"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(property, json) }
+  && admitsOptional(value["actions"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(item, json) } == true }
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Completed.Status.serializer().descriptor)
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["head_sha"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["details_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["external_id"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["status"], json) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress_Status(property, json) }
+  && admitsOptional(value["started_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptionalEnum(value["conclusion"], json) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(property, json) }
+  && admitsOptional(value["completed_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["output"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(property, json) }
+  && admitsOptional(value["actions"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(item, json) } == true }
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.QueuedOrInProgress.Status.serializer().descriptor)
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Conclusion.serializer().descriptor)
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["summary"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["annotations"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations(item, json) } == true }
+  && admitsOptional(value["images"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Images(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "title", "summary", "text", "annotations", "images" -> true; else -> false } }
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["start_line"]) { property -> admitsLong(property) }
+  && admitsRequired(value["end_line"]) { property -> admitsLong(property) }
+  && admitsOptional(value["start_column"]) { property -> admitsLong(property) }
+  && admitsOptional(value["end_column"]) { property -> admitsLong(property) }
+  && admitsRequired(value["annotation_level"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations_AnnotationLevel(property, json) }
+  && admitsRequired(value["message"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["title"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["raw_details"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "path", "start_line", "end_line", "start_column", "end_column", "annotation_level", "message", "title", "raw_details" -> true; else -> false } }
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations_AnnotationLevel(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Output.Annotations.AnnotationLevel.serializer().descriptor)
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Images(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["alt"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["image_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["caption"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "alt", "image_url", "caption" -> true; else -> false } }
+
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["label"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["description"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["identifier"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "label", "description", "identifier" -> true; else -> false } }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Post_LabelsStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "labels" }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Post_Name(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "name" }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "labels" }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsNames(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "labels" }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "name" }

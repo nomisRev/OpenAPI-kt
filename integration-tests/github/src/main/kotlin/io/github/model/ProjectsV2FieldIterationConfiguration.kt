@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -9,6 +10,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The configuration for iteration fields.
@@ -36,3 +41,15 @@ public data class ProjectsV2FieldIterationConfiguration(
     public val duration: Long? = null,
   )
 }
+
+internal fun admitsProjectsV2FieldIterationConfiguration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["start_date"]) { property -> admitsLocalDate(property, json) }
+  && admitsOptional(value["duration"]) { property -> admitsLong(property) }
+  && admitsOptional(value["iterations"]) { property -> (property as? JsonArray)?.all { item -> admitsProjectsV2FieldIterationConfiguration_Iterations(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "start_date", "duration", "iterations" -> true; else -> false } }
+
+internal fun admitsProjectsV2FieldIterationConfiguration_Iterations(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["title"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["start_date"]) { property -> admitsLocalDate(property, json) }
+  && admitsOptional(value["duration"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "title", "start_date", "duration" -> true; else -> false } }

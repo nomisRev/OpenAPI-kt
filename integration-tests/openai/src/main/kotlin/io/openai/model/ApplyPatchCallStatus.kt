@@ -1,8 +1,11 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public enum class ApplyPatchCallStatus(
@@ -14,3 +17,5 @@ public enum class ApplyPatchCallStatus(
   Completed("completed"),
   ;
 }
+
+internal fun admitsApplyPatchCallStatus(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ApplyPatchCallStatus.serializer().descriptor)

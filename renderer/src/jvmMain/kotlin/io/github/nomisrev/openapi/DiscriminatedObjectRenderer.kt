@@ -87,6 +87,15 @@ fun Model.DiscriminatedObject.toTypeSpec(
         .forEach(builder::addType)
 
     builder.addType(baseSerializerTypeSpec(config, serializerName, className, cases))
+    builder.admits(config, context) {
+        val [branches, default] = selection(cases)
+        discriminatedAdmits(
+            config,
+            discriminator,
+            branches.map { [subtype, tags] -> subtype.context.toClassName(config) to tags },
+            default?.context?.toClassName(config),
+        )
+    }
 
     return builder.build()
 }
@@ -114,15 +123,7 @@ private fun Model.DiscriminatedObject.baseSerializerTypeSpec(
     className: ClassName,
     cases: List<Pair<Model.Object, List<String>>>,
 ): TypeSpec {
-    val implicit = implicitMapping
-    val default = (implicit?.default ?: defaultCase)?.let { name -> subtypes.single { it.caseName() == name } }
-    val branches = if (implicit == null) cases.filter { [_, tags] -> tags.isNotEmpty() } else {
-        val taken = implicit.ambiguousTags.toMutableSet()
-        val confirmed = cases.map { [subtype, tags] -> subtype to tags.filter(taken::add) }
-        val named = cases.filter { [subtype, _] -> subtype.caseName() in implicit.unchecked }
-            .map { [subtype, _] -> subtype to listOfNotNull(subtype.caseName()?.takeIf(taken::add)) }
-        (confirmed + named).filter { [_, tags] -> tags.isNotEmpty() }
-    }
+    val [branches, default] = selection(cases)
     val select = CodeBlock.builder()
         .beginControlFlow(
             "return when (%L)",
@@ -166,6 +167,22 @@ private fun Model.DiscriminatedObject.baseSerializerTypeSpec(
                 .build()
         )
         .build()
+}
+
+/** The cases the base selects by their tags, in the order it asks, and the case of any other tag or none. */
+private fun Model.DiscriminatedObject.selection(
+    cases: List<Pair<Model.Object, List<String>>>,
+): Pair<List<Pair<Model.Object, List<String>>>, Model.Object?> {
+    val implicit = implicitMapping
+    val default = (implicit?.default ?: defaultCase)?.let { name -> subtypes.single { it.caseName() == name } }
+    val branches = if (implicit == null) cases.filter { [_, tags] -> tags.isNotEmpty() } else {
+        val taken = implicit.ambiguousTags.toMutableSet()
+        val confirmed = cases.map { [subtype, tags] -> subtype to tags.filter(taken::add) }
+        val named = cases.filter { [subtype, _] -> subtype.caseName() in implicit.unchecked }
+            .map { [subtype, _] -> subtype to listOfNotNull(subtype.caseName()?.takeIf(taken::add)) }
+        (confirmed + named).filter { [_, tags] -> tags.isNotEmpty() }
+    }
+    return branches to default
 }
 
 private data class RenderedAbstractProperty(

@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.Long
 import kotlin.OptIn
@@ -9,7 +10,11 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Represents a transcription response returned by model, based on the provided input.
@@ -83,3 +88,39 @@ public data class CreateTranscriptionResponseJson(
     ) : Usage
   }
 }
+
+internal fun admitsCreateTranscriptionResponseJson(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["logprobs"]) { property -> (property as? JsonArray)?.all { item -> admitsCreateTranscriptionResponseJson_Logprobs(item, json) } == true }
+  && admitsOptional(value["usage"]) { property -> admitsCreateTranscriptionResponseJson_Usage(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "text", "logprobs", "usage" -> true; else -> false } }
+
+internal fun admitsCreateTranscriptionResponseJson_Logprobs(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["token"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["logprob"]) { property -> admitsDouble(property, json) }
+  && admitsOptional(value["bytes"]) { property -> (property as? JsonArray)?.all { item -> admitsDouble(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "token", "logprob", "bytes" -> true; else -> false } }
+
+internal fun admitsCreateTranscriptionResponseJson_Usage(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "tokens" -> admitsCreateTranscriptionResponseJson_Usage_Tokens(body, json)
+    "duration" -> admitsCreateTranscriptionResponseJson_Usage_Duration(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsCreateTranscriptionResponseJson_Usage_Tokens(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["input_tokens"]) { property -> admitsLong(property) }
+  && admitsOptional(value["input_token_details"]) { property -> admitsCreateTranscriptionResponseJson_Usage_Tokens_InputTokenDetails(property, json) }
+  && admitsRequired(value["output_tokens"]) { property -> admitsLong(property) }
+  && admitsRequired(value["total_tokens"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "input_tokens", "input_token_details", "output_tokens", "total_tokens" -> true; else -> false } }
+
+internal fun admitsCreateTranscriptionResponseJson_Usage_Tokens_InputTokenDetails(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["text_tokens"]) { property -> admitsLong(property) }
+  && admitsOptional(value["audio_tokens"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "text_tokens", "audio_tokens" -> true; else -> false } }
+
+internal fun admitsCreateTranscriptionResponseJson_Usage_Duration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json) }
+  && admitsKeys(value, json) { key -> key == "seconds" }

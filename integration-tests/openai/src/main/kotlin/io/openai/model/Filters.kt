@@ -19,6 +19,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -398,3 +399,72 @@ public sealed interface Filters {
     }
   }
 }
+
+internal fun admitsFilters(`value`: JsonElement, json: Json): Boolean {
+  if (value !is JsonObject) return false
+  return when ((value["type"] as? JsonPrimitive)?.content) {
+    "eq", "ne", "gt", "gte", "lt", "lte" -> admitsFilters_ComparisonFilter(value, json)
+    "and", "or" -> admitsFilters_CompoundFilter(value, json)
+    else -> false
+  }
+}
+
+internal fun admitsFilters_ComparisonFilter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsFilters_ComparisonFilter_Type(property, json) }
+  && admitsRequired(value["key"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["value"]) { property -> admitsFilters_ComparisonFilter_Value(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "key", "value" -> true; else -> false } }
+
+internal fun admitsFilters_ComparisonFilter_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Filters.ComparisonFilter.Type.serializer().descriptor)
+
+internal fun admitsFilters_ComparisonFilter_Value(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json)
+  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> admitsBoolean(value)
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsFilters_ComparisonFilter_Value_StringOrDouble(item, json) } == true
+  else -> false
+}
+
+internal fun admitsFilters_ComparisonFilter_Value_StringOrDouble(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json)
+  else -> false
+}
+
+internal fun admitsFilters_CompoundFilter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsFilters_CompoundFilter_Type(property, json) }
+  && admitsRequired(value["filters"]) { property -> (property as? JsonArray)?.all { item -> admitsFilters_CompoundFilter_Filters(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "type", "filters" -> true; else -> false } }
+
+internal fun admitsFilters_CompoundFilter_Filters(`value`: JsonElement, json: Json): Boolean {
+  if (value !is JsonObject) return false
+  return when ((value["type"] as? JsonPrimitive)?.content) {
+    "eq", "ne", "gt", "gte", "lt", "lte" -> admitsFilters_CompoundFilter_Filters_ComparisonFilter(value, json)
+    "and", "or" -> admitsCompoundFilter(value, json)
+    else -> false
+  }
+}
+
+internal fun admitsFilters_CompoundFilter_Filters_ComparisonFilter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsFilters_CompoundFilter_Filters_ComparisonFilter_Type(property, json) }
+  && admitsRequired(value["key"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["value"]) { property -> admitsFilters_CompoundFilter_Filters_ComparisonFilter_Value(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "key", "value" -> true; else -> false } }
+
+internal fun admitsFilters_CompoundFilter_Filters_ComparisonFilter_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Filters.CompoundFilter.Filters.ComparisonFilter.Type.serializer().descriptor)
+
+internal fun admitsFilters_CompoundFilter_Filters_ComparisonFilter_Value(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json)
+  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> admitsBoolean(value)
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsFilters_CompoundFilter_Filters_ComparisonFilter_Value_StringOrDouble(item, json) } == true
+  else -> false
+}
+
+internal fun admitsFilters_CompoundFilter_Filters_ComparisonFilter_Value_StringOrDouble(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json)
+  else -> false
+}
+
+internal fun admitsFilters_CompoundFilter_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Filters.CompoundFilter.Type.serializer().descriptor)

@@ -6,6 +6,9 @@ import kotlin.String
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -15,3 +18,9 @@ public data class Email(
   public val sent: Boolean? = null,
   public val address: String,
 )
+
+internal fun admitsEmail(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["sent"]) { property -> admitsBoolean(property) }
+  && admitsRequired(value["address"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "sent", "address" -> true; else -> false } }

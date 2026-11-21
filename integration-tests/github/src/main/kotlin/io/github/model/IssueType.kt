@@ -9,6 +9,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The type of issue.
@@ -56,3 +59,16 @@ public data class IssueType(
     ;
   }
 }
+
+internal fun admitsIssueType(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["color"], json) { property -> admitsIssueType_Color(property, json) }
+  && admitsOptional(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["is_enabled"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "name", "description", "color", "created_at", "updated_at", "is_enabled" -> true; else -> false } }
+
+internal fun admitsIssueType_Color(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, IssueType.Color.serializer().descriptor)

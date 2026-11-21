@@ -16,6 +16,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -88,3 +90,24 @@ public sealed interface ProtectionRules {
     }
   }
 }
+
+internal fun admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsInt(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["wait_timer"]) { property -> admitsInt(property) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "type", "wait_timer" -> true; else -> false } }
+
+internal fun admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsInt(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["prevent_self_review"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["reviewers"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "type", "prevent_self_review", "reviewers" -> true; else -> false } }
+
+internal fun admitsProtectionRules_IdAndNodeIdAndType(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsInt(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "type" -> true; else -> false } }

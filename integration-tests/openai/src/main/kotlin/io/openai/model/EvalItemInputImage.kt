@@ -1,11 +1,15 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * An image input block used within EvalItem content arrays.
@@ -28,3 +32,11 @@ public data class EvalItemInputImage(
     ;
   }
 }
+
+internal fun admitsEvalItemInputImage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvalItemInputImage_Type(property, json) }
+  && admitsRequired(value["image_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["detail"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "image_url", "detail" -> true; else -> false } }
+
+internal fun admitsEvalItemInputImage_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EvalItemInputImage.Type.serializer().descriptor)

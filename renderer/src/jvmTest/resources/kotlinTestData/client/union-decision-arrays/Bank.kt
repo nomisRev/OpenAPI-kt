@@ -1,8 +1,12 @@
 package io.github.nomisrev.render.test.client.union.decision.arrays
 
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class Bank(
@@ -18,3 +22,10 @@ public data class Bank(
     ;
   }
 }
+
+internal fun admitsBank(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsBank_Type(property, json) }
+  && admitsRequired(value["iban"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "iban" -> true; else -> false } }
+
+internal fun admitsBank_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Bank.Type.serializer().descriptor)

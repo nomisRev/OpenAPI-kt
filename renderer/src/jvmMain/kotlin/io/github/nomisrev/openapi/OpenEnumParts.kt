@@ -79,6 +79,8 @@ internal fun Model.Union.buildOpenEnumTypeSpec(
     builder.addType(stringTypeSpec)
     builder.addType(enumTypeSpec)
     builder.addType(buildOpenEnumSerializer(className, parts, enumSimpleName, stringSimpleName))
+    // Its serializer reads any string.
+    builder.admits(config, context) { openEnumAdmits(config) }
 
     return builder.build()
 }

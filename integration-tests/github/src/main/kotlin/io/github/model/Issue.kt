@@ -19,6 +19,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -202,3 +204,72 @@ public data class Issue(
     ;
   }
 }
+
+internal fun admitsIssue(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["repository_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["labels_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["comments_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["events_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["number"]) { property -> admitsLong(property) }
+  && admitsRequired(value["state"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["state_reason"], json) { property -> admitsIssue_StateReason(property, json) }
+  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["body"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsRequired(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsIssue_Labels(item, json) } == true }
+  && admitsNullable(value["assignee"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsOptional(value["assignees"]) { property -> (property as? JsonArray)?.all { item -> admitsSimpleUser(item, json) } == true }
+  && admitsNullable(value["milestone"], json) { property -> admitsNullableMilestone(property, json) }
+  && admitsRequired(value["locked"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["active_lock_reason"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["comments"]) { property -> admitsLong(property) }
+  && admitsOptional(value["pull_request"]) { property -> admitsIssue_PullRequest(property, json) }
+  && admitsNullable(value["closed_at"], json) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["draft"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["closed_by"]) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsOptional(value["body_html"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["body_text"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["timeline_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["type"]) { property -> admitsIssueType(property, json) }
+  && admitsOptional(value["repository"]) { property -> admitsRepository(property, json) }
+  && admitsOptional(value["performed_via_github_app"]) { property -> admitsNullableIntegration(property, json) }
+  && admitsOptionalEnum(value["author_association"], json) { property -> admitsAuthorAssociation(property, json) }
+  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json) }
+  && admitsOptional(value["sub_issues_summary"]) { property -> admitsSubIssuesSummary(property, json) }
+  && admitsOptional(value["parent_issue_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["pinned_comment"]) { property -> admitsNullableIssueComment(property, json) }
+  && admitsOptional(value["issue_dependencies_summary"]) { property -> admitsIssueDependenciesSummary(property, json) }
+  && admitsOptional(value["issue_field_values"]) { property -> (property as? JsonArray)?.all { item -> admitsIssueFieldValue(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "url", "repository_url", "labels_url", "comments_url", "events_url", "html_url", "number", "state", "state_reason", "title", "body", "user", "labels", "assignee", "assignees", "milestone", "locked", "active_lock_reason", "comments", "pull_request", "closed_at", "created_at", "updated_at", "draft", "closed_by", "body_html", "body_text", "timeline_url", "type", "repository", "performed_via_github_app", "author_association", "reactions", "sub_issues_summary", "parent_issue_url", "pinned_comment", "issue_dependencies_summary", "issue_field_values" -> true; else -> false } }
+
+internal fun admitsIssue_Labels(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonObject -> admitsIssue_Labels_IdAndNodeIdAndUrlAndNameAndDescriptionAndColorAndDefault(value, json)
+  else -> false
+}
+
+internal fun admitsIssue_Labels_IdAndNodeIdAndUrlAndNameAndDescriptionAndColorAndDefault(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsLong(property) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["color"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["default"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "url", "name", "description", "color", "default" -> true; else -> false } }
+
+internal fun admitsIssue_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["merged_at"]) { property -> admitsInstant(property, json) }
+  && admitsNullable(value["diff_url"], json) { property -> admitsString(property, json) }
+  && admitsNullable(value["html_url"], json) { property -> admitsString(property, json) }
+  && admitsNullable(value["patch_url"], json) { property -> admitsString(property, json) }
+  && admitsNullable(value["url"], json) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "merged_at", "diff_url", "html_url", "patch_url", "url" -> true; else -> false } }
+
+internal fun admitsIssue_StateReason(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Issue.StateReason.serializer().descriptor)

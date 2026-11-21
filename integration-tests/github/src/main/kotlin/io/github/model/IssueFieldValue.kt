@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.Long
 import kotlin.OptIn
@@ -17,8 +18,10 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
@@ -122,4 +125,29 @@ public data class IssueFieldValue(
       }
     }
   }
+}
+
+internal fun admitsIssueFieldValue(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["issue_field_id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["data_type"]) { property -> admitsIssueFieldValue_DataType(property, json) }
+  && admitsNullable(value["value"], json) { property -> admitsIssueFieldValue_Value(property, json) }
+  && admitsOptional(value["single_select_option"]) { property -> admitsIssueFieldValue_SingleSelectOption(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "issue_field_id", "node_id", "data_type", "value", "single_select_option" -> true; else -> false } }
+
+internal fun admitsIssueFieldValue_DataType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, IssueFieldValue.DataType.serializer().descriptor)
+
+internal fun admitsIssueFieldValue_SingleSelectOption(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["color"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "name", "color" -> true; else -> false } }
+
+internal fun admitsIssueFieldValue_Value(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
+    value.longOrNull != null -> admitsLong(value)
+    else -> admitsDouble(value, json)
+  }
+  else -> false
 }

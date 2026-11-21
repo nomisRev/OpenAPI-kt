@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.union.discriminated.tagged.custom.collision
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -12,6 +13,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -106,3 +108,24 @@ public sealed interface Node {
     }
   }
 }
+
+internal fun admitsNode_TypeAndRemoteId(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsNode_TypeAndRemoteId_Type(property, json) }
+  && admitsRequired(value["remoteId"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "remoteId" -> true; else -> false } }
+
+internal fun admitsNode_TypeAndRemoteId_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Node.TypeAndRemoteId.Type.serializer().descriptor)
+
+internal fun admitsNode_TypeAndPath(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsNode_TypeAndPath_Type(property, json) }
+  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "path" -> true; else -> false } }
+
+internal fun admitsNode_TypeAndPath_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Node.TypeAndPath.Type.serializer().descriptor)
+
+internal fun admitsNode_Leaf(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsNode_Leaf_Type(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "name" -> true; else -> false } }
+
+internal fun admitsNode_Leaf_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Node.Leaf.Type.serializer().descriptor)

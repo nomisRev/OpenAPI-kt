@@ -1,11 +1,15 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The exit or timeout outcome associated with this shell call.
@@ -28,3 +32,15 @@ public sealed interface FunctionShellCallOutputOutcomeParam {
     public val exitCode: Long,
   ) : FunctionShellCallOutputOutcomeParam
 }
+
+internal fun admitsFunctionShellCallOutputOutcomeParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "timeout" -> admitsUnit(body, json)
+    "exit" -> admitsFunctionShellCallOutputOutcomeParam_Exit(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsFunctionShellCallOutputOutcomeParam_Exit(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["exit_code"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> key == "exit_code" }

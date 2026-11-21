@@ -1,10 +1,14 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A pending safety check for the computer call.
@@ -18,3 +22,9 @@ public data class ComputerCallSafetyCheckParam(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val message: Optional<String> = Optional.Absent,
 )
+
+internal fun admitsComputerCallSafetyCheckParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["code"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["message"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "code", "message" -> true; else -> false } }

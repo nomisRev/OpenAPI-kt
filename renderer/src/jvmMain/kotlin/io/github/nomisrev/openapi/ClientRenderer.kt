@@ -56,7 +56,11 @@ internal fun ApiTree.generateClientFiles(config: RenderConfig): List<FileSpec> {
         rootFileBuilder.addImport("io.ktor.client.request", method)
     }
 
-    val files = listOf(rootFileBuilder.build()) + childFiles
+    val files = (listOf(rootFileBuilder.build()) + childFiles).map { it.withAdmitsFunctions() }
+    // Only a class of the client package has a check: the models' files do not include the helpers.
+    val admits = if (config.checkedModels.isNotEmpty() && !modelsGenerateAdmitsSupport(config)) {
+        listOf(generateAdmitsSupport(config, admitsFormats()))
+    } else emptyList()
     val serializationUtils = if (needsSerializationUtils) {
         listOf(generateSerializationUtils(config.copy(modelPackage = config.apiPackage)))
     } else emptyList()
@@ -72,7 +76,7 @@ internal fun ApiTree.generateClientFiles(config: RenderConfig): List<FileSpec> {
     val ianaCodes = buildSet { collectIanaStatusCodes(this) }
     val statusCodes = if (ianaCodes.isNotEmpty()) listOf(generateStatusCodeSupport(config, ianaCodes)) else emptyList()
 
-    return files + serializationUtils + optional + statusCodes
+    return files + serializationUtils + optional + statusCodes + admits
 }
 
 private fun ApiTree.toRootTypeSpec(config: RenderConfig, className: ClassName): TypeSpec {

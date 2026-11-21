@@ -8,6 +8,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A GitHub user.
@@ -58,3 +61,28 @@ public data class NullableSimpleUser(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val userViewType: String? = null,
 )
+
+internal fun admitsNullableSimpleUser(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["email"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["login"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["avatar_url"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["gravatar_id"], json) { property -> admitsString(property, json) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["followers_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["following_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["gists_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["starred_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["subscriptions_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["organizations_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["repos_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["events_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["received_events_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["type"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["site_admin"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["starred_at"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["user_view_type"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "name", "email", "login", "id", "node_id", "avatar_url", "gravatar_id", "url", "html_url", "followers_url", "following_url", "gists_url", "starred_url", "subscriptions_url", "organizations_url", "repos_url", "events_url", "received_events_url", "type", "site_admin", "starred_at", "user_view_type" -> true; else -> false } }

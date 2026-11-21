@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision.arrays
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
@@ -15,6 +16,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -64,6 +66,18 @@ public sealed interface Forest {
         is CaseStrings -> encoder.encodeSerializableValue(ListSerializer(String.serializer()), value.value)
         is CaseForestList -> encoder.encodeSerializableValue(ListSerializer(Forest.serializer()), value.value)
       }
+    }
+  }
+}
+
+internal fun admitsForest(`value`: JsonElement, json: Json): Boolean {
+  if (!(value is JsonArray)) return false
+  return when (val first = value.firstOrNull()) {
+    null -> (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
+    else -> when {
+      first is JsonPrimitive && first.isString -> (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
+      first is JsonArray -> (value as? JsonArray)?.all { item -> admitsForest(item, json) } == true
+      else -> false
     }
   }
 }

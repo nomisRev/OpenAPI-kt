@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.union.name.collisions
 
+import kotlin.Boolean
 import kotlin.Int
 import kotlin.OptIn
 import kotlin.String
@@ -19,6 +20,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -288,3 +290,31 @@ public data class Collisions(
     }
   }
 }
+
+internal fun admitsCollisions_Positional_Value1(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["value"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "value" }
+
+internal fun admitsCollisions_Positional_Value2(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["value"]) { property -> admitsInt(property) }
+  && admitsKeys(value, json) { key -> key == "value" }
+
+internal fun admitsCollisions_Result_Succeeded(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["status"], json) { property -> admitsCollisions_Result_Succeeded_Status(property, json) }
+  && admitsKeys(value, json) { key -> key == "status" }
+
+internal fun admitsCollisions_Result_Succeeded_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Collisions.Result.Succeeded.Status.serializer().descriptor)
+
+internal fun admitsCollisions_Result_FailedOrRejected(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["status"], json) { property -> admitsCollisions_Result_FailedOrRejected_Status(property, json) }
+  && admitsKeys(value, json) { key -> key == "status" }
+
+internal fun admitsCollisions_Result_FailedOrRejected_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Collisions.Result.FailedOrRejected.Status.serializer().descriptor)
+
+internal fun admitsCollisions_Titled_First(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["value"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "value" }
+
+internal fun admitsCollisions_Titled_Second(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["value"]) { property -> admitsInt(property) }
+  && admitsKeys(value, json) { key -> key == "value" }

@@ -46,6 +46,12 @@ data class RenderConfig(
      * [generateClient] fill it when it is empty; a schema without an entry has its own name.
      */
     val modelClassNames: Map<Pair<String, String>, String> = emptyMap(),
+    /**
+     * The models of the rendered [ApiTree] that need a check of their values (`admitsX`), by their context: the cases
+     * of the unions whose decision is not exact, and what their values contain ([checkedModels]). [generateModels] and
+     * [generateClient] fill it when it is empty.
+     */
+    val checkedModels: Set<NamingContext> = emptySet(),
 )
 
 enum class KmpTarget {
@@ -59,6 +65,10 @@ enum class KmpTarget {
  */
 internal fun RenderConfig.withResolvedNames(tree: ApiTree): RenderConfig =
     withModelClassNames(tree.models).withOptionalTypeName(tree).withNamedModels(tree.models).withPathClassNames(tree)
+        .withCheckedModels(tree)
+
+internal fun RenderConfig.withCheckedModels(tree: ApiTree): RenderConfig =
+    if (checkedModels.isNotEmpty()) this else copy(checkedModels = tree.checkedModels())
 
 internal fun RenderConfig.withNamedModels(models: List<Model>): RenderConfig =
     if (namedModels.isNotEmpty()) this

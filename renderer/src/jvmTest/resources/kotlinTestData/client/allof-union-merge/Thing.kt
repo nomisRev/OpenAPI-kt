@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.allof.union.merge
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.OptIn
 import kotlin.String
@@ -13,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -74,3 +76,13 @@ public data class Thing(
     }
   }
 }
+
+internal fun admitsThing_Shape_RadiusAndColor(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["radius"]) { property -> admitsDouble(property, json) }
+  && admitsOptional(value["color"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "radius", "color" -> true; else -> false } }
+
+internal fun admitsThing_Shape_SideAndColor(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["side"]) { property -> admitsDouble(property, json) }
+  && admitsOptional(value["color"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "side", "color" -> true; else -> false } }

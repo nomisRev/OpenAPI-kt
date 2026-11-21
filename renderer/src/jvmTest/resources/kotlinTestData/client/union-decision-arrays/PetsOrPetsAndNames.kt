@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision.arrays
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
@@ -15,6 +16,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -115,4 +117,10 @@ public sealed interface PetsOrPetsAndNames {
       }
     }
   }
+}
+
+internal fun admitsPetsOrPetsAndNames_PetOrString(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonObject -> admitsPet(value, json)
+  else -> false
 }

@@ -19,6 +19,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
@@ -599,3 +600,35 @@ public data class CreateEvalRunRequest(
     }
   }
 }
+
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Role(property, json) }
+  && admitsRequired(value["content"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Content(property, json) }
+  && admitsOptionalEnum(value["phase"], json) { property -> admitsMessagePhase(property, json) }
+  && admitsOptionalEnum(value["type"], json) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Type(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "role", "content", "phase", "type" -> true; else -> false } }
+
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Content(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonArray -> admitsInputMessageContentList(value, json)
+  else -> false
+}
+
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EasyInputMessage.Role.serializer().descriptor)
+
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EasyInputMessage.Type.serializer().descriptor)
+
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Role(property, json) }
+  && admitsRequired(value["content"]) { property -> admitsEvalItemContent(property, json) }
+  && admitsOptionalEnum(value["type"], json) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Type(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "role", "content", "type" -> true; else -> false } }
+
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EvalItem.Role.serializer().descriptor)
+
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EvalItem.Type.serializer().descriptor)
+
+internal fun admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["content"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "role", "content" -> true; else -> false } }

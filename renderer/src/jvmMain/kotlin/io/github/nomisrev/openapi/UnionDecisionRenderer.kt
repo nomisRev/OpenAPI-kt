@@ -96,6 +96,29 @@ internal fun Model.Union.decisionDeserializeCode(
     return renderer.deserializeCode(decision, rootKinds)
 }
 
+/**
+ * The body of the check of a union with its own serializer (`admitsX`, see `AdmitsRenderer.kt`): the checks of
+ * [decisionDeserializeCode], where each case that `deserialize` would decode is asked whether it admits the value,
+ * and a value it would refuse is not admitted. So the check accepts exactly what the union's serializer reads.
+ */
+@Suppress("LongParameterList")
+internal fun Model.Union.decisionAdmitsCode(
+    config: RenderConfig,
+    originalClassName: ClassName,
+    className: ClassName,
+    declarationCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
+    externalTypeNames: Map<ClassName, TypeName>,
+): CodeBlock {
+    val decision = computedDecision(config.namedModels)
+    val discriminator = (dispatch as? UnionDispatch.TaggedCustom)?.propertyName
+    val renderer = DecisionRenderer(
+        config, originalClassName, className, declarationCases, externalTypeNames, discriminator, admits = true,
+    )
+    val caseKinds = declarationCases.map { [case, _] -> case.model.jsonTokenKinds(config) }
+    val rootKinds = if (decision is ByKind) null else caseKinds.flatMapTo(mutableSetOf()) { it }.takeIf { it != AllTokenKinds }
+    return renderer.deserializeCode(decision, rootKinds)
+}
+
 /** An element of a `ByteArray`, as the items of an array. */
 private val ByteItem: Model = Model.Primitive.Int(null, null, null, false, null)
 
@@ -408,27 +431,38 @@ private class DecisionRenderer(
      * value is the text of any primitive (the tag `1` of an integer property), not only of a string.
      */
     val discriminator: String? = null,
+    /**
+     * Whether the code is the check of the union ([decisionAdmitsCode]) and not its `deserialize`: a case is asked
+     * whether it admits the value where `deserialize` decodes it, and the value is not admitted where it throws.
+     */
+    val admits: Boolean = false,
 ) {
+    /** What the root does for a value it selects nothing for. */
+    private val reject: Otherwise = if (admits) Otherwise(emptyList()) { CodeBlock.of("false\n") } else Throw
+
     /**
      * [rootKinds]: the kinds the cases read, when the root is not a [ByKind] and they are not every kind: another
      * kind is rejected first, as today's token-kind dispatch does.
      */
     fun deserializeCode(decision: UnionDecision, rootKinds: Set<JsonTokenKind>?): CodeBlock {
         val builder = CodeBlock.builder()
-            .addStatement("val value = decoder.decodeSerializableValue(%T.serializer())", DecisionJsonElementType)
-            .addStatement(
-                "val json = requireNotNull(decoder as? %T) { %S }.json",
-                DecisionJsonDecoderType,
-                "Complex unions currently only supported for Json",
-            )
+        if (!admits) {
+            builder
+                .addStatement("val value = decoder.decodeSerializableValue(%T.serializer())", DecisionJsonElementType)
+                .addStatement(
+                    "val json = requireNotNull(decoder as? %T) { %S }.json",
+                    DecisionJsonDecoderType,
+                    "Complex unions currently only supported for Json",
+                )
+        }
         val known = rootKinds?.singleOrNull()
-        val guard = rootKinds?.let { kindsGuard(it, Subject.Value, Throw) }
+        val guard = rootKinds?.let { kindsGuard(it, Subject.Value, reject) }
         // A root of keys checks the kind in its own `when`; any other root before it.
         val keys = decision.keysRootOrNull()
         if (guard != null && keys == null) {
-            builder.add("if (%L) ", guard.condition).add(guard.code)
+            builder.add("if (%L) ", guard.condition).add(if (admits) CodeBlock.of("return false\n") else guard.code)
         }
-        return builder.add("return ").add(expression(decision, known, Throw, Subject.Value, guard.takeIf { keys != null })).build()
+        return builder.add("return ").add(expression(decision, known, reject, Subject.Value, guard.takeIf { keys != null })).build()
     }
 
     /** The branch that rejects a value at [at] of another kind than [kinds]. */
@@ -1005,6 +1039,16 @@ private class DecisionRenderer(
         }
         val orElse = node.otherwise?.let { expression(it, JsonTokenKind.String, otherwise, at) }
             ?: otherwise.code(at.expected("a string of format ${orList(names)}"))
+        // The check of a format case is the parser of its serializer: `deserialize` finds out by decoding.
+        if (admits) {
+            return whenOf(
+                node.formats.values.map { decision ->
+                    val case = (decision as? MostSpecific)?.case?.case ?: (decision as Case).case
+                    Branch(caseAdmits(case), CodeBlock.of("true\n"))
+                },
+                orElse,
+            )
+        }
         return node.formats.values.reversed().fold(orElse) { next, decision ->
             CodeBlock.builder()
                 .add("try {\n")
@@ -1020,8 +1064,15 @@ private class DecisionRenderer(
         }
     }
 
+    /** Whether the case admits the value, as the serializer `deserialize` decodes it with reads it. */
+    private fun caseAdmits(case: Int): CodeBlock {
+        val [model, rendered] = cases[case]
+        return unionCaseAdmits(model, rendered, config, originalClassName, className, externalTypeNames)
+    }
+
     private fun decode(case: Int): CodeBlock {
         val [model, rendered] = cases[case]
+        if (admits) return CodeBlock.builder().add(caseAdmits(case)).add("\n").build()
         return CodeBlock.builder()
             .add(decodeCaseExpression(model, rendered, config, originalClassName, className, externalTypeNames))
             .add("\n")
@@ -1033,6 +1084,11 @@ private class DecisionRenderer(
      * enclosing fallbacks.
      */
     private fun attempt(selectable: List<Int>, fallbackCases: List<Int>): CodeBlock {
+        // Trying each case selects the first that reads the value: the value is admitted when any does.
+        if (admits) {
+            val tried = (selectable + fallbackCases.filter { it !in selectable }).distinct()
+            return CodeBlock.builder().add(tried.map(::caseAdmits).joinToCode(" || ")).add("\n").build()
+        }
         val own = selectable.map { cases[it] }.sortedByDeserializationOrder(config)
         val fallbacks = fallbackCases.distinct().filter { it !in selectable }.map { cases[it] }.sortedByDeserializationOrder(config)
         return buildAttemptDeserializeCall(config, originalClassName, className, own + fallbacks, externalTypeNames)

@@ -8,6 +8,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -16,6 +17,10 @@ import kotlin.jvm.JvmName
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 public class Repos internal constructor(
@@ -143,3 +148,15 @@ public class Repos internal constructor(
     }
   }
 }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "labels" }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsNames(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(item, json) } == true }
+  && admitsKeys(value, json) { key -> key == "labels" }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "name" }

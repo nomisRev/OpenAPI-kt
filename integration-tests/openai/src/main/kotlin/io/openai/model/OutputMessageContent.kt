@@ -1,12 +1,17 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @JsonClassDiscriminator("type")
@@ -32,3 +37,21 @@ public sealed interface OutputMessageContent {
     public val refusal: String,
   ) : OutputMessageContent
 }
+
+internal fun admitsOutputMessageContent(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "output_text" -> admitsOutputMessageContent_OutputText(body, json)
+    "refusal" -> admitsOutputMessageContent_Refusal(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsOutputMessageContent_OutputText(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["annotations"]) { property -> (property as? JsonArray)?.all { item -> admitsAnnotation(item, json) } == true }
+  && admitsRequired(value["logprobs"]) { property -> (property as? JsonArray)?.all { item -> admitsLogProb(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "text", "annotations", "logprobs" -> true; else -> false } }
+
+internal fun admitsOutputMessageContent_Refusal(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["refusal"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "refusal" }

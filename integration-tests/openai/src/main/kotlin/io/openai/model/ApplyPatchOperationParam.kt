@@ -1,11 +1,15 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * One of the create_file, delete_file, or update_file operations supplied to the apply_patch tool.
@@ -43,3 +47,26 @@ public sealed interface ApplyPatchOperationParam {
     public val diff: String,
   ) : ApplyPatchOperationParam
 }
+
+internal fun admitsApplyPatchOperationParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "create_file" -> admitsApplyPatchOperationParam_CreateFile(body, json)
+    "delete_file" -> admitsApplyPatchOperationParam_DeleteFile(body, json)
+    "update_file" -> admitsApplyPatchOperationParam_UpdateFile(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsApplyPatchOperationParam_CreateFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["diff"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "path", "diff" -> true; else -> false } }
+
+internal fun admitsApplyPatchOperationParam_DeleteFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "path" }
+
+internal fun admitsApplyPatchOperationParam_UpdateFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["diff"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "path", "diff" -> true; else -> false } }

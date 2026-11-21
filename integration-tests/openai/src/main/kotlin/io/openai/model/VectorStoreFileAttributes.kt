@@ -16,8 +16,10 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -87,4 +89,13 @@ public value class VectorStoreFileAttributes(
       }
     }
   }
+}
+
+internal fun admitsVectorStoreFileAttributes(`value`: JsonElement, json: Json): Boolean = (value as? JsonObject)?.values?.all { item -> admitsVectorStoreFileAttributes_AdditionalProperties(item, json) } == true
+
+internal fun admitsVectorStoreFileAttributes_AdditionalProperties(`value`: JsonElement, json: Json): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json)
+  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> admitsBoolean(value)
+  else -> false
 }

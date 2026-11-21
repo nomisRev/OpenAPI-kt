@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision.tagged
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
@@ -13,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -103,3 +105,24 @@ public sealed interface Event {
     }
   }
 }
+
+internal fun admitsEvent_Sent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvent_Sent_Type(property, json) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
+
+internal fun admitsEvent_Sent_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Event.Sent.Type.serializer().descriptor)
+
+internal fun admitsEvent_Received(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvent_Received_Type(property, json) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
+
+internal fun admitsEvent_Received_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Event.Received.Type.serializer().descriptor)
+
+internal fun admitsEvent_Note(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvent_Note_Type(property, json) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
+
+internal fun admitsEvent_Note_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Event.Note.Type.serializer().descriptor)

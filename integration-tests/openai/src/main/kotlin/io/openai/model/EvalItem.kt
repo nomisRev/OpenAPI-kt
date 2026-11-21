@@ -1,11 +1,15 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A message input to the model with a role indicating instruction following
@@ -47,3 +51,13 @@ public data class EvalItem(
     ;
   }
 }
+
+internal fun admitsEvalItem(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsEvalItem_Role(property, json) }
+  && admitsRequired(value["content"]) { property -> admitsEvalItemContent(property, json) }
+  && admitsOptionalEnum(value["type"], json) { property -> admitsEvalItem_Type(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "role", "content", "type" -> true; else -> false } }
+
+internal fun admitsEvalItem_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EvalItem.Role.serializer().descriptor)
+
+internal fun admitsEvalItem_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EvalItem.Type.serializer().descriptor)

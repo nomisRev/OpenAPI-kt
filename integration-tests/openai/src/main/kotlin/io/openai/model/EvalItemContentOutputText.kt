@@ -1,8 +1,12 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A text output from the model.
@@ -22,3 +26,10 @@ public data class EvalItemContentOutputText(
     ;
   }
 }
+
+internal fun admitsEvalItemContentOutputText(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvalItemContentOutputText_Type(property, json) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
+
+internal fun admitsEvalItemContentOutputText_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EvalItemContentOutputText.Type.serializer().descriptor)

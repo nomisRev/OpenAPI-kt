@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.sibling.properties
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.OptIn
 import kotlin.String
@@ -13,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -65,3 +67,13 @@ public sealed interface Statement {
     }
   }
 }
+
+internal fun admitsStatement_Balance(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["documentId"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["balance"]) { property -> admitsDouble(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "documentId", "balance" -> true; else -> false } }
+
+internal fun admitsStatement_Authored(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["documentId"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["author"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "documentId", "author" -> true; else -> false } }

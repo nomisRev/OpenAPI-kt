@@ -14,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -82,3 +83,18 @@ public sealed interface Pet {
     }
   }
 }
+
+internal fun admitsPet_Cat(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsTag(value, "petType").let { tag -> tag == "cat" }
+  && admitsOptional(value["meows"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "meows", "petType" -> true; else -> false } }
+
+internal fun admitsPet_Dog(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsTag(value, "petType").let { tag -> tag == "dog" }
+  && admitsOptional(value["barks"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "barks", "petType" -> true; else -> false } }
+
+internal fun admitsPet_OtherPet(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["petType"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "petType", "name" -> true; else -> false } }

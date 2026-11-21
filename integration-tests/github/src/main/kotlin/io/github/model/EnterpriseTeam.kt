@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -8,6 +9,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Group of enterprise owners and/or members
@@ -41,3 +45,19 @@ public data class EnterpriseTeam(
   @SerialName("updated_at")
   public val updatedAt: Instant,
 )
+
+internal fun admitsEnterpriseTeam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["slug"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["sync_to_organizations"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["organization_selection_type"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["group_id"], json) { property -> admitsString(property, json) }
+  && admitsOptional(value["group_name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["members_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "name", "description", "slug", "url", "sync_to_organizations", "organization_selection_type", "group_id", "group_name", "html_url", "members_url", "created_at", "updated_at" -> true; else -> false } }

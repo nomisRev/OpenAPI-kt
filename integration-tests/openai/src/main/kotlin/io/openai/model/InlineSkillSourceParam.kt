@@ -1,9 +1,13 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Inline skill payload
@@ -35,3 +39,13 @@ public data class InlineSkillSourceParam(
     ;
   }
 }
+
+internal fun admitsInlineSkillSourceParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInlineSkillSourceParam_Type(property, json) }
+  && admitsRequired(value["media_type"]) { property -> admitsInlineSkillSourceParam_MediaType(property, json) }
+  && admitsRequired(value["data"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "media_type", "data" -> true; else -> false } }
+
+internal fun admitsInlineSkillSourceParam_MediaType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InlineSkillSourceParam.MediaType.serializer().descriptor)
+
+internal fun admitsInlineSkillSourceParam_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InlineSkillSourceParam.Type.serializer().descriptor)

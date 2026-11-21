@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -7,7 +8,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The content of a shell tool call output that was emitted.
@@ -44,3 +48,22 @@ public data class FunctionShellCallOutputContent(
     ) : Outcome
   }
 }
+
+internal fun admitsFunctionShellCallOutputContent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["stdout"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["stderr"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["outcome"]) { property -> admitsFunctionShellCallOutputContent_Outcome(property, json) }
+  && admitsOptional(value["created_by"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "stdout", "stderr", "outcome", "created_by" -> true; else -> false } }
+
+internal fun admitsFunctionShellCallOutputContent_Outcome(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "timeout" -> admitsUnit(body, json)
+    "exit" -> admitsFunctionShellCallOutputContent_Outcome_Exit(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsFunctionShellCallOutputContent_Outcome_Exit(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["exit_code"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> key == "exit_code" }

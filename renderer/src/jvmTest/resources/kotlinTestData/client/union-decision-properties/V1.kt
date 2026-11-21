@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision.properties
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -13,6 +14,11 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.long
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -44,3 +50,10 @@ public data class V1(
     }
   }
 }
+
+internal fun admitsV1(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["version"]) { property -> admitsV1_Version(property, json) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "version", "name" -> true; else -> false } }
+
+internal fun admitsV1_Version(`value`: JsonElement, json: Json): Boolean = admitsLong(value) && (value as JsonPrimitive).long.let { member -> V1.Version.entries.any { it.value == member } }

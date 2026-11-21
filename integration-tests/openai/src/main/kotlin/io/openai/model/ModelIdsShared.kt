@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.KSerializer
@@ -9,6 +10,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable(with = ModelIdsShared.Serializer::class)
 public sealed interface ModelIdsShared {
@@ -337,3 +340,7 @@ public sealed interface ModelIdsShared {
     }
   }
 }
+
+internal fun admitsModelIdsShared(`value`: JsonElement, json: Json): Boolean = admitsString(value, json)
+
+internal fun admitsModelIdsShared_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ModelIdsShared.CaseEnum.serializer().descriptor)

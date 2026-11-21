@@ -33,6 +33,14 @@ import io.github.model.StarredRepository
 import io.github.model.TeamFull
 import io.github.model.UserMarketplacePurchase
 import io.github.model.ValidationError
+import io.github.model.admitsBoolean
+import io.github.model.admitsEnum
+import io.github.model.admitsKeys
+import io.github.model.admitsLong
+import io.github.model.admitsOptional
+import io.github.model.admitsOptionalEnum
+import io.github.model.admitsRequired
+import io.github.model.admitsString
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -66,6 +74,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -6827,3 +6836,35 @@ public class User internal constructor(
     }
   }
 }
+
+internal fun admitsUser_Codespaces_Post_One(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
+  && admitsOptional(value["ref"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["location"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["geo"], json) { property -> admitsUser_Codespaces_Post_One_Geo(property, json) }
+  && admitsOptional(value["client_ip"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["machine"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["devcontainer_path"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["multi_repo_permissions_opt_out"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["working_directory"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["idle_timeout_minutes"]) { property -> admitsLong(property) }
+  && admitsOptional(value["display_name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["retention_period_minutes"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "repository_id", "ref", "location", "geo", "client_ip", "machine", "devcontainer_path", "multi_repo_permissions_opt_out", "working_directory", "idle_timeout_minutes", "display_name", "retention_period_minutes" -> true; else -> false } }
+
+internal fun admitsUser_Codespaces_Post_One_Geo(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, User.Codespaces.Post.One.Geo.serializer().descriptor)
+
+internal fun admitsUser_Codespaces_Post_Two(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request"]) { property -> admitsUser_Codespaces_Post_Two_PullRequest(property, json) }
+  && admitsOptional(value["location"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["geo"], json) { property -> admitsUser_Codespaces_Post_One_Geo(property, json) }
+  && admitsOptional(value["machine"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["devcontainer_path"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["working_directory"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["idle_timeout_minutes"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "pull_request", "location", "geo", "machine", "devcontainer_path", "working_directory", "idle_timeout_minutes" -> true; else -> false } }
+
+internal fun admitsUser_Codespaces_Post_Two_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request_number"]) { property -> admitsLong(property) }
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "pull_request_number", "repository_id" -> true; else -> false } }

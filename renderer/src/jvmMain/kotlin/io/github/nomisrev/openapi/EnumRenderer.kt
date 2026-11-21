@@ -271,6 +271,7 @@ private fun Model.Enum.toJsonPrimitiveEnumTypeSpec(
             }
             addType(jsonPrimitiveEnumSerializer(enumName, values.joinToString(", ") { it.jsonText() }))
         }
+        .admits(config, context) { rendered -> enumAdmits(config, rendered) }
         .build()
 }
 
@@ -356,6 +357,7 @@ fun Model.Enum.toTypeSpec(
 
             if (typed != null) addType(typedEnumSerializer(enumName, typed))
         }
+        .admits(config, context) { rendered -> enumAdmits(config, rendered, plainString = overrideValueProperty) }
         .build()
 }
 

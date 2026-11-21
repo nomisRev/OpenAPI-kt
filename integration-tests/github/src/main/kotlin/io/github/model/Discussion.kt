@@ -10,6 +10,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A Discussion in a repository.
@@ -280,3 +284,115 @@ public data class Discussion(
     }
   }
 }
+
+internal fun admitsDiscussion(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsNullable(value["active_lock_reason"], json) { property -> admitsString(property, json) }
+  && admitsNullable(value["answer_chosen_at"], json) { property -> admitsString(property, json) }
+  && admitsNullable(value["answer_chosen_by"], json) { property -> admitsDiscussion_AnswerChosenBy(property, json) }
+  && admitsNullable(value["answer_html_url"], json) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["author_association"], json) { property -> admitsDiscussion_AuthorAssociation(property, json) }
+  && admitsRequired(value["body"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["category"]) { property -> admitsDiscussion_Category(property, json) }
+  && admitsRequired(value["comments"]) { property -> admitsLong(property) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["locked"]) { property -> admitsBoolean(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["number"]) { property -> admitsLong(property) }
+  && admitsOptional(value["reactions"]) { property -> admitsDiscussion_Reactions(property, json) }
+  && admitsRequired(value["repository_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["state"]) { property -> admitsDiscussion_State(property, json) }
+  && admitsNullableEnum(value["state_reason"], json) { property -> admitsDiscussion_StateReason(property, json) }
+  && admitsOptional(value["timeline_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsNullable(value["user"], json) { property -> admitsDiscussion_User(property, json) }
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsLabel(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "active_lock_reason", "answer_chosen_at", "answer_chosen_by", "answer_html_url", "author_association", "body", "category", "comments", "created_at", "html_url", "id", "locked", "node_id", "number", "reactions", "repository_url", "state", "state_reason", "timeline_url", "title", "updated_at", "user", "labels" -> true; else -> false } }
+
+internal fun admitsDiscussion_AnswerChosenBy(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["avatar_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["deleted"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["email"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["events_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["followers_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["following_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["gists_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["gravatar_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["login"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["organizations_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["received_events_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["repos_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["site_admin"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["starred_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["subscriptions_url"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["type"], json) { property -> admitsDiscussion_AnswerChosenBy_Type(property, json) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["user_view_type"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "avatar_url", "deleted", "email", "events_url", "followers_url", "following_url", "gists_url", "gravatar_id", "html_url", "id", "login", "name", "node_id", "organizations_url", "received_events_url", "repos_url", "site_admin", "starred_url", "subscriptions_url", "type", "url", "user_view_type" -> true; else -> false } }
+
+internal fun admitsDiscussion_AnswerChosenBy_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Discussion.AnswerChosenBy.Type.serializer().descriptor)
+
+internal fun admitsDiscussion_AuthorAssociation(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Discussion.AuthorAssociation.serializer().descriptor)
+
+internal fun admitsDiscussion_Category(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["description"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["emoji"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["is_answerable"]) { property -> admitsBoolean(property) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["slug"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "created_at", "description", "emoji", "id", "is_answerable", "name", "node_id", "repository_id", "slug", "updated_at" -> true; else -> false } }
+
+internal fun admitsDiscussion_Reactions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["+1"]) { property -> admitsLong(property) }
+  && admitsRequired(value["-1"]) { property -> admitsLong(property) }
+  && admitsRequired(value["confused"]) { property -> admitsLong(property) }
+  && admitsRequired(value["eyes"]) { property -> admitsLong(property) }
+  && admitsRequired(value["heart"]) { property -> admitsLong(property) }
+  && admitsRequired(value["hooray"]) { property -> admitsLong(property) }
+  && admitsRequired(value["laugh"]) { property -> admitsLong(property) }
+  && admitsRequired(value["rocket"]) { property -> admitsLong(property) }
+  && admitsRequired(value["total_count"]) { property -> admitsLong(property) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "+1", "-1", "confused", "eyes", "heart", "hooray", "laugh", "rocket", "total_count", "url" -> true; else -> false } }
+
+internal fun admitsDiscussion_State(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Discussion.State.serializer().descriptor)
+
+internal fun admitsDiscussion_StateReason(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Discussion.StateReason.serializer().descriptor)
+
+internal fun admitsDiscussion_User(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["avatar_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["deleted"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["email"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["events_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["followers_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["following_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["gists_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["gravatar_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["login"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["organizations_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["received_events_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["repos_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["site_admin"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["starred_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["subscriptions_url"]) { property -> admitsString(property, json) }
+  && admitsOptionalEnum(value["type"], json) { property -> admitsDiscussion_User_Type(property, json) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["user_view_type"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "avatar_url", "deleted", "email", "events_url", "followers_url", "following_url", "gists_url", "gravatar_id", "html_url", "id", "login", "name", "node_id", "organizations_url", "received_events_url", "repos_url", "site_admin", "starred_url", "subscriptions_url", "type", "url", "user_view_type" -> true; else -> false } }
+
+internal fun admitsDiscussion_User_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Discussion.User.Type.serializer().descriptor)

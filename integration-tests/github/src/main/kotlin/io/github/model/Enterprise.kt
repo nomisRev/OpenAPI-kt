@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -8,6 +9,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * An enterprise on GitHub.
@@ -34,3 +38,16 @@ public data class Enterprise(
   @SerialName("avatar_url")
   public val avatarUrl: String,
 )
+
+internal fun admitsEnterprise(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["website_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["slug"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["created_at"], json) { property -> admitsInstant(property, json) }
+  && admitsNullable(value["updated_at"], json) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["avatar_url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "description", "html_url", "website_url", "id", "node_id", "name", "slug", "created_at", "updated_at", "avatar_url" -> true; else -> false } }

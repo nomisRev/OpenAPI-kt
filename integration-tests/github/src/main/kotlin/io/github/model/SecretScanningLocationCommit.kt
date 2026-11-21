@@ -1,9 +1,13 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Represents a 'commit' secret scanning location type. This location type shows that a secret was detected inside a commit to a repository.
@@ -28,3 +32,15 @@ public data class SecretScanningLocationCommit(
   @SerialName("commit_url")
   public val commitUrl: String,
 )
+
+internal fun admitsSecretScanningLocationCommit(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["start_line"]) { property -> admitsDouble(property, json) }
+  && admitsRequired(value["end_line"]) { property -> admitsDouble(property, json) }
+  && admitsRequired(value["start_column"]) { property -> admitsDouble(property, json) }
+  && admitsRequired(value["end_column"]) { property -> admitsDouble(property, json) }
+  && admitsRequired(value["blob_sha"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["blob_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["commit_sha"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["commit_url"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "path", "start_line", "end_line", "start_column", "end_column", "blob_sha", "blob_url", "commit_sha", "commit_url" -> true; else -> false } }

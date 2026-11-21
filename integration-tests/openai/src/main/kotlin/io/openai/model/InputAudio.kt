@@ -1,8 +1,12 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * An audio input to the model.
@@ -40,3 +44,17 @@ public data class InputAudio(
     ;
   }
 }
+
+internal fun admitsInputAudio(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputAudio_Type(property, json) }
+  && admitsRequired(value["input_audio"]) { property -> admitsInputAudio_InputAudio(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "input_audio" -> true; else -> false } }
+
+internal fun admitsInputAudio_InputAudio(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["data"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["format"]) { property -> admitsInputAudio_InputAudio_Format(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "data", "format" -> true; else -> false } }
+
+internal fun admitsInputAudio_InputAudio_Format(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputAudio.InputAudio.Format.serializer().descriptor)
+
+internal fun admitsInputAudio_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputAudio.Type.serializer().descriptor)

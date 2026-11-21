@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -8,6 +9,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Pull Request Review Comments are comments on a portion of the Pull Request's diff.
@@ -124,3 +128,59 @@ public data class PullRequestReviewComment(
     ;
   }
 }
+
+internal fun admitsPullRequestReviewComment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+  && admitsNullable(value["pull_request_review_id"], json) { property -> admitsLong(property) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["diff_hunk"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["position"]) { property -> admitsLong(property) }
+  && admitsOptional(value["original_position"]) { property -> admitsLong(property) }
+  && admitsRequired(value["commit_id"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["original_commit_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["in_reply_to_id"]) { property -> admitsLong(property) }
+  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
+  && admitsRequired(value["body"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["pull_request_url"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["author_association"]) { property -> admitsAuthorAssociation(property, json) }
+  && admitsRequired(value["_links"]) { property -> admitsPullRequestReviewComment_Links(property, json) }
+  && admitsOptional(value["start_line"]) { property -> admitsLong(property) }
+  && admitsOptional(value["original_start_line"]) { property -> admitsLong(property) }
+  && admitsOptionalEnum(value["start_side"], json) { property -> admitsPullRequestReviewComment_StartSide(property, json) }
+  && admitsOptional(value["line"]) { property -> admitsLong(property) }
+  && admitsOptional(value["original_line"]) { property -> admitsLong(property) }
+  && admitsOptionalEnum(value["side"], json) { property -> admitsPullRequestReviewComment_Side(property, json) }
+  && admitsOptionalEnum(value["subject_type"], json) { property -> admitsPullRequestReviewComment_SubjectType(property, json) }
+  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json) }
+  && admitsOptional(value["body_html"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["body_text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "url", "pull_request_review_id", "id", "node_id", "diff_hunk", "path", "position", "original_position", "commit_id", "original_commit_id", "in_reply_to_id", "user", "body", "created_at", "updated_at", "html_url", "pull_request_url", "author_association", "_links", "start_line", "original_start_line", "start_side", "line", "original_line", "side", "subject_type", "reactions", "body_html", "body_text" -> true; else -> false } }
+
+internal fun admitsPullRequestReviewComment_Links(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["self"]) { property -> admitsPullRequestReviewComment_Links_Self(property, json) }
+  && admitsRequired(value["html"]) { property -> admitsPullRequestReviewComment_Links_Html(property, json) }
+  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestReviewComment_Links_PullRequest(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "self", "html", "pull_request" -> true; else -> false } }
+
+internal fun admitsPullRequestReviewComment_Links_Html(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["href"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "href" }
+
+internal fun admitsPullRequestReviewComment_Links_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["href"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "href" }
+
+internal fun admitsPullRequestReviewComment_Links_Self(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["href"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> key == "href" }
+
+internal fun admitsPullRequestReviewComment_Side(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, PullRequestReviewComment.Side.serializer().descriptor)
+
+internal fun admitsPullRequestReviewComment_StartSide(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, PullRequestReviewComment.StartSide.serializer().descriptor)
+
+internal fun admitsPullRequestReviewComment_SubjectType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, PullRequestReviewComment.SubjectType.serializer().descriptor)

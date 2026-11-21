@@ -1,8 +1,11 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public enum class InteractionGroup(
@@ -16,3 +19,5 @@ public enum class InteractionGroup(
   CollaboratorsOnly("collaborators_only"),
   ;
 }
+
+internal fun admitsInteractionGroup(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InteractionGroup.serializer().descriptor)

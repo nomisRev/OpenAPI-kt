@@ -1,9 +1,13 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A text input to the model.
@@ -23,3 +27,10 @@ public data class InputTextContent(
     ;
   }
 }
+
+internal fun admitsInputTextContent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputTextContent_Type(property, json) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
+
+internal fun admitsInputTextContent_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputTextContent.Type.serializer().descriptor)

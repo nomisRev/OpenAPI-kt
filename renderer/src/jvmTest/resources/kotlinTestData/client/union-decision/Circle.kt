@@ -1,11 +1,15 @@
 package io.github.nomisrev.render.test.client.union.decision
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -14,3 +18,8 @@ public data class Circle(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val color: String? = null,
 )
+
+internal fun admitsCircle(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["radius"]) { property -> admitsDouble(property, json) }
+  && admitsOptional(value["color"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "radius", "color" -> true; else -> false } }

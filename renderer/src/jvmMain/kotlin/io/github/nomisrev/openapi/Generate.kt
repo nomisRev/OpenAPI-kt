@@ -53,7 +53,7 @@ private val NoFilesDiagnostic = GenerationDiagnostic(
 
 fun ApiTree.generateModels(config: RenderConfig): List<FileSpec> = with(withComputedUnionDecisions()) {
     val modelsConfig = config.withResolvedNames(this)
-    modelFiles(modelsConfig).map(ModelFile::file) + additionalFiles(modelsConfig)
+    modelFiles(modelsConfig).map { it.file.withAdmitsFunctions() } + additionalFiles(modelsConfig)
 }
 
 /** A file of a model, with the shape of the model, which tells whether another model with the same file name is equal. */
@@ -100,8 +100,14 @@ private fun ApiTree.additionalFiles(config: RenderConfig): List<FileSpec> {
     val modelPackage = config.modelPackage.toPackageName()
     val optionalPackages = buildSet { models.forEach { it.collectOptionalPackages(config, this) } }
     val optional = if (optionalPackages.isNotEmpty()) listOf(generateOptionalSupport(config, modelPackage)) else emptyList()
-    return utils + optional
+    // The helpers of the checks live in the model package only, like the tri-state type.
+    val admits = if (modelsGenerateAdmitsSupport(config)) listOf(generateAdmitsSupport(config, admitsFormats())) else emptyList()
+    return utils + optional + admits
 }
+
+/** Whether a class of the model package has a check: its files then include the helpers of the checks. */
+internal fun modelsGenerateAdmitsSupport(config: RenderConfig): Boolean =
+    config.checkedModels.any { it.head is NamingContext.Reference }
 
 private fun Model.toFileSpecOrNull(config: RenderConfig): FileSpec? = when (this) {
     is Model.Collection -> inner.toFileSpecOrNull(config)

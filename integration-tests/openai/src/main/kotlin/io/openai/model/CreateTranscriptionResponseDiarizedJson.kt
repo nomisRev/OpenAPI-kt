@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.Long
 import kotlin.OptIn
@@ -9,7 +10,11 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Represents a diarized transcription response returned by the model, including the combined transcript and speaker-segment annotations.
@@ -83,3 +88,37 @@ public data class CreateTranscriptionResponseDiarizedJson(
     ) : Usage
   }
 }
+
+internal fun admitsCreateTranscriptionResponseDiarizedJson(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["task"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Task(property, json) }
+  && admitsRequired(value["duration"]) { property -> admitsDouble(property, json) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["segments"]) { property -> (property as? JsonArray)?.all { item -> admitsTranscriptionDiarizedSegment(item, json) } == true }
+  && admitsOptional(value["usage"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Usage(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "task", "duration", "text", "segments", "usage" -> true; else -> false } }
+
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Task(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateTranscriptionResponseDiarizedJson.Task.serializer().descriptor)
+
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+  when (admitsTag(value, "type")) {
+    "tokens" -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens(body, json)
+    "duration" -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Duration(body, json)
+    else -> false
+  }
+}
+
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["input_tokens"]) { property -> admitsLong(property) }
+  && admitsOptional(value["input_token_details"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens_InputTokenDetails(property, json) }
+  && admitsRequired(value["output_tokens"]) { property -> admitsLong(property) }
+  && admitsRequired(value["total_tokens"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "input_tokens", "input_token_details", "output_tokens", "total_tokens" -> true; else -> false } }
+
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens_InputTokenDetails(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["text_tokens"]) { property -> admitsLong(property) }
+  && admitsOptional(value["audio_tokens"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "text_tokens", "audio_tokens" -> true; else -> false } }
+
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Duration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json) }
+  && admitsKeys(value, json) { key -> key == "seconds" }

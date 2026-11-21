@@ -88,6 +88,11 @@ fun ApiTree.unions(): List<Model.Union> {
     return unions.toList()
 }
 
+/** [visit] with each model the tree declares: its models, and those of every operation. Not what they contain. */
+fun ApiTree.forEachModel(visit: (Model) -> Unit) {
+    val _ = mapModels { it.also(visit) }
+}
+
 /** Every node of the decision, depth first. */
 fun UnionDecision.nodes(): Sequence<UnionDecision> = sequence {
     yield(this@nodes)
@@ -187,12 +192,21 @@ object UnionDecisionRules {
         union.cases.mapIndexed { index, it -> case(index, it.model) }
 }
 
-private fun namedModels(models: List<Model>): Map<NamingContext, Model> = buildMap {
+internal fun namedModels(models: List<Model>): Map<NamingContext, Model> = buildMap {
     models.forEach { model ->
         if (model is Model.ContextHolder && model !is Model.Reference) put(model.context, model)
         if (model is Model.DiscriminatedObject) model.subtypes.forEach { put(it.context, it) }
     }
 }
+
+/** The model [reference] points at: under its context, or under its schema name in another context. */
+internal fun Map<NamingContext, Model>.resolve(reference: Model.Reference): Model? =
+    this[reference.context]
+        ?: (reference.context.head as? NamingContext.Reference)?.name?.let { name ->
+            entries.firstOrNull { [context, _] ->
+                (context.head as? NamingContext.Reference)?.name == name && context.nested == reference.context.nested
+            }?.value
+        }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The tree, with every model mapped.
@@ -586,13 +600,7 @@ private class UnionAnalysis(
         }.flatMap { resolveAndFlatten(it, top) }
     }
 
-    private fun resolve(reference: Model.Reference): Model? =
-        named[reference.context]
-            ?: (reference.context.head as? NamingContext.Reference)?.name?.let { name ->
-                named.entries.firstOrNull { [context, _] ->
-                    (context.head as? NamingContext.Reference)?.name == name && context.nested == reference.context.nested
-                }?.value
-            }
+    private fun resolve(reference: Model.Reference): Model? = named.resolve(reference)
 
     // -----------------------------------------------------------------------------------------------------------------
     // By the JSON kind.

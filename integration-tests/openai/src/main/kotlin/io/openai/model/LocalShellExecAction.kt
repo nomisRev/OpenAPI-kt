@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -10,6 +11,10 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Execute a shell command on the server.
@@ -39,3 +44,14 @@ public data class LocalShellExecAction(
     ;
   }
 }
+
+internal fun admitsLocalShellExecAction(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsLocalShellExecAction_Type(property, json) }
+  && admitsRequired(value["command"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["timeout_ms"]) { property -> admitsLong(property) }
+  && admitsOptional(value["working_directory"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["env"]) { property -> (property as? JsonObject)?.values?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["user"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "command", "timeout_ms", "working_directory", "env", "user" -> true; else -> false } }
+
+internal fun admitsLocalShellExecAction_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, LocalShellExecAction.Type.serializer().descriptor)

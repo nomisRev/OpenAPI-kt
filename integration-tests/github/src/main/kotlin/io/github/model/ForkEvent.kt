@@ -10,6 +10,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class ForkEvent(
@@ -263,3 +267,96 @@ public data class ForkEvent(
     }
   }
 }
+
+internal fun admitsForkEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["forkee"]) { property -> admitsForkEvent_Forkee(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "action", "forkee" -> true; else -> false } }
+
+internal fun admitsForkEvent_Forkee(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["id"]) { property -> admitsLong(property) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["full_name"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["private"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["owner"]) { property -> admitsSimpleUser(property, json) }
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["fork"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["forks_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["keys_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["collaborators_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["teams_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["hooks_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["issue_events_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["events_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["assignees_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["branches_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["tags_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["blobs_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["git_tags_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["git_refs_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["trees_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["statuses_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["languages_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["stargazers_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["contributors_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["subscribers_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["subscription_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["commits_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["git_commits_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["comments_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["issue_comment_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["contents_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["compare_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["merges_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["archive_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["downloads_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["issues_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["pulls_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["milestones_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["notifications_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["labels_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["releases_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["deployments_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["created_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["pushed_at"]) { property -> admitsInstant(property, json) }
+  && admitsOptional(value["git_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["ssh_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["clone_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["svn_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["homepage"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["size"]) { property -> admitsLong(property) }
+  && admitsOptional(value["stargazers_count"]) { property -> admitsLong(property) }
+  && admitsOptional(value["watchers_count"]) { property -> admitsLong(property) }
+  && admitsOptional(value["language"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["has_issues"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["has_projects"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["has_downloads"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["has_wiki"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["has_pages"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["has_discussions"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["has_pull_requests"]) { property -> admitsBoolean(property) }
+  && admitsOptionalEnum(value["pull_request_creation_policy"], json) { property -> admitsForkEvent_Forkee_PullRequestCreationPolicy(property, json) }
+  && admitsOptional(value["has_commit_comments"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["forks_count"]) { property -> admitsLong(property) }
+  && admitsOptional(value["mirror_url"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["archived"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["disabled"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["open_issues_count"]) { property -> admitsLong(property) }
+  && admitsOptional(value["license"]) { property -> admitsNullableLicenseSimple(property, json) }
+  && admitsOptional(value["allow_forking"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["is_template"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["web_commit_signoff_required"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["topics"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["visibility"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["forks"]) { property -> admitsLong(property) }
+  && admitsOptional(value["open_issues"]) { property -> admitsLong(property) }
+  && admitsOptional(value["watchers"]) { property -> admitsLong(property) }
+  && admitsOptional(value["default_branch"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["public"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "name", "full_name", "private", "owner", "html_url", "description", "fork", "url", "forks_url", "keys_url", "collaborators_url", "teams_url", "hooks_url", "issue_events_url", "events_url", "assignees_url", "branches_url", "tags_url", "blobs_url", "git_tags_url", "git_refs_url", "trees_url", "statuses_url", "languages_url", "stargazers_url", "contributors_url", "subscribers_url", "subscription_url", "commits_url", "git_commits_url", "comments_url", "issue_comment_url", "contents_url", "compare_url", "merges_url", "archive_url", "downloads_url", "issues_url", "pulls_url", "milestones_url", "notifications_url", "labels_url", "releases_url", "deployments_url", "created_at", "updated_at", "pushed_at", "git_url", "ssh_url", "clone_url", "svn_url", "homepage", "size", "stargazers_count", "watchers_count", "language", "has_issues", "has_projects", "has_downloads", "has_wiki", "has_pages", "has_discussions", "has_pull_requests", "pull_request_creation_policy", "has_commit_comments", "forks_count", "mirror_url", "archived", "disabled", "open_issues_count", "license", "allow_forking", "is_template", "web_commit_signoff_required", "topics", "visibility", "forks", "open_issues", "watchers", "default_branch", "public" -> true; else -> false } }
+
+internal fun admitsForkEvent_Forkee_PullRequestCreationPolicy(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ForkEvent.Forkee.PullRequestCreationPolicy.serializer().descriptor)

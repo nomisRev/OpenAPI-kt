@@ -8,6 +8,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.JsonConvertException
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -15,6 +16,9 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 public class User internal constructor(
@@ -73,3 +77,17 @@ public class User internal constructor(
     }
   }
 }
+
+internal fun admitsUser_Codespaces_Post_RepositoryIdAndRef(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
+  && admitsOptional(value["ref"]) { property -> admitsString(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "repository_id", "ref" -> true; else -> false } }
+
+internal fun admitsUser_Codespaces_Post_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request"]) { property -> admitsUser_Codespaces_Post_PullRequest_PullRequest(property, json) }
+  && admitsKeys(value, json) { key -> key == "pull_request" }
+
+internal fun admitsUser_Codespaces_Post_PullRequest_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request_number"]) { property -> admitsLong(property) }
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
+  && admitsKeys(value, json) { key -> when (key) { "pull_request_number", "repository_id" -> true; else -> false } }

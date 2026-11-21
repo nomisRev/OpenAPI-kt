@@ -16,6 +16,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -155,3 +157,56 @@ public sealed interface OrgRulesetConditions {
     }
   }
 }
+
+internal fun admitsOrgRulesetConditions(`value`: JsonElement, json: Json): Boolean = when {
+  value !is JsonObject -> false
+  "repository_name" in value -> admitsOrgRulesetConditions_RepositoryNameAndRefName(value, json)
+  "repository_id" in value -> admitsOrgRulesetConditions_RepositoryIdAndRefName(value, json)
+  "repository_property" in value -> admitsOrgRulesetConditions_RepositoryPropertyAndRefName(value, json)
+  else -> false
+}
+
+internal fun admitsOrgRulesetConditions_RepositoryNameAndRefName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["ref_name"]) { property -> admitsOrgRulesetConditions_RepositoryNameAndRefName_RefName(property, json) }
+  && admitsRequired(value["repository_name"]) { property -> admitsOrgRulesetConditions_RepositoryNameAndRefName_RepositoryName(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "ref_name", "repository_name" -> true; else -> false } }
+
+internal fun admitsOrgRulesetConditions_RepositoryNameAndRefName_RefName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["include"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["exclude"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "include", "exclude" -> true; else -> false } }
+
+internal fun admitsOrgRulesetConditions_RepositoryNameAndRefName_RepositoryName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["include"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["exclude"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["protected"]) { property -> admitsBoolean(property) }
+  && admitsKeys(value, json) { key -> when (key) { "include", "exclude", "protected" -> true; else -> false } }
+
+internal fun admitsOrgRulesetConditions_RepositoryIdAndRefName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["ref_name"]) { property -> admitsOrgRulesetConditions_RepositoryIdAndRefName_RefName(property, json) }
+  && admitsRequired(value["repository_id"]) { property -> admitsOrgRulesetConditions_RepositoryIdAndRefName_RepositoryId(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "ref_name", "repository_id" -> true; else -> false } }
+
+internal fun admitsOrgRulesetConditions_RepositoryIdAndRefName_RefName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["include"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["exclude"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "include", "exclude" -> true; else -> false } }
+
+internal fun admitsOrgRulesetConditions_RepositoryIdAndRefName_RepositoryId(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["repository_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item) } == true }
+  && admitsKeys(value, json) { key -> key == "repository_ids" }
+
+internal fun admitsOrgRulesetConditions_RepositoryPropertyAndRefName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["ref_name"]) { property -> admitsOrgRulesetConditions_RepositoryPropertyAndRefName_RefName(property, json) }
+  && admitsRequired(value["repository_property"]) { property -> admitsOrgRulesetConditions_RepositoryPropertyAndRefName_RepositoryProperty(property, json) }
+  && admitsKeys(value, json) { key -> when (key) { "ref_name", "repository_property" -> true; else -> false } }
+
+internal fun admitsOrgRulesetConditions_RepositoryPropertyAndRefName_RefName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["include"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsOptional(value["exclude"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "include", "exclude" -> true; else -> false } }
+
+internal fun admitsOrgRulesetConditions_RepositoryPropertyAndRefName_RepositoryProperty(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+  && admitsOptional(value["include"]) { property -> (property as? JsonArray)?.all { item -> admitsRepositoryRulesetConditionsRepositoryPropertySpec(item, json) } == true }
+  && admitsOptional(value["exclude"]) { property -> (property as? JsonArray)?.all { item -> admitsRepositoryRulesetConditionsRepositoryPropertySpec(item, json) } == true }
+  && admitsKeys(value, json) { key -> when (key) { "include", "exclude" -> true; else -> false } }
