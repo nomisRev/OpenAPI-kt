@@ -31,6 +31,10 @@ public class Api internal constructor(
 
   public val notices: Notices = Notices(__client)
 
+  public val codes: Codes = Codes(__client)
+
+  public val levels: Levels = Levels(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

@@ -22,6 +22,8 @@ import io.github.nomisrev.openapi.render
  *   property.
  * - `Notice`: `$ref` branches that declare `id` and `sent` themselves: they stay the classes they are, and the cases
  *   that wrap them have the members of the interface.
+ * - `Code`, `Level`: `type` next to the union is the type of a branch that declares none: an enum or a `uuid` of
+ *   strings, an integer or an enum of integers.
  * - `Rates` (shipengine.com): `allOf` next to the `oneOf` (`issues/allof-next-to-oneof-drops-the-branches.md`): each
  *   case has the properties of the `allOf` members and of its branch, and requires its own of the two `required`
  *   names.
@@ -33,7 +35,7 @@ val unionSiblingPropertiesSpec by testSuite {
     ) { apiTree, config -> apiTree.render(config) }
 }
 
-private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction", "Statement", "Rates", "Notice")
+private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction", "Statement", "Rates", "Notice", "Code", "Level")
 
 private val unionSiblingPropertiesPaths = unionNames.joinToString(",\n") { name ->
     $$"""
@@ -139,6 +141,8 @@ private val unionSiblingPropertiesDocument = $$"""
                 "properties": { "id": { "type": "string" }, "sent": { "type": "boolean" } },
                 "oneOf": [{ "$ref": "#/components/schemas/Email" }, { "$ref": "#/components/schemas/Sms" }]
               },
+              "Code": { "type": "string", "oneOf": [{ "enum": ["a", "b"] }, { "format": "uuid" }] },
+              "Level": { "type": "integer", "oneOf": [{ "minimum": 0, "maximum": 10 }, { "enum": [99] }] },
               "Transaction": {
                 "type": "object",
                 "required": ["uuid"],

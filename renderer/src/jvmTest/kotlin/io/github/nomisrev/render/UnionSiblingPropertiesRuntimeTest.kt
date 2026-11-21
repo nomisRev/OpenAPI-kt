@@ -2,8 +2,10 @@ package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.union.sibling.properties.Api
 import io.github.nomisrev.render.test.client.union.sibling.properties.CheckRun
+import io.github.nomisrev.render.test.client.union.sibling.properties.Code
 import io.github.nomisrev.render.test.client.union.sibling.properties.Email
 import io.github.nomisrev.render.test.client.union.sibling.properties.EntityData
+import io.github.nomisrev.render.test.client.union.sibling.properties.Level
 import io.github.nomisrev.render.test.client.union.sibling.properties.Notice
 import io.github.nomisrev.render.test.client.union.sibling.properties.Rates
 import io.github.nomisrev.render.test.client.union.sibling.properties.ReadyToPay
@@ -204,5 +206,15 @@ class UnionSiblingPropertiesRuntimeTest {
         val sent: Boolean = (sms as Notice.CaseSms).sent
         assertTrue(sent)
         assertDecodes<Notice>("{\"id\":\"2\",\"sent\":true,\"number\":\"n\"}", Notice.CaseSms(Sms("2", true, "n")))
+    }
+
+    /** `type` next to the union is the type of a branch that declares none: no branch is any JSON value. */
+    @Test
+    fun aBranchWithoutATypeHasTheTypeNextToTheUnion(): Unit = runBlocking {
+        assertEquals(Code.AOrB.A, api("\"a\"").codes.get())
+        assertTrue(decode<Code>("\"123e4567-e89b-12d3-a456-426614174000\"") is Code.CaseUuid)
+        assertEquals(Level.CaseLong(5), api("5").levels.get())
+        assertEquals(Level.CaseLong2.`99`, decode<Level>("99"))
+        assertFailsWith<SerializationException> { decode<Level>("\"high\"") }
     }
 }

@@ -100,7 +100,8 @@ internal fun Model.Union.Case.renderNonDiscriminatedCase(
         is Model.Enum ->
             if (!caseModel.context.isTopLevel()) {
                 RenderedUnionCase(
-                    caseModel.toTypeSpec(config, parentInterface),
+                    // Under the name the union gives the case: two cases of one name are numbered (`CaseLong2`).
+                    caseModel.toTypeSpec(config, parentInterface, nameOverride = simpleName),
                     usesUuid = false,
                     isInlined = true,
                     caseSimpleName = simpleName,
