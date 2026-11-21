@@ -1,6 +1,6 @@
 # Review of `allOf`, `oneOf` and `anyOf` (2026-11-21)
 
-**Status:** review done; finding 1 is fixed, finding 2 is decided, the others are open (see each).
+**Status:** review done; findings 1 and 2 are fixed, the others are open (see each).
 **Branch:** openapi-3.2-streaming, after `d101ae95`.
 
 ## Method
@@ -24,7 +24,7 @@ counted in the corpus (1,548 documents) by its shape.
 | # | Finding | Corpus | Status |
 | --- | --- | --- | --- |
 | 1 | A member of an `allOf` that is an `allOf` itself loses what its members require | 835 schemas, 23 documents | fixed in `61503431` |
-| 2 | `anyOf` of objects is read as `oneOf` | 311 schemas, about 50 documents | decided 2026-11-21: one type with the properties of each branch |
+| 2 | `anyOf` of objects is read as `oneOf` | 311 schemas, about 50 documents | fixed in `a7f18113`: `anyof-of-objects-read-as-oneof.md` |
 | 3 | A base with a `oneOf` of children that `allOf` the base overflows the stack | 0 | open |
 | 4 | A union in a multipart body does not compile | not counted | open |
 | 5 | An optional key is looked at before a required integer or boolean tag | 5 schemas, 2 documents | open |
