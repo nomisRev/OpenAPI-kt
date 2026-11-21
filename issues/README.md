@@ -315,9 +315,8 @@ Counts are documents affected; see each report for how they were counted.
   [union-case-name-of-map-of-named-type](union-case-name-of-map-of-named-type.md) (1, a misleading name),
   [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) (1).
 - Review of `allOf`, `oneOf` and `anyOf` (119 scenarios, 2026-11-21):
-  [review-allof-oneof-anyof-2026-11-21](review-allof-oneof-anyof-2026-11-21.md) (18 findings; 1 to 9, 11 and 13
-  fixed, among them [anyof-of-objects-read-as-oneof](anyof-of-objects-read-as-oneof.md); open: `if`/`then`/`else`,
-  a misleading warning and case names).
+  [review-allof-oneof-anyof-2026-11-21](review-allof-oneof-anyof-2026-11-21.md) (19 findings, all fixed but one
+  minor; among them [anyof-of-objects-read-as-oneof](anyof-of-objects-read-as-oneof.md)).
 - Unions:
   [allof-next-to-oneof-drops-the-branches](allof-next-to-oneof-drops-the-branches.md) (1, fixed in `6d1f6a1d`).
 - Gradle plugin:

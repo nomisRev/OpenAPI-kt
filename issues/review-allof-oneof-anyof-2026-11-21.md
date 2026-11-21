@@ -1,6 +1,6 @@
 # Review of `allOf`, `oneOf` and `anyOf` (2026-11-21)
 
-**Status:** review done; findings 1 to 9, 11 and 13 are fixed, see "After the fixes" for what is open.
+**Status:** review done; every finding but 10 is fixed, see each.
 **Branch:** openapi-3.2-streaming, after `d101ae95`.
 
 ## Method
@@ -95,18 +95,19 @@ without `properties` is `JsonElement`, not a JSON object.
 | # | Finding | Corpus | Status |
 | --- | --- | --- | --- |
 | 11 | `not` is ignored (`{not: {type: string}}` is any JSON; as a member of `allOf` it is dropped) | 2 schemas, 1 document | a warning since `96304cf6` |
-| 12 | `if` / `then` / `else` are ignored | 0 | open: the parser does not read the keywords |
+| 12 | `if` / `then` / `else` are ignored | 0 | read by the parser, a warning since `c5e57e98` |
 | 13 | A discriminator `mapping` entry for a schema that is not a branch of the `oneOf` is dropped | not counted | a warning since `96304cf6` |
-| 14 | `oneOf: []` is any JSON value | 0 seen | open |
+| 14 | `oneOf: []` is any JSON value | 0 seen | a warning since `c5e57e98` (it admits no value; still read as any JSON) |
 | 15 | "Cat, Dog are not referenced and are not generated" is reported for subtypes that are generated, as `Pet.Cat` and `Pet.Dog`, when only their base is referenced | not counted | fixed in `b270774e` |
 
 ### Names
 
-| # | Finding |
-| --- | --- |
-| 16 | A case that is an inline `allOf` is named `AOrX`; one from an `allOf` over a union is `AAndExtra`. `oneOf` of `const` values is three enums of one member, `One`, `Two`, `Three` |
-| 17 | A component that is only a `$ref` to a discriminated subtype (`Alias: {$ref: Cat}`) becomes one more subtype, with the tag `Alias` |
-| 18 | `type: [object, array]` with `items` is an array of any JSON value: the `items` are not read |
+| # | Finding | Status |
+| --- | --- | --- |
+| 16 | A case that is an inline `allOf` is named `AOrX`; `oneOf` of `const` values is three enums of one member, `One`, `Two`, `Three` | `AAndX` since `c5e57e98`; a union of single values is the enum of them since `945f2add` (decided 2026-11-21: the type `enum: [...]` gives) |
+| 17 | A component that is only a `$ref` to a discriminated subtype (`Alias: {$ref: Cat}`) becomes one more subtype, with the tag `Alias` | fixed in `c5e57e98`: it is that subtype |
+| 18 | `type: [object, array]` with `items` is an array of any JSON value: the `items` are not read | fixed in `c5e57e98` |
+| 19 | An enum of integers as a case is `CaseLong` (`CaseLong2` next to an integer) | `Value99`, `Value300Or600` since `945f2add` |
 
 ## After the fixes (2026-11-21)
 
@@ -119,7 +120,10 @@ Census for findings 3 to 9, 11 and 13 together (full run, against the run of `a7
 outcome, 1,378 compile; two warnings more, both for `not` (here.com:positioning). The integration clients change in
 the OpenAI client only: three files lose the second declarations of finding 4 (`25d43982`).
 
-Open: 10, 12, 14 and the names (16 to 18).
+The rest (12, 14, 16 to 19) was fixed on 2026-11-21 too, see each; the census for them together shows no change in
+outcome or in the warnings but their wording.
+
+Open: 10 (`type: object` next to branches of `required` only, without `properties`, is any JSON value).
 
 ## Checked and right
 
