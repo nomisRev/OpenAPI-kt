@@ -425,6 +425,16 @@ private suspend fun ResolvedSchema.resolveUnionDiscriminator(
             }
         )
     }
+    // A mapping entry for a schema that is no branch: the union has no case for it.
+    val branches = uniqueSubtypes.filterIsInstance<ReferenceOr.Reference>().map { it.ref.schemaRefNameOrSelf() }
+    schema.discriminator?.mapping.orEmpty().forEach { [tag, target] ->
+        if (branches.isNotEmpty() && target.schemaRefNameOrSelf() !in branches) {
+            ctx.registry().warn(
+                "Union ${name.describe()}: its discriminator maps '$tag' to '$target', which is no branch of the " +
+                    "union. No case is generated for it, and a value with that tag is refused."
+            )
+        }
+    }
     return explicit ?: uniqueSubtypes.inferTagOnlyDiscriminatorOrNull()
 }
 

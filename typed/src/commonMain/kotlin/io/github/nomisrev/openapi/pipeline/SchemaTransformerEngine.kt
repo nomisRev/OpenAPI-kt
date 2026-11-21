@@ -1,5 +1,7 @@
 package io.github.nomisrev.openapi.pipeline
 
+import io.github.nomisrev.openapi.transformers.describe
+import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.hasNullEnumMember
 import io.github.nomisrev.openapi.isOnlyNullEnum
@@ -48,6 +50,18 @@ class SchemaTransformerEngine internal constructor(
         // `type: [X, "null"]` is `type: X, nullable: true`: normalise it before any pre-check or plugin reads `type`.
         transformNormalized(ctx, registry, schema.flattenSingleTypeArray(), context, resolveReference)
 
+    /**
+     * `not` excludes values, which no generated type does: reported, for the schema itself and for a member of its
+     * `allOf`, which is merged without it. Not for a use of a component, which is reported where it is declared.
+     */
+    private suspend fun Registry.Scope.warnNotGenerated(schema: ResolvedSchema) {
+        if (schema is ResolvedSchema.Recursive) return
+        val declares = schema.schema.not != null ||
+            schema.schema.allOf.orEmpty().any { it is ReferenceOr.Value<Schema> && it.value.not != null }
+        if (!declares) return
+        registry().warn("Schema ${schema.name.describe()}: `not` is not generated, so the type also admits the values it excludes.")
+    }
+
     private suspend fun transformNormalized(
         ctx: Registry.Scope,
         registry: Registry,
@@ -55,6 +69,7 @@ class SchemaTransformerEngine internal constructor(
         context: SchemaContext,
         resolveReference: Boolean
     ): Model = with(ctx) {
+        warnNotGenerated(schema)
         // Pre-checks
         // An enum whose only member is `null` has no Kotlin enum ([toClosedEnum] generates its nullable underlying type,
         // which declares no class), so a `$ref` to it is that type, not a reference to a class no file declares.
