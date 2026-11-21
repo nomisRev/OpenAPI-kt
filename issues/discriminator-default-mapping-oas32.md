@@ -1,7 +1,7 @@
 # OAS 3.2 `discriminator.defaultMapping` is not read
 
-**Status:** fixed for `oneOf` / `anyOf` unions in `5eb8c064` (decided 2026-11-21); open for a discriminated base
-whose children extend it through `allOf`. Found 2026-11-16 while fixing `discriminator-mapping-without-base-entry`.
+**Status:** fixed (decided 2026-11-21): `5eb8c064` for `oneOf` / `anyOf` unions, `39b24778` for a discriminated base.
+Found 2026-11-16 while fixing `discriminator-mapping-without-base-entry`.
 **Stage:** parse (the keyword is not modelled)
 **Impact:** 0 corpus documents (none is 3.2); this branch targets OpenAPI 3.2
 **Source spec valid:** yes
@@ -44,11 +44,26 @@ Proof: `DiscriminatorDefaultMappingSpec` (typed, 3 tests), a `UnionDecisionSpec`
 the golden `client/discriminator-default-mapping` with `DiscriminatorDefaultMappingRuntimeTest`. Census: nothing
 changes (no document is 3.2). The integration clients do not change.
 
-## Open
+## A discriminated base (`39b24778`)
 
-A discriminated base (`Pet: {properties, discriminator: {mapping, defaultMapping}}` with `Cat: {allOf: [Pet, ...]}`)
-still refuses a tag its mapping does not select. It is built by `toDiscriminatedObject`, another path; the default
-case is to keep the property there too.
+`Pet: {properties, discriminator: {mapping, defaultMapping}}` with `Cat: {allOf: [Pet, ...]}`. The default is the base
+itself, which is its `Default` case with the properties of the base, or one of its children. Either keeps the
+discriminator property, optional; `selectDeserializer` selects it for any tag the mapping does not select, and for
+none.
+
+```kotlin
+public sealed interface Animal {
+  public val name: String?
+  public data class Default(public val species: String? = null, override val name: String? = null) : Animal
+  public data class Feline(override val name: String? = null, public val meows: Boolean? = null) : Animal { ... }
+}
+```
+
+A `defaultMapping` that is neither the base nor a schema that extends it is reported and ignored. A base without a
+mapping has its own `Default` already: `defaultMapping` changes nothing there.
+
+Proof: three more typed tests, `Animal` and `Vehicle` in the golden with runtime tests. Census: nothing changes, in
+outcome, warnings or generated sources.
 
 ## A missing tag in 3.0 / 3.1 documents (decided 2026-11-21, `ed509d1c`)
 

@@ -270,8 +270,8 @@ Counts are documents affected; see each report for how they were counted.
 - Typed:
   [discriminator-mapping-without-base-entry](discriminator-mapping-without-base-entry.md) (5),
   [discriminator-without-mapping-ignored](discriminator-without-mapping-ignored.md) (8),
-  [discriminator-default-mapping-oas32](discriminator-default-mapping-oas32.md) (0; unions fixed in `5eb8c064`,
-  open for a discriminated base; an optional tag in 3.0 / 3.1 is a warning since `ed509d1c`),
+  [discriminator-default-mapping-oas32](discriminator-default-mapping-oas32.md) (0; fixed in `5eb8c064` and `39b24778`;
+  an optional tag in 3.0 / 3.1 is a warning since `ed509d1c`),
 - Compile:
   [discriminated-base-inline-property-class-in-case](discriminated-base-inline-property-class-in-case.md) (0, latent).
   [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) (8, includes Stripe),
