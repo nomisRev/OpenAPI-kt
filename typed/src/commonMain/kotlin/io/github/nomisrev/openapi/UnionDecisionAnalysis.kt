@@ -353,6 +353,24 @@ private class UnionAnalysis(
 ) {
     val warnings: MutableList<String> = mutableListOf()
 
+    /**
+     * The discriminator property and the tags of each subtype of a discriminated object whose tag is certain: an
+     * object of it always has the property with one of the tags, though its class has no property for it. Not a
+     * subtype of a base without a mapping whose tag the schema does not confirm, nor the base's own case.
+     */
+    private val subtypeTags: Map<NamingContext, Pair<String, Set<String>>> = buildMap {
+        named.values.filterIsInstance<Model.DiscriminatedObject>().distinct().forEach { base ->
+            val implicit = base.implicitMapping
+            base.subtypes.forEach { subtype ->
+                val name = (subtype.context.nested.lastOrNull() as? NamingContext.DiscriminatedObjectCase)?.discriminator
+                    ?: return@forEach
+                if (implicit != null && (name == implicit.default || name in implicit.unchecked)) return@forEach
+                val tags = (base.caseTags[name] ?: listOf(name)).filter { implicit == null || it !in implicit.ambiguousTags }
+                if (tags.isNotEmpty()) put(subtype.context, base.discriminator to tags.toSet())
+            }
+        }
+    }
+
     /** The references of the union being decided that resolve to no model. */
     private val unresolved = linkedSetOf<NamingContext>()
     private val shapeKeys = mutableMapOf<Model, String>()
@@ -772,8 +790,10 @@ private class UnionAnalysis(
             val tags = model.properties
                 .mapNotNull { [name, property] -> property.model.tagValuesOrNull(candidate.path)?.let { name to it } }
                 .toMap()
-            // The discriminator of the union this is a case of, when the model does not declare it.
-            val tag = candidate.tag?.takeIf { it.first !in model.properties }
+            // The discriminator of the union this is a case of, or of the base this is a subtype of, when the model
+            // does not declare it.
+            val tag = (candidate.tag ?: subtypeTags[model.context]?.let { it.first to it.second.toList() })
+                ?.takeIf { it.first !in model.properties }
             ObjectCandidate(
                 candidate,
                 if (tag == null) model.properties else model.properties + (tag.first to Model.Object.Property(TagModel, isRequired = true)),

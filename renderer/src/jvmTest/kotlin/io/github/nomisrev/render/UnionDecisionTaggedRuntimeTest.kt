@@ -1,7 +1,9 @@
 package io.github.nomisrev.render
 
+import io.github.nomisrev.render.test.client.union.decision.tagged.Animal
 import io.github.nomisrev.render.test.client.union.decision.tagged.Api
 import io.github.nomisrev.render.test.client.union.decision.tagged.Event
+import io.github.nomisrev.render.test.client.union.decision.tagged.FelineOrCanine
 import io.github.nomisrev.render.test.client.union.decision.tagged.Grade
 import io.github.nomisrev.render.test.client.union.decision.tagged.Message
 import io.github.nomisrev.render.test.client.union.decision.tagged.Node
@@ -150,5 +152,19 @@ class UnionDecisionTaggedRuntimeTest {
         // A tag no case has is still no case, and a completed run still requires its conclusion.
         assertNoCase<Run>("{\"status\":\"failed\"}", "expected 'status' to be one of [completed, queued, in_progress]")
         assertCaseError<Run>("{\"status\":\"completed\"}", "conclusion")
+    }
+
+    /** A canine without `barks` is a canine: the tag of the base decides, not the keys a subtype may have. */
+    @Test
+    fun subtypesOfOneBaseAreToldApartByItsTag(): Unit = runBlocking {
+        assertEquals(
+            FelineOrCanine.CaseCanine(Animal.Canine(name = "rex")),
+            api("{\"species\":\"canine\",\"name\":\"rex\"}").felineOrCanines.get(),
+        )
+        assertDecodes<FelineOrCanine>(
+            "{\"species\":\"feline\",\"meows\":true}",
+            FelineOrCanine.CaseFeline(Animal.Feline(meows = true)),
+        )
+        assertNoCase<FelineOrCanine>("{\"species\":\"bird\"}", "expected 'species' to be one of [feline, canine]")
     }
 }

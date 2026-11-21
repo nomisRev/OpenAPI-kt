@@ -468,6 +468,23 @@ val unionDecisionSpec by testSuite {
         assertEquals(emptyList(), warnings.filter { "tried in turn" in it })
     }
 
+    test("subtypes of one discriminated base are told apart by the tag of the base") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Cat")}, ${ref("Dog")}] }""",
+                "Pet" to """{ "type": "object", "required": ["petType"],
+                  "properties": { "petType": { "type": "string" }, "name": { "type": "string" } },
+                  "discriminator": { "propertyName": "petType", "mapping": {
+                    "cat": "#/components/schemas/Cat", "dog": "#/components/schemas/Dog" } } }""",
+                "Cat" to """{ "allOf": [${ref("Pet")}, { "type": "object", "properties": { "meows": { "type": "boolean" } } }] }""",
+                "Dog" to """{ "allOf": [${ref("Pet")}, { "type": "object", "properties": { "barks": { "type": "boolean" } } }] }""",
+            )
+        )
+        // Not by `meows` and `barks`, which a cat or a dog may not have.
+        assertEquals(ByTag("petType", mapOf("cat" to Case(0), "dog" to Case(1))), decision)
+        assertEquals(emptyList(), warnings)
+    }
+
     test("a required boolean or integer enum of each case decides before a key only one case declares") {
         val [decision, warnings] = decision(
             mapOf(

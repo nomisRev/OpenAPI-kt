@@ -15,6 +15,8 @@ import io.github.nomisrev.openapi.render
  * - `Event`: two cases with one tag and the same shape: the first declared.
  * - `Grade`: the tag is an integer.
  * - `Run`: one case does not require the tag (GitHub's check runs): an object without it is that case.
+ * - `FelineOrCanine`: no discriminator of its own, but its cases are the subtypes of one discriminated base: by the
+ *   tag of the base, not by the optional keys of each (`issues/review-allof-oneof-anyof-2026-11-21.md`, 6).
  */
 val unionDecisionTaggedSpec by testSuite {
     renderSpec(
@@ -23,7 +25,7 @@ val unionDecisionTaggedSpec by testSuite {
     ) { apiTree, config -> apiTree.render(config) }
 }
 
-private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade", "Run")
+private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade", "Run", "FelineOrCanine")
 
 private val unionDecisionTaggedPaths = unionNames.joinToString(",\n") { name ->
     $$"""
@@ -79,7 +81,18 @@ private val unionDecisionTaggedDocument = $$"""
                 "status": { "type": "string", "enum": ["completed"] }, "conclusion": { "type": "string" } } },
               "Pending": { "type": "object", "properties": {
                 "status": { "type": "string", "enum": ["queued", "in_progress"] }, "conclusion": { "type": "string" } } },
-              "Run": $${union("oneOf", "status", "Completed", "Pending")}
+              "Run": $${union("oneOf", "status", "Completed", "Pending")},
+              "Animal": { "type": "object", "required": ["species"],
+                "properties": { "species": { "type": "string" }, "name": { "type": "string" } },
+                "discriminator": { "propertyName": "species", "mapping": {
+                  "feline": "#/components/schemas/Feline", "canine": "#/components/schemas/Canine" } } },
+              "Feline": { "allOf": [{ "$ref": "#/components/schemas/Animal" },
+                { "type": "object", "properties": { "meows": { "type": "boolean" } } }] },
+              "Canine": { "allOf": [{ "$ref": "#/components/schemas/Animal" },
+                { "type": "object", "properties": { "barks": { "type": "boolean" } } }] },
+              "FelineOrCanine": { "oneOf": [
+                { "$ref": "#/components/schemas/Feline" }, { "$ref": "#/components/schemas/Canine" }
+              ] }
             }
           }
         }
