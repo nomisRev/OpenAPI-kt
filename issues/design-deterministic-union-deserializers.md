@@ -3,7 +3,8 @@
 **Status:** decided 2026-11-17 (see Decisions). Slice 1 (analysis and warnings, no generated-code change) is in
 `58c625a3`, see "Slice 1 results". Slice 2 (kind, tag and key decide in the generated `deserialize`) is in `6a2143e6`,
 see "Slice 2 results". Slice 3 (enum membership, integer or number, string formats) is in `4b5e71e8`, see "Slice 3
-results". Slice 4 (arrays, by their elements) is in `441809ad`, see "Slice 4 results". Slice 5 is not implemented.
+results". Slice 4 (arrays, by their elements) is in `441809ad`, see "Slice 4 results". Slice 5 (every union is read from its decision; the old deserializers are removed) is in `e40279ac`, see
+"Slice 5 results".
 **Scope:** how a generated `oneOf`/`anyOf` serializer picks the case for an incoming JSON value. Not about how `typed`
 builds the cases (that is `allof-union-merge-drops-branches-silently.md`, fixed in `cfba4c52`).
 
