@@ -317,6 +317,8 @@ Counts are documents affected; see each report for how they were counted.
 - Review of `allOf`, `oneOf` and `anyOf` (119 scenarios, 2026-11-21):
   [review-allof-oneof-anyof-2026-11-21](review-allof-oneof-anyof-2026-11-21.md) (19 findings, all fixed but one
   minor; among them [anyof-of-objects-read-as-oneof](anyof-of-objects-read-as-oneof.md)).
+- Completing the union deserializers (proposed, not started; with the findings of an independent review):
+  [design-union-admits-predicates](design-union-admits-predicates.md).
 - Unions:
   [allof-next-to-oneof-drops-the-branches](allof-next-to-oneof-drops-the-branches.md) (1, fixed in `6d1f6a1d`).
 - Gradle plugin:

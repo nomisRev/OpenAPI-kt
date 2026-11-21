@@ -625,6 +625,13 @@ known about the values it admits, so it is read as a case that admits any value.
 (`Model.Union.toFileSpec`) is decided from the models of the config, without a report. Proof:
 `UnionDecisionComputedSpec`.
 
+**Collections whose elements the cases read alike** (`14fa14e5`, corrected by `0834f6da`). Items of a declared
+object next to items of any object are the declared ones when every element has their key (optimade.local); items
+that only optional keys tell apart, or of one shape under two names, are the selected case when no element has such
+a key. Not where an item type is a union. Census: no outcome or warning changes; 5 calls in mist.com still try cases
+(objects in a map that no key or property tells apart), optimade.local's 8 do not.
+
 Open:
 
+- What is left, and how to remove trying altogether: `design-union-admits-predicates.md`.
 - The open items of slices 2 to 4 still stand.
