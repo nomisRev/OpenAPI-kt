@@ -24,6 +24,8 @@ object OneOfSinglePlugin : SchemaTransformerPlugin {
         if (!schema.schema.compositeTakesPrecedence()) return null
         val oneOf = schema.schema.oneOf ?: return null
         if (oneOf.size != 1) return null
+        // A default case (OpenAPI 3.2 `defaultMapping`) is a second case: the union, not an alias of the branch.
+        if (schema.schema.discriminator?.defaultMapping != null) return null
 
         schema.singleBranch(oneOf.single(), context)
     }

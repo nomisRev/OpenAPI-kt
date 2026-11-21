@@ -172,6 +172,7 @@ private fun Model.Union.toCustomSerializedTypeSpec(
             collidingSingleDiscriminatorTags = collidingSingleDiscriminatorTags,
             externalTypeNames = externalTypeNames,
             simpleName = caseName,
+            discriminatorTag = taggedCaseOrNull(case),
         )
     }
 

@@ -468,6 +468,21 @@ val unionDecisionSpec by testSuite {
         assertEquals(emptyList(), warnings.filter { "tried in turn" in it })
     }
 
+    test("OpenAPI 3.2 defaultMapping: any tag no mapping selects, and no tag, is the default case") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Cat")}, ${ref("Dog")}, ${ref("Other")}], "discriminator": { "propertyName": "petType",
+                  "mapping": { "cat": "#/components/schemas/Cat", "dog": "#/components/schemas/Dog" },
+                  "defaultMapping": "#/components/schemas/Other" } }""",
+                "Cat" to obj(listOf("petType"), """"petType": { "type": "string" }, "meows": { "type": "boolean" }"""),
+                "Dog" to obj(listOf("petType"), """"petType": { "type": "string" }, "barks": { "type": "boolean" }"""),
+                "Other" to obj(listOf("petType"), """"petType": { "type": "string" }, "name": { "type": "string" }"""),
+            )
+        )
+        assertEquals(Fallback(ByTag("petType", mapOf("cat" to Case(0), "dog" to Case(1))), Case(2)), decision)
+        assertEquals(emptyList(), warnings)
+    }
+
     test("subtypes of one discriminated base are told apart by the tag of the base") {
         val [decision, warnings] = decision(
             mapOf(

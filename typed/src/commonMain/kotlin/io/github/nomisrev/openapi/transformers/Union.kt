@@ -39,7 +39,7 @@ suspend fun ResolvedSchema.buildOneOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
-    val branches = withDeclaredNextTo(withTypeNextTo(subtypes))
+    val branches = withDeclaredNextTo(withTypeNextTo(withDefaultBranch(subtypes)))
     branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
     val discriminator = resolveUnionDiscriminator(branches.declared)
     val dispatch = classifyDispatch(discriminator)
@@ -62,7 +62,7 @@ suspend fun ResolvedSchema.buildAnyOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
-    val combined = combiningBranchesThatCanBothHold(withTypeNextTo(subtypes))
+    val combined = combiningBranchesThatCanBothHold(withTypeNextTo(withDefaultBranch(subtypes)))
     val branches = withDeclaredNextTo(combined)
     branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
     // Every branch can hold with every other: the `anyOf` is the one object of them all.
@@ -421,7 +421,8 @@ private suspend fun ResolvedSchema.resolveUnionDiscriminator(
         UnionDiscriminator(
             propertyName = propertyName,
             caseValues = uniqueSubtypes.map { subtype ->
-                schema.discriminator.discriminatorValueForSubtype(subtype)
+                // The default case has no tag: any tag that selects no other case, and no tag, is its.
+                if (isDefaultBranch(subtype)) emptySet() else schema.discriminator.discriminatorValueForSubtype(subtype)
             }
         )
     }
@@ -592,6 +593,21 @@ private suspend fun ResolvedSchema.buildUnionCases(
                         discriminatorField = dispatch.propertyName,
                         caseDiscriminator = discriminatorValues.singleOrNull(),
                     )
+                }
+
+                // With a default case (OpenAPI 3.2 `defaultMapping`) a case of one tag has no property for it, as a
+                // case of a union of unique tags: its serializer writes the tag. The default keeps the property.
+                is UnionDispatch.TaggedCustom if defaultMappingRef() != null && discriminatorValues.size == 1 -> with(scope) {
+                    resolved.toDiscriminatedUnionCaseModel(
+                        context = context,
+                        caseContext = caseContext,
+                        discriminatorField = dispatch.propertyName,
+                        caseDiscriminator = discriminatorValues.single(),
+                    )
+                }
+
+                is UnionDispatch.TaggedCustom if defaultMappingRef() != null && discriminatorValues.isEmpty() -> with(scope) {
+                    resolved.toDefaultUnionCaseModel(context, caseContext, dispatch.propertyName)
                 }
 
                 is UnionDispatch.TaggedCustom -> with(scope) {
@@ -848,6 +864,49 @@ private suspend fun ResolvedSchema.toDiscriminatedUnionCaseModel(
         is ResolvedSchema.Recursive -> ResolvedSchema.Recursive(caseContext, normalizedSchema)
     }
     return ctx.registry().engine.transform(ctx, ctx.registry(), normalized, context, true)
+}
+
+/**
+ * The `$ref` of the default case of this union: OpenAPI 3.2 `discriminator.defaultMapping`, a schema name or a
+ * reference, as the values of `mapping`. It is the case of an object whose discriminating property is absent or has
+ * a value that selects no other case.
+ */
+private fun ResolvedSchema.defaultMappingRef(): String? =
+    schema.discriminator?.defaultMapping?.let { if (it.startsWith("#")) it else "#/components/schemas/$it" }
+
+private fun ResolvedSchema.isDefaultBranch(branch: ReferenceOr<Schema>): Boolean {
+    val default = defaultMappingRef() ?: return false
+    return branch is ReferenceOr.Reference && branch.ref.schemaRefNameOrSelf() == default.schemaRefNameOrSelf()
+}
+
+/** The branches, and the default case as one more when it is none of them. */
+private fun ResolvedSchema.withDefaultBranch(subtypes: List<ReferenceOr<Schema>>): List<ReferenceOr<Schema>> {
+    val default = defaultMappingRef() ?: return subtypes
+    return if (subtypes.any(::isDefaultBranch)) subtypes else subtypes + ReferenceOr.Reference(default)
+}
+
+/**
+ * The default case: it has the discriminating property, optional, also when its schema does not declare it or
+ * requires it, since an object without the property is this case, and the tag it is read with is written back.
+ */
+context(ctx: Registry.Scope)
+private suspend fun ResolvedSchema.toDefaultUnionCaseModel(
+    context: SchemaContext,
+    caseContext: NamingContext,
+    discriminatorField: String,
+): Model {
+    val flat = schema.normalizedTaggedCustomUnionCase()
+    val property = flat.properties?.get(discriminatorField) ?: ReferenceOr.value(Schema(type = Type.Basic.String))
+    val normalized = flat.copy(
+        type = flat.type ?: Type.Basic.Object,
+        properties = flat.properties.orEmpty() + (discriminatorField to property),
+        required = flat.required - discriminatorField,
+    )
+    val resolved = when (this) {
+        is ResolvedSchema.Recursive -> ResolvedSchema.Recursive(caseContext, normalized)
+        else -> ResolvedSchema.Value(caseContext, normalized)
+    }
+    return ctx.registry().engine.transform(ctx, ctx.registry(), resolved, context, true)
 }
 
 context(ctx: Registry.Scope)

@@ -76,6 +76,8 @@ internal fun Model.Union.Case.renderNonDiscriminatedCase(
     collidingSingleDiscriminatorTags: Set<String> = emptySet(),
     externalTypeNames: Map<ClassName, TypeName>,
     simpleName: String = caseSimpleName(config, collidingSingleDiscriminatorTags),
+    /** The tag the case's serializer writes and checks, for a case that has no property for it ([taggedCaseOrNull]). */
+    discriminatorTag: DiscriminatorTag? = null,
 ): RenderedUnionCase {
     return when (val caseModel = model) {
         is Model.Object ->
@@ -84,6 +86,7 @@ internal fun Model.Union.Case.renderNonDiscriminatedCase(
                     caseModel.toTypeSpec(
                         config,
                         parentInterface,
+                        discriminatorTag = discriminatorTag,
                         // The members of the sealed interface it inherits from next to the union.
                         overridePropertyNames = caseModel.inherited,
                         classNameOverride = parentInterface.nestedClass(simpleName),
@@ -204,4 +207,17 @@ private fun Model.Union.Case.forwardedMembers(config: RenderConfig): List<Proper
             .getter(FunSpec.getterBuilder().addStatement("return value.%N", declared.name).build())
             .build()
     }
+}
+
+/**
+ * The tag of a case of a union with a discriminator that has one tag and no property for it: a case next to a default
+ * case (OpenAPI 3.2 `defaultMapping`), which is modelled without the property as a case of a union of unique tags is.
+ * Its serializer writes the tag and checks it (`TaggedCaseSerializer`), so that a value is written with it. `null` for
+ * any other case.
+ */
+internal fun Model.Union.taggedCaseOrNull(case: Model.Union.Case): DiscriminatorTag? {
+    val property = (dispatch as? UnionDispatch.TaggedCustom)?.propertyName ?: return null
+    val model = case.model as? Model.Object ?: return null
+    if (model.context.isTopLevel() || property in model.properties || case.discriminatorValues.size != 1) return null
+    return DiscriminatorTag(property, case.discriminatorValues.toList())
 }

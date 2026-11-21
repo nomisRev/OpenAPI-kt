@@ -91,7 +91,9 @@ internal fun ApiTree.modelFileCollisionDiagnostics(config: RenderConfig): List<G
 
 private fun ApiTree.additionalFiles(config: RenderConfig): List<FileSpec> {
     val needsSerializationUtils = models.any(Model::requiresSerializationUtils)
-    val discriminated = models.any(Model::isDiscriminatedObjectFile)
+    // The cases of a discriminated hierarchy, and those of a union that have no property for their tag.
+    val discriminated = models.any(Model::isDiscriminatedObjectFile) ||
+        unions().any { union -> union.cases.any { union.taggedCaseOrNull(it) != null } }
     val recursiveUnions = models.any { it.hasUnionReachingItself(config) }
     val utils =
         if (needsSerializationUtils) listOf(generateSerializationUtils(config, discriminated, recursiveUnions)) else emptyList()
