@@ -27,7 +27,8 @@ object AllOfPlugin : SchemaTransformerPlugin {
     ): Model? = with(ctx) {
         val s = schema.schema
         if (!s.compositeTakesPrecedence()) return null
-        if (s.allOf == null) return null
+        // `allOf: []` has no member: the schema is what its other keywords say.
+        if (s.allOf.isNullOrEmpty()) return null
         if (schema.isAllOfNullableType()) return null
         if (s.hasUnionBranches()) {
             // The `allOf` members are properties of each case of the union next to it.
