@@ -874,7 +874,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         }
         return byRequired(candidates, depth, mustReject)
             ?: byNullProperty(candidates, depth, mustReject)
-            ?: terminal(candidates, limits)
+            ?: terminal(candidates, limits, depth)
     }
 
     /**
@@ -926,7 +926,7 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
      * Nothing tells the candidates apart: the preferred one ([ObjectCandidate.rank]), and of those the first declared,
      * is selected, with a warning.
      */
-    private fun terminal(candidates: List<ObjectCandidate>, limits: List<Pair<Limit, String>>): UnionDecision {
+    private fun terminal(candidates: List<ObjectCandidate>, limits: List<Pair<Limit, String>>, depth: Int): UnionDecision {
         val leaves = leaves(candidates.map { it.leaf })
         objectCases += leaves
         fun List<ObjectCandidate>.preferred(): Int = minWith(compareBy({ it.rank }, { it.leaf })).leaf
@@ -941,7 +941,8 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             return Ambiguous(leaves, "nothing tells them apart but the values of the map '$name', which are not looked at", Limit.Values)
         }
         if (candidates.map { it.valuesKey() }.distinct().size > 1) {
-            return Ambiguous(leaves, "nothing tells them apart but the values of the map, which are not looked at", Limit.Values)
+            return byFirstValue(candidates, depth)
+                ?: Ambiguous(leaves, "nothing tells them apart but the values of the map, which are not looked at", Limit.Values)
         }
         val [stripped, declared] = candidates.partition { it.stripped.isNotEmpty() }
         return when {
@@ -958,6 +959,33 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
                 else Ambiguous(leaves, "no key or property tells apart an object with " + present.joinToString(" and ") { "'$it'" })
             }
         }
+    }
+
+    /**
+     * By the first value of the object, where the candidates are maps whose values differ, as [arrays] by the first
+     * element: the values decide among the maps, and an object without values is the first declared candidate, which every
+     * candidate reads. A candidate that is no map is an object none of whose properties is left to look at (they are
+     * all optional, and a key of it was checked before): it reads no other key, so an object with a value is a map.
+     * `null` when a map also declares properties, whose values are not the map's.
+     */
+    private fun byFirstValue(candidates: List<ObjectCandidate>, depth: Int): UnionDecision? {
+        val maps = candidates.mapNotNull { candidate -> candidate.mapValuesOrNull()?.let { candidate to it } }
+        val others = candidates.filter { other -> maps.none { it.first === other } }
+        if (maps.isEmpty() || candidates.any { it.valuesKey() != null && it.mapValuesOrNull() == null }) return null
+        if (others.any { it.properties.isNotEmpty() || it.present.isNotEmpty() || it.candidate.model !is Model.Object }) return null
+        val values = maps.map { [candidate, value] -> Candidate(candidate.leaf, emptyList(), value, candidate.candidate.path) }
+        val element = decide(values, depth + 1).mapAmbiguous { it.copy(reason = "their values: ${it.reason}") }
+        val first = candidates.minBy { it.leaf }.candidate.case()
+        val empty = MostSpecific(first, leaves(candidates.map { it.leaf }), "an empty object")
+        return ByFirstElement(element, empty, ofMap = true)
+    }
+
+    /** The model of the values of a candidate that is a map and declares no properties, or `null`. */
+    private fun ObjectCandidate.mapValuesOrNull(): Model? = when (val model = candidate.model) {
+        is Model.Dictionary -> model.inner
+        is Model.Object -> (model.additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value
+            ?.takeIf { model.properties.isEmpty() }
+        else -> null
     }
 
     /** The shape of the values of a map candidate (its `additionalProperties` schema), which no rule looks at. */

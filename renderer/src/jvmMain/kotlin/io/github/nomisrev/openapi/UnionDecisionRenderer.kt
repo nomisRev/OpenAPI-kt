@@ -70,6 +70,7 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
  *   kinds). An element of a nullable item may be `null`. Deeper elements, a [ByFormat], a [ByKey] that shares a case
  *   with a decision that is not one case, the [MostSpecific] of an object, a [ByProperty] and an [Ambiguous] are
  *   `attemptDeserialize` over their cases.
+ * A [ByFirstElement] of a map ([ByFirstElement.ofMap]) is the same over the values of the object (`value.values`).
  * A [ByFirstElement] whose element is `attemptDeserialize` at its root, or whose cases are not arrays (a nested union),
  * or whose element would not let a case read a kind of element its items read ([DecisionRenderer.rendersFirstElement]),
  * is `attemptDeserialize` as a whole.
@@ -263,8 +264,8 @@ private fun UnionDecision.selection(
         is ByNumberShape -> branchesSelection(listOf(integer, otherwise), kind, fallbackCases, at, renderer)
         is ByFormat -> branchesSelection(formats.values + otherwise, kind, fallbackCases, at, renderer)
         is ByFirstElement -> {
-            val element = JsonTokenKind.entries.map { renderer.elementSelection(this, it, fallbackCases, at.next()) }
-            val empty = empty.selection(JsonTokenKind.Array, fallbackCases, at, renderer)
+            val element = JsonTokenKind.entries.map { renderer.elementSelection(this, it, fallbackCases, at.next(ofMap = ofMap)) }
+            val empty = empty.selection(collectionKind(), fallbackCases, at, renderer)
             Selection(element.flatMapTo(mutableSetOf()) { it.cases } + empty.cases, element.any { it.nothing })
         }
         is ByProperty ->
@@ -324,7 +325,8 @@ private class Subject private constructor(
     val parent: Subject?,
 ) {
     sealed interface Step {
-        data object Element : Step
+        /** An element of an array, or with [ofMap] a value of an object that is a map. */
+        data class Element(val ofMap: Boolean = false) : Step
         data class Property(val name: String) : Step
     }
 
@@ -340,10 +342,10 @@ private class Subject private constructor(
      * The first element of this array, or the first that is not [skipped] (`null`, `empty`): the elements that decide
      * nothing.
      */
-    fun next(skipped: String? = null): Subject {
-        val element = "the first element" + skipped?.let { " that is not $it" }.orEmpty()
+    fun next(skipped: String? = null, ofMap: Boolean = false): Subject {
+        val element = (if (ofMap) "the first value" else "the first element") + skipped?.let { " that is not $it" }.orEmpty()
         return Subject(
-            steps + Step.Element,
+            steps + Step.Element(ofMap),
             if (isRoot) "first" else "firstOf" + name.replaceFirstChar(Char::uppercase),
             if (label == null) element else "$element of $label",
             this,
@@ -506,7 +508,7 @@ private class DecisionRenderer(
             (at.isValue || node.otherwise == null || (at.isElementOfValue && node.chain().first.all { it.second is Case }))
         is ByFormat ->
             at.isRoot && kind == JsonTokenKind.String && node.formats.values.all { it is Case || it is MostSpecific }
-        is ByFirstElement -> kind == JsonTokenKind.Array && rendersFirstElement(node, at)
+        is ByFirstElement -> kind == node.collectionKind() && rendersFirstElement(node, at)
         is ByProperty -> rendersProperty(node, at)
         // Below an element, an element with another value there would decide nothing, while a later one has `null`.
         is ByNullProperty -> at.isValue
@@ -521,8 +523,8 @@ private class DecisionRenderer(
      * case read every kind of element its items read.
      */
     fun rendersFirstElement(node: ByFirstElement, at: Subject): Boolean {
-        val element = at.next()
-        val itemKinds = node.leafCases().associateWith { case ->
+        val element = at.next(ofMap = node.ofMap)
+        val itemKinds = node.itemCases().associateWith { case ->
             modelAtOrNull(case, element)?.jsonTokenKinds(config) ?: return false
         }
         val known = if (node.element is ByKind) null else elementKinds(node, element)?.singleOrNull()
@@ -538,7 +540,7 @@ private class DecisionRenderer(
      */
     private fun elementKinds(node: ByFirstElement, element: Subject): Set<JsonTokenKind>? {
         if (node.element is ByKind) return null
-        val kinds = node.leafCases().flatMapTo(mutableSetOf()) { case ->
+        val kinds = node.itemCases().flatMapTo(mutableSetOf()) { case ->
             modelAtOrNull(case, element)?.jsonTokenKinds(config) ?: AllTokenKinds
         }
         return kinds.takeIf { it != AllTokenKinds }
@@ -560,10 +562,18 @@ private class DecisionRenderer(
         var model: Model = cases[case].first.model
         at.steps.forEach { step ->
             model = when (step) {
-                Subject.Step.Element -> when (val array = model.resolved()) {
-                    is Model.Collection -> array.inner
+                // A map that is a component is a class around the map (`value class Texts(val values: Map<..>)`).
+                is Subject.Step.Element -> when (val collection = model.resolved().let { resolved ->
+                    (resolved as? Model.Object)?.takeIf { step.ofMap }?.transparentWrappedValueOrNull()?.resolved() ?: resolved
+                }) {
+                    is Model.Collection -> collection.inner.takeUnless { step.ofMap }
                     // `ByteArraySerializer()` reads an array of numbers.
-                    is Model.ByteArray, is Model.RawResponse -> ByteItem
+                    is Model.ByteArray, is Model.RawResponse -> ByteItem.takeUnless { step.ofMap }
+                    is Model.Dictionary -> collection.inner.takeIf { step.ofMap }
+                    // A map that is a class of its own: an object of `additionalProperties` only.
+                    is Model.Object ->
+                        (collection.additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value
+                            ?.takeIf { step.ofMap && collection.properties.isEmpty() }
                     else -> null
                 }
                 is Subject.Step.Property -> (model.resolved() as? Model.Object)?.properties?.get(step.name)?.model
@@ -669,9 +679,12 @@ private class DecisionRenderer(
     private fun byFirstElement(node: ByFirstElement, otherwise: Otherwise, at: Subject): CodeBlock {
         val emptyCase = (node.empty as? MostSpecific)?.case?.case
         // Below the value, a [Fallback] element is `attemptDeserialize` ([rendersCheck]).
-        (node.element as? Fallback)?.let { return everyElementOrFallback(it, emptyCase, otherwise, at.next()) }
+        (node.element as? Fallback)?.let {
+            return everyElementOrFallback(it, emptyCase, otherwise, at.next(ofMap = node.ofMap))
+        }
         val skip = skipOrNull(node, at)
-        val element = at.next(skip?.description)
+        val element = at.next(skip?.description, node.ofMap)
+        val elements = elementsOf(element)
         val kinds = elementKinds(node, element)
         val known = kinds?.singleOrNull()
         val guard = kinds?.let { kindsGuard(it, element, otherwise) }
@@ -688,12 +701,12 @@ private class DecisionRenderer(
             skip != null && skip.case != emptyCase && emptyCase != null ->
                 whenOf(listOf(Branch(CodeBlock.of("%L.isEmpty()", at.name), decode(emptyCase))), decode(skip.case))
             skip != null -> decode(skip.case)
-            else -> expression(node.empty, JsonTokenKind.Array, otherwise, at)
+            else -> expression(node.empty, node.collectionKind(), otherwise, at)
         }
         val firstOf = when {
-            skip == null -> CodeBlock.of("%L.firstOrNull()", at.name)
-            skip.nulls && skip.description == "null" -> CodeBlock.of("%L.firstOrNull { it !is %T }", at.name, DecisionJsonNullType)
-            else -> CodeBlock.of("%L.firstOrNull { !(%L) }", at.name, skip.skippable("it"))
+            skip == null -> CodeBlock.of("%L.firstOrNull()", elements)
+            skip.nulls && skip.description == "null" -> CodeBlock.of("%L.firstOrNull { it !is %T }", elements, DecisionJsonNullType)
+            else -> CodeBlock.of("%L.firstOrNull { !(%L) }", elements, skip.skippable("it"))
         }
         return CodeBlock.builder()
             .add("when (val %L = %L) {\n", element.name, firstOf)
@@ -710,7 +723,8 @@ private class DecisionRenderer(
 
     /** The [ByFirstElement] of the arrays among the elements that [element] decides. */
     private fun nestedSkipped(element: UnionDecision): ByFirstElement? =
-        (if (element is ByKind) element.kinds[UnionDecision.JsonKind.Array] else element) as? ByFirstElement
+        ((if (element is ByKind) element.kinds[UnionDecision.JsonKind.Array] else element) as? ByFirstElement)
+            ?.takeUnless { it.ofMap }
 
     /**
      * The elements of the array at [at] that decide nothing, when every case reads them alike and selects the same
@@ -721,9 +735,9 @@ private class DecisionRenderer(
     private fun skipOrNull(node: ByFirstElement, at: Subject): Skip? {
         val element = node.element
         val nulls = (element as? ByKind)?.kinds?.get(UnionDecision.JsonKind.Null) as? MostSpecific
-        val inner = nestedSkipped(element)?.takeIf { rendersCheck(it, JsonTokenKind.Array, at.next()) }
+        val inner = nestedSkipped(element)?.takeIf { rendersCheck(it, JsonTokenKind.Array, at.next(ofMap = node.ofMap)) }
         val innerEmpty = (inner?.empty as? MostSpecific)?.case?.case
-        val innerSkip = inner?.let { skipOrNull(it, at.next()) }
+        val innerSkip = inner?.let { skipOrNull(it, at.next(ofMap = node.ofMap)) }
         if (inner != null && innerEmpty == null) return null
         val cases = listOfNotNull(nulls?.case?.case, innerEmpty, innerSkip?.case).distinct()
         if (cases.size != 1) return null
@@ -755,10 +769,10 @@ private class DecisionRenderer(
         val groups = checkNotNull(node.primitiveKindsOrNull())
         val branches = mutableListOf<Branch>()
         if (emptyCase != null && emptyCase != groups.keys.first()) {
-            branches += Branch(CodeBlock.of("%L.isEmpty()", arrayOf(element)), decode(emptyCase))
+            branches += Branch(CodeBlock.of("%L.isEmpty()", elementsOf(element)), decode(emptyCase))
         }
         groups.forEach { [case, kinds] ->
-            branches += Branch(CodeBlock.of("%L.all { %L }", arrayOf(element), kindsCondition(kinds, "it")), decode(case))
+            branches += Branch(CodeBlock.of("%L.all { %L }", elementsOf(element), kindsCondition(kinds, "it")), decode(case))
         }
         return whenOf(branches, expression(node.fallback, null, otherwise, element))
     }
@@ -905,7 +919,7 @@ private class DecisionRenderer(
         }
         val branches = groups.map { [case, literals] ->
             val member = CodeBlock.of("%L && %L in setOf(%L)", check.kind.condition("it"), check.subject("it"), literals.joinToCode(", "))
-            Branch(CodeBlock.of("%L.all { %L }", arrayOf(at), elementCondition(case, at, member)), decode(case))
+            Branch(CodeBlock.of("%L.all { %L }", elementsOf(at), elementCondition(case, at, member)), decode(case))
         }
         return whenOf(branches, expression(checkNotNull(node.otherwise), check.kind, otherwise, at))
     }
@@ -947,7 +961,7 @@ private class DecisionRenderer(
             }
             val case = (decision as Case).case
             val integral = CodeBlock.of("it is %T && !it.isString && it.%M != null", DecisionJsonPrimitiveType, member)
-            Branch(CodeBlock.of("%L.all { %L }", arrayOf(at), elementCondition(case, at, integral)), decode(case))
+            Branch(CodeBlock.of("%L.all { %L }", elementsOf(at), elementCondition(case, at, integral)), decode(case))
         }
         return whenOf(branches, expression(checkNotNull(last), JsonTokenKind.Number, otherwise, at))
     }
@@ -1071,7 +1085,7 @@ private class DecisionRenderer(
                         val keys = group.map { CodeBlock.of("%S in it", it) }.joinToCode(" || ")
                         CodeBlock.of(
                             "%L.any { it is %T && %L }",
-                            arrayOf(at),
+                            elementsOf(at),
                             DecisionJsonObjectType,
                             if (group.size == 1) keys else CodeBlock.of("(%L)", keys),
                         )
@@ -1140,7 +1154,19 @@ private fun <T : Any> mutableListOfNotNull(element: T?): MutableList<T> = listOf
 private const val AnObject = "an object"
 
 /** The array whose elements are checked one by one, for the element [element] of it. */
-private fun arrayOf(element: Subject): String = checkNotNull(element.parent).name
+private fun elementsOf(element: Subject): String {
+    val collection = checkNotNull(element.parent).name
+    return if ((element.steps.last() as Subject.Step.Element).ofMap) "$collection.values" else collection
+}
+
+/** The kind of the value whose elements [this] looks at: an array, or with [ByFirstElement.ofMap] an object. */
+private fun ByFirstElement.collectionKind(): JsonTokenKind = if (ofMap) JsonTokenKind.Object else JsonTokenKind.Array
+
+/**
+ * The cases whose items [ByFirstElement.element] decides among: every case of an array, the map cases of a map (its
+ * [ByFirstElement.empty] may select a case that is no map).
+ */
+private fun ByFirstElement.itemCases(): List<Int> = if (ofMap) element.leafCases() else leafCases()
 
 /** `a string or an object`. */
 private fun kindNames(kinds: List<JsonTokenKind>): String {

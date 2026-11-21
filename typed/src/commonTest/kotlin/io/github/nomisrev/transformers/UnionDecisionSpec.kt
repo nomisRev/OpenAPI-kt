@@ -23,6 +23,7 @@ import io.github.nomisrev.openapi.UnionDecision.JsonKind
 import io.github.nomisrev.openapi.UnionDecision.Limit
 import io.github.nomisrev.openapi.UnionDecision.MostSpecific
 import io.github.nomisrev.openapi.UnionDecision.StringFormat
+import io.github.nomisrev.openapi.nodes
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.toApiTree
 import kotlin.test.assertEquals
@@ -407,7 +408,7 @@ val unionDecisionSpec by testSuite {
         assertIs<Ambiguous>(decision, decision.toString())
     }
 
-    test("maps whose values differ are tried in turn: the analysis does not look at the values of a map") {
+    test("maps whose values differ are decided by their first value, as arrays by their first element") {
         val [decision, warnings] = decision(
             mapOf(
                 "U" to """{ "oneOf": [${ref("Texts")}, ${ref("Numbers")}] }""",
@@ -416,17 +417,53 @@ val unionDecisionSpec by testSuite {
             )
         )
         assertEquals(
-            Ambiguous(listOf(0, 1), "nothing tells them apart but the values of the map, which are not looked at", Limit.Values),
+            ByFirstElement(
+                ByKind(mapOf(JsonKind.String to Case(0), JsonKind.Number to Case(1))),
+                MostSpecific(Case(0), listOf(0, 1), "an empty object"),
+                ofMap = true,
+            ),
             decision,
         )
-        assertEquals(
-            listOf(
-                "Union 'U': cases 'Texts' and 'Numbers' admit the same values (nothing tells them apart but the values of " +
-                    "the map, which are not looked at). The cases are tried in turn, and the first that reads the value " +
-                    "is selected. $tellObjectsApart"
-            ),
-            warnings,
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("maps whose values nothing tells apart are the first declared, with a warning about their values") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Texts")}, ${ref("Names")}, ${ref("Numbers")}] }""",
+                "Texts" to """{ "type": "object", "additionalProperties": { "type": "string" } }""",
+                "Names" to """{ "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } }""",
+                "Numbers" to """{ "type": "object", "additionalProperties": { "type": "number" } }""",
+            )
         )
+        val node = assertIs<ByFirstElement>(decision, decision.toString())
+        val strings = assertIs<Ambiguous>(assertIs<ByKind>(node.element).kinds[JsonKind.String])
+        assertEquals(listOf(0, 1), strings.cases)
+        assertEquals(null, strings.limit)
+        assertEquals(1, warnings.size, warnings.toString())
+        assertTrue("their values" in warnings.single(), warnings.single())
+        assertTrue("is read as 'Texts'" in warnings.single(), warnings.single())
+    }
+
+    test("influxdata.com: a property that is a map in one case, an object in another and an array in a third") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Query")}, ${ref("Constant")}, ${ref("Mapped")}] }""",
+                "Query" to obj(emptyList(), """"values": { "type": "object", "properties": {
+                    "query": { "type": "string" }, "language": { "type": "string" } } }"""),
+                "Constant" to obj(emptyList(), """"values": { "type": "array", "items": { "type": "string" } }"""),
+                "Mapped" to obj(emptyList(), """"values": { "type": "object", "additionalProperties": { "type": "string" } }"""),
+            )
+        )
+        // No case is tried: an object with a key `Query` declares is its, any other object with a value the map.
+        val property = assertIs<ByProperty>(decision, decision.toString())
+        assertEquals(emptyList(), property.nodes().filterIsInstance<Ambiguous>().filter { it.limit != null }.toList())
+        val objects = assertIs<ByKey>(assertIs<ByKind>(property.value).kinds[JsonKind.Object])
+        assertEquals(
+            ByFirstElement(Case(2), MostSpecific(Case(0), listOf(0, 2), "an empty object"), ofMap = true),
+            objects.otherwise,
+        )
+        assertEquals(emptyList(), warnings.filter { "tried in turn" in it })
     }
 
     test("ideal-postcodes.co.uk: a property that tells every object apart is preferred to an earlier one that does not") {

@@ -14,6 +14,8 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 
 @Serializable(with = TextsOrNumbers.Serializer::class)
 public sealed interface TextsOrNumbers {
@@ -44,11 +46,14 @@ public sealed interface TextsOrNumbers {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-      return json.attemptDeserialize(
-        value,
-        CaseTexts::class to { CaseTexts(decodeFromJsonElement(Texts.serializer(), it)) },
-        CaseNumbers::class to { CaseNumbers(decodeFromJsonElement(Numbers.serializer(), it)) },
-      )
+      return when (val first = value.values.firstOrNull()) {
+        null -> CaseTexts(json.decodeFromJsonElement(Texts.serializer(), value))
+        else -> when {
+          first is JsonPrimitive && first.isString -> CaseTexts(json.decodeFromJsonElement(Texts.serializer(), value))
+          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseNumbers(json.decodeFromJsonElement(Numbers.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected the first value to be a string or a number")
+        }
+      }
     }
 
     override fun serialize(encoder: Encoder, `value`: TextsOrNumbers) {

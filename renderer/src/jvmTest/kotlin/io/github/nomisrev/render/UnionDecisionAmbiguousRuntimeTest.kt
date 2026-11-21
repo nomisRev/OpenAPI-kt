@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 /**
  * Runtime check for the `client/union-decision-ambiguous` golden, with the default `Json` and Ktor's `json()`: a value
  * that several cases admit alike is read as one fixed case, which decodes it once, so that a malformed value is that
- * case's own error. Maps whose values differ are still tried in turn.
+ * case's own error. Maps whose values differ are told apart by their first value.
  */
 class UnionDecisionAmbiguousRuntimeTest {
     private fun api(body: String) =
@@ -99,12 +99,12 @@ class UnionDecisionAmbiguousRuntimeTest {
         assertCaseError<UnassignedOrAssigned>("{\"assignee\":\"a\"}", "app")
     }
 
-    /** The values of a map are not looked at: each case is tried, and the first that reads the value is selected. */
+    /** Maps are told apart by their first value: no case is tried. */
     @Test
-    fun mapsWhoseValuesDifferAreTriedInTurn(): Unit = runBlocking {
+    fun mapsWhoseValuesDifferAreToldApartByTheFirstValue(): Unit = runBlocking {
         assertDecodes<TextsOrNumbers>("{\"a\":\"x\"}", TextsOrNumbers.CaseTexts(Texts(mapOf("a" to "x"))))
         assertDecodes<TextsOrNumbers>("{\"a\":1.5}", TextsOrNumbers.CaseNumbers(Numbers(mapOf("a" to 1.5))))
-        val error = assertFailsWith<UnionSerializationException> { decode<TextsOrNumbers>("{\"a\":true}") }
-        assertEquals(2, error.errors.size)
+        assertNoCase<TextsOrNumbers>("{\"a\":true}", "expected the first value to be a string or a number")
+        assertCaseError<TextsOrNumbers>("{\"a\":\"x\",\"b\":1}", "b")
     }
 }

@@ -86,10 +86,18 @@ sealed interface UnionDecision {
     /**
      * By the first element of an array, which [element] decides among the item models of the cases; an empty array
      * selects [empty].
+     *
+     * With [ofMap], by the first value of an object that is a map, where nothing but the values of the maps tells the
+     * cases apart: [element] decides among the value models of the map cases, and an object without values selects
+     * [empty], which may be a case that is no map (an object whose properties are all optional).
      */
     @Serializable
     @SerialName("ByFirstElement")
-    data class ByFirstElement(val element: UnionDecision, val empty: UnionDecision) : UnionDecision
+    data class ByFirstElement(
+        val element: UnionDecision,
+        val empty: UnionDecision,
+        val ofMap: Boolean = false,
+    ) : UnionDecision
 
     /**
      * By the value of the object property [property], which every case declares: [value] decides among the cases'
@@ -156,7 +164,8 @@ sealed interface UnionDecision {
 
     /**
      * Where the analysis stops: below [UnionDecisionMaxDepth] levels, at a model that refers to itself, and at the
-     * values of a map (an object's `additionalProperties`), which it does not look at.
+     * values of a map that also declares properties (an object's `additionalProperties`), which it does not look at.
+     * The values of a map without properties decide ([ByFirstElement.ofMap]).
      */
     @Serializable
     enum class Limit { Depth, Cycle, Values }

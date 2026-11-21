@@ -13,8 +13,7 @@ import io.github.nomisrev.openapi.render
  *   it `Plain`, though `Detailed` is declared first.
  * - `UnassignedOrAssigned`: only `Unassigned` admits `null` for `app`: `null` is `Unassigned`, anything else
  *   `Assigned`, though `Unassigned` is declared first.
- * - `TextsOrNumbers`: maps of strings or of numbers. The analysis does not look at the values of a map, so these are
- *   still tried in turn.
+ * - `TextsOrNumbers`: maps of strings or of numbers, by the first value (`UnionDecisionMapsSpec` has more of them).
  */
 val unionDecisionAmbiguousSpec by testSuite {
     renderSpec(
