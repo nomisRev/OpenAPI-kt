@@ -1,6 +1,6 @@
 # `oneOf` / `anyOf` next to `allOf` is not generated
 
-**Status:** open, not yet decided. Found 2026-11-21 while checking `union-sibling-properties-dropped`.
+**Status:** fixed in `6d1f6a1d` (2026-11-21). Found 2026-11-21 while checking `union-sibling-properties-dropped`.
 **Confirmed:** generated shipengine.com client, census 2026-11-21 (branch openapi-3.2-streaming)
 **Stage:** typed (silent wrong output)
 **Impact:** 3 schemas in 1 of 1,548 documents (shipengine.com: `calculate_rates_request_body` and two like it). The
@@ -37,11 +37,25 @@ public data class CalculateRatesRequestBody(
 Not traced further than this: the `allOf` is modelled and the `oneOf` next to it is not read. `AllOfPlugin` and
 `OneOfPlugin` each handle a schema with their keyword; a schema with both is the `allOf`.
 
-## To decide
+## Fix
 
-By the rule of `union-sibling-properties-dropped` the `allOf` members are keywords next to the union too: each case
-is `allOf: [<the allOf members and the keywords next to them>, <the branch>]`. Here that is two cases, each with
-`rate_options` and its own `shipment_id` or `shipment`.
+The `allOf` members are keywords next to the union, by the rule of `union-sibling-properties-dropped`: each case is
+`allOf: [<the allOf members and the keywords next to them>, <the branch>]`, and their properties are members of the
+sealed interface.
 
-The `required: [shipment_id, shipment]` of this schema names one property of each branch, so no value can satisfy it
-as written; since `06ce8dda` a `required` next to a union applies only to the cases that declare the property.
+```kotlin
+public sealed interface CalculateRatesRequestBody {
+  public val rateOptions: RateRequestBody?
+  public data class ShipmentIdRequest(override val rateOptions: RateRequestBody? = null, val shipmentId: SeId) : CalculateRatesRequestBody
+  public data class ShipmentRequest(override val rateOptions: RateRequestBody? = null, val shipment: AddressValidatingShipment) : CalculateRatesRequestBody
+}
+```
+
+- `required: [shipment_id, shipment]` names one property of each branch: each case requires its own.
+- An `allOf` whose members declare no properties stays the `allOf`, now with a warning that the union next to it is
+  not generated (0 in the corpus).
+- Branches that only constrain (`anyOf: [{required: [a]}, {required: [b]}]`) leave the object of the `allOf`.
+
+Proof: four typed tests (`UnionSiblingPropertiesSpec`), `Rates` in the golden `client/union-sibling-properties` with a
+runtime test. Corpus: the three schemas of shipengine.com are the only ones with the shape; run alone it generates the
+three unions and compiles. The integration clients do not change.

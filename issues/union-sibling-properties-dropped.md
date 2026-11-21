@@ -146,10 +146,24 @@ generates has either shape: gerermesaffaires.com and telnyx.com stop earlier, an
 an `allOf`, which is generated without the `oneOf` (`allof-next-to-oneof-drops-the-branches.md`, found here). The
 integration clients change for the tag only: github.com `Repos.kt`, openai `InputItem.kt` and `ItemResource.kt`.
 
+## `allOf` next to the union (`6d1f6a1d`)
+
+The members of an `allOf` next to `oneOf` / `anyOf` are keywords next to the union as `properties` are: each case has
+their properties, and they are members of the sealed interface. See `allof-next-to-oneof-drops-the-branches.md`.
+
+## Decided: a union of unique tags needs the tag (2026-11-21)
+
+A union whose tags each select one case is kotlinx.serialization's own polymorphism, which reads the tag first: a case
+that does not list the tag in `required` is still not read without it. It fails with kotlinx's error, nothing is
+dropped. Kept as it is.
+
+- 47 of the 95 unions with a `discriminator` in the corpus (about 11 documents: spotify.com, exavault.com,
+  json2video.com, ably.net, doqs.dev, ...) have a case that does not require the tag, mostly because `required` was
+  left out. OAS 3.0 and 3.1 expect the tag to be present.
+- Reading such an object needs a default case, which is what OAS 3.2 `discriminator.defaultMapping` declares. Both are
+  designed together: `discriminator-default-mapping-oas32.md`.
+
 ## Open
 
-- A union whose tags each select one case is kotlinx.serialization's own polymorphism, which needs the tag: a case
-  there that does not require it is still not read without it.
-- A union whose cases are `$ref`s that declare the shared properties themselves (vercel.com, atlassian.com) gets no
-  members on its sealed interface: the cases wrap the referenced classes.
-- `oneOf` / `anyOf` next to `allOf`: `allof-next-to-oneof-drops-the-branches.md`.
+- A union whose cases are `$ref`s that declare the shared properties themselves gets no members on its sealed
+  interface: the cases wrap the referenced classes.

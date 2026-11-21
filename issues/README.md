@@ -78,7 +78,7 @@ Read these numbers with three caveats:
 | [discriminator-without-mapping-ignored](discriminator-without-mapping-ignored.md) | `b0f88b5f`, `db1b4fb2` | the default of `discriminatorValueExtensions` should become empty; a value whose tag names a subtype must have that subtype's required properties; appcenter.ms copies its bases inline; vmware.local:vrni was not reached (it stops on a content key `expiry`) |
 | [recursive-union-descriptor-crash](recursive-union-descriptor-crash.md) | `998f06b5` | the client package's copy of the helpers never has `deferredDescriptor` (an inline union of an operation is on no cycle, no `$ref` names it); found 2026-11-19; the 1 corpus document with such a union (vercel.com) fails earlier, in `typed` |
 | [inline-request-body-composite-members-dropped](inline-request-body-composite-members-dropped.md) | `16e9a9d7` | the inline body of an `allOf` has its member's description; digitalocean.com, linode.com and zoom.us stop earlier in typed, so their 17 `allOf` bodies were not generated |
-| [union-sibling-properties-dropped](union-sibling-properties-dropped.md) | `76d31040`, `95376761`, `d1a91cef`, `31efa42c`, `06ce8dda` | a union of unique tags (kotlinx's polymorphism) still needs the tag; cases that are `$ref`s get no members on the sealed interface; snyk.io, rebilly.com and vercel.com stop earlier in typed |
+| [union-sibling-properties-dropped](union-sibling-properties-dropped.md) | `76d31040`, `95376761`, `d1a91cef`, `31efa42c`, `06ce8dda`, `6d1f6a1d` | a union of unique tags (kotlinx's polymorphism) needs the tag (decided, see `discriminator-default-mapping-oas32`); cases that are `$ref`s get no members on the sealed interface; snyk.io, rebilly.com and vercel.com stop earlier in typed |
 | [null-type-schema-crash](null-type-schema-crash.md) | `48ee0043` | vercel.com still stops in typed, now on the precise error for `type: "null"` next to a `oneOf` without a null branch (17 schemas; not repaired, by decision); `allOf` next to `type: "null"` is not checked; `{enum: [null]}` is still `JsonElement?` |
 
 A second census after these commits (`exploration/build/census-2026-11-14b/`, taken before `01f1fe46` and
@@ -270,7 +270,8 @@ Counts are documents affected; see each report for how they were counted.
 - Typed:
   [discriminator-mapping-without-base-entry](discriminator-mapping-without-base-entry.md) (5),
   [discriminator-without-mapping-ignored](discriminator-without-mapping-ignored.md) (8),
-  [discriminator-default-mapping-oas32](discriminator-default-mapping-oas32.md) (0, OAS 3.2 feature),
+  [discriminator-default-mapping-oas32](discriminator-default-mapping-oas32.md) (0, OAS 3.2 feature; also the
+  design for a missing tag in a union of unique tags),
 - Compile:
   [discriminated-base-inline-property-class-in-case](discriminated-base-inline-property-class-in-case.md) (0, latent).
   [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) (8, includes Stripe),
@@ -314,7 +315,7 @@ Counts are documents affected; see each report for how they were counted.
   [union-case-name-of-map-of-named-type](union-case-name-of-map-of-named-type.md) (1, a misleading name),
   [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) (1).
 - Unions:
-  [allof-next-to-oneof-drops-the-branches](allof-next-to-oneof-drops-the-branches.md) (1, compiles and is wrong).
+  [allof-next-to-oneof-drops-the-branches](allof-next-to-oneof-drops-the-branches.md) (1, fixed in `6d1f6a1d`).
 - Gradle plugin:
   [gradle-task-keeps-files-it-no-longer-generates](gradle-task-keeps-files-it-no-longer-generates.md)
   (not counted; five stale files were in the integration clients).
