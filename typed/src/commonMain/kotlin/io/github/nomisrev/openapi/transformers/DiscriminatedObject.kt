@@ -856,8 +856,10 @@ suspend fun Schema.merge(other: Schema): Schema {
     val left = withoutNull()
     val right = other.withoutNull()
     // `withoutNull` can unwrap `{allOf: [X], nullable: true}` to X, so the required of both forms apply.
-    val required = (required + left.required + other.required + right.required).distinct()
-    return left.mergeNonNull(right).copy(nullable = if (permitsNull) true else null, required = required, extensions = extensions)
+    val merged = left.mergeNonNull(right)
+    // And what the members of a member that is an `allOf` itself require, which only its merge knows.
+    val required = (required + left.required + other.required + right.required + merged.required).distinct()
+    return merged.copy(nullable = if (permitsNull) true else null, required = required, extensions = extensions)
 }
 
 private fun Schema.withoutExtensions(): Schema = copy(extensions = emptyMap())

@@ -116,6 +116,25 @@ val allOfRequiredSpec by testSuite {
         assertEquals(setOf("id", "extra"), it.required())
     }
 
+    // A member that is an `allOf` itself: what its members require is required of the whole, as what its members
+    // declare is declared (zoom.us, beezup.com).
+    merged(
+        "a member that is an allOf keeps what its members require",
+        """{ "allOf": [${ref("Pet")}, { "type": "object", "properties": { "tag": { "type": "string" } }, "required": ["tag"] }] }""",
+        """{ "type": "object", "properties": { "extra": { "type": "string" } } }"""
+    ) {
+        assertEquals(setOf("id", "name", "tag", "extra"), it.properties.keys)
+        assertEquals(setOf("id", "tag"), it.required())
+    }
+
+    merged(
+        "an allOf nested two levels deep keeps what the innermost members require",
+        """{ "allOf": [{ "allOf": [${ref("Pet")}] }, { "type": "object", "properties": { "tag": { "type": "string" } }, "required": ["tag"] }] }""",
+        """{ "type": "object", "properties": { "extra": { "type": "string" } }, "required": ["extra"] }"""
+    ) {
+        assertEquals(setOf("id", "tag", "extra"), it.required())
+    }
+
     merged("\$ref and required-only member requires a parent property", ref("Pet"), """{ "required": ["name"] }""") {
         assertEquals(setOf("id", "name"), it.properties.keys)
         assertEquals(setOf("id", "name"), it.required())
