@@ -98,7 +98,7 @@ without `properties` is `JsonElement`, not a JSON object.
 | 12 | `if` / `then` / `else` are ignored | 0 | open: the parser does not read the keywords |
 | 13 | A discriminator `mapping` entry for a schema that is not a branch of the `oneOf` is dropped | not counted | a warning since `96304cf6` |
 | 14 | `oneOf: []` is any JSON value | 0 seen | open |
-| 15 | "Cat, Dog are not referenced and are not generated" is reported for subtypes that are generated, as `Pet.Cat` and `Pet.Dog`, when only their base is referenced | not counted | open |
+| 15 | "Cat, Dog are not referenced and are not generated" is reported for subtypes that are generated, as `Pet.Cat` and `Pet.Dog`, when only their base is referenced | not counted | fixed in `b270774e` |
 
 ### Names
 
@@ -119,7 +119,7 @@ Census for findings 3 to 9, 11 and 13 together (full run, against the run of `a7
 outcome, 1,378 compile; two warnings more, both for `not` (here.com:positioning). The integration clients change in
 the OpenAI client only: three files lose the second declarations of finding 4 (`25d43982`).
 
-Open: 10, 12, 14, 15 and the names (16 to 18).
+Open: 10, 12, 14 and the names (16 to 18).
 
 ## Checked and right
 
