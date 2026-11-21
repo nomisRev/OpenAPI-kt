@@ -606,7 +606,7 @@ private fun Route.Body.FormUrlEncoded.inlineBodyNamespaceTypeSpec(
         config = config,
         ownerClassName = ownerClassName,
         internal = internal,
-        nestedModels = parameters.mapNotNull { it.type.nestedOrNull() },
+        nestedModels = parameters.mapNotNull { it.type.nestedOrNull()?.takeUnless(Model::isOfAComponent) },
     )
 
 private fun Route.Body.Multipart.Value.inlineBodyNamespaceTypeSpec(
@@ -618,8 +618,16 @@ private fun Route.Body.Multipart.Value.inlineBodyNamespaceTypeSpec(
         config = config,
         ownerClassName = ownerClassName,
         internal = internal,
-        nestedModels = parameters.mapNotNull { it.type.nestedOrNull() },
+        nestedModels = parameters.mapNotNull { it.type.nestedOrNull()?.takeUnless(Model::isOfAComponent) },
     )
+
+/**
+ * Whether the model is an inline type of a component (`Upload.Label`). The fields of a body that is a `$ref` to an
+ * object are the properties of that component, which declares their inline types in the model package: the operation
+ * does not declare them again.
+ */
+private fun Model.isOfAComponent(): Boolean =
+    (this as? Model.ContextHolder)?.context?.head is NamingContext.Reference
 
 private fun inlineBodyNamespaceTypeSpec(
     config: RenderConfig,

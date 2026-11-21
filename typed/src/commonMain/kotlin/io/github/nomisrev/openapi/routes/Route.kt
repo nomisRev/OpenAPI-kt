@@ -361,15 +361,23 @@ data class Route(
 private fun Bodies?.nested(): Set<Model> =
     this?.types.orEmpty().flatMapTo(mutableSetOf()) { [_, body] ->
         when (body) {
-            is Body.Multipart.Value -> body.parameters.mapNotNull { it.type.nestedOrNull() }
+            is Body.Multipart.Value -> body.parameters.mapNotNull { it.type.nestedOrNull()?.takeUnless(Model::isOfAComponent) }
             is Body.Multipart.Ref -> listOfNotNull(body.value.nestedOrNull())
-            is Body.FormUrlEncoded -> body.parameters.mapNotNull { it.type.nestedOrNull() }
+            is Body.FormUrlEncoded -> body.parameters.mapNotNull { it.type.nestedOrNull()?.takeUnless(Model::isOfAComponent) }
             is Body.SetBody -> listOfNotNull(body.type.nestedOrNull())
             is Body.CallerSet -> emptyList()
             // The cases, and the inline types of the properties they share, which the operation declares once.
             is Body.OverloadedBody -> body.type.inline
         }
     }
+
+/**
+ * Whether the model is an inline type of a component (`Upload.Label`): the fields of a body that is a `$ref` to an
+ * object are the properties of that component, which declares their inline types. The operation declares the inline
+ * types of a body it declares itself.
+ */
+private fun Model.isOfAComponent(): Boolean =
+    (this as? Model.ContextHolder)?.context?.head is NamingContext.Reference
 
 private fun Returns.nested(): Set<Model> {
     val defaultNested = default?.models.orEmpty().mapNotNullTo(mutableSetOf()) { it.nestedOrNull() }
