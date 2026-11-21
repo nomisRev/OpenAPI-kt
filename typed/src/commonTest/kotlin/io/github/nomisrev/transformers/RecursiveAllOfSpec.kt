@@ -176,4 +176,31 @@ val recursiveAllOfSpec by testSuite {
         assertIs<IllegalArgumentException>(error, "${error::class.simpleName}: ${error.message}")
         assertTrue("A" in error.message.orEmpty() && "B" in error.message.orEmpty(), error.message)
     }
+
+    // Both directions of an inheritance: the base lists its children in a `oneOf`, and each child is an `allOf` of the
+    // base (`issues/review-allof-oneof-anyof-2026-11-21.md`, 3). It overflowed the stack: the child is the base, whose
+    // `oneOf` is the child, ... A child satisfies that `oneOf` by being one of its branches.
+    val pets = """
+        "Pet": { "type": "object", "required": ["petType"],
+          "properties": { "petType": { "type": "string" }, "name": { "type": "string" } },
+          "discriminator": { "propertyName": "petType" },
+          "oneOf": [${ref("Cat")}, ${ref("Dog")}] },
+        "Cat": { "allOf": [${ref("Pet")}, { "type": "object", "required": ["meows"], "properties": { "meows": { "type": "boolean" } } }] },
+        "Dog": { "allOf": [${ref("Pet")}, { "type": "object", "properties": { "barks": { "type": "boolean" } } }] }
+    """.trimIndent()
+
+    test("a child of a base that lists its children is the base's properties and its own") {
+        val cat = assertIs<Model.Object>(model("Cat", pets))
+        assertEquals(setOf("petType", "name", "meows"), cat.properties.keys)
+        assertEquals(setOf("petType", "meows"), cat.properties.filterValues { it.isRequired }.keys)
+    }
+
+    test("a base that lists its children is the union of them, each with the base's properties") {
+        val pet = assertIs<Model.Union>(model("Pet", pets))
+        assertEquals(listOf(setOf("Cat"), setOf("Dog")), pet.cases.map { it.discriminatorValues })
+        assertEquals(
+            listOf(setOf("name", "meows"), setOf("name", "barks")),
+            pet.cases.map { assertIs<Model.Object>(it.model, "${it.model}").properties.keys },
+        )
+    }
 }

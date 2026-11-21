@@ -992,7 +992,20 @@ private suspend fun Schema.mergeNestedAllOf(other: Schema): Schema =
 context(ctx: Registry.Scope)
 private suspend fun Schema.expandAllOf(): Schema =
     if (allOf.isNullOrEmpty()) this
-    else (allOf!!.map { it.peek() } + copy(allOf = null)).reduce { acc, schema -> acc.merge(schema) }
+    else (allOf!!.map { it.peek().withoutUnionListing(this) } + copy(allOf = null)).reduce { acc, schema -> acc.merge(schema) }
+
+/**
+ * This member of the `allOf` of [child], without its `oneOf` / `anyOf` when that lists [child] as a branch: a base
+ * that lists its children, each of which is an `allOf` of the base. The child satisfies the union by being one of its
+ * branches, so for the child the base is its other keywords. Merged as it is, the base is the child is the base, and
+ * so on.
+ */
+context(ctx: Registry.Scope)
+internal suspend fun Schema.withoutUnionListing(child: Schema): Schema {
+    val branches = listOfNotNull(oneOf, anyOf).flatten()
+    if (branches.none { it is ReferenceOr.Reference && it.ref != "#" && it.peek() == child }) return this
+    return copy(oneOf = null, anyOf = null)
+}
 
 private enum class CompositeKind { OneOf, AnyOf }
 

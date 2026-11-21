@@ -872,7 +872,7 @@ private suspend fun Schema.flattenAllOfForUnionDiscriminator(): Schema =
     allOf
         ?.takeIf { it.isNotEmpty() }
         ?.let { allOfSchemas ->
-            (allOfSchemas.map { it.peek().flattenAllOfForUnionDiscriminator() } + copy(allOf = null))
+            (allOfSchemas.map { it.peek().withoutUnionListing(this).flattenAllOfForUnionDiscriminator() } + copy(allOf = null))
                 .reduce { acc, schema -> acc.merge(schema) }
         }
         ?: this

@@ -97,7 +97,7 @@ private suspend fun ResolvedSchema.restatesRef(allOf: List<ReferenceOr<Schema>>,
 context(scope: Registry.Scope)
 private suspend fun ResolvedSchema.mergeMembers(allOf: List<ReferenceOr<Schema>>): Schema =
     try {
-        with(scope) { allOf.map { it.peek() }.reduce { acc, or -> acc.merge(or) } }
+        with(scope) { allOf.map { it.peek().withoutUnionListing(schema) }.reduce { acc, or -> acc.merge(or) } }
     } catch (e: IllegalArgumentException) {
         throw IllegalArgumentException("allOf members of '${name.describe()}' are incompatible: ${e.message}", e)
     }
