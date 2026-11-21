@@ -52,7 +52,8 @@ internal const val AdmitsFileName = "Admits"
 internal class AdmitsCheck(val body: (ClassName) -> CodeBlock)
 
 /** Whether the model of [context] needs a check ([RenderConfig.checkedModels]). */
-internal fun RenderConfig.isChecked(context: NamingContext): Boolean = context in checkedModels
+internal fun RenderConfig.isChecked(context: NamingContext): Boolean =
+    context in checkedModels || context.toClassName(this).canonicalName in checkedClassNames
 
 /** The check of the class, when its model is checked: the value of [expression]. */
 internal fun TypeSpec.Builder.admits(config: RenderConfig, context: NamingContext, expression: (ClassName) -> CodeBlock): TypeSpec.Builder =

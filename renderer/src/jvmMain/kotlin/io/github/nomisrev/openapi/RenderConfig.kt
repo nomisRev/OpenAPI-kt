@@ -52,6 +52,11 @@ data class RenderConfig(
      * [generateClient] fill it when it is empty.
      */
     val checkedModels: Set<NamingContext> = emptySet(),
+    /**
+     * The classes of [checkedModels], by their canonical name: the variants of one schema (read, write) that are
+     * equal are one class, which has the check when any of them is checked. Filled with [checkedModels].
+     */
+    val checkedClassNames: Set<String> = emptySet(),
 )
 
 enum class KmpTarget {
@@ -68,7 +73,10 @@ internal fun RenderConfig.withResolvedNames(tree: ApiTree): RenderConfig =
         .withCheckedModels(tree)
 
 internal fun RenderConfig.withCheckedModels(tree: ApiTree): RenderConfig =
-    if (checkedModels.isNotEmpty()) this else copy(checkedModels = tree.checkedModels())
+    if (checkedModels.isNotEmpty()) this
+    else tree.checkedModels().let { checked ->
+        copy(checkedModels = checked, checkedClassNames = checked.mapTo(mutableSetOf()) { it.toClassName(this).canonicalName })
+    }
 
 internal fun RenderConfig.withNamedModels(models: List<Model>): RenderConfig =
     if (namedModels.isNotEmpty()) this
