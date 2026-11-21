@@ -780,9 +780,26 @@ private class UnionAnalysis(
     // -----------------------------------------------------------------------------------------------------------------
     // Arrays.
 
+    /** Whether the candidate's model is a union, also through references and wrappers. */
+    private fun Candidate.isUnion(): Boolean {
+        var model: Model = model
+        val seen = path.toMutableSet()
+        while (true) {
+            model = when {
+                model is Model.Reference -> if (!seen.add(model.context)) return false else resolve(model) ?: return false
+                model is Model.Object && model.transparentValueOrNull() != null -> model.transparentValueOrNull()!!
+                else -> return model is Model.Union
+            }
+        }
+    }
+
     private fun arrays(shaped: List<Shaped>, depth: Int): UnionDecision {
         val items = shaped.map { Candidate(it.leaf, emptyList(), (it.shape as KindShape.Array).item, it.candidate.path) }
-        val element = decide(items, depth + 1).mapAmbiguous { it.copy(reason = "their items: ${it.reason}") }
+        // Items that are a union are compared member by member: `Pet` reads an object as `Pet | String` does, but
+        // `Pet[]` does not read what `(Pet | String)[]` does. Such cases are not alike for the whole array.
+        val unions = items.any { it.isUnion() }
+        val element = decide(items, depth + 1)
+            .mapAmbiguous { it.copy(reason = "their items: ${it.reason}", alike = it.alike && !unions) }
         return ByFirstElement(element, MostSpecific(shaped.first().candidate.case(), leaves(shaped.map { it.leaf }), "an empty array"))
     }
 
@@ -1078,7 +1095,9 @@ private class UnionAnalysis(
         if (maps.isEmpty() || candidates.any { it.valuesKey() != null && it.mapValuesOrNull() == null }) return null
         if (others.any { it.properties.isNotEmpty() || it.present.isNotEmpty() || it.candidate.model !is Model.Object }) return null
         val values = maps.map { [candidate, value] -> Candidate(candidate.leaf, emptyList(), value, candidate.candidate.path) }
-        val element = decide(values, depth + 1).mapAmbiguous { it.copy(reason = "their values: ${it.reason}") }
+        val unions = values.any { it.isUnion() }
+        val element = decide(values, depth + 1)
+            .mapAmbiguous { it.copy(reason = "their values: ${it.reason}", alike = it.alike && !unions) }
         val first = candidates.minBy { it.leaf }.candidate.case()
         val empty = MostSpecific(first, leaves(candidates.map { it.leaf }), "an empty object")
         return ByFirstElement(element, empty, ofMap = true)

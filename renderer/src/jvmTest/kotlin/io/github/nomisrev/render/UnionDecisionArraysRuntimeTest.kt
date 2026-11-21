@@ -39,6 +39,7 @@ import io.github.nomisrev.render.test.client.union.decision.arrays.NamesOrValues
 import io.github.nomisrev.render.test.client.union.decision.arrays.Pet
 import io.github.nomisrev.render.test.client.union.decision.arrays.PetsOrAnimals
 import io.github.nomisrev.render.test.client.union.decision.arrays.PetsOrObjects
+import io.github.nomisrev.render.test.client.union.decision.arrays.PetsOrPetsAndNames
 import io.github.nomisrev.render.test.client.union.decision.arrays.PetsOrPuppies
 import io.github.nomisrev.render.test.client.union.decision.arrays.Puppy
 import io.github.nomisrev.render.test.client.union.decision.arrays.Size
@@ -492,5 +493,16 @@ class UnionDecisionArraysRuntimeTest {
         assertCaseError<BytesOrChunks>("[[1],2]", "2")
         assertNoCase<BytesOrChunks>("[\"a\"]", "expected the first element to be a number or an array")
         assertNoCase<BytesOrChunks>("5", "expected an array")
+    }
+
+    /**
+     * `Pet[]` next to `(Pet | String)[]`: the first element, a pet, is read by both item types, but the arrays are
+     * not alike: a later string is the second case only. An independent review found this selected `Pet[]` and failed.
+     */
+    @Test
+    fun itemsThatAreAUnionAreNotAlikeForTheWholeArray(): Unit = runBlocking {
+        val mixed = decode<PetsOrPetsAndNames>("[{\"name\":\"x\"},\"y\"]")
+        assertTrue(mixed is PetsOrPetsAndNames.CasePetOrStringList, "$mixed")
+        assertEquals(PetsOrPetsAndNames.CasePetList(listOf(Pet("x"))), decode<PetsOrPetsAndNames>("[{\"name\":\"x\"}]"))
     }
 }

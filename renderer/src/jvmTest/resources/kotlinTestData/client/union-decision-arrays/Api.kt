@@ -75,6 +75,8 @@ public class Api internal constructor(
 
   public val petsOrObjectss: PetsOrObjectss = PetsOrObjectss(__client)
 
+  public val petsOrPetsAndNamess: PetsOrPetsAndNamess = PetsOrPetsAndNamess(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

@@ -53,7 +53,7 @@ private val unionNames = listOf(
     "PetsOrMaybeNamesOrMaybeCounts", "PetsOrPuppiesOrKittens",
     "TextRowsOrCountRows", "NameOrNamesOrPets", "NamesOrPetsOrAnything", "NamesOrAnything", "NamesOrValues",
     "MaybeNamesOrPets", "MaybeNamesOrMaybeCounts", "PetsOrAnimals", "PetsOrPuppies", "Tree", "Forest", "BytesOrChunks",
-    "PetsOrObjects",
+    "PetsOrObjects", "PetsOrPetsAndNames",
 )
 
 private val unionDecisionArraysPaths = unionNames.joinToString(",\n") { name ->
@@ -184,6 +184,10 @@ private val unionDecisionArraysDocument = $$"""
               "PetsOrObjects": { "anyOf": [
                 { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } },
                 { "type": "array", "items": { "type": "object" } }
+              ] },
+              "PetsOrPetsAndNames": { "oneOf": [
+                { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } },
+                { "type": "array", "items": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "type": "string" }] } }
               ] },
               "NamesOrAnything": { "anyOf": [{ "type": "array", "items": { "type": "string" } }, {}] },
               "NamesOrValues": { "oneOf": [
