@@ -9,7 +9,8 @@ import io.github.nomisrev.openapi.render
  *
  * - `Result` (snyk.io): `issue`, `fixed` and `detail` next to `oneOf: [{projects}, {project}]`. They are members of
  *   the sealed interface, and the inline type of `detail` is declared once, by the union.
- * - `EntityData` (wealthreader.com): the same for `anyOf`, with optional properties in the branches.
+ * - `EntityData` (wealthreader.com): an `anyOf` whose branches can both hold: one object with the properties next to
+ *   it and of each branch (`AnyOfCombinedSpec`).
  * - `CheckRun` (github.com): the branches narrow `status`, declared next to them, and one requires `conclusion`.
  *   `name` and `conclusion` are members of the interface (`conclusion` nullable, and not in the case that requires
  *   it); `status` is not, since each case has its own enum.

@@ -66,7 +66,7 @@ val unionSiblingPropertiesSpec by testSuite {
         assertEquals(emptyList(), warnings.filterNot { "named" in it })
     }
 
-    test("wealthreader.com: the same for anyOf") {
+    test("wealthreader.com: anyOf branches that can both hold are the object, with the properties next to them") {
         val [model, _] = modelAndWarnings(
             "EntityData",
             """
@@ -81,8 +81,31 @@ val unionSiblingPropertiesSpec by testSuite {
             }
             """,
         )
+        // A value may have `portfolios` and `accounts`: one object, not a case of each (`AnyOfCombinedSpec`).
+        val properties = assertIs<Model.Object>(model, "$model").properties
+        assertEquals(listOf("success", "portfolios", "accounts"), properties.keys.toList())
+        assertEquals(listOf("success"), properties.filterValues { it.isRequired }.keys.toList())
+    }
+
+    test("anyOf branches that exclude each other each have the properties next to the union") {
+        val [model, _] = modelAndWarnings(
+            "EntityData",
+            """
+            "EntityData": {
+              "type": "object",
+              "required": ["success"],
+              "properties": { "success": { "type": "boolean" } },
+              "anyOf": [
+                { "additionalProperties": false, "required": ["portfolios"],
+                  "properties": { "success": { "type": "boolean" }, "portfolios": { "type": "array", "items": { "type": "string" } } } },
+                { "additionalProperties": false, "required": ["accounts"],
+                  "properties": { "success": { "type": "boolean" }, "accounts": { "type": "array", "items": { "type": "string" } } } }
+              ]
+            }
+            """,
+        )
         assertIs<Model.AnyOf>(model)
-        assertEquals(listOf(listOf("success!", "portfolios"), listOf("success!", "accounts")), model.cases())
+        assertEquals(listOf(listOf("success!", "portfolios!"), listOf("success!", "accounts!")), model.cases())
     }
 
     test("github.com check-runs: a branch narrows and requires a property declared next to the union") {
@@ -179,7 +202,7 @@ val unionSiblingPropertiesSpec by testSuite {
             "Execution": {
               "type": "object",
               "properties": { "status": { "type": "string" }, "output": { "type": "string" } },
-              "anyOf": [
+              "oneOf": [
                 { "type": "object", "properties": { "status": { "type": "string", "enum": ["succeeded"] } } },
                 { "type": "object", "properties": { "status": { "type": "string", "enum": ["failed", "retry"] } } }
               ]
@@ -192,6 +215,27 @@ val unionSiblingPropertiesSpec by testSuite {
         assertEquals(listOf("Succeeded", "FailedOrRetry"), names)
         assertEquals(listOf(listOf("status", "output"), listOf("status", "output")), model.cases())
         assertEquals(emptyList(), warnings)
+    }
+
+    test("webflow.com: as an anyOf, an object without the optional status is both: one object") {
+        val [model, _] = modelAndWarnings(
+            "Execution",
+            """
+            "Execution": {
+              "type": "object",
+              "properties": { "status": { "type": "string" }, "output": { "type": "string" } },
+              "anyOf": [
+                { "type": "object", "properties": { "status": { "type": "string", "enum": ["succeeded"] } } },
+                { "type": "object", "properties": { "status": { "type": "string", "enum": ["failed", "retry"] } } }
+              ]
+            }
+            """,
+        )
+        val properties = assertIs<Model.Object>(model, "$model").properties
+        assertEquals(setOf("status", "output"), properties.keys)
+        // The values of both branches: one enum.
+        val status = assertIs<Model.Enum>(properties.getValue("status").model, "${properties.getValue("status").model}")
+        assertEquals(listOf("succeeded", "failed", "retry"), status.values.map { it.rawValue.toString() })
     }
 
     test("github.com create check run: with a discriminator, the case of several tags is named by them too") {
@@ -507,13 +551,11 @@ val unionSiblingPropertiesSpec by testSuite {
             }
             """,
         )
-        assertIs<Model.AnyOf>(model)
-        assertEquals(
-            listOf(listOf("rate_options!", "note", "shipment_id"), listOf("rate_options!", "note", "shipment")),
-            model.cases(),
-        )
-        assertEquals(listOf(setOf("rate_options", "note"), setOf("rate_options", "note")), model.inherited())
-        assertEquals(emptyList(), warnings)
+        // `ById` and `ByShipment` can both hold, as branches of an `anyOf`: one object.
+        val properties = assertIs<Model.Object>(model, "$model").properties
+        assertEquals(setOf("rate_options", "note", "shipment_id", "shipment"), properties.keys)
+        assertEquals(setOf("rate_options"), properties.filterValues { it.isRequired }.keys)
+        assertEquals(emptyList(), warnings.filterNot { "can hold for one value together" in it })
     }
 
     test("branches next to `allOf` that only constrain it leave the object of the `allOf`") {

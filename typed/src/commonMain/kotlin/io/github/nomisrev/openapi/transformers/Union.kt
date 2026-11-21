@@ -62,8 +62,11 @@ suspend fun ResolvedSchema.buildAnyOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
-    val branches = withDeclaredNextTo(subtypes)
+    val combined = combiningBranchesThatCanBothHold(subtypes)
+    val branches = withDeclaredNextTo(combined)
     branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
+    // Every branch can hold with every other: the `anyOf` is the one object of them all.
+    if (combined !== subtypes && combined.size == 1) return collapsedUnion(singleBranch(combined.single(), context), subtypes)
     val discriminator = resolveUnionDiscriminator(branches.declared)
     val dispatch = classifyDispatch(discriminator)
     val built = buildUnionCases(context, branches.declared, branches.modelled, discriminator, dispatch)
@@ -78,6 +81,127 @@ suspend fun ResolvedSchema.buildAnyOf(
         dispatch,
         isNullable || subtypes.hasNullableMember()
     )
+}
+
+/**
+ * A value validates against `anyOf` when it validates against one branch or more: `anyOf: [{properties: {a}},
+ * {properties: {b}}]` admits `{"a": .., "b": ..}`, which `oneOf` does not. Object branches that can both hold for one
+ * value are therefore one branch here: an object with the properties of each, where a property is required when
+ * every one of them requires it, and is what any of them declares it to be. A sealed union of them would read such a
+ * value as one case, which does not know the properties of the other.
+ *
+ * Branches exclude each other, and stay cases, when no value is both ([excludes]): a tag with other values, or a
+ * property of another type. A closed branch (`additionalProperties: false`) stays a case too: a value that is also
+ * another branch has only the properties it declares. A `discriminator` says that one branch holds. A branch that
+ * is no object with properties of its own (a primitive, an array, a free-form object, a union) is left as it is.
+ */
+context(ctx: Registry.Scope)
+private suspend fun ResolvedSchema.combiningBranchesThatCanBothHold(
+    subtypes: List<ReferenceOr<Schema>>,
+): List<ReferenceOr<Schema>> {
+    if (schema.discriminator != null) return subtypes
+    val objects = subtypes.withIndex().mapNotNull { [index, branch] ->
+        val peeked = branch.peek()
+        if (peeked.isNull()) return@mapNotNull null
+        val flat = try {
+            peeked.withoutNull().flattenAllOfForUnionDiscriminator()
+        } catch (_: IllegalArgumentException) {
+            // An `allOf` that cannot be merged is reported where the branch is modelled.
+            return@mapNotNull null
+        }
+        // A closed object has no property of another branch: a value that is also that branch is read whole as
+        // either (github.com's protection rules).
+        if (flat.declaresObject() && !flat.isClosed()) index to flat else null
+    }
+    if (objects.size < 2) return subtypes
+    // The branches that can hold together, directly or through another branch.
+    val groups = mutableListOf<MutableList<Pair<Int, Schema>>>()
+    for (branch in objects) {
+        val joined = groups.filter { group -> group.any { !it.second.excludes(branch.second) } }
+        if (joined.isEmpty()) groups += mutableListOf(branch)
+        else {
+            val first = joined.first()
+            joined.drop(1).forEach { first += it; groups.remove(it) }
+            first += branch
+        }
+    }
+    val together = groups.filter { it.size > 1 }
+    if (together.isEmpty()) return subtypes
+    val replaced = mutableMapOf<Int, ReferenceOr<Schema>?>()
+    together.forEach { group ->
+        val sorted = group.sortedBy { it.first }
+        val names = sorted.map { [index, _] -> subtypes[index].branchName(index) }
+        ctx.registry().warn(
+            "Schema ${name.describe()}: its `anyOf` branches ${names.joinToString(", ")} can hold for one value " +
+                "together, so they are generated as one type with the properties of each; a property is required " +
+                "when every one of them requires it. Declare `oneOf` if a value is only ever one of them.",
+            AnyOfCombinedCategory,
+        )
+        replaced[sorted.first().first] = ReferenceOr.value(sorted.map { it.second }.combined())
+        sorted.drop(1).forEach { replaced[it.first] = null }
+    }
+    return subtypes.withIndex().mapNotNull { [index, branch] -> if (index in replaced) replaced[index] else branch }
+}
+
+/** The category of the warnings for `anyOf` branches that are generated as one type. */
+const val AnyOfCombinedCategory: String = "anyof-combined"
+
+private suspend fun ReferenceOr<Schema>.branchName(index: Int): String = when (this) {
+    is ReferenceOr.Reference -> "'${ref.schemaName()}'"
+    is ReferenceOr.Value<Schema> -> value.title?.let { "'$it'" } ?: "${index + 1}"
+}
+
+/** An object with properties of its own, and nothing else that says what it is. */
+private fun Schema.declaresObject(): Boolean =
+    !properties.isNullOrEmpty() && admitsObjects() && (type == null || type == Type.Basic.Object) &&
+        oneOf.isNullOrEmpty() && anyOf.isNullOrEmpty() && allOf.isNullOrEmpty() && enumLikeValues() == null &&
+        // A base with a discriminator is its subtypes.
+        discriminator == null
+
+/** Whether no value is both this object and [other]. */
+context(ctx: Registry.Scope)
+private suspend fun Schema.excludes(other: Schema): Boolean {
+    val mine = properties.orEmpty()
+    val theirs = other.properties.orEmpty()
+    for (property in mine.keys.intersect(theirs.keys)) {
+        // The property has to be there for its declarations to clash.
+        if (property !in required && property !in other.required) continue
+        val a = mine.getValue(property).peek()
+        val b = theirs.getValue(property).peek()
+        val valuesOfA = a.enumLikeValues()
+        val valuesOfB = b.enumLikeValues()
+        if (valuesOfA != null && valuesOfB != null && valuesOfA.intersect(valuesOfB.toSet()).isEmpty()) return true
+        val typeOfA = a.type as? Type.Basic
+        val typeOfB = b.type as? Type.Basic
+        val numbers = setOf(Type.Basic.Integer, Type.Basic.Number)
+        if (typeOfA != null && typeOfB != null && typeOfA != typeOfB && !(typeOfA in numbers && typeOfB in numbers)) return true
+    }
+    return false
+}
+
+/** Whether the object admits only the properties it declares (`additionalProperties: false`). */
+private fun Schema.isClosed(): Boolean = additionalProperties == AdditionalProperties.Allowed(false)
+
+/** The one object of object branches that can hold together, see [combiningBranchesThatCanBothHold]. */
+private fun List<Schema>.combined(): Schema {
+    val properties = linkedMapOf<String, MutableList<ReferenceOr<Schema>>>()
+    forEach { branch -> branch.properties.orEmpty().forEach { [name, declared] -> properties.getOrPut(name) { mutableListOf() } += declared } }
+    return Schema(
+        type = Type.Basic.Object,
+        properties = properties.mapValues { [_, declared] ->
+            // Declared differently by two branches: the value is what either says.
+            declared.distinct().let { it.singleOrNull() ?: it.oneEnumOrNull() ?: ReferenceOr.value(Schema(anyOf = it)) }
+        },
+        required = first().required.filter { name -> all { name in it.required } },
+        additionalProperties = map { it.additionalProperties }.distinct().singleOrNull(),
+    )
+}
+
+/** Enums that differ in their values only (webflow.com: the `status` each branch narrows): one enum of them all. */
+private fun List<ReferenceOr<Schema>>.oneEnumOrNull(): ReferenceOr<Schema>? {
+    val enums = map { (it as? ReferenceOr.Value<Schema>)?.value?.takeIf { schema -> schema.enum != null } ?: return null }
+    if (enums.map { it.copy(enum = null) }.distinct().size != 1) return null
+    return ReferenceOr.value(enums.first().copy(enum = enums.flatMap { it.enum.orEmpty() }.distinct()))
 }
 
 /**

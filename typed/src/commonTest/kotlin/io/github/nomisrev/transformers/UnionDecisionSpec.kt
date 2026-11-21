@@ -253,9 +253,11 @@ val unionDecisionSpec by testSuite {
         )
     }
 
-    test("anyOf is decided like oneOf") {
-        val [oneOf, _] = decision(shapes + ("U" to """{ "oneOf": [${ref("Circle")}, ${ref("Square")}] }"""))
-        val [anyOf, warnings] = decision(shapes + ("U" to """{ "anyOf": [${ref("Circle")}, ${ref("Square")}] }"""))
+    test("anyOf whose branches exclude each other is decided like oneOf") {
+        // Closed: no object is both a circle and a square. Open ones are one type (`AnyOfCombinedSpec`).
+        val closed = shapes.mapValues { it.value.replace("\"type\": \"object\"", "\"type\": \"object\", \"additionalProperties\": false") }
+        val [oneOf, _] = decision(closed + ("U" to """{ "oneOf": [${ref("Circle")}, ${ref("Square")}] }"""))
+        val [anyOf, warnings] = decision(closed + ("U" to """{ "anyOf": [${ref("Circle")}, ${ref("Square")}] }"""))
         assertEquals(oneOf, anyOf)
         assertEquals(emptyList(), warnings)
     }

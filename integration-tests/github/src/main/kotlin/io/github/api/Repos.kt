@@ -167,8 +167,6 @@ import io.github.model.RepositoryRulesetBypassActor
 import io.github.model.RepositoryRulesetConditions
 import io.github.model.RepositorySubscription
 import io.github.model.ReviewComment
-import io.github.model.ReviewCustomGatesCommentRequired
-import io.github.model.ReviewCustomGatesStateRequired
 import io.github.model.RuleSuite
 import io.github.model.RulesetVersion
 import io.github.model.RulesetVersionWithState
@@ -2875,21 +2873,39 @@ public class Repos internal constructor(
                 private val _repo: String,
                 private val _runId: Long,
               ) {
-                public suspend operator fun invoke(body: ReviewCustomGatesCommentRequired) {
+                public suspend operator fun invoke(
+                  environmentName: String,
+                  comment: String? = null,
+                  state: State? = null,
+                ) {
                   val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/deployment_protection_rule") {
                     contentType(ContentType.Application.Json)
-                    setBody(body)
+                    setBody(Body(environmentName = environmentName, comment = comment, state = state))
                   }
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
 
-                public suspend operator fun invoke(body: ReviewCustomGatesStateRequired) {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/deployment_protection_rule") {
-                    contentType(ContentType.Application.Json)
-                    setBody(body)
-                  }
-                  if (response.status.value != 204) throw ResponseException(response, "")
+                @Serializable
+                public enum class State(
+                  public val `value`: String,
+                ) {
+                  @SerialName("approved")
+                  Approved("approved"),
+                  @SerialName("rejected")
+                  Rejected("rejected"),
+                  ;
                 }
+
+                @OptIn(ExperimentalSerializationApi::class)
+                @Serializable
+                internal data class Body(
+                  @SerialName("environment_name")
+                  public val environmentName: String,
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val comment: String? = null,
+                  @EncodeDefault(EncodeDefault.Mode.NEVER)
+                  public val state: State? = null,
+                )
               }
             }
 
@@ -6195,163 +6211,37 @@ public class Repos internal constructor(
             private val _repo: String,
             private val _checkRunId: Long,
           ) {
-            public suspend operator fun invoke(body: Completed): CheckRun {
+            public suspend operator fun invoke(
+              name: String? = null,
+              detailsUrl: String? = null,
+              externalId: String? = null,
+              startedAt: Instant? = null,
+              status: Status? = null,
+              conclusion: Conclusion? = null,
+              completedAt: Instant? = null,
+              output: Output? = null,
+              actions: List<Actions>? = null,
+            ): CheckRun {
               val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}") {
                 contentType(ContentType.Application.Json)
-                setBody(body)
+                setBody(Body(name = name, detailsUrl = detailsUrl, externalId = externalId, startedAt = startedAt, status = status, conclusion = conclusion, completedAt = completedAt, output = output, actions = actions))
               }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
-            }
-
-            public suspend operator fun invoke(body: QueuedOrInProgress): CheckRun {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}") {
-                contentType(ContentType.Application.Json)
-                setBody(body)
-              }
-              if (response.status.value != 200) throw ResponseException(response, "")
-              return response.body()
-            }
-
-            @OptIn(ExperimentalSerializationApi::class)
-            @KeepGeneratedSerializer
-            @Serializable(with = Completed.Serializer::class)
-            public data class Completed(
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val name: String? = null,
-              @SerialName("details_url")
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val detailsUrl: String? = null,
-              @SerialName("external_id")
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val externalId: String? = null,
-              @SerialName("started_at")
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val startedAt: Instant? = null,
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val status: Status? = null,
-              public val conclusion: Conclusion,
-              @SerialName("completed_at")
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val completedAt: Instant? = null,
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val output: Output? = null,
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val actions: List<LabelAndDescriptionAndIdentifier>? = null,
-              public val additional: JsonObject? = null,
-            ) {
-              @Serializable
-              public enum class Status(
-                public val `value`: String,
-              ) {
-                @SerialName("completed")
-                Completed("completed"),
-                ;
-              }
-
-              public object Serializer : KSerializer<Completed> {
-                override val descriptor: SerialDescriptor = generatedSerializer().descriptor
-
-                override fun serialize(encoder: Encoder, `value`: Completed) {
-                  val json = (encoder as JsonEncoder).json
-                  val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
-                  val content = mutableMapOf<String, JsonElement>()
-                  known.forEach {
-                    if (it.key != "additional") {
-                      content[it.key] = it.value
-                    }
-                  }
-                  value.additional?.forEach {
-                    content[it.key] = it.value
-                  }
-                  encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
-                }
-
-                override fun deserialize(decoder: Decoder): Completed {
-                  val json = (decoder as JsonDecoder).json
-                  val element = decoder.decodeSerializableValue(JsonObject.serializer())
-                  val knownNames = setOf("name", "details_url", "external_id", "started_at", "status", "conclusion", "completed_at", "output", "actions")
-                  val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
-                  val additional = JsonObject(element - knownNames).ifEmpty { null }
-                  return known.copy(additional = additional)
-                }
-              }
-            }
-
-            @OptIn(ExperimentalSerializationApi::class)
-            @KeepGeneratedSerializer
-            @Serializable(with = QueuedOrInProgress.Serializer::class)
-            public data class QueuedOrInProgress(
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val name: String? = null,
-              @SerialName("details_url")
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val detailsUrl: String? = null,
-              @SerialName("external_id")
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val externalId: String? = null,
-              @SerialName("started_at")
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val startedAt: Instant? = null,
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val status: Status? = null,
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val conclusion: Conclusion? = null,
-              @SerialName("completed_at")
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val completedAt: Instant? = null,
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val output: Output? = null,
-              @EncodeDefault(EncodeDefault.Mode.NEVER)
-              public val actions: List<LabelAndDescriptionAndIdentifier>? = null,
-              public val additional: JsonObject? = null,
-            ) {
-              @Serializable
-              public enum class Status(
-                public val `value`: String,
-              ) {
-                @SerialName("queued")
-                Queued("queued"),
-                @SerialName("in_progress")
-                InProgress("in_progress"),
-                ;
-              }
-
-              public object Serializer : KSerializer<QueuedOrInProgress> {
-                override val descriptor: SerialDescriptor = generatedSerializer().descriptor
-
-                override fun serialize(encoder: Encoder, `value`: QueuedOrInProgress) {
-                  val json = (encoder as JsonEncoder).json
-                  val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
-                  val content = mutableMapOf<String, JsonElement>()
-                  known.forEach {
-                    if (it.key != "additional") {
-                      content[it.key] = it.value
-                    }
-                  }
-                  value.additional?.forEach {
-                    content[it.key] = it.value
-                  }
-                  encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
-                }
-
-                override fun deserialize(decoder: Decoder): QueuedOrInProgress {
-                  val json = (decoder as JsonDecoder).json
-                  val element = decoder.decodeSerializableValue(JsonObject.serializer())
-                  val knownNames = setOf("name", "details_url", "external_id", "started_at", "status", "conclusion", "completed_at", "output", "actions")
-                  val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
-                  val additional = JsonObject(element - knownNames).ifEmpty { null }
-                  return known.copy(additional = additional)
-                }
-              }
             }
 
             @Serializable
-            public data class LabelAndDescriptionAndIdentifier(
-              public val label: String,
-              public val description: String,
-              public val identifier: String,
-            )
+            public enum class Status(
+              public val `value`: String,
+            ) {
+              @SerialName("queued")
+              Queued("queued"),
+              @SerialName("in_progress")
+              InProgress("in_progress"),
+              @SerialName("completed")
+              Completed("completed"),
+              ;
+            }
 
             @Serializable
             public enum class Conclusion(
@@ -6438,6 +6328,70 @@ public class Repos internal constructor(
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
                 public val caption: String? = null,
               )
+            }
+
+            @Serializable
+            public data class Actions(
+              public val label: String,
+              public val description: String,
+              public val identifier: String,
+            )
+
+            @OptIn(ExperimentalSerializationApi::class)
+            @KeepGeneratedSerializer
+            @Serializable(with = Body.Serializer::class)
+            internal data class Body(
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val name: String? = null,
+              @SerialName("details_url")
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val detailsUrl: String? = null,
+              @SerialName("external_id")
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val externalId: String? = null,
+              @SerialName("started_at")
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val startedAt: Instant? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val status: Status? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val conclusion: Conclusion? = null,
+              @SerialName("completed_at")
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val completedAt: Instant? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val output: Output? = null,
+              @EncodeDefault(EncodeDefault.Mode.NEVER)
+              public val actions: List<Actions>? = null,
+              public val additional: JsonObject? = null,
+            ) {
+              public object Serializer : KSerializer<Body> {
+                override val descriptor: SerialDescriptor = generatedSerializer().descriptor
+
+                override fun serialize(encoder: Encoder, `value`: Body) {
+                  val json = (encoder as JsonEncoder).json
+                  val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
+                  val content = mutableMapOf<String, JsonElement>()
+                  known.forEach {
+                    if (it.key != "additional") {
+                      content[it.key] = it.value
+                    }
+                  }
+                  value.additional?.forEach {
+                    content[it.key] = it.value
+                  }
+                  encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
+                }
+
+                override fun deserialize(decoder: Decoder): Body {
+                  val json = (decoder as JsonDecoder).json
+                  val element = decoder.decodeSerializableValue(JsonObject.serializer())
+                  val knownNames = setOf("name", "details_url", "external_id", "started_at", "status", "conclusion", "completed_at", "output", "actions")
+                  val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
+                  val additional = JsonObject(element - knownNames).ifEmpty { null }
+                  return known.copy(additional = additional)
+                }
+              }
             }
           }
 

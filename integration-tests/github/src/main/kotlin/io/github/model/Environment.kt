@@ -9,18 +9,13 @@ import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PolymorphicKind
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.JsonDecoder
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 
 /**
  * Details of a deployment environment
@@ -46,124 +41,163 @@ public data class Environment(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val deploymentBranchPolicy: Optional<DeploymentBranchPolicySettings> = Optional.Absent,
 ) {
-  @Serializable(with = ProtectionRules.Serializer::class)
-  public sealed interface ProtectionRules {
+  @OptIn(ExperimentalSerializationApi::class)
+  @Serializable
+  public data class ProtectionRules(
+    public val id: Long,
+    @SerialName("node_id")
+    public val nodeId: String,
+    public val type: String,
+    @SerialName("wait_timer")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val waitTimer: WaitTimer? = null,
+    @SerialName("prevent_self_review")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val preventSelfReview: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val reviewers: List<Reviewers>? = null,
+  ) {
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
-    public data class IdAndNodeIdAndTypeAndWaitTimer(
-      public val id: Long,
-      @SerialName("node_id")
-      public val nodeId: String,
-      public val type: String,
-      @SerialName("wait_timer")
+    public data class Reviewers(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
-      public val waitTimer: WaitTimer? = null,
-    ) : ProtectionRules
-
-    @OptIn(ExperimentalSerializationApi::class)
-    @Serializable
-    public data class IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers(
-      public val id: Long,
-      @SerialName("node_id")
-      public val nodeId: String,
-      @SerialName("prevent_self_review")
+      public val type: DeploymentReviewerType? = null,
       @EncodeDefault(EncodeDefault.Mode.NEVER)
-      public val preventSelfReview: Boolean? = null,
-      public val type: String,
-      @EncodeDefault(EncodeDefault.Mode.NEVER)
-      public val reviewers: List<Reviewers>? = null,
-    ) : ProtectionRules {
+      public val reviewer: Reviewer? = null,
+    ) {
       @OptIn(ExperimentalSerializationApi::class)
       @Serializable
-      public data class Reviewers(
+      public data class Reviewer(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
-        public val type: DeploymentReviewerType? = null,
+        public val name: Optional<String> = Optional.Absent,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
-        public val reviewer: Reviewer? = null,
+        public val email: Optional<String> = Optional.Absent,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val login: String? = null,
+        public val id: Long,
+        @SerialName("node_id")
+        public val nodeId: String,
+        @SerialName("avatar_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val avatarUrl: String? = null,
+        @SerialName("gravatar_id")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val gravatarId: Optional<String> = Optional.Absent,
+        public val url: String,
+        @SerialName("html_url")
+        public val htmlUrl: String,
+        @SerialName("followers_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val followersUrl: String? = null,
+        @SerialName("following_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val followingUrl: String? = null,
+        @SerialName("gists_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val gistsUrl: String? = null,
+        @SerialName("starred_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val starredUrl: String? = null,
+        @SerialName("subscriptions_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val subscriptionsUrl: String? = null,
+        @SerialName("organizations_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val organizationsUrl: String? = null,
+        @SerialName("repos_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val reposUrl: String? = null,
+        @SerialName("events_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val eventsUrl: String? = null,
+        @SerialName("received_events_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val receivedEventsUrl: String? = null,
+        public val type: Type,
+        @SerialName("site_admin")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val siteAdmin: Boolean? = null,
+        @SerialName("starred_at")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val starredAt: String? = null,
+        @SerialName("user_view_type")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val userViewType: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val slug: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val description: Optional<String> = Optional.Absent,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val privacy: String? = null,
+        @SerialName("notification_setting")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val notificationSetting: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val permission: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val permissions: Permissions? = null,
+        @SerialName("members_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val membersUrl: String? = null,
+        @SerialName("repositories_url")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val repositoriesUrl: String? = null,
+        @SerialName("organization_id")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val organizationId: Long? = null,
+        @SerialName("enterprise_id")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val enterpriseId: Long? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val parent: Optional<NullableTeamSimple> = Optional.Absent,
       ) {
-        @Serializable(with = Reviewer.Serializer::class)
-        public sealed interface Reviewer {
-          @Serializable
-          @JvmInline
-          public value class CaseSimpleUser(
-            public val `value`: SimpleUser,
-          ) : Reviewer
+        @Serializable
+        public data class Permissions(
+          public val pull: Boolean,
+          public val triage: Boolean,
+          public val push: Boolean,
+          public val maintain: Boolean,
+          public val admin: Boolean,
+        )
+
+        @Serializable(with = Type.Serializer::class)
+        public sealed interface Type {
+          public val `value`: String
 
           @Serializable
           @JvmInline
-          public value class CaseTeam(
-            public val `value`: Team,
-          ) : Reviewer
+          public value class CaseString(
+            override val `value`: String,
+          ) : Type
 
-          public object Serializer : KSerializer<Reviewer> {
-            @OptIn(
-              InternalSerializationApi::class,
-              ExperimentalSerializationApi::class,
-            )
-            override val descriptor: SerialDescriptor =
-                buildSerialDescriptor("io.github.model.Environment.ProtectionRules.IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.Reviewers.Reviewer", PolymorphicKind.SEALED) {
-              element("CaseSimpleUser", SimpleUser.serializer().descriptor)
-              element("CaseTeam", Team.serializer().descriptor)
-            }
+          @Serializable
+          public enum class EnterpriseOrOrganization(
+            override val `value`: String,
+          ) : Type {
+            @SerialName("enterprise")
+            Enterprise("enterprise"),
+            @SerialName("organization")
+            Organization("organization"),
+            ;
+          }
 
-            override fun deserialize(decoder: Decoder): Reviewer {
-              val value = decoder.decodeSerializableValue(JsonElement.serializer())
-              val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-              return when {
-                value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
-                "slug" in value -> CaseTeam(json.decodeFromJsonElement(Team.serializer(), value))
-                else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
-              }
-            }
+          public object Serializer : KSerializer<Type> {
+            override val descriptor: SerialDescriptor = String.serializer().descriptor
 
-            override fun serialize(encoder: Encoder, `value`: Reviewer) {
+            override fun serialize(encoder: Encoder, `value`: Type) {
               when(value) {
-                is CaseSimpleUser -> encoder.encodeSerializableValue(SimpleUser.serializer(), value.value)
-                is CaseTeam -> encoder.encodeSerializableValue(Team.serializer(), value.value)
+                EnterpriseOrOrganization.Enterprise -> encoder.encodeString("enterprise")
+                EnterpriseOrOrganization.Organization -> encoder.encodeString("organization")
+                is CaseString -> encoder.encodeString(value.value)
               }
+            }
+
+            override fun deserialize(decoder: Decoder): Type = when(val value = decoder.decodeString()) {
+              "enterprise" -> EnterpriseOrOrganization.Enterprise
+              "organization" -> EnterpriseOrOrganization.Organization
+              else -> CaseString(value)
             }
           }
-        }
-      }
-    }
-
-    @Serializable
-    public data class IdAndNodeIdAndType(
-      public val id: Long,
-      @SerialName("node_id")
-      public val nodeId: String,
-      public val type: String,
-    ) : ProtectionRules
-
-    public object Serializer : KSerializer<ProtectionRules> {
-      @OptIn(
-        InternalSerializationApi::class,
-        ExperimentalSerializationApi::class,
-      )
-      override val descriptor: SerialDescriptor =
-          buildSerialDescriptor("io.github.model.Environment.ProtectionRules", PolymorphicKind.SEALED) {
-        element("IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer().descriptor)
-        element("IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers", IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.serializer().descriptor)
-        element("IdAndNodeIdAndType", IdAndNodeIdAndType.serializer().descriptor)
-      }
-
-      override fun deserialize(decoder: Decoder): ProtectionRules {
-        val value = decoder.decodeSerializableValue(JsonElement.serializer())
-        val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        return when {
-          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "wait_timer" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
-          "prevent_self_review" in value || "reviewers" in value -> json.decodeFromJsonElement(IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.serializer(), value)
-          else -> json.decodeFromJsonElement(IdAndNodeIdAndType.serializer(), value)
-        }
-      }
-
-      override fun serialize(encoder: Encoder, `value`: ProtectionRules) {
-        when(value) {
-          is IdAndNodeIdAndTypeAndWaitTimer -> encoder.encodeSerializableValue(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
-          is IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers -> encoder.encodeSerializableValue(IdAndNodeIdAndPreventSelfReviewAndTypeAndReviewers.serializer(), value)
-          is IdAndNodeIdAndType -> encoder.encodeSerializableValue(IdAndNodeIdAndType.serializer(), value)
         }
       }
     }

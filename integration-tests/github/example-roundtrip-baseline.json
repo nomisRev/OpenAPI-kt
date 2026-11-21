@@ -181,7 +181,7 @@
       "classification": "example-not-in-schema",
       "class": "io.github.model.Environment",
       "signature": "example lacks required key(s)",
-      "detail": "the example omits keys the schema requires: 'type' at $.protection_rules[1]"
+      "detail": "the example omits keys the schema requires: 'type' at $.protection_rules[1].reviewers[1].reviewer"
     },
     {
       "id": "/components/examples/full-repository-default-response/value",
@@ -686,6 +686,13 @@
       "class": null,
       "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
       "detail": "enterprise-webhooks: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/locked-issue-event/properties/lock_reason/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "locked-issue-event: schema is not reachable from any operation, so the generator emits no class for it"
     },
     {
       "id": "/components/schemas/network-configuration/properties/failover_network_settings_ids/example",
@@ -2058,6 +2065,104 @@
       "class": null,
       "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
       "detail": "simple-installation: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-comment-event/properties/body/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-comment-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-comment-event/properties/created_at/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-comment-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-comment-event/properties/id/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-comment-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-comment-event/properties/updated_at/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-comment-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-comment-event/properties/url/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-comment-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-committed-event/properties/message/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-committed-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-committed-event/properties/sha/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-committed-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-reviewed-event/properties/body/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-reviewed-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-reviewed-event/properties/commit_id/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-reviewed-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-reviewed-event/properties/html_url/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-reviewed-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-reviewed-event/properties/id/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-reviewed-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-reviewed-event/properties/node_id/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-reviewed-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-reviewed-event/properties/pull_request_url/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-reviewed-event: schema is not reachable from any operation, so the generator emits no class for it"
+    },
+    {
+      "id": "/components/schemas/timeline-reviewed-event/properties/state/example",
+      "classification": "no-class",
+      "class": null,
+      "signature": "no-class: schema is not reachable from any operation, so the generator emits no class for it",
+      "detail": "timeline-reviewed-event: schema is not reachable from any operation, so the generator emits no class for it"
     },
     {
       "id": "/components/schemas/webhooks_membership/properties/direct_membership/example",

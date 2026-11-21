@@ -77,15 +77,18 @@ class UnionSiblingPropertiesRuntimeTest {
         assertCaseError<Result>("{\"project\":\"p\"}", "issue")
     }
 
+    /** The branches of the `anyOf` can both hold: one object, with the properties next to them and of each. */
     @Test
-    fun theSameForAnyOf(): Unit = runBlocking {
+    fun anyOfBranchesThatCanBothHoldAreTheObject(): Unit = runBlocking {
         assertEquals(
-            EntityData.Accounts(success = true, accounts = listOf("a")),
+            EntityData(success = true, accounts = listOf("a")),
             api("{\"success\":true,\"accounts\":[\"a\"]}").entityDatas.get(),
         )
-        assertDecodes<EntityData>("{\"success\":true,\"portfolios\":[\"p\"]}", EntityData.Portfolios(true, listOf("p")))
-        // Neither branch requires its property: an object with the shared properties only is the first case.
-        assertDecodes<EntityData>("{\"success\":false}", EntityData.Portfolios(success = false))
+        assertDecodes<EntityData>(
+            "{\"success\":true,\"portfolios\":[\"p\"],\"accounts\":[\"a\"]}",
+            EntityData(true, portfolios = listOf("p"), accounts = listOf("a")),
+        )
+        assertDecodes<EntityData>("{\"success\":false}", EntityData(success = false))
     }
 
     /** GitHub's check runs: the branches narrow `status`, and a completed one requires `conclusion`. */
@@ -155,9 +158,7 @@ class UnionSiblingPropertiesRuntimeTest {
     }
 
     @Test
-    fun theSameMembersForAnyOfAndForCasesNamedAfterAReference(): Unit = runBlocking {
-        val data: EntityData = decode("{\"success\":true,\"accounts\":[]}")
-        assertEquals(true, data.success)
+    fun theSameMembersForCasesNamedAfterAReference(): Unit = runBlocking {
         val pay: ReadyToPay = decode("{\"websiteId\":\"w\",\"amount\":1.5}")
         assertEquals("w", pay.websiteId)
     }

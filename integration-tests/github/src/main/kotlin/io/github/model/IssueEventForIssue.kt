@@ -1,11 +1,20 @@
 package io.github.model
 
+import kotlin.Long
 import kotlin.OptIn
+import kotlin.String
+import kotlin.collections.List
+import kotlin.collections.Map
 import kotlin.jvm.JvmInline
+import kotlin.time.Instant
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
@@ -13,161 +22,225 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
 
 /**
  * Issue Event for Issue
  */
-@Serializable(with = IssueEventForIssue.Serializer::class)
-public sealed interface IssueEventForIssue {
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+public data class IssueEventForIssue(
+  public val id: Long,
+  @SerialName("node_id")
+  public val nodeId: String,
+  public val url: String,
+  public val actor: SimpleUser,
+  public val event: String,
+  @SerialName("commit_id")
+  public val commitId: String?,
+  @SerialName("commit_url")
+  public val commitUrl: String?,
+  @SerialName("created_at")
+  public val createdAt: String,
+  @SerialName("performed_via_github_app")
+  public val performedViaGithubApp: PerformedViaGithubApp?,
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val label: Label? = null,
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val assignee: SimpleUser? = null,
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val assigner: SimpleUser? = null,
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val milestone: Milestone? = null,
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val rename: Rename? = null,
+  @SerialName("review_requester")
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val reviewRequester: SimpleUser? = null,
+  @SerialName("requested_team")
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val requestedTeam: Team? = null,
+  @SerialName("requested_reviewer")
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val requestedReviewer: SimpleUser? = null,
+  @SerialName("dismissed_review")
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val dismissedReview: DismissedReview? = null,
+  @SerialName("lock_reason")
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val lockReason: Optional<String> = Optional.Absent,
+  @SerialName("project_card")
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val projectCard: ProjectCard? = null,
+) {
+  @OptIn(ExperimentalSerializationApi::class)
   @Serializable
-  @JvmInline
-  public value class CaseLabeledIssueEvent(
-    public val `value`: LabeledIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseUnlabeledIssueEvent(
-    public val `value`: UnlabeledIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseAssignedIssueEvent(
-    public val `value`: AssignedIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseUnassignedIssueEvent(
-    public val `value`: UnassignedIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseMilestonedIssueEvent(
-    public val `value`: MilestonedIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseDemilestonedIssueEvent(
-    public val `value`: DemilestonedIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseRenamedIssueEvent(
-    public val `value`: RenamedIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseReviewRequestedIssueEvent(
-    public val `value`: ReviewRequestedIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseReviewRequestRemovedIssueEvent(
-    public val `value`: ReviewRequestRemovedIssueEvent,
-  ) : IssueEventForIssue
-
-  @Serializable
-  @JvmInline
-  public value class CaseReviewDismissedIssueEvent(
-    public val `value`: ReviewDismissedIssueEvent,
-  ) : IssueEventForIssue
+  public data class DismissedReview(
+    public val state: String,
+    @SerialName("review_id")
+    public val reviewId: Long,
+    @SerialName("dismissal_message")
+    public val dismissalMessage: String?,
+    @SerialName("dismissal_commit_id")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val dismissalCommitId: String? = null,
+  )
 
   @Serializable
-  @JvmInline
-  public value class CaseLockedIssueEvent(
-    public val `value`: LockedIssueEvent,
-  ) : IssueEventForIssue
+  public data class Label(
+    public val name: String,
+    public val color: String,
+  )
 
   @Serializable
-  @JvmInline
-  public value class CaseAddedToProjectIssueEvent(
-    public val `value`: AddedToProjectIssueEvent,
-  ) : IssueEventForIssue
+  public data class Milestone(
+    public val title: String,
+  )
 
+  @OptIn(ExperimentalSerializationApi::class)
   @Serializable
-  @JvmInline
-  public value class CaseMovedColumnInProjectIssueEvent(
-    public val `value`: MovedColumnInProjectIssueEvent,
-  ) : IssueEventForIssue
+  public data class PerformedViaGithubApp(
+    public val id: Long,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val slug: String? = null,
+    @SerialName("node_id")
+    public val nodeId: String,
+    @SerialName("client_id")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val clientId: String? = null,
+    public val owner: Owner,
+    public val name: String,
+    public val description: String?,
+    @SerialName("external_url")
+    public val externalUrl: String,
+    @SerialName("html_url")
+    public val htmlUrl: String,
+    @SerialName("created_at")
+    public val createdAt: Instant,
+    @SerialName("updated_at")
+    public val updatedAt: Instant,
+    public val permissions: Permissions,
+    public val events: List<String>,
+    @SerialName("installations_count")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val installationsCount: Long? = null,
+  ) {
+    @Serializable(with = Owner.Serializer::class)
+    public sealed interface Owner {
+      @Serializable
+      @JvmInline
+      public value class CaseSimpleUser(
+        public val `value`: SimpleUser,
+      ) : Owner
 
-  @Serializable
-  @JvmInline
-  public value class CaseRemovedFromProjectIssueEvent(
-    public val `value`: RemovedFromProjectIssueEvent,
-  ) : IssueEventForIssue
+      @Serializable
+      @JvmInline
+      public value class CaseEnterprise(
+        public val `value`: Enterprise,
+      ) : Owner
 
-  @Serializable
-  @JvmInline
-  public value class CaseConvertedNoteToIssueIssueEvent(
-    public val `value`: ConvertedNoteToIssueIssueEvent,
-  ) : IssueEventForIssue
+      public object Serializer : KSerializer<Owner> {
+        @OptIn(
+          InternalSerializationApi::class,
+          ExperimentalSerializationApi::class,
+        )
+        override val descriptor: SerialDescriptor =
+            buildSerialDescriptor("io.github.model.IssueEventForIssue.PerformedViaGithubApp.Owner", PolymorphicKind.SEALED) {
+          element("CaseSimpleUser", SimpleUser.serializer().descriptor)
+          element("CaseEnterprise", Enterprise.serializer().descriptor)
+        }
 
-  public object Serializer : KSerializer<IssueEventForIssue> {
-    @OptIn(
-      InternalSerializationApi::class,
-      ExperimentalSerializationApi::class,
-    )
-    override val descriptor: SerialDescriptor =
-        buildSerialDescriptor("io.github.model.IssueEventForIssue", PolymorphicKind.SEALED) {
-      element("CaseLabeledIssueEvent", LabeledIssueEvent.serializer().descriptor)
-      element("CaseUnlabeledIssueEvent", UnlabeledIssueEvent.serializer().descriptor)
-      element("CaseAssignedIssueEvent", AssignedIssueEvent.serializer().descriptor)
-      element("CaseUnassignedIssueEvent", UnassignedIssueEvent.serializer().descriptor)
-      element("CaseMilestonedIssueEvent", MilestonedIssueEvent.serializer().descriptor)
-      element("CaseDemilestonedIssueEvent", DemilestonedIssueEvent.serializer().descriptor)
-      element("CaseRenamedIssueEvent", RenamedIssueEvent.serializer().descriptor)
-      element("CaseReviewRequestedIssueEvent", ReviewRequestedIssueEvent.serializer().descriptor)
-      element("CaseReviewRequestRemovedIssueEvent", ReviewRequestRemovedIssueEvent.serializer().descriptor)
-      element("CaseReviewDismissedIssueEvent", ReviewDismissedIssueEvent.serializer().descriptor)
-      element("CaseLockedIssueEvent", LockedIssueEvent.serializer().descriptor)
-      element("CaseAddedToProjectIssueEvent", AddedToProjectIssueEvent.serializer().descriptor)
-      element("CaseMovedColumnInProjectIssueEvent", MovedColumnInProjectIssueEvent.serializer().descriptor)
-      element("CaseRemovedFromProjectIssueEvent", RemovedFromProjectIssueEvent.serializer().descriptor)
-      element("CaseConvertedNoteToIssueIssueEvent", ConvertedNoteToIssueIssueEvent.serializer().descriptor)
-    }
+        override fun deserialize(decoder: Decoder): Owner {
+          val value = decoder.decodeSerializableValue(JsonElement.serializer())
+          val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+          return when {
+            value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+            "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
+            "slug" in value -> CaseEnterprise(json.decodeFromJsonElement(Enterprise.serializer(), value))
+            else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
+          }
+        }
 
-    override fun deserialize(decoder: Decoder): IssueEventForIssue {
-      val value = decoder.decodeSerializableValue(JsonElement.serializer())
-      val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      return when {
-        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "label" in value -> CaseLabeledIssueEvent(json.decodeFromJsonElement(LabeledIssueEvent.serializer(), value))
-        "assignee" in value -> CaseAssignedIssueEvent(json.decodeFromJsonElement(AssignedIssueEvent.serializer(), value))
-        "milestone" in value -> CaseMilestonedIssueEvent(json.decodeFromJsonElement(MilestonedIssueEvent.serializer(), value))
-        "rename" in value -> CaseRenamedIssueEvent(json.decodeFromJsonElement(RenamedIssueEvent.serializer(), value))
-        "review_requester" in value -> CaseReviewRequestedIssueEvent(json.decodeFromJsonElement(ReviewRequestedIssueEvent.serializer(), value))
-        "dismissed_review" in value -> CaseReviewDismissedIssueEvent(json.decodeFromJsonElement(ReviewDismissedIssueEvent.serializer(), value))
-        "lock_reason" in value -> CaseLockedIssueEvent(json.decodeFromJsonElement(LockedIssueEvent.serializer(), value))
-        else -> CaseAddedToProjectIssueEvent(json.decodeFromJsonElement(AddedToProjectIssueEvent.serializer(), value))
+        override fun serialize(encoder: Encoder, `value`: Owner) {
+          when(value) {
+            is CaseSimpleUser -> encoder.encodeSerializableValue(SimpleUser.serializer(), value.value)
+            is CaseEnterprise -> encoder.encodeSerializableValue(Enterprise.serializer(), value.value)
+          }
+        }
       }
     }
 
-    override fun serialize(encoder: Encoder, `value`: IssueEventForIssue) {
-      when(value) {
-        is CaseLabeledIssueEvent -> encoder.encodeSerializableValue(LabeledIssueEvent.serializer(), value.value)
-        is CaseUnlabeledIssueEvent -> encoder.encodeSerializableValue(UnlabeledIssueEvent.serializer(), value.value)
-        is CaseAssignedIssueEvent -> encoder.encodeSerializableValue(AssignedIssueEvent.serializer(), value.value)
-        is CaseUnassignedIssueEvent -> encoder.encodeSerializableValue(UnassignedIssueEvent.serializer(), value.value)
-        is CaseMilestonedIssueEvent -> encoder.encodeSerializableValue(MilestonedIssueEvent.serializer(), value.value)
-        is CaseDemilestonedIssueEvent -> encoder.encodeSerializableValue(DemilestonedIssueEvent.serializer(), value.value)
-        is CaseRenamedIssueEvent -> encoder.encodeSerializableValue(RenamedIssueEvent.serializer(), value.value)
-        is CaseReviewRequestedIssueEvent -> encoder.encodeSerializableValue(ReviewRequestedIssueEvent.serializer(), value.value)
-        is CaseReviewRequestRemovedIssueEvent -> encoder.encodeSerializableValue(ReviewRequestRemovedIssueEvent.serializer(), value.value)
-        is CaseReviewDismissedIssueEvent -> encoder.encodeSerializableValue(ReviewDismissedIssueEvent.serializer(), value.value)
-        is CaseLockedIssueEvent -> encoder.encodeSerializableValue(LockedIssueEvent.serializer(), value.value)
-        is CaseAddedToProjectIssueEvent -> encoder.encodeSerializableValue(AddedToProjectIssueEvent.serializer(), value.value)
-        is CaseMovedColumnInProjectIssueEvent -> encoder.encodeSerializableValue(MovedColumnInProjectIssueEvent.serializer(), value.value)
-        is CaseRemovedFromProjectIssueEvent -> encoder.encodeSerializableValue(RemovedFromProjectIssueEvent.serializer(), value.value)
-        is CaseConvertedNoteToIssueIssueEvent -> encoder.encodeSerializableValue(ConvertedNoteToIssueIssueEvent.serializer(), value.value)
+    /**
+     * The set of permissions for the GitHub app
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @KeepGeneratedSerializer
+    @Serializable(with = Permissions.Serializer::class)
+    public data class Permissions(
+      @EncodeDefault(EncodeDefault.Mode.NEVER)
+      public val issues: String? = null,
+      @EncodeDefault(EncodeDefault.Mode.NEVER)
+      public val checks: String? = null,
+      @EncodeDefault(EncodeDefault.Mode.NEVER)
+      public val metadata: String? = null,
+      @EncodeDefault(EncodeDefault.Mode.NEVER)
+      public val contents: String? = null,
+      @EncodeDefault(EncodeDefault.Mode.NEVER)
+      public val deployments: String? = null,
+      public val additional: Map<String, String>? = null,
+    ) {
+      public object Serializer : KSerializer<Permissions> {
+        override val descriptor: SerialDescriptor = generatedSerializer().descriptor
+
+        override fun serialize(encoder: Encoder, `value`: Permissions) {
+          val json = (encoder as JsonEncoder).json
+          val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
+          val content = mutableMapOf<String, JsonElement>()
+          known.forEach {
+            if (it.key != "additional") {
+              content[it.key] = it.value
+            }
+          }
+          value.additional?.forEach {
+            content[it.key] = json.encodeToJsonElement(String.serializer(), it.value)
+          }
+          encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
+        }
+
+        override fun deserialize(decoder: Decoder): Permissions {
+          val json = (decoder as JsonDecoder).json
+          val element = decoder.decodeSerializableValue(JsonObject.serializer())
+          val knownNames = setOf("issues", "checks", "metadata", "contents", "deployments")
+          val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
+          val additional = (element - knownNames)
+            .mapValues { json.decodeFromJsonElement(String.serializer(), it.value) }
+            .ifEmpty { null }
+          return known.copy(additional = additional)
+        }
       }
     }
   }
+
+  @OptIn(ExperimentalSerializationApi::class)
+  @Serializable
+  public data class ProjectCard(
+    public val id: Long,
+    public val url: String,
+    @SerialName("project_id")
+    public val projectId: Long,
+    @SerialName("project_url")
+    public val projectUrl: String,
+    @SerialName("column_name")
+    public val columnName: String,
+    @SerialName("previous_column_name")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val previousColumnName: String? = null,
+  )
+
+  @Serializable
+  public data class Rename(
+    public val from: String,
+    public val to: String,
+  )
 }
