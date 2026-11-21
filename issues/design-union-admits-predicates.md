@@ -1,6 +1,7 @@
 # Completing the union deserializers: a check per type instead of trying cases
 
-**Status:** proposed 2026-11-21, not started. Follows `design-deterministic-union-deserializers.md` (slices 1 to 5).
+**Status:** decided 2026-11-22 (see Decisions). Slice 1 (the checks, used by no union yet) is in `9de4a448`, see
+"Slice 1 results". Follows `design-deterministic-union-deserializers.md` (slices 1 to 5).
 **Scope:** how a generated `oneOf` / `anyOf` serializer selects its case where the decision tree is not exact.
 
 ## Where the unions stand
@@ -87,3 +88,74 @@ return when {
   exact. To measure on github.com and microsoft.com:graph before deciding where the fast path ends.
 - **Where the functions live.** A type is a case of several unions, in the model and in the client package: one
   function per type, next to it.
+
+## Decisions (2026-11-22)
+
+1. **A value two cases admit under the `Json` in use** (Ktor's `json()` is lenient, and a lenient `String` reads the
+   number `1`): between typed cases, the case the decision tree selects is asked first, so `[1, 2]` for
+   `string[] | integer[]` stays the integers. A free-form case is taken only when no other case admits the value, so
+   `[1]` for `string[] | any[]` is the strings under a lenient `Json` (it is the free-form array under the default one).
+2. **A value no case admits:** the case the tree selects is decoded, so that the error is that case's own, and says
+   which union and case it was. It is one decode of a case that is known to fail, for the message.
+3. `UnionSerializationException.errors`, its constructor and `deserializationPriority` are not deleted for now.
+4. Where the fast path ends is decided from the measurements (see "Measurements").
+
+## Slice 1 results (2026-11-22, `9de4a448`)
+
+For each model of `ApiTree.checkedModels()` the renderer adds `internal fun admitsX(value: JsonElement, json: Json):
+Boolean` to the file of the class `X` (`AdmitsRenderer.kt`): `admitsPet` for `Pet`, `admitsPet_Status` for the nested
+`Pet.Status`. The helpers they share are in a new file `Admits.kt` of the model package.
+
+- **Which models.** `UnionDecision.isExact`: a decision of only the kind of the value, a tag, and a choice among cases
+  that read a whole value alike. The cases of every other union are checked, and every model their values contain
+  (properties, items, values of a map, cases of a nested union, subtypes of a discriminated base). The first definition
+  also counted an enum, the shape of a number and a format as exact; slice 2 narrowed it, because those are the
+  decisions the renderer may not render as their check.
+- **An object** mirrors the class as it is rendered: a required property (`admitsRequired`), a required and nullable
+  one (`admitsNullable`: a missing key is `null` unless `explicitNulls`), an optional one (`admitsOptional`: missing,
+  `null` or a value, for `T? = null` and for `Optional<T>`), and `admitsKeys`, which refuses any other key unless
+  `ignoreUnknownKeys`. An object that keeps additional properties checks their values instead. A case with a tag
+  (`TaggedCaseSerializer`) checks it. A class around a value (`value class`) is the check of the value.
+- **An enum** of strings asks the descriptor of its own serializer (`admitsEnum`), so the names are not repeated; an
+  enum of numbers or booleans reads the primitive as its serializer does and compares the `value` of its entries; an
+  enum of JSON values uses the comparison of its serializer (`admitsJsonMember`).
+- **A union** with its own serializer: its decision tree, rendered a second time with each case asked where
+  `deserialize` decodes it, and `false` where it throws. So the check of a union is by construction what its
+  `deserialize` reads, also after the slices that change `deserialize`. A union read by kotlinx.serialization's class
+  discriminator, and a discriminated base, select the case by the tag and ask it.
+- **Primitives and formats** read the JSON value as the decoder of a JSON tree does: a string is a JSON string, and
+  any other primitive but `null` when `isLenient`; a number or boolean is read from the content, quoted or not; a
+  number that is not finite needs `allowSpecialFloatingPointValues`; `date-time`, `date` and `uuid` use `parseOrNull`
+  of the type (`LocalDate.Formats.ISO.parseOrNull`: kotlinx-datetime 0.7.1 has no `LocalDate.parseOrNull`).
+- With `coerceInputValues`, an unknown name of an enum property that has a default is dropped, and read as `null` for
+  a required nullable one without `explicitNulls`: `admitsOptionalEnum`, `admitsNullableEnum`.
+
+**Proof of agreement** (`UnionAdmitsRuntimeTest`, golden `client/union-admits`): each check and the real serializer
+run over the same values and must agree on every one, under ten `Json` configurations (default, `ignoreUnknownKeys`,
+`isLenient`, `coerceInputValues`, `explicitNulls = false`, both of those, `decodeEnumsCaseInsensitive`,
+`allowSpecialFloatingPointValues`, Ktor's `DefaultJson`, every setting). The values are about 60 atoms of every JSON
+kind and spelling, the examples of the model, and each example with every part in turn removed, replaced by each atom,
+or joined by an unknown key. Kinds: each primitive and format, a nullable value, enums of strings (also one with a
+member spelled `null`, and one with a `null` member), of integers, of numbers, of booleans and of JSON values, objects
+(every way a property is declared, no property, additional properties of any JSON and of integers), a map, arrays, a
+union by the kind, a union of an enum and a string, a union by a discriminator, a discriminated base, and one object
+with all of them, also through the generated client with a `MockEngine`. The test fails when a helper is broken on
+purpose (12 tests, for a string that ignores `isLenient` and a nullable property that ignores `explicitNulls`).
+
+Not covered by the agreement test: a `Json` with a `namingStrategy` (the checks compare the keys of the document), a
+union with tagged inline cases, a property of the null type.
+
+Found on the way: kotlinx.serialization throws `IndexOutOfBoundsException`, not a `SerializationException`, when a
+primitive serializer is given a JSON object or array at the top of `decodeFromJsonElement`. The generated unions only
+decode a primitive case after a check of the kind, so it does not reach a caller.
+
+Integration clients: every model that a union has to ask gets its check (github.com 201, openai 424), and `Admits.kt`.
+The round-trip baselines do not change: no union uses a check.
+
+Census at `9de4a448` (1,548 documents; 1,377 compile, 49 fail, 2 time out, 119 not run), compared with the run at
+`14fa14e5`: one document changed its outcome, intellifi.nl, which did not compile. A property referred to the read
+variant of a schema whose class is shared with an equal variant that was not checked, so the check it calls was not
+generated. Fixed in the commit after (`RenderConfig.checkedClassNames`: a class has the check when any variant of its
+schema is checked), and re-checked with `--filter intellifi.nl`. With the first definition of exact, 5,312 of the
+7,473 unions are not exact, and 9,869 models are checked. No compile error is in a generated check otherwise: the
+checks compile for 1,377 documents.
