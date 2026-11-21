@@ -588,4 +588,41 @@ val unionSiblingPropertiesSpec by testSuite {
         assertEquals(false, model is Model.Union, "$model")
         assertEquals(1, warnings.count { "oneOf" in it && "allOf" in it }, "$warnings")
     }
+
+    // `type` next to the union applies to each branch too (`issues/review-allof-oneof-anyof-2026-11-21.md`, 9).
+    test("wealthreader.com: a branch without a type has the type next to the union") {
+        val [model, warnings] = modelAndWarnings(
+            "Code",
+            """
+            "Code": { "type": "string", "oneOf": [{ "enum": ["a", "b"] }, { "format": "uuid" }] }
+            """,
+        )
+        val cases = assertIs<Model.Union>(model).cases.map { it.model }
+        assertIs<Model.Enum>(cases[0], "${cases[0]}")
+        assertIs<Model.Uuid>(cases[1], "${cases[1]}")
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("an integer next to the union is the type of a branch that only bounds it") {
+        val [model, _] = modelAndWarnings(
+            "Level",
+            """
+            "Level": { "type": "integer", "anyOf": [{ "minimum": 0, "maximum": 10 }, { "enum": [99] }] }
+            """,
+        )
+        val cases = assertIs<Model.Union>(model).cases.map { it.model }
+        assertEquals(1, cases.count { it is Model.Primitive.Int || it is Model.Primitive.Long }, cases.toString())
+        assertEquals(0, cases.count { it is Model.FreeFormJson }, cases.toString())
+    }
+
+    test("a branch with a type of its own keeps it") {
+        val [model, _] = modelAndWarnings(
+            "Value",
+            """
+            "Value": { "type": ["string", "integer"], "oneOf": [{ "type": "string" }, { "type": "integer" }] }
+            """,
+        )
+        val cases = assertIs<Model.Union>(model).cases.map { it.model }
+        assertIs<Model.Primitive.String>(cases[0])
+    }
 }

@@ -39,7 +39,7 @@ suspend fun ResolvedSchema.buildOneOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
-    val branches = withDeclaredNextTo(subtypes)
+    val branches = withDeclaredNextTo(withTypeNextTo(subtypes))
     branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
     val discriminator = resolveUnionDiscriminator(branches.declared)
     val dispatch = classifyDispatch(discriminator)
@@ -62,7 +62,7 @@ suspend fun ResolvedSchema.buildAnyOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
-    val combined = combiningBranchesThatCanBothHold(subtypes)
+    val combined = combiningBranchesThatCanBothHold(withTypeNextTo(subtypes))
     val branches = withDeclaredNextTo(combined)
     branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
     // Every branch can hold with every other: the `anyOf` is the one object of them all.
@@ -81,6 +81,25 @@ suspend fun ResolvedSchema.buildAnyOf(
         dispatch,
         isNullable || subtypes.hasNullableMember()
     )
+}
+
+/**
+ * The branches with the `type` declared next to the union, where it is one type that is no object: an inline branch
+ * that says nothing about the type is of it (`type: string, oneOf: [{enum: [a, b]}, {format: uuid}]`), as the
+ * keywords of a schema all apply. Without it such a branch is any JSON value. An object is given its `properties`
+ * ([withDeclaredNextTo]); a branch with a type of its own, or that is a `$ref` or a composite, is left as it is.
+ */
+private fun ResolvedSchema.withTypeNextTo(subtypes: List<ReferenceOr<Schema>>): List<ReferenceOr<Schema>> {
+    val type = (schema.type as? Type.Basic)?.takeIf { it != Type.Basic.Object && it != Type.Basic.Null } ?: return subtypes
+    val typed = subtypes.map { branch ->
+        val inline = (branch as? ReferenceOr.Value<Schema>)?.value
+        if (inline == null || inline.type != null || !inline.allOf.isNullOrEmpty() ||
+            !inline.oneOf.isNullOrEmpty() || !inline.anyOf.isNullOrEmpty()
+        ) branch
+        else ReferenceOr.value(inline.copy(type = type))
+    }
+    // The same list when nothing changed: the branches are compared by identity further on.
+    return if (typed == subtypes) subtypes else typed
 }
 
 /**
