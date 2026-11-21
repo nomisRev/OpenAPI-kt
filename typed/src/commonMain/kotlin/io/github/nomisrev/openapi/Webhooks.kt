@@ -106,11 +106,32 @@ internal fun OpenAPI.unreferencedSchemasWarning(): String? {
     val components = document["components"] as? JsonObject ?: JsonObject(emptyMap())
     val visited = mutableSetOf<Pair<String, String>>()
     val pending = ArrayDeque<JsonElement>(listOfNotNull(document["paths"], document["webhooks"]))
-    while (pending.isNotEmpty()) {
-        pending.removeLast().references().forEach { [section, name] ->
-            if (visited.add(section to name)) (components[section] as? JsonObject)?.get(name)?.let(pending::addLast)
+    fun follow() {
+        while (pending.isNotEmpty()) {
+            pending.removeLast().references().forEach { [section, name] ->
+                if (visited.add(section to name)) (components[section] as? JsonObject)?.get(name)?.let(pending::addLast)
+            }
         }
     }
+    follow()
+    // A base with a discriminator selects every schema that extends it through `allOf`, also without a mapping that
+    // names it: those are its cases, generated under it, and what they refer to is used.
+    val schemas = components["schemas"] as? JsonObject ?: JsonObject(emptyMap())
+    val cases = mutableSetOf<String>()
+    fun JsonElement.extendsACase(): Boolean = ((this as? JsonObject)?.get("allOf") as? JsonArray).orEmpty().any { member ->
+        val parent = ((member as? JsonObject)?.get("\$ref") as? JsonPrimitive)?.content?.removePrefix("#/components/schemas/")
+        parent != null && ("schemas" to parent) in visited &&
+            (parent in cases || (schemas[parent] as? JsonObject)?.containsKey("discriminator") == true)
+    }
+    do {
+        val found = schemas.filter { [name, schema] -> ("schemas" to name) !in visited && schema.extendsACase() }
+        found.forEach { [name, schema] ->
+            cases += name
+            visited += "schemas" to name
+            pending.addLast(schema)
+        }
+        follow()
+    } while (found.isNotEmpty())
     val unreferenced = this.components.schemas.keys.filter { ("schemas" to it) !in visited }
     if (unreferenced.isEmpty()) return null
     val shown = unreferenced.take(MAX_LISTED).joinToString()

@@ -91,6 +91,31 @@ val WebhookModelsSpec by testSuite {
         }
     """.trimIndent()
 
+    // A base with a discriminator and no mapping selects every schema that extends it: they are its cases, generated
+    // under it (`Pet.Cat`), though nothing refers to them by name.
+    val withSubtypes = """
+        { "openapi": "3.0.3", "info": { "title": "Repro", "version": "1" },
+          "paths": { "/pets": { "get": { "responses": { "200": { "description": "ok",
+            "content": { "application/json": { "schema": ${ref("Pet")} } } } } } } },
+          "components": { "schemas": {
+            "Pet": { "type": "object", "required": ["petType"], "properties": { "petType": { "type": "string" } },
+              "discriminator": { "propertyName": "petType" } },
+            "Cat": { "allOf": [ ${ref("Pet")}, { "type": "object", "properties": { "toy": ${ref("Toy")} } } ] },
+            "Kitten": { "allOf": [ ${ref("Cat")}, { "type": "object", "properties": { "age": { "type": "integer" } } } ] },
+            "Toy": { "type": "object", "properties": { "name": { "type": "string" } } },
+            "Orphan": { "type": "object" }
+          } }
+        }
+    """.trimIndent()
+
+    test("schemas that extend a referenced base with a discriminator are its cases, not unreferenced") {
+        val warnings = tree(withSubtypes).warnings.filter { "not referenced" in it }
+        assertEquals(
+            listOf("1 component schema is not referenced by any operation or webhook and is not generated: Orphan"),
+            warnings,
+        )
+    }
+
     test("component schemas no operation or webhook refers to are reported, also through other unreferenced ones") {
         val warnings = tree(withOrphans).warnings.filter { "not referenced" in it }
         assertEquals(
