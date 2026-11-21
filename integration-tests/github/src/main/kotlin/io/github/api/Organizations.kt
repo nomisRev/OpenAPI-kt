@@ -31,18 +31,8 @@ import kotlin.String
 import kotlin.collections.List
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.InternalSerializationApi
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PolymorphicKind
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.descriptors.buildSerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.JsonDecoder
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 
 public class Organizations internal constructor(
   private val __client: HttpClient,
@@ -660,50 +650,10 @@ public class Organizations internal constructor(
                 ;
               }
 
-              /**
-               * The type of pricing for the budget
-               */
-              @Serializable(with = BudgetType.Serializer::class)
-              public sealed interface BudgetType {
-                @Serializable
-                public enum class ProductPricing : BudgetType {
-                  ProductPricing,
-                }
-
-                @Serializable
-                public enum class SkuPricing : BudgetType {
-                  SkuPricing,
-                }
-
-                public object Serializer : KSerializer<BudgetType> {
-                  @OptIn(
-                    InternalSerializationApi::class,
-                    ExperimentalSerializationApi::class,
-                  )
-                  override val descriptor: SerialDescriptor =
-                      buildSerialDescriptor("io.github.api.Organizations.OrgPath.Settings.Billing.Budgets.BudgetIdPath.Patch.BudgetType", PolymorphicKind.SEALED) {
-                    element("ProductPricing", ProductPricing.serializer().descriptor)
-                    element("SkuPricing", SkuPricing.serializer().descriptor)
-                  }
-
-                  override fun deserialize(decoder: Decoder): BudgetType {
-                    val value = decoder.decodeSerializableValue(JsonElement.serializer())
-                    val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-                    if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
-                    return when (value.content) {
-                      "ProductPricing" -> json.decodeFromJsonElement(ProductPricing.serializer(), value)
-                      "SkuPricing" -> json.decodeFromJsonElement(SkuPricing.serializer(), value)
-                      else -> throw UnionSerializationException(value, "expected one of [ProductPricing, SkuPricing]")
-                    }
-                  }
-
-                  override fun serialize(encoder: Encoder, `value`: BudgetType) {
-                    when(value) {
-                      is ProductPricing -> encoder.encodeSerializableValue(ProductPricing.serializer(), value)
-                      is SkuPricing -> encoder.encodeSerializableValue(SkuPricing.serializer(), value)
-                    }
-                  }
-                }
+              @Serializable
+              public enum class BudgetType {
+                ProductPricing,
+                SkuPricing,
               }
 
               @OptIn(ExperimentalSerializationApi::class)
@@ -791,50 +741,10 @@ public class Organizations internal constructor(
                       ;
                     }
 
-                    /**
-                     * The type of pricing for the budget
-                     */
-                    @Serializable(with = BudgetType.Serializer::class)
-                    public sealed interface BudgetType {
-                      @Serializable
-                      public enum class ProductPricing : BudgetType {
-                        ProductPricing,
-                      }
-
-                      @Serializable
-                      public enum class SkuPricing : BudgetType {
-                        SkuPricing,
-                      }
-
-                      public object Serializer : KSerializer<BudgetType> {
-                        @OptIn(
-                          InternalSerializationApi::class,
-                          ExperimentalSerializationApi::class,
-                        )
-                        override val descriptor: SerialDescriptor =
-                            buildSerialDescriptor("io.github.api.Organizations.OrgPath.Settings.Billing.Budgets.BudgetIdPath.Patch.Response.Ok.Budget.BudgetType", PolymorphicKind.SEALED) {
-                          element("ProductPricing", ProductPricing.serializer().descriptor)
-                          element("SkuPricing", SkuPricing.serializer().descriptor)
-                        }
-
-                        override fun deserialize(decoder: Decoder): BudgetType {
-                          val value = decoder.decodeSerializableValue(JsonElement.serializer())
-                          val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-                          if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
-                          return when (value.content) {
-                            "ProductPricing" -> json.decodeFromJsonElement(ProductPricing.serializer(), value)
-                            "SkuPricing" -> json.decodeFromJsonElement(SkuPricing.serializer(), value)
-                            else -> throw UnionSerializationException(value, "expected one of [ProductPricing, SkuPricing]")
-                          }
-                        }
-
-                        override fun serialize(encoder: Encoder, `value`: BudgetType) {
-                          when(value) {
-                            is ProductPricing -> encoder.encodeSerializableValue(ProductPricing.serializer(), value)
-                            is SkuPricing -> encoder.encodeSerializableValue(SkuPricing.serializer(), value)
-                          }
-                        }
-                      }
+                    @Serializable
+                    public enum class BudgetType {
+                      ProductPricing,
+                      SkuPricing,
                     }
                   }
                 }

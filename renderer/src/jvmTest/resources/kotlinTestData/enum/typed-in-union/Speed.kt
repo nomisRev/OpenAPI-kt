@@ -24,26 +24,26 @@ import kotlinx.serialization.json.doubleOrNull
 
 @Serializable(with = Speed.Serializer::class)
 public sealed interface Speed {
-  @Serializable(with = CaseLong.Serializer::class)
-  public enum class CaseLong(
+  @Serializable(with = Value300Or600.Serializer::class)
+  public enum class Value300Or600(
     public val `value`: Long,
   ) : Speed {
     `300`(300L),
     `600`(600L),
     ;
 
-    internal object Serializer : KSerializer<CaseLong> {
+    internal object Serializer : KSerializer<Value300Or600> {
       override val descriptor: SerialDescriptor =
-          PrimitiveSerialDescriptor("CaseLong", PrimitiveKind.LONG)
+          PrimitiveSerialDescriptor("Value300Or600", PrimitiveKind.LONG)
 
-      override fun serialize(encoder: Encoder, `value`: CaseLong) {
+      override fun serialize(encoder: Encoder, `value`: Value300Or600) {
         encoder.encodeLong(value.value)
       }
 
-      override fun deserialize(decoder: Decoder): CaseLong {
+      override fun deserialize(decoder: Decoder): Value300Or600 {
         val value = decoder.decodeLong()
-        val member = CaseLong.entries.firstOrNull { it.value == value }
-        return member ?: throw SerializationException("""CaseLong has no member with value $value""")
+        val member = Value300Or600.entries.firstOrNull { it.value == value }
+        return member ?: throw SerializationException("""Value300Or600 has no member with value $value""")
       }
     }
   }
@@ -61,7 +61,7 @@ public sealed interface Speed {
     )
     override val descriptor: SerialDescriptor =
         buildSerialDescriptor("io.github.nomisrev.render.test.enum.typed.in_.union.Speed", PolymorphicKind.SEALED) {
-      element("CaseLong", CaseLong.serializer().descriptor)
+      element("Value300Or600", Value300Or600.serializer().descriptor)
       element("CaseString", String.serializer().descriptor)
     }
 
@@ -70,14 +70,14 @@ public sealed interface Speed {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.decodeFromJsonElement(CaseLong.serializer(), value)
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.decodeFromJsonElement(Value300Or600.serializer(), value)
         else -> throw UnionSerializationException(value, "expected a string or a number")
       }
     }
 
     override fun serialize(encoder: Encoder, `value`: Speed) {
       when(value) {
-        is CaseLong -> encoder.encodeSerializableValue(CaseLong.serializer(), value)
+        is Value300Or600 -> encoder.encodeSerializableValue(Value300Or600.serializer(), value)
         is CaseString -> encoder.encodeSerializableValue(String.serializer(), value.value)
       }
     }

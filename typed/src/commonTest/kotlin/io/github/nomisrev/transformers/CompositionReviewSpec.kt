@@ -107,4 +107,38 @@ val compositionReviewSpec by testSuite {
         }
         assertEquals(listOf("Default", "Cat"), cases)
     }
+
+    // A `oneOf` / `anyOf` of single values admits what an `enum` of them does: the same type.
+    test("a union of constants of one type is the enum of them") {
+        val [model, _] = modelAndWarnings("Level", """"Level": { "oneOf": [{ "const": "low" }, { "const": "high" }] }""")
+        val enum = assertIs<Model.Enum>(model, "$model")
+        assertEquals(listOf("low", "high"), enum.values.map { it.rawValue })
+        assertEquals(NamingContext.reference("Level", SchemaContext.Null), enum.context)
+    }
+
+    test("a union of constants of several types is the enum of JSON values that `enum` is") {
+        val [union, _] = modelAndWarnings(
+            "Label",
+            """"Label": { "anyOf": [{ "const": "a" }, { "type": "string", "enum": ["b"] }, { "const": 1 }] }""",
+        )
+        val [enum, _] = modelAndWarnings("Label", """"Label": { "enum": ["a", "b", 1] }""")
+        assertEquals(enum, union)
+    }
+
+    test("a branch that is more than one value keeps the union") {
+        val [model, _] = modelAndWarnings(
+            "Level",
+            """"Level": { "oneOf": [{ "const": "low" }, { "type": "string" }] }""",
+        )
+        assertIs<Model.Union>(model, "$model")
+    }
+
+    test("an enum of integers next to an integer is named after its values") {
+        val [model, _] = modelAndWarnings(
+            "Level",
+            """"Level": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "integer", "enum": [98, 99] }] }""",
+        )
+        val enum = assertIs<Model.Enum>(assertIs<Model.Union>(model).cases.last().model)
+        assertEquals("Value98Or99", (enum.context.nested.last() as NamingContext.UnionCase).value)
+    }
 }

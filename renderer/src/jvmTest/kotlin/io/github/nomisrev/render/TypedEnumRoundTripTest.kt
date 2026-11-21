@@ -56,9 +56,9 @@ class TypedEnumRoundTripTest {
     /** An integer enum next to a string is not an open enum, which is a string; it is told apart by its JSON type. */
     @Test
     fun anIntegerEnumNextToAStringIsAnOrdinaryUnion() {
-        assertEquals(Speed.CaseLong.`600`, json.decodeFromString<Speed>("600"))
+        assertEquals(Speed.Value300Or600.`600`, json.decodeFromString<Speed>("600"))
         assertEquals(Speed.CaseString("fast"), json.decodeFromString<Speed>("\"fast\""))
-        assertEquals("600", json.encodeToString<Speed>(Speed.CaseLong.`600`))
+        assertEquals("600", json.encodeToString<Speed>(Speed.Value300Or600.`600`))
         assertEquals("\"fast\"", json.encodeToString<Speed>(Speed.CaseString("fast")))
     }
 

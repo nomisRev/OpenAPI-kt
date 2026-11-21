@@ -30,25 +30,25 @@ public sealed interface Level {
     public val `value`: Long,
   ) : Level
 
-  @Serializable(with = CaseLong2.Serializer::class)
-  public enum class CaseLong2(
+  @Serializable(with = Value99.Serializer::class)
+  public enum class Value99(
     public val `value`: Long,
   ) : Level {
     `99`(99L),
     ;
 
-    internal object Serializer : KSerializer<CaseLong2> {
+    internal object Serializer : KSerializer<Value99> {
       override val descriptor: SerialDescriptor =
-          PrimitiveSerialDescriptor("CaseLong2", PrimitiveKind.LONG)
+          PrimitiveSerialDescriptor("Value99", PrimitiveKind.LONG)
 
-      override fun serialize(encoder: Encoder, `value`: CaseLong2) {
+      override fun serialize(encoder: Encoder, `value`: Value99) {
         encoder.encodeLong(value.value)
       }
 
-      override fun deserialize(decoder: Decoder): CaseLong2 {
+      override fun deserialize(decoder: Decoder): Value99 {
         val value = decoder.decodeLong()
-        val member = CaseLong2.entries.firstOrNull { it.value == value }
-        return member ?: throw SerializationException("""CaseLong2 has no member with value $value""")
+        val member = Value99.entries.firstOrNull { it.value == value }
+        return member ?: throw SerializationException("""Value99 has no member with value $value""")
       }
     }
   }
@@ -61,7 +61,7 @@ public sealed interface Level {
     override val descriptor: SerialDescriptor =
         buildSerialDescriptor("io.github.nomisrev.render.test.client.union.sibling.properties.Level", PolymorphicKind.SEALED) {
       element("CaseLong", Long.serializer().descriptor)
-      element("CaseLong2", CaseLong2.serializer().descriptor)
+      element("Value99", Value99.serializer().descriptor)
     }
 
     override fun deserialize(decoder: Decoder): Level {
@@ -69,7 +69,7 @@ public sealed interface Level {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
       return when (value.longOrNull) {
-        99L -> json.decodeFromJsonElement(CaseLong2.serializer(), value)
+        99L -> json.decodeFromJsonElement(Value99.serializer(), value)
         else -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
       }
     }
@@ -77,7 +77,7 @@ public sealed interface Level {
     override fun serialize(encoder: Encoder, `value`: Level) {
       when(value) {
         is CaseLong -> encoder.encodeSerializableValue(Long.serializer(), value.value)
-        is CaseLong2 -> encoder.encodeSerializableValue(CaseLong2.serializer(), value)
+        is Value99 -> encoder.encodeSerializableValue(Value99.serializer(), value)
       }
     }
   }

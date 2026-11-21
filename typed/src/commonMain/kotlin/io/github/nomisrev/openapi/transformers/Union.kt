@@ -7,6 +7,7 @@ import io.github.nomisrev.openapi.isJsonPrimitiveEnum
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.UnionDispatch
 import io.github.nomisrev.openapi.enumLikeValues
+import io.github.nomisrev.openapi.enumMembers
 import io.github.nomisrev.openapi.parser.AdditionalProperties
 import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.ResolvedSchema
@@ -39,6 +40,7 @@ suspend fun ResolvedSchema.buildOneOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
+    constantsOrNull(subtypes)?.let { return collapsedUnion(singleBranch(ReferenceOr.value(it), context), subtypes) }
     val branches = withDeclaredNextTo(withTypeNextTo(withDefaultBranch(subtypes)))
     branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
     val discriminator = resolveUnionDiscriminator(branches.declared)
@@ -62,6 +64,7 @@ suspend fun ResolvedSchema.buildAnyOf(
     context: SchemaContext,
     subtypes: List<ReferenceOr<Schema>>,
 ): Model {
+    constantsOrNull(subtypes)?.let { return collapsedUnion(singleBranch(ReferenceOr.value(it), context), subtypes) }
     val combined = combiningBranchesThatCanBothHold(withTypeNextTo(withDefaultBranch(subtypes)))
     val branches = withDeclaredNextTo(combined)
     branches.single?.let { return collapsedUnion(singleBranch(it, context), subtypes) }
@@ -82,6 +85,30 @@ suspend fun ResolvedSchema.buildAnyOf(
         isNullable || subtypes.hasNullableMember()
     )
 }
+
+/**
+ * A union whose every branch is one value (`oneOf: [{const: a}, {const: b}, {const: 1}]`, or enums of one member)
+ * admits what `enum: [a, b, 1]` does: that enum, so that both spellings are one type. `null` when a branch is more
+ * than one value, is a `$ref`, or there are keywords next to the union that shape it.
+ */
+context(ctx: Registry.Scope)
+private suspend fun ResolvedSchema.constantsOrNull(subtypes: List<ReferenceOr<Schema>>): Schema? {
+    if (schema.discriminator != null || !schema.properties.isNullOrEmpty() || schema.enumLikeValues() != null) return null
+    val branches = subtypes.filterNot { it.peek().isNull() }
+    if (branches.size < 2) return null
+    val constants = branches.map { branch ->
+        val inline = (branch as? ReferenceOr.Value<Schema>)?.value ?: return null
+        val members = inline.enumMembers()?.singleOrNull() ?: return null
+        val primitive = inline.type == null || inline.type in ConstantTypes
+        // Only the value, and what says of which type it is: nothing else the enum would lose.
+        if (!primitive || inline.copy(enum = null, `const` = null, type = null, description = null, title = null) != Schema()) return null
+        inline.type to members
+    }
+    val type = (schema.type as? Type.Basic)?.takeIf { it in ConstantTypes } ?: constants.map { it.first }.distinct().singleOrNull()
+    return Schema(type = type, enum = constants.map { it.second }.distinct())
+}
+
+private val ConstantTypes = setOf(Type.Basic.String, Type.Basic.Integer, Type.Basic.Number, Type.Basic.Boolean)
 
 /**
  * The branches with the `type` declared next to the union, where it is one type that is no object: an inline branch
@@ -1158,7 +1185,11 @@ private fun Schema.unionCaseName(index: Int): String {
 
         Type.Basic.Number -> if (format == "float") "CaseFloat" else "CaseDouble"
         Type.Basic.Boolean -> "CaseBoolean"
-        Type.Basic.Integer -> if (format == "int32") "CaseInt" else "CaseLong"
+        // An enum of integers is named after its values, as one of strings is (`AOrB`): `Value98Or99`.
+        Type.Basic.Integer -> enumLikeValues()?.filterNotNull()
+            ?.takeIf { values -> values.isNotEmpty() && values.all { value -> value.all(Char::isDigit) } }
+            ?.joinToString(separator = "Or", prefix = "Value")?.takeIf { it.length < MAX_CODE_LENGTH }
+            ?: if (format == "int32") "CaseInt" else "CaseLong"
 
         Type.Basic.String -> when {
             enumLikeValues() != null -> enumLikeValues()?.filterNotNull()?.joinToString(separator = "Or") {

@@ -214,7 +214,7 @@ class UnionSiblingPropertiesRuntimeTest {
         assertEquals(Code.AOrB.A, api("\"a\"").codes.get())
         assertTrue(decode<Code>("\"123e4567-e89b-12d3-a456-426614174000\"") is Code.CaseUuid)
         assertEquals(Level.CaseLong(5), api("5").levels.get())
-        assertEquals(Level.CaseLong2.`99`, decode<Level>("99"))
+        assertEquals(Level.Value99.`99`, decode<Level>("99"))
         assertFailsWith<SerializationException> { decode<Level>("\"high\"") }
     }
 }
