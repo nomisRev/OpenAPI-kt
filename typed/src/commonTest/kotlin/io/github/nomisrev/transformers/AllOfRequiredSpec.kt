@@ -116,6 +116,26 @@ val allOfRequiredSpec by testSuite {
         assertEquals(setOf("id", "extra"), it.required())
     }
 
+    // A member whose `anyOf` / `oneOf` only lists `required` constrains the object, as it does next to `properties`:
+    // it is no union of two cases with the same properties (digitalocean.com).
+    merged(
+        "a member that is an anyOf of required only constrains the object",
+        ref("Pet"),
+        """{ "anyOf": [{ "required": ["id"] }, { "required": ["name"] }] }"""
+    ) {
+        assertEquals(setOf("id", "name"), it.properties.keys)
+        assertEquals(setOf("id"), it.required())
+    }
+
+    merged(
+        "a member that is a oneOf of required only constrains the object",
+        ref("Pet"),
+        """{ "type": "object", "oneOf": [{ "required": ["id"] }, { "required": ["name"] }] }"""
+    ) {
+        assertEquals(setOf("id", "name"), it.properties.keys)
+        assertEquals(setOf("id"), it.required())
+    }
+
     // A member that is an `allOf` itself: what its members require is required of the whole, as what its members
     // declare is declared (zoom.us, beezup.com).
     merged(

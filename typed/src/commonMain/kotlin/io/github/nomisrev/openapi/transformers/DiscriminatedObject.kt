@@ -2,6 +2,7 @@
 
 package io.github.nomisrev.openapi.transformers
 
+import io.github.nomisrev.openapi.pipeline.plugins.composite.unionBranchesOnlyConstrain
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.effectiveMaximum
@@ -869,6 +870,9 @@ context(ctx: Registry.Scope)
 private suspend fun Schema.mergeNonNull(other: Schema): Schema = when {
     this == other -> this
     !allOf.isNullOrEmpty() || !other.allOf.isNullOrEmpty() -> mergeNestedAllOf(other)
+    // Branches of `required` only constrain the object the members declare: they are no cases to merge with.
+    unionBranchesOnlyConstrain() -> withoutConstraintBranches().mergeNonNull(other)
+    other.unionBranchesOnlyConstrain() -> mergeNonNull(other.withoutConstraintBranches())
     compositeUnionOrNull() != null || other.compositeUnionOrNull() != null -> mergeCompositeUnion(other)
     enumLikeValues()?.isNotEmpty() == true || other.enumLikeValues()?.isNotEmpty() == true -> mergeEnum(other)
     type != null && type == other.type -> when (type!!) {
@@ -961,6 +965,24 @@ private fun Type?.describe(): String = when (this) {
     is Type.Basic -> value
     is Type.Array -> types.joinToString(prefix = "[", postfix = "]") { it.value }
     null -> "any"
+}
+
+/**
+ * This member of an `allOf` without its `oneOf` / `anyOf` of `required` only, which is the JSON Schema idiom for "at
+ * least one of these properties" ([unionBranchesOnlyConstrain]): the merged object has every declared property, and
+ * which of them must be present is not enforced, with a warning.
+ */
+context(ctx: Registry.Scope)
+private fun Schema.withoutConstraintBranches(): Schema {
+    val keyword = if (oneOf.isNullOrEmpty()) "anyOf" else "oneOf"
+    val branches = listOfNotNull(oneOf, anyOf).flatten().mapNotNull { (it as? ReferenceOr.Value)?.value }
+    ctx.registry().warn(
+        "A member of an allOf has a `$keyword` that only lists required properties " +
+            "(${branches.joinToString(" | ") { "[${it.required.joinToString()}]" }}), which is a constraint on the " +
+            "object, not alternative types. The type has all declared properties; \"at least one of\" / " +
+            "\"one of these property sets\" is not enforced by the generated type."
+    )
+    return copy(oneOf = null, anyOf = null)
 }
 
 context(ctx: Registry.Scope)
