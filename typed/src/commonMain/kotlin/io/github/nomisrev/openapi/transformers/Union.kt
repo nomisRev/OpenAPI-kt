@@ -17,6 +17,8 @@ import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.parser.Schema.Type
 import io.github.nomisrev.openapi.pipeline.plugins.composite.singleBranch
 import io.github.nomisrev.openapi.registry.peek
+import io.github.nomisrev.openapi.pipeline.plugins.composite.hasUnionBranches
+import io.github.nomisrev.openapi.pipeline.plugins.composite.unionBranchesOnlyConstrain
 import io.github.nomisrev.openapi.registry.resolve
 import io.github.nomisrev.openapi.registry.schemaName
 import io.github.nomisrev.openapi.registry.hasNullableMember
@@ -102,8 +104,9 @@ private suspend fun ResolvedSchema.collapsedUnion(model: Model, subtypes: List<R
  */
 context(ctx: Registry.Scope)
 private suspend fun ResolvedSchema.withDeclaredNextTo(subtypes: List<ReferenceOr<Schema>>): UnionBranches {
-    val properties = schema.properties.orEmpty()
-    if (properties.isEmpty() && schema.required.isEmpty()) return UnionBranches(subtypes, subtypes)
+    val nextTo = declaredNextTo()
+    val properties = nextTo.properties.orEmpty()
+    if (properties.isEmpty() && nextTo.required.isEmpty()) return UnionBranches(subtypes, subtypes)
     val declared = mutableListOf<ReferenceOr<Schema>>()
     val modelled = mutableListOf<ReferenceOr<Schema>>()
     val mergedInline = mutableListOf<Schema>()
@@ -116,8 +119,8 @@ private suspend fun ResolvedSchema.withDeclaredNextTo(subtypes: List<ReferenceOr
             // (atlassian.com). `required` alone applies to the properties the branch declares: one that names a
             // property of another branch (shipengine.com requires `shipment_id` and `shipment` of branches that
             // declare one each) is not a property to generate.
-            own = if (properties.isNotEmpty()) Schema(required = schema.required, properties = properties)
-            else Schema(required = schema.required.filter { it in alone.properties.orEmpty() })
+            own = if (properties.isNotEmpty()) Schema(required = nextTo.required, properties = properties)
+            else Schema(required = nextTo.required.filter { it in alone.properties.orEmpty() })
             // Only whether they merge, and to what: the case is modelled from the `allOf`, as one written in the
             // document is.
             own.merge(target).takeUnless { it.sameObjectAs(alone) }
@@ -141,6 +144,38 @@ private suspend fun ResolvedSchema.withDeclaredNextTo(subtypes: List<ReferenceOr
 }
 
 /**
+ * The `properties` and `required` that apply to every branch of this union: those declared next to it, and those of
+ * the members of an `allOf` next to it, which is one more keyword that applies (shipengine.com:
+ * `allOf: [{$ref: options}], oneOf: [{$ref: byId}, {$ref: byShipment}]`). Only those: a union next to an `allOf`
+ * whose members declare no properties is not modelled as a union, see [isUnionNextToAllOf].
+ */
+context(ctx: Registry.Scope)
+private suspend fun ResolvedSchema.declaredNextTo(): Schema {
+    val own = Schema(required = schema.required, properties = schema.properties)
+    val members = schema.allOf.orEmpty().filterNot { it.peek().isNull() }
+    if (members.isEmpty()) return own
+    val merged = members.map { it.peek() }.reduce { acc, member -> acc.merge(member) }.merge(own)
+    return Schema(required = merged.required, properties = merged.properties)
+}
+
+/**
+ * Whether this schema, with an `allOf` next to its `oneOf` / `anyOf`, is the union: the `allOf` members declare
+ * properties, which each case then has ([declaredNextTo]), and the branches are more than constraints of them.
+ * Otherwise it is the `allOf`, as it is without the union.
+ */
+context(ctx: Registry.Scope)
+internal suspend fun ResolvedSchema.isUnionNextToAllOf(): Boolean {
+    val members = schema.allOf.orEmpty().filterNot { it.peek().isNull() }
+    if (members.isEmpty() || !schema.hasUnionBranches() || schema.unionBranchesOnlyConstrain()) return false
+    return try {
+        members.map { it.peek() }.reduce { acc, member -> acc.merge(member) }.properties.orEmpty().isNotEmpty()
+    } catch (_: IllegalArgumentException) {
+        // The `allOf` reports its members that cannot be merged.
+        false
+    }
+}
+
+/**
  * The cases with the properties they inherit from next to the union ([Model.Object.inherited]): those every case has
  * with the type declared there. GitHub's check runs inherit `name` and `output`, not the `status` each branch narrows;
  * a property a branch only requires is inherited, as a case may require what the union leaves optional. The model of
@@ -155,7 +190,7 @@ private suspend fun List<Model.Union.Case>.inheritingDeclaredNextTo(
     union: ResolvedSchema,
     context: SchemaContext,
 ): List<Model.Union.Case> {
-    val declared = union.schema.properties?.takeIf { it.isNotEmpty() } ?: return this
+    val declared = union.declaredNextTo().properties?.takeIf { it.isNotEmpty() } ?: return this
     val objects = map { case ->
         (case.model as? Model.Object)?.takeIf { model ->
             model.context.head == union.name.head && model.context.nested.dropLast(1) == union.name.nested &&

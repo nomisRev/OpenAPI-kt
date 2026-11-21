@@ -27,6 +27,8 @@ public class Api internal constructor(
 
   public val statements: Statements = Statements(__client)
 
+  public val ratess: Ratess = Ratess(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

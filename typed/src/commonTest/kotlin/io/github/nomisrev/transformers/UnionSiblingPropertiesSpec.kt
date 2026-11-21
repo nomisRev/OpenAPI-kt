@@ -422,4 +422,85 @@ val unionSiblingPropertiesSpec by testSuite {
         assertEquals(listOf(listOf("-> Call"), listOf("-> Text")), model.cases())
         assertEquals(emptyList(), warnings)
     }
+
+    // `allOf` next to the union (`issues/allof-next-to-oneof-drops-the-branches.md`): its members are keywords next
+    // to the union as `properties` are.
+    val shipments = """
+        "Options": { "type": "object", "properties": { "rate_options": { "type": "object", "properties": { "carrier": { "type": "string" } } } } },
+        "ById": { "type": "object", "properties": { "shipment_id": { "type": "string" } } },
+        "ByShipment": { "type": "object", "properties": { "shipment": { "type": "string" } } }
+    """.trimIndent()
+
+    test("shipengine.com: each case of a union next to `allOf` has the properties of the `allOf` and of its branch") {
+        val [model, warnings] = modelAndWarnings(
+            "Rates",
+            """
+            $shipments,
+            "Rates": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["shipment_id", "shipment"],
+              "allOf": [${ref("Options")}],
+              "oneOf": [${ref("ById")}, ${ref("ByShipment")}]
+            }
+            """,
+        )
+        assertIs<Model.OneOf>(model)
+        assertEquals(listOf(listOf("rate_options", "shipment_id!"), listOf("rate_options", "shipment!")), model.cases())
+        assertEquals(listOf(setOf("rate_options"), setOf("rate_options")), model.inherited())
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("shipengine.com: `required` next to the union applies to a property of the `allOf`, and the same for anyOf") {
+        val [model, warnings] = modelAndWarnings(
+            "Rates",
+            """
+            $shipments,
+            "Rates": {
+              "required": ["rate_options"],
+              "properties": { "note": { "type": "string" } },
+              "allOf": [${ref("Options")}],
+              "anyOf": [${ref("ById")}, ${ref("ByShipment")}]
+            }
+            """,
+        )
+        assertIs<Model.AnyOf>(model)
+        assertEquals(
+            listOf(listOf("rate_options!", "note", "shipment_id"), listOf("rate_options!", "note", "shipment")),
+            model.cases(),
+        )
+        assertEquals(listOf(setOf("rate_options", "note"), setOf("rate_options", "note")), model.inherited())
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("branches next to `allOf` that only constrain it leave the object of the `allOf`") {
+        val [model, warnings] = modelAndWarnings(
+            "Rates",
+            """
+            "Both": { "type": "object", "properties": { "shipment_id": { "type": "string" }, "shipment": { "type": "string" } } },
+            "Rates": {
+              "allOf": [${ref("Both")}],
+              "properties": { "note": { "type": "string" } },
+              "anyOf": [{ "required": ["shipment_id"] }, { "required": ["shipment"] }]
+            }
+            """,
+        )
+        assertEquals(setOf("shipment_id", "shipment", "note"), assertIs<Model.Object>(model).properties.keys)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("a union next to an `allOf` that declares no properties is not generated, with a warning") {
+        val [model, warnings] = modelAndWarnings(
+            "Code",
+            """
+            "Code": {
+              "allOf": [{ "type": "string", "minLength": 2 }],
+              "oneOf": [{ "type": "string", "format": "uuid" }, { "type": "string", "maxLength": 3 }]
+            }
+            """,
+        )
+        // The named string the `allOf` is, as before.
+        assertEquals(false, model is Model.Union, "$model")
+        assertEquals(1, warnings.count { "oneOf" in it && "allOf" in it }, "$warnings")
+    }
 }

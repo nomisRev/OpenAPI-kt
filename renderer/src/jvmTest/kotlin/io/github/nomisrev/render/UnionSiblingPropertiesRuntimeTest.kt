@@ -3,6 +3,7 @@ package io.github.nomisrev.render
 import io.github.nomisrev.render.test.client.union.sibling.properties.Api
 import io.github.nomisrev.render.test.client.union.sibling.properties.CheckRun
 import io.github.nomisrev.render.test.client.union.sibling.properties.EntityData
+import io.github.nomisrev.render.test.client.union.sibling.properties.Rates
 import io.github.nomisrev.render.test.client.union.sibling.properties.ReadyToPay
 import io.github.nomisrev.render.test.client.union.sibling.properties.Record
 import io.github.nomisrev.render.test.client.union.sibling.properties.Result
@@ -167,5 +168,23 @@ class UnionSiblingPropertiesRuntimeTest {
         )
         assertDecodes<Statement>("{\"documentId\":\"d\",\"author\":\"a\"}", Statement.Authored(documentId = "d", author = "a"))
         assertCaseError<Statement>("{\"balance\":1.5}", "documentId")
+    }
+
+    /** shipengine.com: `allOf` next to the `oneOf`. Before, the schema was its `allOf` alone, without the branches. */
+    @Test
+    fun everyCaseHasThePropertiesOfTheAllOfNextToTheUnion(): Unit = runBlocking {
+        val options = Rates.RateOptions(carrier = "c")
+        assertEquals(
+            Rates.ShipmentIdRequest(rateOptions = options, shipmentId = "s"),
+            api("{\"rate_options\":{\"carrier\":\"c\"},\"shipment_id\":\"s\"}").ratess.get(),
+        )
+        assertDecodes<Rates>(
+            "{\"rate_options\":{\"carrier\":\"c\"},\"shipment\":\"s\"}",
+            Rates.ShipmentRequest(rateOptions = options, shipment = "s"),
+        )
+        assertDecodes<Rates>("{\"shipment\":\"s\"}", Rates.ShipmentRequest(shipment = "s"))
+        // A member of the interface, whatever the case.
+        val rates: Rates = decode("{\"rate_options\":{\"carrier\":\"c\"},\"shipment_id\":\"s\"}")
+        assertEquals(options, rates.rateOptions)
     }
 }

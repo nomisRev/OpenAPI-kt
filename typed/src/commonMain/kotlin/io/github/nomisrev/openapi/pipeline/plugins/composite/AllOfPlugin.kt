@@ -11,6 +11,8 @@ import io.github.nomisrev.openapi.registry.ResolvedSchema
 import io.github.nomisrev.openapi.registry.isAllOfNullableType
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.transformers.allOf
+import io.github.nomisrev.openapi.transformers.describe
+import io.github.nomisrev.openapi.transformers.isUnionNextToAllOf
 
 object AllOfPlugin : SchemaTransformerPlugin {
     override val key: PluginKey = PluginKeys.AllOf
@@ -27,6 +29,17 @@ object AllOfPlugin : SchemaTransformerPlugin {
         if (!s.compositeTakesPrecedence()) return null
         if (s.allOf == null) return null
         if (schema.isAllOfNullableType()) return null
+        if (s.hasUnionBranches()) {
+            // The `allOf` members are properties of each case of the union next to it.
+            if (schema.isUnionNextToAllOf()) return null
+            if (!s.unionBranchesOnlyConstrain()) {
+                val keyword = if (s.oneOf.isNullOrEmpty()) "anyOf" else "oneOf"
+                registry().warn(
+                    "Schema ${schema.name.describe()}: the `$keyword` next to its `allOf` is not generated, since " +
+                        "the `allOf` declares no properties for its branches to add to. The schema is its `allOf`."
+                )
+            }
+        }
 
         schema.allOf(context, s.allOf!!)
     }

@@ -15,6 +15,14 @@ internal fun Schema.compositeTakesPrecedence(): Boolean =
 internal fun Schema.hasOnlyConstraintBranches(): Boolean {
     if (type != null && type != Schema.Type.Basic.Object) return false
     if (properties.isNullOrEmpty() || !allOf.isNullOrEmpty() || enumLikeValues() != null) return false
+    return unionBranchesOnlyConstrain()
+}
+
+/** Whether this schema has `oneOf` / `anyOf` branches. */
+internal fun Schema.hasUnionBranches(): Boolean = !oneOf.isNullOrEmpty() || !anyOf.isNullOrEmpty()
+
+/** Whether the `oneOf` / `anyOf` branches only constrain the object next to them, see [hasOnlyConstraintBranches]. */
+internal fun Schema.unionBranchesOnlyConstrain(): Boolean {
     val branches = listOfNotNull(oneOf, anyOf).flatten()
     return branches.isNotEmpty() &&
             branches.all { it is ReferenceOr.Value<Schema> && it.value.isConstraintOnlyBranch() } &&

@@ -19,6 +19,9 @@ import io.github.nomisrev.openapi.render
  * - `Transaction` (wealthreader.com): the branches add nothing: the object of the properties.
  * - `Statement` (gerermesaffaires.com): only `required` next to the union: required of each case that declares the
  *   property.
+ * - `Rates` (shipengine.com): `allOf` next to the `oneOf` (`issues/allof-next-to-oneof-drops-the-branches.md`): each
+ *   case has the properties of the `allOf` members and of its branch, and requires its own of the two `required`
+ *   names.
  */
 val unionSiblingPropertiesSpec by testSuite {
     renderSpec(
@@ -27,7 +30,7 @@ val unionSiblingPropertiesSpec by testSuite {
     ) { apiTree, config -> apiTree.render(config) }
 }
 
-private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction", "Statement")
+private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction", "Statement", "Rates")
 
 private val unionSiblingPropertiesPaths = unionNames.joinToString(",\n") { name ->
     $$"""
@@ -108,6 +111,20 @@ private val unionSiblingPropertiesDocument = $$"""
                     "properties": { "documentId": { "type": "string" }, "balance": { "type": "number" } } },
                   { "title": "Authored", "type": "object",
                     "properties": { "documentId": { "type": "string" }, "author": { "type": "string" } } }
+                ]
+              },
+              "RateOptions": { "type": "object", "properties": {
+                "rate_options": { "type": "object", "properties": { "carrier": { "type": "string" } } } } },
+              "ShipmentIdRequest": { "type": "object", "properties": { "shipment_id": { "type": "string" } } },
+              "ShipmentRequest": { "type": "object", "properties": { "shipment": { "type": "string" } } },
+              "Rates": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["shipment_id", "shipment"],
+                "allOf": [{ "$ref": "#/components/schemas/RateOptions" }],
+                "oneOf": [
+                  { "$ref": "#/components/schemas/ShipmentIdRequest" },
+                  { "$ref": "#/components/schemas/ShipmentRequest" }
                 ]
               },
               "Transaction": {
