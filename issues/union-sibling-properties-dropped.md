@@ -1,9 +1,9 @@
 # `properties` next to `oneOf` / `anyOf` are dropped when the branches are real schemas
 
-**Status:** fixed in `76d31040` (components, responses, nested schemas) and `95376761` (inline request bodies),
-decided 2026-11-20: each case is its branch with the properties declared next to the union. Since `d1a91cef` those
-properties are members of the sealed interface, and their inline types are declared once. Open: `required` without
-`properties` next to a union, and a discriminated case that does not require its tag.
+**Status:** fixed (decided 2026-11-20): `76d31040` each case has the properties declared next to the union; `95376761`
+inline request bodies are the union; `d1a91cef` those properties are members of the sealed interface and their inline
+types are declared once; `31efa42c` an object without the tag is the case that does not require it; `06ce8dda`
+`required` alone next to a union is applied. What is left is under "Open".
 **Confirmed:** 2026-11-17, code trace and the generated wealthreader.com client (branch openapi-3.2-streaming); found
 with `allof-sibling-properties-dropped`
 **Stage:** typed (silent wrong output)
@@ -127,11 +127,29 @@ Proof: four more typed tests, three more runtime tests that read the members wit
 GitHub's two check-runs operations declare `Output`, `Actions` and `Conclusion` once each. Census: no document
 changes outcome or warnings; the same 22 documents change.
 
+## A case that does not require the tag (`31efa42c`)
+
+A union with a discriminator whose tags do not each select one case decides by the tag. An object without the
+property is now one of the cases that do not require it (`ByKey(tag -> ByTag, otherwise = those cases)`): GitHub's
+check runs require `status` of a completed run only, and OpenAI declares the `type` of an input message and of an item
+reference optional, so an input item without `type` is a message (by `role`) or an item reference (by `id`). A tag no
+case has is still no case. Proof: a typed `UnionDecisionSpec` test, `Run` in the golden `client/union-decision-tagged`
+with a runtime test; one existing golden changes the same way (`union/discriminated-tagged-custom-nested-union-case`).
+
+## `required` without `properties` next to a union (`06ce8dda`)
+
+Required of each case that declares the property. A name only another branch declares is left alone, and so is a
+branch that requires it already. Proof: three typed tests, `Statement` in the golden with a runtime test.
+
+Census for both (2026-11-21, one run): no change in outcome, warnings or generated sources. No document that
+generates has either shape: gerermesaffaires.com and telnyx.com stop earlier, and shipengine.com's schemas also have
+an `allOf`, which is generated without the `oneOf` (`allof-next-to-oneof-drops-the-branches.md`, found here). The
+integration clients change for the tag only: github.com `Repos.kt`, openai `InputItem.kt` and `ItemResource.kt`.
+
 ## Open
 
-- `required` without `properties` next to a union of real branches is still not applied to the cases: 17 schemas in
-  3 documents (gerermesaffaires.com, shipengine.com, telnyx.com).
-- A discriminated body is one sealed type whose deserializer needs the tag, so an object without `status` is not
-  read as `QueuedOrInProgress`, though that branch does not require it. Only sending is generated for a body.
+- A union whose tags each select one case is kotlinx.serialization's own polymorphism, which needs the tag: a case
+  there that does not require it is still not read without it.
 - A union whose cases are `$ref`s that declare the shared properties themselves (vercel.com, atlassian.com) gets no
-  members: the cases wrap the referenced classes.
+  members on its sealed interface: the cases wrap the referenced classes.
+- `oneOf` / `anyOf` next to `allOf`: `allof-next-to-oneof-drops-the-branches.md`.
