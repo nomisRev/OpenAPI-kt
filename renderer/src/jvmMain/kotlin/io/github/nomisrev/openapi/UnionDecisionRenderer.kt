@@ -207,6 +207,18 @@ private fun Fallback.primitiveKindsOrNull(): Map<Int, List<JsonTokenKind>>? {
     return groups
 }
 
+/**
+ * The case and the keys of a [Fallback] whose decision is the keys of one object case (the keys it must have next to a
+ * free-form object, see `selectingKeysOrNull` of the analysis): `anyOf: [Pet[], object[]]`.
+ */
+private fun Fallback.objectKeysOrNull(): Pair<Int, List<String>>? {
+    val keys = (decision as? ByKind)?.kinds?.entries?.singleOrNull()
+        ?.takeIf { it.key == UnionDecision.JsonKind.Object }?.value ?: decision
+    if (keys !is ByKey || keys.otherwise != null) return null
+    val case = keys.keys.values.distinct().singleOrNull() as? Case ?: return null
+    return case.case to keys.keys.keys.toList()
+}
+
 /** What the elements of an array that decide nothing are: those every case reads alike. */
 private class Skip(
     /** The case of an array of only such elements (that is not empty). */
@@ -501,7 +513,8 @@ private class DecisionRenderer(
         is Case, is ByKind, is ByTag -> true
         is ByKey -> at.isValue || node.selectsApart() || (at.isElementOfValue && node.sharedKeyDecisionsOrNull() != null)
         is MostSpecific -> at.isValue
-        is Fallback -> at.isValue || (at.isElementOfValue && node.primitiveKindsOrNull() != null)
+        is Fallback -> at.isValue ||
+            (at.isElementOfValue && (node.primitiveKindsOrNull() != null || node.objectKeysOrNull() != null))
         is ByEnum -> enumCheckOrNull(node, kind, at) != null &&
             (at.isValue || node.otherwise == null || (at.isElementOfValue && node.values.values.all { it is Case }))
         is ByNumberShape -> kind == JsonTokenKind.Number &&
@@ -514,7 +527,8 @@ private class DecisionRenderer(
         is ByNullProperty -> at.isValue
         // Cases that admit the same values: the selected one. Not when the analysis stopped at a limit (they may
         // differ beyond it), and not below an element (another element may be what tells them apart).
-        is Ambiguous -> node.limit == null && at.isValue
+        // Cases that read such a value alike ([Ambiguous.alike]) are not told apart by another element either.
+        is Ambiguous -> node.limit == null && (at.isValue || node.alike)
     }
 
     /**
@@ -766,6 +780,17 @@ private class DecisionRenderer(
      * every element is of their kinds, the most specific of those that admit it, any other array the [Fallback.fallback].
      */
     private fun everyElementOrFallback(node: Fallback, emptyCase: Int?, otherwise: Otherwise, element: Subject): CodeBlock {
+        // Items of a declared object next to items of any object: the declared ones when every element has their key.
+        node.objectKeysOrNull()?.let { [case, keys] ->
+            val has = keys.map { CodeBlock.of("%S in it", it) }.joinToCode(" || ")
+            val all = CodeBlock.of(
+                "%L.all { it is %T && %L }",
+                elementsOf(element),
+                DecisionJsonObjectType,
+                if (keys.size == 1) has else CodeBlock.of("(%L)", has),
+            )
+            return whenOf(listOf(Branch(all, decode(case))), expression(node.fallback, null, otherwise, element))
+        }
         val groups = checkNotNull(node.primitiveKindsOrNull())
         val branches = mutableListOf<Branch>()
         if (emptyCase != null && emptyCase != groups.keys.first()) {

@@ -38,6 +38,7 @@ import io.github.nomisrev.render.test.client.union.decision.arrays.NamesOrPetsOr
 import io.github.nomisrev.render.test.client.union.decision.arrays.NamesOrValues
 import io.github.nomisrev.render.test.client.union.decision.arrays.Pet
 import io.github.nomisrev.render.test.client.union.decision.arrays.PetsOrAnimals
+import io.github.nomisrev.render.test.client.union.decision.arrays.PetsOrObjects
 import io.github.nomisrev.render.test.client.union.decision.arrays.PetsOrPuppies
 import io.github.nomisrev.render.test.client.union.decision.arrays.Puppy
 import io.github.nomisrev.render.test.client.union.decision.arrays.Size
@@ -318,13 +319,28 @@ class UnionDecisionArraysRuntimeTest {
         assertNoCase<MaybeNamesOrMaybeCounts>("[null,true]", "expected the first element that is not null to be a string or a number")
     }
 
+    /** Items of one shape under two names read every element alike: the first declared, and no case is tried. */
     @Test
-    fun itemsOfTheSameShapeAreStillTried(): Unit = runBlocking {
+    fun itemsOfTheSameShapeAreTheFirstDeclared(): Unit = runBlocking {
         assertEquals(PetsOrAnimals.CasePetList(listOf(Pet("x"))), api("[{\"name\":\"x\"}]").petsOrAnimalss.get())
         assertEquals(PetsOrAnimals.CasePetList(emptyList()), decode<PetsOrAnimals>("[]"))
+        // A malformed element is the selected case's own error, not a list of attempts.
+        assertCaseError<PetsOrAnimals>("[{\"name\":\"x\"},{\"name\":5}]", "name")
     }
 
-    /** Any element with the optional key selects the puppies; an array without it is still tried. */
+    /**
+     * optimade: an array of pets or of any object. The pets when every element has the key a pet requires, so that
+     * a malformed pet is its own error; before, it was silently an array of any object.
+     */
+    @Test
+    fun aDeclaredObjectNextToAnyObjectIsDecidedByItsKeyOnEveryElement(): Unit = runBlocking {
+        assertEquals(PetsOrObjects.CasePetList(listOf(Pet("x"))), api("[{\"name\":\"x\"}]").petsOrObjectss.get())
+        assertCaseError<PetsOrObjects>("[{\"name\":\"x\"},{\"name\":5}]", "name")
+        assertTrue(decode<PetsOrObjects>("[{\"name\":\"x\"},{\"other\":1}]") is PetsOrObjects.CaseJsonElements)
+        assertEquals(PetsOrObjects.CasePetList(emptyList()), decode<PetsOrObjects>("[]"))
+    }
+
+    /** Any element with the optional key selects the puppies; an array without it is the pets, which both read alike. */
     @Test
     fun anyElementWithTheOptionalKeySelectsItsItems(): Unit = runBlocking {
         assertCaseError<PetsOrPuppies>("[{\"name\":\"x\"},{\"name\":\"y\",\"tricks\":\"a\"}]", "a")

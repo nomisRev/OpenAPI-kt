@@ -25,11 +25,14 @@ import io.github.nomisrev.openapi.render
  * - `NameOrNamesOrPets`: arrays next to a string.
  * - `NamesOrPetsOrAnything`: arrays next to a free-form case, which an array no array case admits is.
  * - `NamesOrAnything`: one array next to a free-form case (no decision on the elements).
+ * - `PetsOrObjects` (optimade): an array of a named object or of any object: the pets when every element has the key
+ *   a pet requires, so that a malformed pet is its own error and not, silently, any object.
  * - `NamesOrValues`: an array of strings or of any JSON value: the strings when every element is a string.
  * - `MaybeNamesOrPets`: nullable items next to objects. `MaybeNamesOrMaybeCounts`: two nullable items, decided by the
  *   first element that is not `null`.
- * - `PetsOrAnimals`: items of the same shape under different names: still tried.
- * - `PetsOrPuppies`: items told apart by an optional key: the puppies when any element has it, otherwise still tried.
+ * - `PetsOrAnimals`: items of the same shape under different names: the first declared, which reads every element as
+ *   the other does.
+ * - `PetsOrPuppies`: items told apart by an optional key: the puppies when any element has it, otherwise the pets.
  *   `PetsOrPuppiesOrKittens`: two such keys.
  * - `BytesOrChunks`: a `binary` or an array of them (OpenAI's `image`): a `ByteArray` is an array of numbers in JSON,
  *   so the first element is a number or an array.
@@ -50,6 +53,7 @@ private val unionNames = listOf(
     "PetsOrMaybeNamesOrMaybeCounts", "PetsOrPuppiesOrKittens",
     "TextRowsOrCountRows", "NameOrNamesOrPets", "NamesOrPetsOrAnything", "NamesOrAnything", "NamesOrValues",
     "MaybeNamesOrPets", "MaybeNamesOrMaybeCounts", "PetsOrAnimals", "PetsOrPuppies", "Tree", "Forest", "BytesOrChunks",
+    "PetsOrObjects",
 )
 
 private val unionDecisionArraysPaths = unionNames.joinToString(",\n") { name ->
@@ -176,6 +180,10 @@ private val unionDecisionArraysDocument = $$"""
                 { "type": "array", "items": { "type": "string" } },
                 { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } },
                 {}
+              ] },
+              "PetsOrObjects": { "anyOf": [
+                { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } },
+                { "type": "array", "items": { "type": "object" } }
               ] },
               "NamesOrAnything": { "anyOf": [{ "type": "array", "items": { "type": "string" } }, {}] },
               "NamesOrValues": { "oneOf": [

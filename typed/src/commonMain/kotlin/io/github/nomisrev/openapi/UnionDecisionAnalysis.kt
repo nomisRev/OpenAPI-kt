@@ -346,6 +346,9 @@ private class ObjectCandidate(
 
 private val AnyKind = JsonKind.entries.toSet()
 
+/** The reason of cases of one shape: they read every value alike ([Ambiguous.alike]). */
+private const val IdenticalShapes = "identical shapes"
+
 private class UnionAnalysis(
     private val named: Map<NamingContext, Model>,
     /** Whether a reference that resolves to no model of [named] is a warning: it is, when the tree may be incomplete. */
@@ -514,7 +517,7 @@ private class UnionAnalysis(
 
     /** The cases that nothing tells apart: the first declared of them is selected. */
     private fun ambiguous(cases: List<Int>, reason: String, limit: Limit? = null): Ambiguous =
-        leaves(cases).let { Ambiguous(it, reason, limit, selected = it.first()) }
+        leaves(cases).let { Ambiguous(it, reason, limit, selected = it.first(), alike = reason == IdenticalShapes) }
 
     /** The sets of cases that are ambiguous as objects: their warning says how the document can tell them apart. */
     private val objectCases = mutableSetOf<List<Int>>()
@@ -712,7 +715,7 @@ private class UnionAnalysis(
         val formatDecision = if (formats.isEmpty()) plainDecision else ByFormat(
             StringFormat.entries.mapNotNull { format ->
                 formats.filter { it.second.format == format }.map { it.first }
-                    .decisionOrNull { "identical shapes" }?.let { format to it }
+                    .decisionOrNull { IdenticalShapes }?.let { format to it }
             }.toMap(),
             plainDecision,
         )
@@ -727,9 +730,9 @@ private class UnionAnalysis(
         val int64 = numbers.filter { it.second.enum == null && it.second.range == IntegerRange.Int64 }.map { it.first }
         val fractional = numbers.filter { it.second.enum == null && it.second.range == null }.map { it.first }
         val groups = listOf(int32, int64, fractional).count { it.isNotEmpty() }
-        val number = fractional.decisionOrNull { "identical shapes" }
-        val long = int64.decisionOrNull { "identical shapes" }
-        val int = int32.decisionOrNull { "identical shapes" }
+        val number = fractional.decisionOrNull { IdenticalShapes }
+        val long = int64.decisionOrNull { IdenticalShapes }
+        val int = int32.decisionOrNull { IdenticalShapes }
         val shapes = when {
             // Next to a case that admits any JSON value, a number that is not an integer is that case.
             groups <= 1 && mustReject ->
@@ -747,7 +750,7 @@ private class UnionAnalysis(
     private fun booleans(shaped: List<Shaped>): UnionDecision {
         val booleans = shaped.map { it to it.shape as KindShape.Bool }
         val enums = booleans.filter { it.second.enum != null }
-        val plain = booleans.filter { it.second.enum == null }.map { it.first }.decisionOrNull { "identical shapes" }
+        val plain = booleans.filter { it.second.enum == null }.map { it.first }.decisionOrNull { IdenticalShapes }
         return if (enums.isEmpty()) plain!!
         else ByEnum(enumValues(enums.map { it.first to it.second.enum.orEmpty() }), plain)
     }
@@ -771,7 +774,7 @@ private class UnionAnalysis(
         if (isEmpty()) null else leafDecision(map { it.leaf }, map { it.candidate }) { reason(this) }
 
     private fun identicalOrNot(shaped: List<Shaped>): String =
-        if (shaped.map { shapeKey(it.candidate.model) }.distinct().size == 1) "identical shapes"
+        if (shaped.map { shapeKey(it.candidate.model) }.distinct().size == 1) IdenticalShapes
         else "nothing tells them apart"
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1026,8 +1029,13 @@ private class UnionAnalysis(
         objectCases += leaves
         fun List<ObjectCandidate>.preferred(): Int = minWith(compareBy({ it.rank }, { it.leaf })).leaf
         @Suppress("FunctionName")
-        fun Ambiguous(cases: List<Int>, reason: String, limit: Limit? = null, among: List<ObjectCandidate> = candidates): Ambiguous =
-            UnionDecision.Ambiguous(cases, reason, limit, among.preferred())
+        fun Ambiguous(
+            cases: List<Int>,
+            reason: String,
+            limit: Limit? = null,
+            among: List<ObjectCandidate> = candidates,
+            alike: Boolean = false,
+        ): Ambiguous = UnionDecision.Ambiguous(cases, reason, limit, among.preferred(), alike)
         limits.firstOrNull { it.first == Limit.Cycle }?.let { [_, name] ->
             return Ambiguous(leaves, "nothing tells them apart before the cycle through '$name'", Limit.Cycle)
         }
@@ -1046,8 +1054,9 @@ private class UnionAnalysis(
                 leaves,
                 "an object without " + stripped.flatMap { it.stripped }.distinct().joinToString(" or ") { "'$it'" },
             )
-            stripped.isNotEmpty() -> Ambiguous(leaves, plusOptionalReason(stripped, declared), among = declared)
-            candidates.map { shapeKey(it.candidate.model) }.distinct().size == 1 -> Ambiguous(leaves, "identical shapes")
+            stripped.isNotEmpty() -> Ambiguous(leaves, plusOptionalReason(stripped, declared), among = declared, alike = true)
+            candidates.map { shapeKey(it.candidate.model) }.distinct().size == 1 ->
+                Ambiguous(leaves, IdenticalShapes, alike = true)
             else -> {
                 val present = candidates.flatMap { it.present }.distinct()
                 if (present.isEmpty()) Ambiguous(leaves, "no key or property tells them apart")

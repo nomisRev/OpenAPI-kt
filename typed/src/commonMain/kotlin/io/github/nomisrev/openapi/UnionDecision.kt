@@ -149,6 +149,12 @@ sealed interface UnionDecision {
         val reason: String,
         val limit: Limit? = null,
         val selected: Int = cases.first(),
+        /**
+         * Whether the [cases] read every value they share alike: identical shapes, or shapes that differ only in
+         * optional properties such a value does not have. Then no other element of an array, or value of a map,
+         * tells them apart either, and the [selected] case reads the whole collection.
+         */
+        val alike: Boolean = false,
     ) : UnionDecision
 
     @Serializable

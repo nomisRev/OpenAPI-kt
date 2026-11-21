@@ -60,12 +60,7 @@ public sealed interface PetsOrPuppiesOrKittens {
           first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
           value.any { it is JsonObject && "tricks" in it } -> CasePuppyList(json.decodeFromJsonElement(ListSerializer(Puppy.serializer()), value))
           value.any { it is JsonObject && "naps" in it } -> CaseKittenList(json.decodeFromJsonElement(ListSerializer(Kitten.serializer()), value))
-          else -> json.attemptDeserialize(
-            value,
-            CasePetList::class to { CasePetList(decodeFromJsonElement(ListSerializer(Pet.serializer()), it)) },
-            CasePuppyList::class to { CasePuppyList(decodeFromJsonElement(ListSerializer(Puppy.serializer()), it)) },
-            CaseKittenList::class to { CaseKittenList(decodeFromJsonElement(ListSerializer(Kitten.serializer()), it)) },
-          )
+          else -> CasePetList(json.decodeFromJsonElement(ListSerializer(Pet.serializer()), value))
         }
       }
     }

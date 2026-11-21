@@ -73,6 +73,8 @@ public class Api internal constructor(
 
   public val bytesOrChunkss: BytesOrChunkss = BytesOrChunkss(__client)
 
+  public val petsOrObjectss: PetsOrObjectss = PetsOrObjectss(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

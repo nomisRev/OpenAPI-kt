@@ -244,7 +244,7 @@ val unionDecisionSpec by testSuite {
             )
         )
         assertEquals(
-            ByKey(mapOf("label" to Ambiguous(listOf(0, 1), "identical shapes"), "assignee" to Case(2)), otherwise = null),
+            ByKey(mapOf("label" to Ambiguous(listOf(0, 1), "identical shapes", alike = true), "assignee" to Case(2)), otherwise = null),
             decision,
         )
         assertEquals(
@@ -698,7 +698,7 @@ val unionDecisionSpec by testSuite {
             ),
             root = "Shape",
         )
-        assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), tree.union("Shape").decision)
+        assertEquals(Ambiguous(listOf(0, 1), "identical shapes", alike = true), tree.union("Shape").decision)
         val warning = "Union 'Shape': cases 'Circle' and 'RoundThing' admit the same values (identical shapes). Such a value is read as 'Circle'. $tellObjectsApart"
         assertEquals(listOf(warning), tree.unionWarnings())
         assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
@@ -718,7 +718,7 @@ val unionDecisionSpec by testSuite {
         assertEquals(
             ByKey(
                 mapOf("detail" to Case(1)),
-                otherwise = Ambiguous(listOf(0, 1), "'Detailed' is 'Plain' plus optional properties"),
+                otherwise = Ambiguous(listOf(0, 1), "'Detailed' is 'Plain' plus optional properties", alike = true),
             ),
             decision,
         )
@@ -766,7 +766,7 @@ val unionDecisionSpec by testSuite {
         assertEquals(
             ByKey(
                 mapOf("x" to Ambiguous(listOf(0, 1, 2), "no key or property tells apart an object with 'x'")),
-                otherwise = Ambiguous(listOf(1, 2), "identical shapes"),
+                otherwise = Ambiguous(listOf(1, 2), "identical shapes", alike = true),
             ),
             decision,
         )
@@ -866,7 +866,7 @@ val unionDecisionSpec by testSuite {
                 "B" to obj(emptyList(), xy),
             )
         )
-        assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), none)
+        assertEquals(Ambiguous(listOf(0, 1), "identical shapes", alike = true), none)
         assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes). Such a value is read as 'A'. $tellObjectsApart"), noneWarnings)
 
         val [all, allWarnings] = decision(
@@ -876,7 +876,7 @@ val unionDecisionSpec by testSuite {
                 "B" to obj(listOf("x", "y"), xy),
             )
         )
-        assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), all)
+        assertEquals(Ambiguous(listOf(0, 1), "identical shapes", alike = true), all)
         assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes). Such a value is read as 'A'. $tellObjectsApart"), allWarnings)
     }
 
@@ -927,7 +927,7 @@ val unionDecisionSpec by testSuite {
                 "Name" to """{ "type": "string" }""",
             )
         )
-        assertEquals(Ambiguous(listOf(0, 1), "identical shapes"), decision)
+        assertEquals(Ambiguous(listOf(0, 1), "identical shapes", alike = true), decision)
         assertEquals(
             listOf("Union 'U': cases 'Email' and 'Name' admit the same values (identical shapes). Such a value is read as 'Email'."),
             warnings,
