@@ -1,6 +1,6 @@
 # Review of `allOf`, `oneOf` and `anyOf` (2026-11-21)
 
-**Status:** review done; findings 1 and 2 are fixed, the others are open (see each).
+**Status:** review done; findings 1 to 9, 11 and 13 are fixed, see "After the fixes" for what is open.
 **Branch:** openapi-3.2-streaming, after `d101ae95`.
 
 ## Method
@@ -25,13 +25,13 @@ counted in the corpus (1,548 documents) by its shape.
 | --- | --- | --- | --- |
 | 1 | A member of an `allOf` that is an `allOf` itself loses what its members require | 835 schemas, 23 documents | fixed in `61503431` |
 | 2 | `anyOf` of objects is read as `oneOf` | 311 schemas, about 50 documents | fixed in `a7f18113`: `anyof-of-objects-read-as-oneof.md` |
-| 3 | A base with a `oneOf` of children that `allOf` the base overflows the stack | 0 | open |
-| 4 | A union in a multipart body does not compile | not counted | open |
-| 5 | An optional key is looked at before a required integer or boolean tag | 5 schemas, 2 documents | open |
-| 6 | A union of subtypes of one discriminated base ignores their tag | 0 | open |
-| 7 | An `anyOf` / `oneOf` of `required` only, as a member of an `allOf`, is a union | 4 schemas, 1 document | open |
-| 8 | `allOf: []` crashes | 0 | open |
-| 9 | `type` next to a union is not applied to a branch without one | 1 schema | open |
+| 3 | A base with a `oneOf` of children that `allOf` the base overflows the stack | 0 | fixed in `2b959e34` |
+| 4 | A union in a multipart body does not compile | not counted | fixed in `58b88b9a` |
+| 5 | An optional key is looked at before a required integer or boolean tag | 5 schemas, 2 documents | fixed in `c6ad04f6` |
+| 6 | A union of subtypes of one discriminated base ignores their tag | 0 | fixed in `ad94e65e` |
+| 7 | An `anyOf` / `oneOf` of `required` only, as a member of an `allOf`, is a union | 4 schemas, 1 document | fixed in `cb517889` |
+| 8 | `allOf: []` crashes | 0 | fixed in `f2d4b383` |
+| 9 | `type` next to a union is not applied to a branch without one | 1 schema | fixed in `22065695` |
 | 10 | `type: object` next to a `oneOf` of `required` only, without `properties`, is any JSON | 0 seen | open |
 
 **1. Nested `allOf` loses `required`.** `C: {allOf: [{$ref: AB}, {...}]}` with `AB: {allOf: [{$ref: A}, {$ref: B}]}`:
@@ -92,13 +92,13 @@ without `properties` is `JsonElement`, not a JSON object.
 
 ### Left out without a warning
 
-| # | Finding | Corpus |
-| --- | --- | --- |
-| 11 | `not` is ignored (`{not: {type: string}}` is any JSON; as a member of `allOf` it is dropped) | 2 schemas, 1 document |
-| 12 | `if` / `then` / `else` are ignored | 0 |
-| 13 | A discriminator `mapping` entry for a schema that is not a branch of the `oneOf` is dropped | not counted |
-| 14 | `oneOf: []` is any JSON value | 0 seen |
-| 15 | "Cat, Dog are not referenced and are not generated" is reported for subtypes that are generated, as `Pet.Cat` and `Pet.Dog`, when only their base is referenced | not counted |
+| # | Finding | Corpus | Status |
+| --- | --- | --- | --- |
+| 11 | `not` is ignored (`{not: {type: string}}` is any JSON; as a member of `allOf` it is dropped) | 2 schemas, 1 document | a warning since `96304cf6` |
+| 12 | `if` / `then` / `else` are ignored | 0 | open: the parser does not read the keywords |
+| 13 | A discriminator `mapping` entry for a schema that is not a branch of the `oneOf` is dropped | not counted | a warning since `96304cf6` |
+| 14 | `oneOf: []` is any JSON value | 0 seen | open |
+| 15 | "Cat, Dog are not referenced and are not generated" is reported for subtypes that are generated, as `Pet.Cat` and `Pet.Dog`, when only their base is referenced | not counted | open |
 
 ### Names
 
@@ -107,6 +107,19 @@ without `properties` is `JsonElement`, not a JSON object.
 | 16 | A case that is an inline `allOf` is named `AOrX`; one from an `allOf` over a union is `AAndExtra`. `oneOf` of `const` values is three enums of one member, `One`, `Two`, `Three` |
 | 17 | A component that is only a `$ref` to a discriminated subtype (`Alias: {$ref: Cat}`) becomes one more subtype, with the tag `Alias` |
 | 18 | `type: [object, array]` with `items` is an array of any JSON value: the `items` are not read |
+
+## After the fixes (2026-11-21)
+
+The 119 scenarios again: 112 generate and compile; the 7 others are the two contradictions and the five refusals
+listed below. One more finding came from this run, fixed in `30adcb51`: an inline enum case with the name of another
+case (`type: integer, oneOf: [{minimum: 0}, {enum: [99]}]`, an integer next to an enum of integers) was declared
+under its own name while the union referred to its numbered one, which did not compile.
+
+Census for findings 3 to 9, 11 and 13 together (full run, against the run of `a7f18113`): no document changes
+outcome, 1,378 compile; two warnings more, both for `not` (here.com:positioning). The integration clients change in
+the OpenAI client only: three files lose the second declarations of finding 4 (`25d43982`).
+
+Open: 10, 12, 14, 15 and the names (16 to 18).
 
 ## Checked and right
 
