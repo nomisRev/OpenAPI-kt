@@ -62,6 +62,25 @@ class SchemaTransformerEngine internal constructor(
         registry().warn("Schema ${schema.name.describe()}: `not` is not generated, so the type also admits the values it excludes.")
     }
 
+    /** Keywords that say something no generated type does, or nothing a value can satisfy: reported. */
+    private fun Registry.Scope.warnConditionsAndEmptyUnions(schema: ResolvedSchema) {
+        if (schema is ResolvedSchema.Recursive) return
+        val s = schema.schema
+        if (s.`if` != null || s.then != null || s.`else` != null) {
+            registry().warn(
+                "Schema ${schema.name.describe()}: `if` / `then` / `else` are not generated, so the type does not " +
+                    "enforce what they require under their condition."
+            )
+        }
+        listOfNotNull("oneOf".takeIf { s.oneOf?.isEmpty() == true }, "anyOf".takeIf { s.anyOf?.isEmpty() == true })
+            .forEach { keyword ->
+                registry().warn(
+                    "Schema ${schema.name.describe()}: its `$keyword` is empty, which no value validates against. " +
+                        "It is read as any JSON value."
+                )
+            }
+    }
+
     private suspend fun transformNormalized(
         ctx: Registry.Scope,
         registry: Registry,
@@ -70,6 +89,7 @@ class SchemaTransformerEngine internal constructor(
         resolveReference: Boolean
     ): Model = with(ctx) {
         warnNotGenerated(schema)
+        warnConditionsAndEmptyUnions(schema)
         // Pre-checks
         // An enum whose only member is `null` has no Kotlin enum ([toClosedEnum] generates its nullable underlying type,
         // which declares no class), so a `$ref` to it is that type, not a reference to a class no file declares.

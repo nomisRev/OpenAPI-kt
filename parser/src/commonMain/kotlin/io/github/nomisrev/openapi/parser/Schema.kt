@@ -60,6 +60,13 @@ public data class Schema(
     val allOf: List<ReferenceOr<Schema>>? = null,
     val oneOf: List<ReferenceOr<Schema>>? = null,
     val not: ReferenceOr<Schema>? = null,
+    /**
+     * JSON Schema's conditional keywords (OpenAPI 3.1): a value that validates against [if] must validate against
+     * [then], any other against [else].
+     */
+    val `if`: ReferenceOr<Schema>? = null,
+    val then: ReferenceOr<Schema>? = null,
+    val `else`: ReferenceOr<Schema>? = null,
     val anyOf: List<ReferenceOr<Schema>>? = null,
     val properties: Map<String, ReferenceOr<Schema>>? = null,
     val additionalProperties: AdditionalProperties? = null,

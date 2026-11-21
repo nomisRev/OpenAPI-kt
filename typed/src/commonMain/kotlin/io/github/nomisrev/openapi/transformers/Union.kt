@@ -1198,9 +1198,11 @@ private fun Schema.compositeUnionCaseName(index: Int): String? {
         schema.unionCaseName(branchIndex).removePrefix("Case").takeIf { it.isNotBlank() }
     }
 
+    // The members of an `allOf` all hold: `AAndX`. The branches of a union are alternatives: `AOrX`.
+    val separator = if (oneOf.isNullOrEmpty() && anyOf.isNullOrEmpty()) "And" else "Or"
     return names.distinct()
         .takeIf { it.size >= 2 }
-        ?.joinToString(separator = "Or")
+        ?.joinToString(separator = separator)
         ?.takeIf { it.length < MAX_CODE_LENGTH }
         ?: caseIndex.getOrElse(index) { "Case$index" }
 }

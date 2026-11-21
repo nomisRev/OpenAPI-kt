@@ -59,8 +59,10 @@ object TypeArrayPlugin : SchemaTransformerPlugin {
             }
         } else schema
 
+        // The array of the types has the `items` declared next to them, as the object has the `properties` (which
+        // a union gives its object cases).
         val subtypes = (type.types - Schema.Type.Basic.Null).map {
-            ReferenceOr.value(Schema(type = it))
+            ReferenceOr.value(Schema(type = it, items = s.items.takeIf { _ -> it == Schema.Type.Basic.Array }))
         }
 
         return resolved.union(context, subtypes)

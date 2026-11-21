@@ -411,7 +411,9 @@ private suspend fun ReferenceOr<Schema>.isOrExtends(base: String): Boolean =
  */
 context(scope: Registry.Scope)
 private suspend fun implicitSubtypes(base: String, mapped: Set<String>): Map<String, String> =
-    scope.registry().openAPI.components.schemas.keys
+    scope.registry().openAPI.components.schemas
+        // A component that is only a `$ref` is another name for its target, which is the case: not one more.
+        .filterValues { it !is ReferenceOr.Reference }.keys
         .map { name -> name to "#/components/schemas/$name" }
         .filter { [_, ref] -> ref != base && ref !in mapped }
         .filter { [_, ref] -> ReferenceOr.Reference(ref).extends(ReferenceOr.Reference(base)) }
