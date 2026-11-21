@@ -3,7 +3,8 @@
 **Status:** fixed (decided 2026-11-20): `76d31040` each case has the properties declared next to the union; `95376761`
 inline request bodies are the union; `d1a91cef` those properties are members of the sealed interface and their inline
 types are declared once; `31efa42c` an object without the tag is the case that does not require it; `06ce8dda`
-`required` alone next to a union is applied. What is left is under "Open".
+`required` alone next to a union is applied; `6d1f6a1d` the `allOf` next to a union; `348dd001` cases that are `$ref`s.
+A union of unique tags needs the tag: decided, see below.
 **Confirmed:** 2026-11-17, code trace and the generated wealthreader.com client (branch openapi-3.2-streaming); found
 with `allof-sibling-properties-dropped`
 **Stage:** typed (silent wrong output)
@@ -163,7 +164,34 @@ dropped. Kept as it is.
 - Reading such an object needs a default case, which is what OAS 3.2 `discriminator.defaultMapping` declares. Both are
   designed together: `discriminator-default-mapping-oas32.md`.
 
+## A case that is a `$ref` (`348dd001`)
+
+A case that is a `$ref` to an object wraps the class of the `$ref`. It inherits the properties that class declares
+with the type declared next to the union (`Model.Union.Case.inherited`), and reads them from the class it wraps:
+
+```kotlin
+public sealed interface Notice {
+  public val id: String
+  public val sent: Boolean?
+  public value class CaseEmail(public val value: Email) : Notice {
+    override val id: String get() = value.id
+    override val sent: Boolean? get() = value.sent
+  }
+  public value class CaseSms(public val value: Sms) : Notice {
+    override val id: String get() = value.id
+    override val sent: Boolean get() = value.sent
+  }
+}
+```
+
+Only a property of the same named type in each class (a primitive, a `$ref`, a list of them): an inline object or
+enum is a type of each class (`Email.Detail`, `Sms.Detail`), which the union cannot declare once, so it is no member.
+
+Proof: three typed tests, `Notice` in the golden with a runtime test. Census 2026-11-21 (full run, with `6d1f6a1d`):
+only shipengine.com changes, by its three `allOf` unions and three warnings less; no union in the corpus has `$ref`
+cases that share a property declared next to it (atlassian.com shares only the tag, which is not a property of the
+cases). The integration clients do not change.
+
 ## Open
 
-- A union whose cases are `$ref`s that declare the shared properties themselves gets no members on its sealed
-  interface: the cases wrap the referenced classes.
+Nothing.
