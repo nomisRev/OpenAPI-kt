@@ -34,7 +34,8 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
 
 /**
  * The body of a structural union's `deserialize` from its [Model.Union.decision]: checks on the decoded JSON value
- * select one case, which is decoded once with its serializer. Every union has a decision (`toApiTree`); one with a
+ * select one case, which is decoded once with its serializer. Every union of a document has a decision (`toApiTree`);
+ * one built by hand gets it from the same analysis here ([withComputedUnionDecisions]). One with a
  * native discriminator is kotlinx.serialization's own polymorphism and has no such body.
  *
  * The nodes are checks in a `when`: [ByKind] the kind of the value, [ByTag] the string value of the tag, [ByKey] the
@@ -83,9 +84,8 @@ internal fun Model.Union.decisionDeserializeCode(
     declarationCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
     externalTypeNames: Map<ClassName, TypeName>,
 ): CodeBlock {
-    val decision = checkNotNull(decision) {
-        "Union ${className.canonicalName} has no decision: `toApiTree` gives every union one."
-    }
+    // A union rendered without its tree ([withComputedUnionDecisions] decides those of a tree, and reports them).
+    val decision = computedDecision(config.namedModels)
     val discriminator = (dispatch as? UnionDispatch.TaggedCustom)?.propertyName
     check(decision.nodes().flatMap { it.caseIndices() }.all { it in declarationCases.indices }) {
         "The decision of union ${className.canonicalName} names a case the union does not have."
@@ -1186,3 +1186,18 @@ private fun kindNames(kinds: List<JsonTokenKind>): String {
 /** `a`, `a or b`, `a, b or c`. */
 private fun orList(names: List<String>): String =
     if (names.size == 1) names.single() else names.dropLast(1).joinToString(", ") + " or " + names.last()
+
+/**
+ * The tree with a decision for every union: unchanged when `toApiTree` built it; for a tree built by hand the unions
+ * are decided here, by the same analysis from the models of the tree, and what it reports (cases that admit the same
+ * values, a case whose model is not in the tree) is added to the warnings of the tree.
+ */
+internal fun ApiTree.withComputedUnionDecisions(): ApiTree {
+    val reported = linkedMapOf<String, String?>()
+    val decided = withMissingUnionDecisions { message, category -> reported[message] = category }
+    if (reported.isEmpty()) return decided
+    return decided.copy(
+        warnings = (warnings + reported.keys).distinct(),
+        warningCategories = warningCategories + reported.mapNotNull { [message, category] -> category?.let { message to it } },
+    )
+}

@@ -12,9 +12,9 @@ fun ApiTree.generateClient(config: RenderConfig): List<FileSpec> =
         .files
 
 /** The client files and every diagnostic; an operation with an `Error` is not in the files ([renderableTree]). */
-fun ApiTree.generateClientWithDiagnostics(config: RenderConfig): GenerationResult {
+fun ApiTree.generateClientWithDiagnostics(config: RenderConfig): GenerationResult = with(withComputedUnionDecisions()) {
     val rendered = renderableTree()
-    return GenerationResult(
+    GenerationResult(
         files = rendered.generateClientFiles(config.withResolvedNames(rendered)),
         diagnostics = generationDiagnostics(config),
     )

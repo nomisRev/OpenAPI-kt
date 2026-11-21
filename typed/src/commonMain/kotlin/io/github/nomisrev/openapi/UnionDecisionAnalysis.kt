@@ -34,12 +34,33 @@ const val UnionDecisionMaxDepth: Int = 3
  * [Model.Reference] resolves to a model of [ApiTree.models], so the decision sees what the generated serializers accept.
  * Each [UnionDecision.Ambiguous] of a decision is reported to [warn], with the category [AmbiguousUnionCategory].
  */
-fun ApiTree.withUnionDecisions(warn: (message: String, category: String?) -> Unit): ApiTree {
-    val analysis = UnionAnalysis(namedModels(models))
+fun ApiTree.withUnionDecisions(warn: (message: String, category: String?) -> Unit): ApiTree =
+    withUnionDecisions(reportUnresolved = false, warn)
+
+/**
+ * The tree with the decision of every union, for a tree whose unions `toApiTree` did not decide (one built by hand,
+ * or changed since): the same analysis, from the models of this tree. Unchanged when every union has a decision.
+ * A case that refers to a model that is not in the tree is also reported: nothing is known about the values it admits.
+ */
+fun ApiTree.withMissingUnionDecisions(warn: (message: String, category: String?) -> Unit): ApiTree =
+    if (unions().all { it.decision != null }) this else withUnionDecisions(reportUnresolved = true, warn)
+
+private fun ApiTree.withUnionDecisions(
+    reportUnresolved: Boolean,
+    warn: (message: String, category: String?) -> Unit,
+): ApiTree {
+    val analysis = UnionAnalysis(namedModels(models), reportUnresolved)
     val decided = mapModels { it.withDecisions(analysis) }
-    analysis.warnings.forEach { warn(it, AmbiguousUnionCategory) }
+    analysis.warnings.distinct().forEach { warn(it, AmbiguousUnionCategory) }
     return decided
 }
+
+/**
+ * The decision of this union alone, computed from [named], the models a [Model.Reference] resolves to: for a union
+ * that is rendered without the tree it belongs to. Its warnings are not reported.
+ */
+fun Model.Union.computedDecision(named: Map<NamingContext, Model>): UnionDecision =
+    decision ?: UnionAnalysis(named, reportUnresolved = false).decide(this)
 
 /** Every union of the tree once, as [withUnionDecisions] sees them: in the models and in the operations. */
 fun ApiTree.unions(): List<Model.Union> {
@@ -325,11 +346,19 @@ private class ObjectCandidate(
 
 private val AnyKind = JsonKind.entries.toSet()
 
-private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
+private class UnionAnalysis(
+    private val named: Map<NamingContext, Model>,
+    /** Whether a reference that resolves to no model of [named] is a warning: it is, when the tree may be incomplete. */
+    private val reportUnresolved: Boolean = false,
+) {
     val warnings: MutableList<String> = mutableListOf()
+
+    /** The references of the union being decided that resolve to no model. */
+    private val unresolved = linkedSetOf<NamingContext>()
     private val shapeKeys = mutableMapOf<Model, String>()
 
     fun decide(union: Model.Union): UnionDecision {
+        unresolved.clear()
         val decision = when (val dispatch = union.dispatch) {
             is UnionDispatch.NativeDiscriminator -> taggedByDispatch(union, dispatch.propertyName)
             is UnionDispatch.TaggedCustom -> taggedCustom(union, dispatch.propertyName)
@@ -344,6 +373,11 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
             }
         }
         report(union, decision)
+        if (reportUnresolved) unresolved.forEach { context ->
+            warnings += "Union '${union.context.displayName()}': '${context.displayName()}' is not among the models that " +
+                "are generated, so nothing is known about the values it admits. Its case is read as one that admits " +
+                "any value, and may be selected for a value that another case reads."
+        }
         return decision
     }
 
@@ -494,8 +528,10 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
                     if (context in path) {
                         return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable, isCyclic = true, tag = candidate.tag))
                     }
-                    val target = resolve(model)
-                        ?: return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable, tag = candidate.tag))
+                    val target = resolve(model) ?: run {
+                        unresolved += context
+                        return listOf(Candidate(candidate.leaf, candidate.nested, model, path, nullable, tag = candidate.tag))
+                    }
                     path = path + context
                     target
                 }

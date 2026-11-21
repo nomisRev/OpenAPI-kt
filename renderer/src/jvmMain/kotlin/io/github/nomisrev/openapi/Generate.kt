@@ -27,7 +27,10 @@ fun ApiTree.render(config: RenderConfig): List<FileSpec> =
  * The files and every diagnostic of the document; it never throws for a diagnosed problem, the caller decides
  * ([throwOnErrors]). An operation with an `Error` is not in the files ([renderableTree]).
  */
-fun ApiTree.renderWithDiagnostics(config: RenderConfig): GenerationResult {
+fun ApiTree.renderWithDiagnostics(config: RenderConfig): GenerationResult =
+    withComputedUnionDecisions().renderDecidedWithDiagnostics(config)
+
+private fun ApiTree.renderDecidedWithDiagnostics(config: RenderConfig): GenerationResult {
     val enrichedConfig = config.copy(contextSpecificNames = models.contextSpecificNames())
     val diagnostics = generationDiagnostics(enrichedConfig)
     val rendered = renderableTree()
@@ -48,9 +51,9 @@ private val NoFilesDiagnostic = GenerationDiagnostic(
     "The document has no operations, and no webhooks or schemas they refer to: no files are generated.",
 )
 
-fun ApiTree.generateModels(config: RenderConfig): List<FileSpec> {
+fun ApiTree.generateModels(config: RenderConfig): List<FileSpec> = with(withComputedUnionDecisions()) {
     val modelsConfig = config.withResolvedNames(this)
-    return modelFiles(modelsConfig).map(ModelFile::file) + additionalFiles(modelsConfig)
+    modelFiles(modelsConfig).map(ModelFile::file) + additionalFiles(modelsConfig)
 }
 
 /** A file of a model, with the shape of the model, which tells whether another model with the same file name is equal. */
