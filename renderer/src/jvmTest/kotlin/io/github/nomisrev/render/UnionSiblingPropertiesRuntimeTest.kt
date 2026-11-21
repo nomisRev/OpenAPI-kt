@@ -6,6 +6,7 @@ import io.github.nomisrev.render.test.client.union.sibling.properties.EntityData
 import io.github.nomisrev.render.test.client.union.sibling.properties.ReadyToPay
 import io.github.nomisrev.render.test.client.union.sibling.properties.Record
 import io.github.nomisrev.render.test.client.union.sibling.properties.Result
+import io.github.nomisrev.render.test.client.union.sibling.properties.Statement
 import io.github.nomisrev.render.test.client.union.sibling.properties.Transaction
 import io.github.nomisrev.render.test.client.union.sibling.properties.UnionSerializationException
 import io.ktor.client.HttpClient
@@ -155,5 +156,16 @@ class UnionSiblingPropertiesRuntimeTest {
         assertEquals(true, data.success)
         val pay: ReadyToPay = decode("{\"websiteId\":\"w\",\"amount\":1.5}")
         assertEquals("w", pay.websiteId)
+    }
+
+    /** `required` alone next to the union: `documentId` is optional in each branch, and required of each case. */
+    @Test
+    fun aPropertyRequiredNextToTheUnionAloneIsRequiredOfEachCase(): Unit = runBlocking {
+        assertEquals(
+            Statement.Balance(documentId = "d", balance = 1.5),
+            api("{\"documentId\":\"d\",\"balance\":1.5}").statements.get(),
+        )
+        assertDecodes<Statement>("{\"documentId\":\"d\",\"author\":\"a\"}", Statement.Authored(documentId = "d", author = "a"))
+        assertCaseError<Statement>("{\"balance\":1.5}", "documentId")
     }
 }

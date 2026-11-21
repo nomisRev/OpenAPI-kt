@@ -374,4 +374,52 @@ val unionSiblingPropertiesSpec by testSuite {
         )
         assertEquals(listOf(setOf("name", "output", "actions"), setOf("name", "output", "actions")), model.inherited())
     }
+
+    test("gerermesaffaires.com: `required` alone next to the union is required of each case that declares the property") {
+        val [model, warnings] = modelAndWarnings(
+            "Statement",
+            """
+            "Statement": {
+              "required": ["documentId"],
+              "oneOf": [
+                { "type": "object", "properties": { "documentId": { "type": "string" }, "balance": { "type": "number" } } },
+                { "type": "object", "properties": { "documentId": { "type": "string" }, "author": { "type": "string" } } }
+              ]
+            }
+            """,
+        )
+        assertEquals(listOf(listOf("documentId!", "balance"), listOf("documentId!", "author")), model.cases())
+        assertEquals(emptyList(), warnings.filterNot { "named" in it })
+    }
+
+    test("shipengine.com: a `required` that names a property of another branch leaves the branch as it is") {
+        val [model, warnings] = modelAndWarnings(
+            "Rates",
+            """
+            "ById": { "type": "object", "properties": { "shipment_id": { "type": "string" } } },
+            "ByShipment": { "type": "object", "required": ["shipment"], "properties": { "shipment": { "type": "string" } } },
+            "Rates": {
+              "type": "object",
+              "required": ["shipment_id", "shipment"],
+              "oneOf": [${ref("ById")}, ${ref("ByShipment")}]
+            }
+            """,
+        )
+        // `ById` declares `shipment_id` as optional, so its case requires it; `ByShipment` requires `shipment` already.
+        assertEquals(listOf(listOf("shipment_id!"), listOf("-> ByShipment")), model.cases())
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("telnyx.com: a `required` the branches already satisfy changes nothing") {
+        val [model, warnings] = modelAndWarnings(
+            "Record",
+            """
+            "Call": { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" }, "to": { "type": "string" } } },
+            "Text": { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" }, "body": { "type": "string" } } },
+            "Record": { "type": "object", "required": ["kind"], "oneOf": [${ref("Call")}, ${ref("Text")}] }
+            """,
+        )
+        assertEquals(listOf(listOf("-> Call"), listOf("-> Text")), model.cases())
+        assertEquals(emptyList(), warnings)
+    }
 }

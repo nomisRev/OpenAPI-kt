@@ -90,8 +90,8 @@ private suspend fun ResolvedSchema.collapsedUnion(model: Model, subtypes: List<R
     )
 
 /**
- * The branches as they are modelled: each object branch with the `properties` declared next to the union, and the
- * `required` that comes with them, as if it were `allOf: [<those keywords>, <the branch>]`.
+ * The branches as they are modelled: each object branch with the `properties` and `required` declared next to the
+ * union, as if it were `allOf: [<those keywords>, <the branch>]`.
  * The keywords of a schema all apply, so a value validates against them and against a branch: snyk.io's `results`
  * declare `issue` and `isFixed` next to `oneOf: [{projects}, {project}]`, and each case has them.
  *
@@ -102,18 +102,25 @@ private suspend fun ResolvedSchema.collapsedUnion(model: Model, subtypes: List<R
  */
 context(ctx: Registry.Scope)
 private suspend fun ResolvedSchema.withDeclaredNextTo(subtypes: List<ReferenceOr<Schema>>): UnionBranches {
-    if (schema.properties.isNullOrEmpty()) return UnionBranches(subtypes, subtypes)
-    // Not `additionalProperties`: `false` next to the union would forbid what the branches declare (atlassian.com).
-    val own = Schema(required = schema.required, properties = schema.properties)
+    val properties = schema.properties.orEmpty()
+    if (properties.isEmpty() && schema.required.isEmpty()) return UnionBranches(subtypes, subtypes)
     val declared = mutableListOf<ReferenceOr<Schema>>()
     val modelled = mutableListOf<ReferenceOr<Schema>>()
     val mergedInline = mutableListOf<Schema>()
     for (branch in subtypes) {
         val target = branch.peek()
+        var own: Schema? = null
         val merged = if (target.isNull() || !target.withoutNull().admitsObjects()) null else try {
+            val alone = Schema().merge(target)
+            // Not `additionalProperties`: `false` next to the union would forbid what the branches declare
+            // (atlassian.com). `required` alone applies to the properties the branch declares: one that names a
+            // property of another branch (shipengine.com requires `shipment_id` and `shipment` of branches that
+            // declare one each) is not a property to generate.
+            own = if (properties.isNotEmpty()) Schema(required = schema.required, properties = properties)
+            else Schema(required = schema.required.filter { it in alone.properties.orEmpty() })
             // Only whether they merge, and to what: the case is modelled from the `allOf`, as one written in the
             // document is.
-            own.merge(target).takeUnless { it.sameObjectAs(Schema().merge(target)) }
+            own.merge(target).takeUnless { it.sameObjectAs(alone) }
         } catch (e: IllegalArgumentException) {
             ctx.registry().warn(
                 "Union ${name.describe()}: the properties declared next to its branches cannot be merged with " +
@@ -127,7 +134,8 @@ private suspend fun ResolvedSchema.withDeclaredNextTo(subtypes: List<ReferenceOr
             mergedInline += merged
         }
         declared += branch
-        modelled += if (merged == null) branch else ReferenceOr.value(Schema(allOf = listOf(ReferenceOr.value(own), branch)))
+        modelled += if (merged == null) branch
+        else ReferenceOr.value(Schema(allOf = listOf(ReferenceOr.value(checkNotNull(own)), branch)))
     }
     return UnionBranches(declared, modelled)
 }

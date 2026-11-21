@@ -17,6 +17,8 @@ import io.github.nomisrev.openapi.render
  *   properties of its `$ref`.
  * - `Record` (vercel.com): the branches declare `kind` themselves: they stay the `$ref`s they are.
  * - `Transaction` (wealthreader.com): the branches add nothing: the object of the properties.
+ * - `Statement` (gerermesaffaires.com): only `required` next to the union: required of each case that declares the
+ *   property.
  */
 val unionSiblingPropertiesSpec by testSuite {
     renderSpec(
@@ -25,7 +27,7 @@ val unionSiblingPropertiesSpec by testSuite {
     ) { apiTree, config -> apiTree.render(config) }
 }
 
-private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction")
+private val unionNames = listOf("Result", "EntityData", "CheckRun", "ReadyToPay", "Record", "Transaction", "Statement")
 
 private val unionSiblingPropertiesPaths = unionNames.joinToString(",\n") { name ->
     $$"""
@@ -98,6 +100,15 @@ private val unionSiblingPropertiesDocument = $$"""
                 "required": ["kind"],
                 "properties": { "kind": { "type": "string" } },
                 "oneOf": [{ "$ref": "#/components/schemas/A" }, { "$ref": "#/components/schemas/Mx" }]
+              },
+              "Statement": {
+                "required": ["documentId"],
+                "oneOf": [
+                  { "title": "Balance", "type": "object",
+                    "properties": { "documentId": { "type": "string" }, "balance": { "type": "number" } } },
+                  { "title": "Authored", "type": "object",
+                    "properties": { "documentId": { "type": "string" }, "author": { "type": "string" } } }
+                ]
               },
               "Transaction": {
                 "type": "object",
