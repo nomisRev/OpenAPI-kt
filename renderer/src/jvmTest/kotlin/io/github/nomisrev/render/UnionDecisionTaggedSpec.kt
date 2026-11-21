@@ -14,6 +14,7 @@ import io.github.nomisrev.openapi.render
  *   told apart by a key, for any value no tag selects.
  * - `Event`: two cases with one tag and the same shape: the first declared.
  * - `Grade`: the tag is an integer.
+ * - `Run`: one case does not require the tag (GitHub's check runs): an object without it is that case.
  */
 val unionDecisionTaggedSpec by testSuite {
     renderSpec(
@@ -22,7 +23,7 @@ val unionDecisionTaggedSpec by testSuite {
     ) { apiTree, config -> apiTree.render(config) }
 }
 
-private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade")
+private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade", "Run")
 
 private val unionDecisionTaggedPaths = unionNames.joinToString(",\n") { name ->
     $$"""
@@ -73,7 +74,12 @@ private val unionDecisionTaggedDocument = $$"""
                 "level": { "type": "integer", "enum": [1, 2] }, "why": { "type": "string" } } },
               "High": { "type": "object", "required": ["level"], "properties": {
                 "level": { "type": "integer", "enum": [3] }, "who": { "type": "string" } } },
-              "Grade": $${union("oneOf", "level", "Low", "High")}
+              "Grade": $${union("oneOf", "level", "Low", "High")},
+              "Completed": { "type": "object", "required": ["status", "conclusion"], "properties": {
+                "status": { "type": "string", "enum": ["completed"] }, "conclusion": { "type": "string" } } },
+              "Pending": { "type": "object", "properties": {
+                "status": { "type": "string", "enum": ["queued", "in_progress"] }, "conclusion": { "type": "string" } } },
+              "Run": $${union("oneOf", "status", "Completed", "Pending")}
             }
           }
         }

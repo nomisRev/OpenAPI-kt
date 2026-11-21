@@ -6141,11 +6141,14 @@ public class Repos internal constructor(
               override fun deserialize(decoder: Decoder): Body {
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-                if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-                return when ((value["status"] as? JsonPrimitive)?.content) {
-                  "completed" -> json.decodeFromJsonElement(Completed.serializer(), value)
-                  "queued", "in_progress" -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
-                  else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
+                return when {
+                  value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+                  "status" in value -> when ((value["status"] as? JsonPrimitive)?.content) {
+                    "completed" -> json.decodeFromJsonElement(Completed.serializer(), value)
+                    "queued", "in_progress" -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
+                    else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
+                  }
+                  else -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
                 }
               }
 

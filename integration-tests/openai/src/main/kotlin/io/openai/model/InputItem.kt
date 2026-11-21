@@ -1302,38 +1302,41 @@ public sealed interface InputItem {
       override fun deserialize(decoder: Decoder): Item {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-        return when ((value["type"] as? JsonPrimitive)?.content) {
-          "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-            "user", "system", "developer" -> json.decodeFromJsonElement(InputMessage.serializer(), value)
-            "assistant" -> json.decodeFromJsonElement(OutputMessage.serializer(), value)
-            else -> throw UnionSerializationException(value, "expected 'role' to be one of [user, system, developer, assistant]")
+        return when {
+          value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+          "type" in value -> when ((value["type"] as? JsonPrimitive)?.content) {
+            "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+              "user", "system", "developer" -> json.decodeFromJsonElement(InputMessage.serializer(), value)
+              "assistant" -> json.decodeFromJsonElement(OutputMessage.serializer(), value)
+              else -> throw UnionSerializationException(value, "expected 'role' to be one of [user, system, developer, assistant]")
+            }
+            "file_search_call" -> json.decodeFromJsonElement(FileSearchCall.serializer(), value)
+            "computer_call" -> json.decodeFromJsonElement(ComputerCall.serializer(), value)
+            "computer_call_output" -> json.decodeFromJsonElement(ComputerCallOutput.serializer(), value)
+            "web_search_call" -> json.decodeFromJsonElement(WebSearchCall.serializer(), value)
+            "function_call" -> json.decodeFromJsonElement(FunctionCall.serializer(), value)
+            "function_call_output" -> json.decodeFromJsonElement(FunctionCallOutput.serializer(), value)
+            "tool_search_call" -> json.decodeFromJsonElement(ToolSearchCall.serializer(), value)
+            "tool_search_output" -> json.decodeFromJsonElement(ToolSearchOutput.serializer(), value)
+            "reasoning" -> json.decodeFromJsonElement(Reasoning.serializer(), value)
+            "compaction" -> json.decodeFromJsonElement(Compaction.serializer(), value)
+            "image_generation_call" -> json.decodeFromJsonElement(ImageGenerationCall.serializer(), value)
+            "code_interpreter_call" -> json.decodeFromJsonElement(CodeInterpreterCall.serializer(), value)
+            "local_shell_call" -> json.decodeFromJsonElement(LocalShellCall.serializer(), value)
+            "local_shell_call_output" -> json.decodeFromJsonElement(LocalShellCallOutput.serializer(), value)
+            "shell_call" -> json.decodeFromJsonElement(ShellCall.serializer(), value)
+            "shell_call_output" -> json.decodeFromJsonElement(ShellCallOutput.serializer(), value)
+            "apply_patch_call" -> json.decodeFromJsonElement(ApplyPatchCall.serializer(), value)
+            "apply_patch_call_output" -> json.decodeFromJsonElement(ApplyPatchCallOutput.serializer(), value)
+            "mcp_list_tools" -> json.decodeFromJsonElement(McpListTools.serializer(), value)
+            "mcp_approval_request" -> json.decodeFromJsonElement(McpApprovalRequest.serializer(), value)
+            "mcp_approval_response" -> json.decodeFromJsonElement(McpApprovalResponse.serializer(), value)
+            "mcp_call" -> json.decodeFromJsonElement(McpCall.serializer(), value)
+            "custom_tool_call_output" -> json.decodeFromJsonElement(CustomToolCallOutput.serializer(), value)
+            "custom_tool_call" -> json.decodeFromJsonElement(CustomToolCall.serializer(), value)
+            else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, reasoning, compaction, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call, custom_tool_call_output, custom_tool_call]")
           }
-          "file_search_call" -> json.decodeFromJsonElement(FileSearchCall.serializer(), value)
-          "computer_call" -> json.decodeFromJsonElement(ComputerCall.serializer(), value)
-          "computer_call_output" -> json.decodeFromJsonElement(ComputerCallOutput.serializer(), value)
-          "web_search_call" -> json.decodeFromJsonElement(WebSearchCall.serializer(), value)
-          "function_call" -> json.decodeFromJsonElement(FunctionCall.serializer(), value)
-          "function_call_output" -> json.decodeFromJsonElement(FunctionCallOutput.serializer(), value)
-          "tool_search_call" -> json.decodeFromJsonElement(ToolSearchCall.serializer(), value)
-          "tool_search_output" -> json.decodeFromJsonElement(ToolSearchOutput.serializer(), value)
-          "reasoning" -> json.decodeFromJsonElement(Reasoning.serializer(), value)
-          "compaction" -> json.decodeFromJsonElement(Compaction.serializer(), value)
-          "image_generation_call" -> json.decodeFromJsonElement(ImageGenerationCall.serializer(), value)
-          "code_interpreter_call" -> json.decodeFromJsonElement(CodeInterpreterCall.serializer(), value)
-          "local_shell_call" -> json.decodeFromJsonElement(LocalShellCall.serializer(), value)
-          "local_shell_call_output" -> json.decodeFromJsonElement(LocalShellCallOutput.serializer(), value)
-          "shell_call" -> json.decodeFromJsonElement(ShellCall.serializer(), value)
-          "shell_call_output" -> json.decodeFromJsonElement(ShellCallOutput.serializer(), value)
-          "apply_patch_call" -> json.decodeFromJsonElement(ApplyPatchCall.serializer(), value)
-          "apply_patch_call_output" -> json.decodeFromJsonElement(ApplyPatchCallOutput.serializer(), value)
-          "mcp_list_tools" -> json.decodeFromJsonElement(McpListTools.serializer(), value)
-          "mcp_approval_request" -> json.decodeFromJsonElement(McpApprovalRequest.serializer(), value)
-          "mcp_approval_response" -> json.decodeFromJsonElement(McpApprovalResponse.serializer(), value)
-          "mcp_call" -> json.decodeFromJsonElement(McpCall.serializer(), value)
-          "custom_tool_call_output" -> json.decodeFromJsonElement(CustomToolCallOutput.serializer(), value)
-          "custom_tool_call" -> json.decodeFromJsonElement(CustomToolCall.serializer(), value)
-          else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, reasoning, compaction, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call, custom_tool_call_output, custom_tool_call]")
+          else -> json.decodeFromJsonElement(InputMessage.serializer(), value)
         }
       }
 
@@ -1405,20 +1408,25 @@ public sealed interface InputItem {
     override fun deserialize(decoder: Decoder): InputItem {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-      return when ((value["type"] as? JsonPrimitive)?.content) {
-        "message" -> when {
-          "role" in value -> when {
-            "id" in value -> json.decodeFromJsonElement(Item.serializer(), value)
-            "phase" in value -> json.decodeFromJsonElement(Message.serializer(), value)
-            "status" in value -> json.decodeFromJsonElement(Item.serializer(), value)
-            else -> json.decodeFromJsonElement(Message.serializer(), value)
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "type" in value -> when ((value["type"] as? JsonPrimitive)?.content) {
+          "message" -> when {
+            "role" in value -> when {
+              "id" in value -> json.decodeFromJsonElement(Item.serializer(), value)
+              "phase" in value -> json.decodeFromJsonElement(Message.serializer(), value)
+              "status" in value -> json.decodeFromJsonElement(Item.serializer(), value)
+              else -> json.decodeFromJsonElement(Message.serializer(), value)
+            }
+            else -> json.decodeFromJsonElement(Item.serializer(), value)
           }
-          else -> json.decodeFromJsonElement(Item.serializer(), value)
+          "file_search_call", "computer_call", "computer_call_output", "web_search_call", "function_call", "function_call_output", "tool_search_call", "tool_search_output", "reasoning", "compaction", "image_generation_call", "code_interpreter_call", "local_shell_call", "local_shell_call_output", "shell_call", "shell_call_output", "apply_patch_call", "apply_patch_call_output", "mcp_list_tools", "mcp_approval_request", "mcp_approval_response", "mcp_call", "custom_tool_call_output", "custom_tool_call" -> json.decodeFromJsonElement(Item.serializer(), value)
+          "item_reference" -> json.decodeFromJsonElement(ItemReference.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, reasoning, compaction, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call, custom_tool_call_output, custom_tool_call, item_reference]")
         }
-        "file_search_call", "computer_call", "computer_call_output", "web_search_call", "function_call", "function_call_output", "tool_search_call", "tool_search_output", "reasoning", "compaction", "image_generation_call", "code_interpreter_call", "local_shell_call", "local_shell_call_output", "shell_call", "shell_call_output", "apply_patch_call", "apply_patch_call_output", "mcp_list_tools", "mcp_approval_request", "mcp_approval_response", "mcp_call", "custom_tool_call_output", "custom_tool_call" -> json.decodeFromJsonElement(Item.serializer(), value)
-        "item_reference" -> json.decodeFromJsonElement(ItemReference.serializer(), value)
-        else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, reasoning, compaction, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call, custom_tool_call_output, custom_tool_call, item_reference]")
+        "role" in value -> json.decodeFromJsonElement(Message.serializer(), value)
+        "id" in value -> json.decodeFromJsonElement(ItemReference.serializer(), value)
+        else -> throw UnionSerializationException(value, "expected one of the keys [type, role, id]")
       }
     }
 

@@ -161,6 +161,31 @@ val unionDecisionSpec by testSuite {
         assertTrue(warnings.single().let { "'Sent'" in it && "'Received'" in it }, warnings.toString())
     }
 
+    test("github.com check runs: an object without the tag is the case that does not require it") {
+        val [decision, warnings] = decision(
+            mapOf(
+                "U" to """{ "oneOf": [${ref("Completed")}, ${ref("Pending")}],
+                  "discriminator": { "propertyName": "status" } }""",
+                "Completed" to obj(
+                    listOf("status", "conclusion"),
+                    """"status": { "type": "string", "enum": ["completed"] }, "conclusion": { "type": "string" }""",
+                ),
+                "Pending" to obj(
+                    emptyList(),
+                    """"status": { "type": "string", "enum": ["queued", "in_progress"] }, "conclusion": { "type": "string" }""",
+                ),
+            )
+        )
+        assertEquals(
+            ByKey(
+                mapOf("status" to ByTag("status", mapOf("completed" to Case(0), "queued" to Case(1), "in_progress" to Case(1)))),
+                otherwise = Case(1),
+            ),
+            decision,
+        )
+        assertEquals(emptyList(), warnings)
+    }
+
     test("the cases without a tag of a discriminator are the fallback of the tags") {
         val [decision, warnings] = decision(
             mapOf(

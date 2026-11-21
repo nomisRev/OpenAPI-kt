@@ -87,15 +87,18 @@ public sealed interface InputItem {
     override fun deserialize(decoder: Decoder): InputItem {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-      return when ((value["type"] as? JsonPrimitive)?.content) {
-        "message" -> when {
-          "role" in value -> json.decodeFromJsonElement(Message.serializer(), value)
-          else -> json.decodeFromJsonElement(Item.serializer(), value)
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        "type" in value -> when ((value["type"] as? JsonPrimitive)?.content) {
+          "message" -> when {
+            "role" in value -> json.decodeFromJsonElement(Message.serializer(), value)
+            else -> json.decodeFromJsonElement(Item.serializer(), value)
+          }
+          "function_call" -> json.decodeFromJsonElement(Item.serializer(), value)
+          "item_reference" -> json.decodeFromJsonElement(ItemReference.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, function_call, item_reference]")
         }
-        "function_call" -> json.decodeFromJsonElement(Item.serializer(), value)
-        "item_reference" -> json.decodeFromJsonElement(ItemReference.serializer(), value)
-        else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, function_call, item_reference]")
+        else -> json.decodeFromJsonElement(ItemReference.serializer(), value)
       }
     }
 

@@ -6,6 +6,7 @@ import io.github.nomisrev.render.test.client.union.decision.tagged.Grade
 import io.github.nomisrev.render.test.client.union.decision.tagged.Message
 import io.github.nomisrev.render.test.client.union.decision.tagged.Node
 import io.github.nomisrev.render.test.client.union.decision.tagged.Pet
+import io.github.nomisrev.render.test.client.union.decision.tagged.Run
 import io.github.nomisrev.render.test.client.union.decision.tagged.UnionSerializationException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -134,5 +135,20 @@ class UnionDecisionTaggedRuntimeTest {
         assertDecodes<Grade>("{\"level\":1,\"why\":\"w\"}", Grade.Low(Grade.Low.Level.`1`, "w"))
         assertEquals(Grade.Low(Grade.Low.Level.`2`), decode<Grade>("{\"level\":2}"))
         assertNoCase<Grade>("{\"level\":4}", "expected 'level' to be one of [1, 2, 3]")
+    }
+
+    /** GitHub's check runs: `status` is the tag, and only a completed run requires it. */
+    @Test
+    fun anObjectWithoutTheTagIsTheCaseThatDoesNotRequireIt(): Unit = runBlocking {
+        assertEquals(Run.Pending(conclusion = "none"), api("{\"conclusion\":\"none\"}").runs.get())
+        assertDecodes<Run>("{}", Run.Pending())
+        assertDecodes<Run>("{\"status\":\"queued\"}", Run.Pending(status = Run.Pending.Status.Queued))
+        assertDecodes<Run>(
+            "{\"status\":\"completed\",\"conclusion\":\"ok\"}",
+            Run.Completed(Run.Completed.Status.Completed, "ok"),
+        )
+        // A tag no case has is still no case, and a completed run still requires its conclusion.
+        assertNoCase<Run>("{\"status\":\"failed\"}", "expected 'status' to be one of [completed, queued, in_progress]")
+        assertCaseError<Run>("{\"status\":\"completed\"}", "conclusion")
     }
 }

@@ -357,7 +357,8 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
     /**
      * A declared or inferred discriminator whose tags do not each select one case: a tag selects its cases, which are
      * decided among themselves when it has several, and the cases without a tag are decided among themselves for
-     * every value that no tag selects.
+     * every value that no tag selects. Where every case has tags, an object without the property is one of the cases
+     * that do not require it.
      */
     private fun taggedCustom(union: Model.Union, property: String): UnionDecision {
         val path = setOf(union.context)
@@ -370,7 +371,22 @@ private class UnionAnalysis(private val named: Map<NamingContext, Model>) {
         }
         val tagged = ByTag(property, byTag.mapValues { [_, indices] -> among(indices) })
         val untagged = union.cases.indices.filter { union.cases[it].discriminatorValues.isEmpty() }
-        return if (untagged.isEmpty()) tagged else Fallback(tagged, among(untagged))
+        if (untagged.isNotEmpty()) return Fallback(tagged, among(untagged))
+        // A case that has tags but does not require the property (GitHub's check runs: `status` is required of a
+        // completed one only) admits an object without it, which no tag selects.
+        val optional = union.cases.indices.filter { !requiresProperty(union.cases[it].model, property) }
+        return if (optional.isEmpty()) tagged else ByKey(mapOf(property to tagged), among(optional))
+    }
+
+    /** Whether [model], a case, requires [property]; `true` when it is not an object whose properties are known. */
+    private fun requiresProperty(model: Model, property: String): Boolean {
+        var resolved = model
+        val seen = mutableSetOf<NamingContext>()
+        while (resolved is Model.Reference) {
+            if (!seen.add(resolved.context)) return true
+            resolved = named[resolved.context] ?: return true
+        }
+        return (resolved as? Model.Object)?.properties?.get(property)?.isRequired ?: true
     }
 
     private fun report(union: Model.Union, decision: UnionDecision) {
