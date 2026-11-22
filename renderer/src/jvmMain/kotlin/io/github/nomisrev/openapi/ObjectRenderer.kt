@@ -489,7 +489,7 @@ private fun taggedCaseSerializerTypeSpec(
     tag: DiscriminatorTag,
 ): TypeSpec =
     TypeSpec.objectBuilder(name)
-        .superclass(ClassName(config.modelPackage.toPackageName(), TaggedCaseSerializerName).parameterizedBy(className))
+        .superclass(config.taggedCaseSerializerClassName().parameterizedBy(className))
         .addSuperclassConstructorParameter("%L", delegate)
         .addSuperclassConstructorParameter("%S", tag.discriminator)
         .addSuperclassConstructorParameter(

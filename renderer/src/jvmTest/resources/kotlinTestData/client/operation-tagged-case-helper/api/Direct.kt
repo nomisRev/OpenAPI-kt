@@ -1,0 +1,148 @@
+package io.github.nomisrev.render.test.client.operation.tagged.case.helper.api
+
+import io.github.nomisrev.render.test.client.operation.tagged.case.helper.model.TaggedCaseSerializer
+import io.github.nomisrev.render.test.client.operation.tagged.case.helper.model.admitsEnum
+import io.github.nomisrev.render.test.client.operation.tagged.case.helper.model.admitsKeys
+import io.github.nomisrev.render.test.client.operation.tagged.case.helper.model.admitsLong
+import io.github.nomisrev.render.test.client.operation.tagged.case.helper.model.admitsOptional
+import io.github.nomisrev.render.test.client.operation.tagged.case.helper.model.admitsOptionalEnum
+import io.github.nomisrev.render.test.client.operation.tagged.case.helper.model.admitsString
+import io.github.nomisrev.render.test.client.operation.tagged.case.helper.model.admitsTag
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.plugins.ResponseException
+import io.ktor.client.request.`get`
+import kotlin.Boolean
+import kotlin.Long
+import kotlin.OptIn
+import kotlin.String
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.InternalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PolymorphicKind
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+public class Direct internal constructor(
+  private val __client: HttpClient,
+) {
+  public val `get`: Get = Get(__client)
+
+  public class Get internal constructor(
+    private val __client: HttpClient,
+  ) {
+    public suspend operator fun invoke(): Response {
+      val response = __client.get("direct")
+      if (response.status.value != 200) throw ResponseException(response, "")
+      return response.body()
+    }
+
+    @Serializable(with = Response.Serializer::class)
+    public sealed interface Response {
+      @OptIn(ExperimentalSerializationApi::class)
+      @Serializable
+      public data class A(
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val type: Type? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val a: String? = null,
+      ) : Response {
+        @Serializable
+        public enum class Type(
+          public val `value`: String,
+        ) {
+          @SerialName("x")
+          X("x"),
+          @SerialName("y")
+          Y("y"),
+          ;
+        }
+      }
+
+      @OptIn(ExperimentalSerializationApi::class)
+      @KeepGeneratedSerializer
+      @Serializable(with = B.Serializer::class)
+      public data class B(
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val b: Long? = null,
+      ) : Response {
+        public object Serializer : TaggedCaseSerializer<B>(B.generatedSerializer(), "type", "B")
+      }
+
+      public object Serializer : KSerializer<Response> {
+        @OptIn(
+          InternalSerializationApi::class,
+          ExperimentalSerializationApi::class,
+        )
+        override val descriptor: SerialDescriptor =
+            buildSerialDescriptor("io.github.nomisrev.render.test.client.operation.tagged.case.helper.api.Direct.Get.Response", PolymorphicKind.SEALED) {
+          element("A", A.serializer().descriptor)
+          element("B", B.serializer().descriptor)
+        }
+
+        override fun deserialize(decoder: Decoder): Response {
+          val value = decoder.decodeSerializableValue(JsonElement.serializer())
+          val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+          return when {
+            value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+            "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
+              "x", "y" -> json.decodeCase("Direct.Get.Response", "A", A.serializer(), value)
+              "B" -> json.decodeCase("Direct.Get.Response", "B", B.serializer(), value)
+              else -> throw UnionSerializationException(value, "expected 'type' to be one of [x, y, B]")
+            }
+            else -> when {
+              admitsDirect_Get_Response_A(value, json, true) -> json.decodeCase("Direct.Get.Response", "A", A.serializer(), value)
+              admitsDirect_Get_Response_B(value, json, true) -> json.decodeCase("Direct.Get.Response", "B", B.serializer(), value)
+              admitsDirect_Get_Response_A(value, json, false) -> json.decodeCase("Direct.Get.Response", "A", A.serializer(), value)
+              admitsDirect_Get_Response_B(value, json, false) -> json.decodeCase("Direct.Get.Response", "B", B.serializer(), value)
+              else -> json.decodeCase("Direct.Get.Response", "A", A.serializer(), value)
+            }
+          }
+        }
+
+        override fun serialize(encoder: Encoder, `value`: Response) {
+          when(value) {
+            is A -> encoder.encodeSerializableValue(A.serializer(), value)
+            is B -> encoder.encodeSerializableValue(B.serializer(), value)
+          }
+        }
+      }
+    }
+  }
+}
+
+internal fun admitsDirect_Get_Response_A(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["type"], json, exact) { property -> admitsDirect_Get_Response_A_Type(property, json, exact) }
+  && admitsOptional(value["a"]) { property -> admitsString(property, json, exact) }
+  && admitsKeys(value, json) { key -> when (key) { "type", "a" -> true; else -> false } }
+
+internal fun admitsDirect_Get_Response_A_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Direct.Get.Response.A.Type.serializer().descriptor)
+
+internal fun admitsDirect_Get_Response_B(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsTag(value, "type").let { tag -> tag == "B" }
+  && admitsOptional(value["b"]) { property -> admitsLong(property, exact) }
+  && admitsKeys(value, json) { key -> when (key) { "b", "type" -> true; else -> false } }

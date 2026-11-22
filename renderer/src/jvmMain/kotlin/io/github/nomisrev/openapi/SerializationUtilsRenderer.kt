@@ -61,6 +61,13 @@ fun generateSerializationUtils(
 
 /** The serializer of a case of a discriminated base: it writes the case's tag, and requires it when decoding. */
 internal const val TaggedCaseSerializerName = "TaggedCaseSerializer"
+
+/**
+ * The class every case with a tag extends, a model or a type that an operation declares in the client package: the one
+ * of the helpers of the model package, which are generated whenever a case of either needs it (`additionalFiles`).
+ */
+internal fun RenderConfig.taggedCaseSerializerClassName(): ClassName =
+    ClassName(modelPackage.toPackageName(), TaggedCaseSerializerName)
 internal const val DiscriminatorValueName = "discriminatorValue"
 
 private val JsonTransformingSerializerType = ClassName("kotlinx.serialization.json", "JsonTransformingSerializer")
