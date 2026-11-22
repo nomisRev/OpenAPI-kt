@@ -99,7 +99,13 @@ return when {
 2. **A value no case admits:** the case the tree selects is decoded, so that the error is that case's own, and says
    which union and case it was. It is one decode of a case that is known to fail, for the message.
 3. `UnionSerializationException.errors`, its constructor and `deserializationPriority` are not deleted for now.
-4. Where the fast path ends is decided from the measurements (see "Measurements").
+4. Where the fast path ends is decided from the measurements (see "Measurements"). Decided after slice 3's trial:
+   correctness is favoured, so a case that a key selects, or that is selected next to a free-form case, is always
+   asked (about a fifth more decode time for microsoft.com:graph).
+5. Slice 3 goes ahead as shown before and after: a value the selected typed case does not admit is the free-form case
+   next to one, and `{}` is the typed case whose properties are all optional.
+6. A missing field is not wrapped with the union and the case: the exceptions of kotlinx.serialization and Ktor are
+   preferred over our own.
 
 ## Slice 1 results (2026-11-22, `9de4a448`)
 
@@ -237,6 +243,80 @@ slice 1: intellifi.nl compiles again (the fix after slice 1), no other document 
 are the same. No generated source calls `attemptDeserialize`. 5,628 of the 7,473 unions are not exact, and 9,957
 models have a check.
 
+## Slice 3 results (2026-11-22, `b26ee5ec`)
+
+A check of the decision that is no proof of its case is followed by asking the cases (R3 and R6).
+
+```kotlin
+// Owner: oneOf [User {id: integer, name?}, object], before
+"id" in value -> CaseUser(json.decodeCase("Owner", "CaseUser", User.serializer(), value))
+else -> CaseJsonObject(...)
+
+// after: `{"id": "x"}` is any object, where it was the error of User
+else -> when {
+  admitsUser(value, json) -> CaseUser(json.decodeCase("Owner", "CaseUser", User.serializer(), value))
+  else -> CaseJsonObject(json.decodeCase("Owner", "CaseJsonObject", JsonObject.serializer(), value))
+}
+
+// Shape: oneOf [Circle {radius}, Square {side}, Triangle {base}]: more than two cases are asked by one local function
+fun admitted(): Shape? = when {
+  admitsCircle(value, json) -> CaseCircle(...)
+  admitsSquare(value, json) -> CaseSquare(...)
+  admitsTriangle(value, json) -> CaseTriangle(...)
+  else -> null
+}
+return when {
+  value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+  "radius" in value -> when {
+    admitsCircle(value, json) -> CaseCircle(...)
+    else -> admitted() ?: CaseCircle(...)   // no case admits it: the error of Circle
+  }
+  ...
+}
+```
+
+- **A free-form case** is any JSON, any object, and an array or a map of any JSON (`isFreeFormCase`). It is taken
+  exactly when no other case admits the value. The case a check of the decision selects is asked first, then the other
+  cases the decision can select there; a value the decision selects no case for (no key of a typed case) is asked of
+  them too.
+- **The presence of a key** selects the case that is asked first. When it does not admit the object, the other cases
+  of those keys are asked. When none does, the selected case is decoded for its own error (decision 2), or the
+  free-form case is taken next to one.
+- **A kind and a tag stay exact.** They narrow the cases that are asked to the ones they select: an object tagged
+  `crate` is never read as the case of another tag. A tag no case has, next to a free-form case, is the free-form case.
+- **One local function for more than two cases** (`admitted()` in `deserialize`, `anyAdmits()` in the check of the
+  union), so that the generated code does not repeat every case at every key: the trial of this slice did.
+
+Behaviour that changed, each asserted by a test that asserted the opposite before:
+
+| Union | Value | Before | After |
+| --- | --- | --- | --- |
+| `User {id: integer} \| object` | `{"id": "x"}` | the error of `User` | any object |
+| `Bio` (all properties optional) \| `object` | `{}` | any object | `Bio` |
+| the same | `{"nick": ["n"]}` | the error of `Bio` | any object |
+| `string[] \| {}` | `[1]`, `["a", 1]` | the error of `string[]` | any JSON |
+| `string[] \| Pet[] \| {}` | `["a", 1]` | the error of `string[]` | any JSON |
+| `string[] \| any[]` | `[1]` with Ktor's lenient `json()` | the array of any JSON | the strings `["1"]` |
+| `Pet[] \| object[]` (optimade) | `[{"name": "x"}, {"name": 5}]` | the error of `Pet` | the array of any object |
+| typed objects \| `{}` | `{"amount": 1, "note": 5}` | the error of the typed case | any JSON |
+| `Circle \| Square`, ignoring unknown keys | `{"radius": "x", "side": 1}` | the error of `Circle` | `Square` |
+
+- The row of optimade reverses what slice 4 of `design-deterministic-union-deserializers.md` chose on purpose (a
+  malformed pet was its own error, so that it is not silently an array of any object). It follows from decision 1.
+- With a `Json` that ignores unknown keys, a typed case whose properties are all optional admits every object whose
+  declared properties it reads, so the free-form case next to it is only taken for an object with a declared property
+  of another type.
+
+Proof: the golden `client/union-decision-free-form` with `UnionDecisionFreeFormRuntimeTest` (the default `Json`, one
+that ignores unknown keys, and Ktor's `json()` through a `MockEngine`), which also compares the check of each of these
+unions with its serializer under the ten configurations; nine older runtime tests assert the rows above.
+
+Integration clients: 85 files change (github.com, openai and youtrack). The round-trip baselines do not change.
+
+Census at `b26ee5ec` (2,529 entries, 1,548 documents of a supported dialect; 1,378 compile, 48 fail, 2 time out, 119
+not run), compared with the run of slice 2: no document changes its outcome, and the warnings and the counts of
+unions are the same.
+
 ## Measurements
 
 `exploration/src/main/kotlin/DecodeBench.kt` (`cea28d1b`) writes one JSON value per component schema of a document
@@ -254,11 +334,19 @@ Of graph's 1,403 schemas, 996 have a sample that decodes.
 | after slice 2 | 3.68 MB (+4.7%) | 59.76 MB (+7.8%; models 15.66 MB, +38%), 5,752 checks |
 | Compiled classes before | 93.1 MB | 294.6 MB (models) |
 | after slice 2 | 93.9 MB (+0.9%) | 309.6 MB (+5.1%) |
-| One pass of decoding before | 3.3 ms (524 payloads, 538 kB) | 1.6 ms (996 payloads, 125 kB) |
-| after slice 2 | 3.3 ms | 1.6 ms |
+| after slice 3 (with the smaller fixes) | 3.73 MB (+6.4%) | 61.41 MB (+10.7%; models 16.52 MB) |
+| One pass of decoding before | 3.0 to 3.3 ms (524 payloads, 538 kB) | 1.6 ms (996 payloads, 125 kB) |
+| after slice 2 | 3.0 to 3.3 ms | 1.6 ms |
+| after slice 3 | 3.2 to 3.3 ms (about +7%) | 1.9 to 2.0 ms (about +20%) |
 
 After slice 2 the time does not change: the unions of these two documents are decided by a key or next to a free-form
-case, which slice 3 changes. That is where the cost of the checks shows, and where the fast path can end.
+case, which slice 3 changes.
+
+After slice 3 (three runs of 40 rounds each, the minimum of each run compared with the same run's baseline) graph
+takes about a fifth longer. Its roughly 4,700 unions are `X | any object`: `X` is now checked in full before it is
+decoded, and a sample without the key that selected `X` before is now decoded as `X` where it was kept as a
+`JsonObject`, which is more work and a different result. Part of the growth of the sources since slice 2 is the union
+and case names that `decodeCase` passes (the smaller fixes). The decision (4): the checks stay everywhere.
 
 ## The smaller findings of the review (2026-11-22)
 
