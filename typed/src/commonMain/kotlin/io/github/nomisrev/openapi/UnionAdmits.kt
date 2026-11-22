@@ -26,16 +26,26 @@ val UnionDecision.isExact: Boolean
 fun ApiTree.checkedModels(): Set<NamingContext> {
     val named = namedModels(models)
     val checked = linkedSetOf<NamingContext>()
+    // By model and not by context: two models can have one context (the cases named `One` of two inline unions of the
+    // responses of one operation), and what the second contains is collected too.
+    val visited = hashSetOf<Model>()
     fun Model.collect() {
         when (this) {
             is Model.Reference -> named.resolve(this)?.collect()
-            is Model.Object -> if (checked.add(context)) {
+            is Model.Object -> if (visited.add(this)) {
+                checked += context
                 properties.values.forEach { it.model.collect() }
                 (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.collect()
             }
             is Model.Enum -> checked += context
-            is Model.Union -> if (checked.add(context)) cases.forEach { it.model.collect() }
-            is Model.DiscriminatedObject -> if (checked.add(context)) subtypes.forEach { it.collect() }
+            is Model.Union -> if (visited.add(this)) {
+                checked += context
+                cases.forEach { it.model.collect() }
+            }
+            is Model.DiscriminatedObject -> if (visited.add(this)) {
+                checked += context
+                subtypes.forEach { it.collect() }
+            }
             is Model.Collection -> inner.collect()
             is Model.Dictionary -> inner.collect()
             else -> Unit
