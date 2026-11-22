@@ -99,7 +99,7 @@ val corpusTests by testSuite {
         assertEquals(2 to 4, sharded.shard to sharded.shards)
         assertTrue(parseOptions(arrayOf("--summarize-only")).summarizeOnly)
     }
-    test("a document with an error diagnostic fails the diagnostics phase and emits nothing") {
+    test("a document with an operation that is not generated passes the diagnostics phase and emits the others") {
         val directory = Files.createTempDirectory("corpus-test").toFile()
         try {
             val spec = directory.resolve("spec.json")
@@ -113,8 +113,45 @@ val corpusTests by testSuite {
                 """.trimIndent()
             )
             val output = directory.resolve("out")
+            work(spec, output)
+            val phases = Json.parseToJsonElement(output.resolve("phases.json").readText()).jsonArray.map {
+                it.jsonObject.string("phase") to it.jsonObject.string("status")
+            }
+            assertEquals(
+                listOf("parse" to "pass", "typed" to "pass", "render" to "pass", "diagnostics" to "pass", "emit" to "pass"),
+                phases,
+            )
+            val diagnostic = Json.parseToJsonElement(output.resolve("diagnostics.json").readText()).jsonArray.single().jsonObject
+            assertEquals("Warning", diagnostic.string("severity"))
+            assertEquals("operation-not-generated", diagnostic.string("category"))
+            assertTrue(
+                diagnostic.string("message").startsWith(
+                    "POST /x is not generated: request body (application/x-www-form-urlencoded) contains form fields [p]"
+                )
+            )
+            val sources = output.resolve("sources").walkTopDown().filter { it.isFile }.map { it.name }.toSet()
+            assertTrue("Ok.kt" in sources && "X.kt" !in sources, sources.toString())
+        } finally { directory.deleteRecursively() }
+    }
+    test("a document with an error diagnostic fails the diagnostics phase and emits nothing") {
+        val directory = Files.createTempDirectory("corpus-test").toFile()
+        try {
+            val spec = directory.resolve("spec.json")
+            // Six required properties of two cases each: more flattened overloads than the limit, which is an error.
+            val unions = (1..6).joinToString(", ") { """"f$it": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }""" }
+            val required = (1..6).joinToString(", ") { "\"f$it\"" }
+            spec.writeText(
+                """
+                { "openapi": "3.1.0", "info": { "title": "Diag", "version": "1" }, "paths": {
+                  "/x": { "post": { "requestBody": { "required": true, "content": { "application/json": { "schema": {
+                    "type": "object", "required": [$required], "properties": { $unions } } } } },
+                    "responses": { "204": { "description": "No content" } } } },
+                  "/ok": { "get": { "responses": { "204": { "description": "No content" } } } } } }
+                """.trimIndent()
+            )
+            val output = directory.resolve("out")
             val failure = assertFailsWith<IllegalStateException> { work(spec, output) }
-            assertTrue("POST /x (application/x-www-form-urlencoded) contains form fields [p]" in failure.message.orEmpty())
+            assertTrue("POST /x (application/json) would generate more than 32" in failure.message.orEmpty())
             val phases = Json.parseToJsonElement(output.resolve("phases.json").readText()).jsonArray.map {
                 it.jsonObject.string("phase") to it.jsonObject.string("status")
             }

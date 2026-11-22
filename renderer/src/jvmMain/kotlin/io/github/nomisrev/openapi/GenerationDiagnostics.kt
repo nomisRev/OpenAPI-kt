@@ -49,15 +49,16 @@ fun List<GenerationDiagnostic>.throwOnErrors() {
 }
 
 /**
- * Every diagnostic of the document, once. The parameter and request body diagnostics are of the whole document: they
- * say which operations and body variants are not rendered, and why. The others describe what is rendered, so they are
- * of the [renderableTree]: an operation that is not generated has no arguments to rename or headers to ignore.
+ * Every diagnostic of the document, once. The diagnostics of the operations that are not generated
+ * ([operationsNotGenerated]) and of the request bodies are of the whole document: they say which operations and body
+ * variants are not rendered, and why. The others describe what is rendered, so they are of the [renderableTree]: an
+ * operation that is not generated has no arguments to rename or headers to ignore.
  */
 internal fun ApiTree.generationDiagnostics(config: RenderConfig): List<GenerationDiagnostic> {
     val rendered = renderableTree()
     val renderedConfig = config.withResolvedNames(rendered)
     return requestBodyDiagnostics() + rendered.renamedModelDiagnostics(config) + rendered.modelFileCollisionDiagnostics(config) +
-        rendered.ignoredParameterDiagnostics() + parameterDiagnostics() +
+        rendered.ignoredParameterDiagnostics() + operationsNotGenerated().map(OperationNotGenerated::diagnostic) +
         rendered.renamedArgumentDiagnostics(renderedConfig) +
         rendered.children.renamedPathDiagnostics(parentPath = "", operations = rendered.operations.keys) +
         rendered.renamedServerDiagnostics() + rendered.rootClassNameDiagnostics(config) + rendered.propertyOverrideDiagnostics() +
@@ -259,71 +260,20 @@ private fun PathNode.requestBodyDiagnostics(): List<GenerationDiagnostic> =
     operations.values.flatMapTo(mutableListOf(), Route::requestBodyDiagnostics) +
         children.flatMapTo(mutableListOf(), PathNode::requestBodyDiagnostics)
 
+/**
+ * The request body variants that are skipped next to a variant the client can send, each a warning, and the limit of
+ * the flattened overloads, an error. A body none of whose variants can be sent is a reason the operation is not
+ * generated ([requestBodyRefusals]).
+ */
 private fun Route.requestBodyDiagnostics(): List<GenerationDiagnostic> {
     val bodies = body ?: return emptyList()
     val diagnostics = mutableListOf<GenerationDiagnostic>()
-    val variants = bodies.variants()
-    val supportedVariants = variants.filter { it.isSupportedForGeneration() }
-    val unsupportedVariants = variants.filter { !it.isSupportedForGeneration() }
-
-    diagnostics += unsupportedVariants.mapNotNull { variant ->
-        val formBody = variant.body as? Route.Body.FormUrlEncoded ?: return@mapNotNull null
-        if (formBody.isSupported) return@mapNotNull null
-        val fieldDescription = formBody.unsupportedFields.sorted().joinToString(", ")
-        val prefix = "${method.value} $path (${variant.contentType})"
-        if (supportedVariants.isEmpty()) {
-            GenerationDiagnostic(
-                severity = GenerationDiagnosticSeverity.Error,
-                message =
-                    "$prefix contains form fields [$fieldDescription] that have no supported form serialization " +
-                        "for their type and encoding (`style`, `explode`), and no alternative supported request body " +
-                        "variant exists.",
-            )
-        } else {
+    if (bodies.variants().any { it.isSupportedForGeneration() }) {
+        diagnostics += bodies.unsendableVariants().map { unsendable ->
             GenerationDiagnostic(
                 severity = GenerationDiagnosticSeverity.Warning,
-                message =
-                    "Skipping unsupported form overload for $prefix because fields [$fieldDescription] have no " +
-                        "supported form serialization for their type and encoding (`style`, `explode`).",
-            )
-        }
-    }
-
-    diagnostics += unsupportedVariants.mapNotNull { variant ->
-        val charset = variant.unsupportedFormCharsetOrNull() ?: return@mapNotNull null
-        val prefix = "${method.value} $path (${variant.contentType})"
-        val reason =
-            "declares a form body in charset $charset, but a form body is percent-encoded as UTF-8, and sending " +
-                "it labelled $charset would make the server decode every non-ASCII character wrongly"
-        if (supportedVariants.isEmpty()) {
-            GenerationDiagnostic(
-                severity = GenerationDiagnosticSeverity.Error,
-                message = "$prefix $reason, and no alternative supported request body variant exists.",
-            )
-        } else {
-            GenerationDiagnostic(
-                severity = GenerationDiagnosticSeverity.Warning,
-                message = "Skipping unsupported form overload for $prefix, which $reason.",
-            )
-        }
-    }
-
-    diagnostics += unsupportedVariants.mapNotNull { variant ->
-        val contentType = variant.body.unsendableWildcardOrNull() ?: return@mapNotNull null
-        val prefix = "${method.value} $path ($contentType)"
-        val reason =
-            "declares its request body under a media type range that admits no media type the client produces for " +
-                "this body (JSON, text/plain, application/octet-stream; only bytes are sent as a media type the caller " +
-                "supplies), and a wildcard is not a valid Content-Type"
-        if (supportedVariants.isEmpty()) {
-            GenerationDiagnostic(
-                severity = GenerationDiagnosticSeverity.Error,
-                message = "$prefix $reason, and no alternative supported request body variant exists.",
-            )
-        } else {
-            GenerationDiagnostic(
-                severity = GenerationDiagnosticSeverity.Warning,
-                message = "Skipping unsupported request body overload for $prefix, which $reason.",
+                message = "Skipping unsupported ${unsendable.kind} overload for ${method.value} $path " +
+                    "(${unsendable.contentType})${unsendable.skipped}.",
             )
         }
     }
@@ -343,10 +293,109 @@ private fun Route.requestBodyDiagnostics(): List<GenerationDiagnostic> {
 }
 
 /**
- * The tree the client is rendered from. An operation with an `Error` ([Route.hasGenerationError]) is not in it: rendering
- * it without the parameter or body that cannot be sent would send another request than the document declares. A path
- * node left without operations and children is not in it either, so no generated class leads nowhere. The other operations
- * lose only the request body variants that cannot be sent, each reported as a warning next to a variant that can.
+ * Why a request body variant cannot be sent: as the reason the operation is not generated when it is its only body
+ * ([refused], after `request body (<media type>) `), and as the end of the warning that the variant is skipped next
+ * to one that can be sent ([skipped]).
+ */
+private class UnsendableVariant(val contentType: ContentType, val kind: String, val refused: String, val skipped: String)
+
+/** Every reason a variant of the body cannot be sent; a variant can have more than one. */
+private fun Route.Bodies.unsendableVariants(): List<UnsendableVariant> {
+    val unsupportedVariants = variants().filter { !it.isSupportedForGeneration() }
+    val fields = unsupportedVariants.mapNotNull { variant ->
+        val formBody = variant.body as? Route.Body.FormUrlEncoded ?: return@mapNotNull null
+        if (formBody.isSupported) return@mapNotNull null
+        val fieldDescription = formBody.unsupportedFields.sorted().joinToString(", ")
+        UnsendableVariant(
+            contentType = variant.contentType,
+            kind = "form",
+            refused = "contains form fields [$fieldDescription] that have no supported form serialization for their " +
+                "type and encoding (`style`, `explode`)",
+            skipped = " because fields [$fieldDescription] have no supported form serialization for their type and " +
+                "encoding (`style`, `explode`)",
+        )
+    }
+    val charsets = unsupportedVariants.mapNotNull { variant ->
+        val charset = variant.unsupportedFormCharsetOrNull() ?: return@mapNotNull null
+        val reason =
+            "declares a form body in charset $charset, but a form body is percent-encoded as UTF-8, and sending " +
+                "it labelled $charset would make the server decode every non-ASCII character wrongly"
+        UnsendableVariant(variant.contentType, kind = "form", refused = reason, skipped = ", which $reason")
+    }
+    val wildcards = unsupportedVariants.mapNotNull { variant ->
+        val contentType = variant.body.unsendableWildcardOrNull() ?: return@mapNotNull null
+        val reason =
+            "declares its request body under a media type range that admits no media type the client produces for " +
+                "this body (JSON, text/plain, application/octet-stream; only bytes are sent as a media type the caller " +
+                "supplies), and a wildcard is not a valid Content-Type"
+        UnsendableVariant(contentType, kind = "request body", refused = reason, skipped = ", which $reason")
+    }
+    return fields + charsets + wildcards
+}
+
+/**
+ * The reasons the operation is not generated for its request body: none of the variants it declares can be sent. A
+ * variant that cannot be sent next to one that can is skipped with a warning instead ([requestBodyDiagnostics]).
+ */
+private fun Route.requestBodyRefusals(): List<String> {
+    val bodies = body ?: return emptyList()
+    if (bodies.variants().any { it.isSupportedForGeneration() }) return emptyList()
+    return bodies.unsendableVariants().map { unsendable ->
+        "request body (${unsendable.contentType}) ${unsendable.refused}, and no alternative supported request body " +
+            "variant exists"
+    }
+}
+
+/**
+ * A parameter is sent only when the client writes the serialization its type, location, `style` and `explode`
+ * define (`isSerializableParameter` in `typed`). Any other parameter is a reason the operation is not generated,
+ * rather than sending the `toString()` of its Kotlin value or a layout the server reads as something else.
+ */
+private fun Route.parameterRefusals(): List<String> =
+    parameters.filterNot(Route.Input::isSupported).map { parameter ->
+        val serialization =
+            if (parameter.contentType != null) "content ${parameter.contentType}"
+            else "style ${parameter.style}, explode ${parameter.explode}"
+        "parameter ${parameter.name} (in ${parameter.input.value}, $serialization) has no supported serialization " +
+            "for its type, location, `style` and `explode`"
+    }
+
+/**
+ * An operation that is left out of the client because a parameter, a form field or its only request body has no
+ * serialization the client writes, with every such reason. It is left out whole: without the parameter or the body it
+ * would send another request than the document declares. The other operations of the document are generated, so this
+ * is a warning, and the class of the client lists it ([notGeneratedKdoc]).
+ */
+internal data class OperationNotGenerated(val method: HttpMethod, val path: String, val reasons: List<String>) {
+    /** The reasons as one sentence, as the warning and the documentation of the client give them. */
+    val reason: String get() = reasons.joinToString("; ") + "."
+
+    val diagnostic: GenerationDiagnostic
+        get() = GenerationDiagnostic(
+            severity = GenerationDiagnosticSeverity.Warning,
+            message = "${method.value} $path is not generated: $reason",
+            category = OperationNotGeneratedCategory,
+        )
+}
+
+/** The [GenerationDiagnostic.category] of the warning for an operation that is left out of the client. */
+const val OperationNotGeneratedCategory: String = "operation-not-generated"
+
+private fun Route.notGeneratedOrNull(): OperationNotGenerated? =
+    (parameterRefusals() + requestBodyRefusals()).takeIf { it.isNotEmpty() }?.let { OperationNotGenerated(method, path, it) }
+
+/** The operations of the document that are not generated for a shape the client cannot send, in the order of the tree. */
+internal fun ApiTree.operationsNotGenerated(): List<OperationNotGenerated> =
+    operations.values.mapNotNull { it.notGeneratedOrNull() } + children.flatMap(PathNode::operationsNotGenerated)
+
+private fun PathNode.operationsNotGenerated(): List<OperationNotGenerated> =
+    operations.values.mapNotNull { it.notGeneratedOrNull() } + children.flatMap(PathNode::operationsNotGenerated)
+
+/**
+ * The tree the client is rendered from. An operation that cannot be generated ([Route.isNotRendered]) is not in it:
+ * rendering it without the parameter or body that cannot be sent would send another request than the document declares.
+ * A path node left without operations and children is not in it either, so no generated class leads nowhere. The other
+ * operations lose only the request body variants that cannot be sent, each reported as a warning next to a variant that can.
  */
 internal fun ApiTree.renderableTree(): ApiTree = copy(
     operations = operations.renderable(),
@@ -360,15 +409,18 @@ private fun PathNode.renderableOrNull(): PathNode? {
 }
 
 private fun Map<HttpMethod, Route>.renderable(): Map<HttpMethod, Route> =
-    filterValues { !it.hasGenerationError() }.mapValues { [_, route] -> route.withSupportedRequestBodiesOnly() }
+    filterValues { !it.isNotRendered() }.mapValues { [_, route] -> route.withSupportedRequestBodiesOnly() }
 
-/** Whether the operation has an `Error` of its own: a parameter or a request body the client cannot send. */
-private fun Route.hasGenerationError(): Boolean =
-    (requestBodyDiagnostics() + parameterDiagnostics()).any { it.severity == GenerationDiagnosticSeverity.Error }
+/**
+ * Whether the operation is left out of the client: a parameter or its request body cannot be sent, which is a warning
+ * ([OperationNotGenerated]), or it has an `Error` of its own (the limit of the flattened overloads).
+ */
+private fun Route.isNotRendered(): Boolean =
+    notGeneratedOrNull() != null || requestBodyDiagnostics().any { it.severity == GenerationDiagnosticSeverity.Error }
 
 /**
  * The operation with only the request body variants the client can send. An operation that declares a body keeps at
- * least one: when none can be sent, it has an `Error` and is not rendered at all ([renderableTree]).
+ * least one: when none can be sent, it is not rendered at all ([renderableTree]).
  */
 private fun Route.withSupportedRequestBodiesOnly(): Route {
     val bodies = body ?: return this
@@ -376,7 +428,7 @@ private fun Route.withSupportedRequestBodiesOnly(): Route {
         Route.Bodies.Variant(entry.key, entry.value).isSupportedForGeneration()
     }
     check(supportedTypes.isNotEmpty()) {
-        "${method.value} $path has no request body variant the client can send, but no error reports it"
+        "${method.value} $path has no request body variant the client can send, but no diagnostic reports it"
     }
     return copy(body = bodies.copy(types = supportedTypes))
 }
@@ -456,29 +508,3 @@ private fun Parameter.ignoredBecause(): String = when {
     name.equals("Accept", ignoreCase = true) -> "the client chooses the Accept header from the declared responses"
     else -> "authorization is described by security schemes and configured on the HttpClient"
 }
-
-private fun ApiTree.parameterDiagnostics(): List<GenerationDiagnostic> =
-    operations.values.flatMapTo(mutableListOf(), Route::parameterDiagnostics) +
-        children.flatMapTo(mutableListOf(), PathNode::parameterDiagnostics)
-
-private fun PathNode.parameterDiagnostics(): List<GenerationDiagnostic> =
-    operations.values.flatMapTo(mutableListOf(), Route::parameterDiagnostics) +
-        children.flatMapTo(mutableListOf(), PathNode::parameterDiagnostics)
-
-/**
- * A parameter is sent only when the client writes the serialization its type, location, `style` and `explode`
- * define (`isSerializableParameter` in `typed`). Any other parameter fails generation, rather than sending the
- * `toString()` of its Kotlin value or a layout the server reads as something else.
- */
-private fun Route.parameterDiagnostics(): List<GenerationDiagnostic> =
-    parameters.filterNot(Route.Input::isSupported).map { parameter ->
-        val serialization =
-            if (parameter.contentType != null) "content ${parameter.contentType}"
-            else "style ${parameter.style}, explode ${parameter.explode}"
-        GenerationDiagnostic(
-            severity = GenerationDiagnosticSeverity.Error,
-            message =
-                "${method.value} $path parameter ${parameter.name} (in ${parameter.input.value}, $serialization) has " +
-                    "no supported serialization for its type, location, `style` and `explode`.",
-        )
-    }

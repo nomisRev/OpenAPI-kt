@@ -11,11 +11,14 @@ fun ApiTree.generateClient(config: RenderConfig): List<FileSpec> =
         .also(GenerationResult::throwOnErrors)
         .files
 
-/** The client files and every diagnostic; an operation with an `Error` is not in the files ([renderableTree]). */
+/**
+ * The client files and every diagnostic. An operation that cannot be sent as declared is not in the files, which is a
+ * warning ([OperationNotGeneratedCategory]), and neither is an operation with an `Error` ([renderableTree]).
+ */
 fun ApiTree.generateClientWithDiagnostics(config: RenderConfig): GenerationResult = with(withComputedUnionDecisions()) {
     val rendered = renderableTree()
     GenerationResult(
-        files = rendered.generateClientFiles(config.withResolvedNames(rendered)),
+        files = rendered.generateClientFiles(config.withResolvedNames(rendered), operationsNotGenerated()),
         diagnostics = generationDiagnostics(config),
     )
 }
@@ -26,7 +29,14 @@ internal fun ApiTree.clientNeedsSerializationUtils(): Boolean =
             hasInlineNonDiscriminatedBodyUnion() ||
             hasInlineNonDiscriminatedResponseUnion()
 
-internal fun ApiTree.generateClientFiles(config: RenderConfig): List<FileSpec> {
+/**
+ * The files of the client of this tree, which is the [renderableTree] of a document. [notGenerated] are the operations
+ * of the document that are not in it, which the class of the client lists.
+ */
+internal fun ApiTree.generateClientFiles(
+    config: RenderConfig,
+    notGenerated: List<OperationNotGenerated> = emptyList(),
+): List<FileSpec> {
     if (children.isEmpty() && operations.isEmpty()) return emptyList()
     val needsSerializationUtils = clientNeedsSerializationUtils()
 
@@ -48,7 +58,7 @@ internal fun ApiTree.generateClientFiles(config: RenderConfig): List<FileSpec> {
     }
 
     val rootFileBuilder = FileSpec.builder(config.apiPackage, rootName)
-        .addType(toRootTypeSpec(config, rootClassName))
+        .addType(toRootTypeSpec(config, rootClassName, notGenerated))
 
     generateServerType(config)?.let { rootFileBuilder.addType(it) }
 
@@ -79,9 +89,24 @@ internal fun ApiTree.generateClientFiles(config: RenderConfig): List<FileSpec> {
     return files + serializationUtils + optional + statusCodes + admits
 }
 
-private fun ApiTree.toRootTypeSpec(config: RenderConfig, className: ClassName): TypeSpec {
+/**
+ * The documentation of the class of the client when operations of the document are not generated: a line for each,
+ * with its reasons, so that a reader of the code sees what is missing without the log of the build.
+ */
+private fun List<OperationNotGenerated>.notGeneratedKdoc(): String =
+    (listOf("Operations of the document that are not generated, with the reason:") +
+        map { "- ${it.method.value} ${it.path}: ${it.reason}" })
+        // `[fields]` would be a link to a declaration.
+        .joinToString("\n") { it.replace("[", "\\[").replace("]", "\\]") }
+
+private fun ApiTree.toRootTypeSpec(
+    config: RenderConfig,
+    className: ClassName,
+    notGenerated: List<OperationNotGenerated>,
+): TypeSpec {
     val builder = TypeSpec.classBuilder(className.simpleName)
         .addSuperinterface(ClassName("kotlin", "AutoCloseable"))
+    if (notGenerated.isNotEmpty()) builder.addKdoc("%L\n", notGenerated.notGeneratedKdoc())
     builder.addClientConstructorAndState(config, emptyList())
     for (ctor in generateSecondaryConstructors(config)) {
         builder.addFunction(ctor)

@@ -58,6 +58,7 @@ fun generateOpenApi(
                 GenerationDiagnosticSeverity.Error -> taskLogger.error(diagnostic.message)
             }
         }
+        // An operation that is not generated is a warning: the client is written with the others.
         result.throwOnErrors()
         result.files.forEach { file ->
             file.writeTo(outputDirectory)

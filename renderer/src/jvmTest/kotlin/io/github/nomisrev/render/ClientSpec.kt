@@ -4069,11 +4069,14 @@ val clientSpec by testSuite {
     )
     val objectSchema = """{ "type": "object", "properties": { "name": { "type": "string" } } }"""
 
-    test("an object body under a wildcard media type no producible media type matches fails generation") {
-        val error = assertFailsWith<IllegalArgumentException> {
-            OpenAPI.fromJson(wildcardBodyApi("image/*" to objectSchema)).toApiTree().generateClient(wildcardConfig)
-        }
-        assertTrue(error.message.orEmpty().contains("PUT /images (image/*)"), error.message)
+    test("an object body under a wildcard media type no producible media type matches is not generated") {
+        val result = OpenAPI.fromJson(wildcardBodyApi("image/*" to objectSchema)).toApiTree()
+            .generateClientWithDiagnostics(wildcardConfig)
+
+        val diagnostic = result.diagnostics.single()
+        assertEquals(GenerationDiagnosticSeverity.Warning, diagnostic.severity)
+        assertTrue(diagnostic.message.startsWith("PUT /images is not generated: request body (image/*) "), diagnostic.message)
+        assertEquals(emptyList(), result.files.map { it.name }, "the only operation is not generated")
     }
 
     test("a binary body under a wildcard media type no producible media type matches takes the caller's media type") {
@@ -4116,15 +4119,22 @@ val clientSpec by testSuite {
     // out labelled with that charset but encoded in UTF-8, and the server would decode every non-ASCII character
     // wrongly.
     val formSchema = """{ "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"] }"""
-    test("a form body declared in a charset other than UTF-8 fails generation when it is the only body") {
-        val error = assertFailsWith<IllegalArgumentException> {
-            OpenAPI.fromJson(
-                wildcardBodyApi("application/x-www-form-urlencoded; charset=iso-8859-1" to formSchema)
-            ).toApiTree().generateClient(wildcardConfig)
-        }
-        val message = error.message.orEmpty()
-        assertTrue(message.contains("PUT /images (application/x-www-form-urlencoded; charset=iso-8859-1)"), message)
+    test("a form body declared in a charset other than UTF-8 is not generated when it is the only body") {
+        val result = OpenAPI.fromJson(
+            wildcardBodyApi("application/x-www-form-urlencoded; charset=iso-8859-1" to formSchema)
+        ).toApiTree().generateClientWithDiagnostics(wildcardConfig)
+
+        val diagnostic = result.diagnostics.single()
+        assertEquals(GenerationDiagnosticSeverity.Warning, diagnostic.severity)
+        val message = diagnostic.message
+        assertTrue(
+            message.startsWith(
+                "PUT /images is not generated: request body (application/x-www-form-urlencoded; charset=iso-8859-1) "
+            ),
+            message,
+        )
         assertTrue(message.contains("UTF-8"), message)
+        assertEquals(emptyList(), result.files.map { it.name }, "the only operation is not generated")
     }
 
     test("a form body declared in a charset other than UTF-8 is skipped with a warning when another body exists") {
@@ -4191,19 +4201,23 @@ val clientSpec by testSuite {
     )
     for ([description, json] in unsupportedFormFields) {
         test("a form field of $description has no supported form serialization") {
-            val error = assertFailsWith<IllegalArgumentException> {
-                OpenAPI.fromJson(json).toApiTree().generateClient(wildcardConfig)
-            }
-            val message = error.message.orEmpty()
+            val result = OpenAPI.fromJson(json).toApiTree().generateClientWithDiagnostics(wildcardConfig)
+
+            val diagnostic = result.diagnostics.single()
+            assertEquals(GenerationDiagnosticSeverity.Warning, diagnostic.severity)
             assertTrue(
-                message.contains("POST /forms (application/x-www-form-urlencoded) contains form fields [field]"),
-                message,
+                diagnostic.message.startsWith(
+                    "POST /forms is not generated: request body (application/x-www-form-urlencoded) contains form " +
+                        "fields [field] that have no supported form serialization"
+                ),
+                diagnostic.message,
             )
+            assertEquals(emptyList(), result.files.map { it.name }, "the only operation is not generated")
         }
     }
 
     // A parameter is generated only when the client writes the serialization its type, location, `style` and
-    // `explode` define (`client/parameter-styles`); any other parameter fails generation, rather than sending the
+    // `explode` define (`client/parameter-styles`); any other parameter leaves the operation out, rather than sending the
     // `toString()` of its Kotlin value or a layout the server reads differently.
     fun parameterApi(location: String, schema: String, extra: String = ""): String {
         val path = if (location == "path") "/items/{p}" else "/items"
@@ -4243,8 +4257,10 @@ val clientSpec by testSuite {
             val result = OpenAPI.fromJson(json).toApiTree().generateClientWithDiagnostics(wildcardConfig)
 
             val diagnostic = result.diagnostics.single()
-            assertEquals(GenerationDiagnosticSeverity.Error, diagnostic.severity)
+            assertEquals(GenerationDiagnosticSeverity.Warning, diagnostic.severity)
             assertTrue(diagnostic.message.startsWith("GET /items"), diagnostic.message)
+            assertTrue(diagnostic.message.contains(" is not generated: "), diagnostic.message)
+            assertEquals(emptyList(), result.files.map { it.name }, "the only operation is not generated")
             assertTrue(diagnostic.message.contains("parameter p"), diagnostic.message)
             assertTrue(diagnostic.message.contains("no supported serialization"), diagnostic.message)
         }
@@ -4351,7 +4367,7 @@ val clientSpec by testSuite {
         assertTrue(result.diagnostics.single().message.contains("Skipping unsupported form overload"))
     }
 
-    test("ambiguous form-only request body fails generation") {
+    test("ambiguous form-only request body is not generated") {
         val json = """
         {
           "openapi": "3.1.0",
@@ -4386,19 +4402,21 @@ val clientSpec by testSuite {
         }
         """.trimIndent()
 
-        val error = assertFailsWith<IllegalArgumentException> {
-            OpenAPI.fromJson(json)
-                .toApiTree()
-                .generateClient(
-                    RenderConfig(
-                        modelPackage = "io.github.nomisrev.render.test.client.operations.body.form.ambiguous.model",
-                        apiPackage = "io.github.nomisrev.render.test.client.operations.body.form.ambiguous.api",
-                        targets = setOf(KmpTarget.JVM),
-                    )
+        val result = OpenAPI.fromJson(json)
+            .toApiTree()
+            .generateClientWithDiagnostics(
+                RenderConfig(
+                    modelPackage = "io.github.nomisrev.render.test.client.operations.body.form.ambiguous.model",
+                    apiPackage = "io.github.nomisrev.render.test.client.operations.body.form.ambiguous.api",
+                    targets = setOf(KmpTarget.JVM),
                 )
-        }
+            )
 
-        assertTrue(error.message.orEmpty().contains("form fields [filters] that have no supported form serialization"))
+        val diagnostic = result.diagnostics.single()
+        assertEquals(GenerationDiagnosticSeverity.Warning, diagnostic.severity)
+        assertTrue(diagnostic.message.startsWith("POST /search is not generated: "), diagnostic.message)
+        assertTrue(diagnostic.message.contains("form fields [filters] that have no supported form serialization"))
+        assertEquals(emptyList(), result.files.map { it.name }, "the only operation is not generated")
     }
 
     test("flattened request body overload limit is reported as an error") {

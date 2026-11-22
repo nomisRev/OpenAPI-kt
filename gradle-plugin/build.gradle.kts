@@ -32,6 +32,16 @@ dependencies {
     compileOnly(libs.gradle)
     implementation(project(":renderer"))
     implementation(libs.coroutines.core)
+
+    testImplementation(gradleTestKit())
+    testImplementation(kotlin("test"))
+}
+
+tasks.test {
+    // The plugin as a project applies it: its classes, its descriptor and what it runs with, for `GradleRunner`.
+    val pluginClasspath = sourceSets.main.get().runtimeClasspath
+    inputs.files(pluginClasspath).withPropertyName("pluginClasspath").withNormalizer(ClasspathNormalizer::class)
+    doFirst { systemProperty("pluginClasspath", pluginClasspath.asPath) }
 }
 
 configurations.matching { it.name == "gratatouille" }.configureEach {

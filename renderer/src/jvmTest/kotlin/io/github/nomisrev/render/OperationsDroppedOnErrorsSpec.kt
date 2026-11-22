@@ -24,10 +24,11 @@ private val unionFields = (1..6).joinToString(", ") { """"field$it": { "oneOf": 
 private val unionRequired = (1..6).joinToString(", ") { "\"field$it\"" }
 
 /**
- * Every way an operation gets an `Error` diagnostic, next to operations that are fine:
+ * Every way an operation is left out of the client, next to operations that are fine. Two cannot be sent as declared,
+ * which is a warning ("is not generated"), and one has an `Error`:
  * - `GET /items/{id}/tags`: a query parameter holding an array of objects, which no `form` serialization exists for;
  * - `POST /forms`: a required form body whose only variant has such a field;
- * - `POST /search`: a JSON body that would need more than 32 flattened overloads.
+ * - `POST /search`: a JSON body that would need more than 32 flattened overloads, the `Error`.
  * `POST /mixed` has the same unsupported form variant, but also a JSON one: only that variant is skipped, with a warning.
  */
 internal val operationsWithErrorsSpec = """
@@ -94,11 +95,13 @@ private fun ApiTree.operationKeys(): Set<String> {
     return (keys(operations) + children.flatMap { it.keys() }).toSet()
 }
 
-/** The `/x` operation of [document] is not generated, `/ok` is, and the error is the only diagnostic. */
-private fun GenerationResult.assertOnlyXIsDropped(error: String) {
-    assertEquals(1, errors().size, "diagnostics: $diagnostics")
-    assertTrue(error in errors().single(), "expected '$error' in ${errors().single()}")
-    assertEquals(null, file("X"), "the operation with an error is not generated")
+/** The `/x` operation of [document] is not generated, `/ok` is, and the warning that says so is the only diagnostic. */
+private fun GenerationResult.assertOnlyXIsDropped(reason: String) {
+    assertEquals(emptyList(), errors(), "diagnostics: $diagnostics")
+    assertEquals(1, warnings().size, "diagnostics: $diagnostics")
+    assertTrue(warnings().single().startsWith("POST /x is not generated: "), warnings().single())
+    assertTrue(reason in warnings().single(), "expected '$reason' in ${warnings().single()}")
+    assertEquals(null, file("X"), "the operation that cannot be sent is not generated")
     val root = requireNotNull(file("Diag")).toString()
     assertTrue("val ok" in root && "val x" !in root, root)
 }
@@ -108,12 +111,20 @@ val operationsDroppedOnErrorsSpec by testSuite {
         apiTree.renderWithDiagnostics(config).files
     }
 
-    test("renderWithDiagnostics returns every error once, without throwing") {
+    test("renderWithDiagnostics returns every diagnostic once, without throwing") {
         val result = renderWithDiagnostics(operationsWithErrorsSpec)
-        assertEquals(3, result.errors().size, "errors: ${result.errors()}")
-        assertTrue(result.errors().any { "GET /items/{id}/tags parameter Tags" in it })
-        assertTrue(result.errors().any { "POST /forms (application/x-www-form-urlencoded) contains form fields [Parameters]" in it })
+        assertEquals(1, result.errors().size, "errors: ${result.errors()}")
         assertTrue(result.errors().any { "POST /search (application/json) would generate more than 32" in it })
+        assertEquals(2, result.warnings().count { " is not generated: " in it }, "warnings: ${result.warnings()}")
+        assertTrue(result.warnings().any { it.startsWith("GET /items/{id}/tags is not generated: parameter Tags (in query") })
+        assertTrue(
+            result.warnings().any {
+                it.startsWith(
+                    "POST /forms is not generated: request body (application/x-www-form-urlencoded) contains form " +
+                        "fields [Parameters]"
+                )
+            }
+        )
         assertEquals(
             1,
             result.warnings().count { "Skipping unsupported form overload for POST /mixed" in it },
@@ -122,7 +133,7 @@ val operationsDroppedOnErrorsSpec by testSuite {
         assertEquals(result.diagnostics.distinct(), result.diagnostics, "no diagnostic is reported twice")
     }
 
-    test("operations with an error and the path classes left empty are not generated") {
+    test("operations that are left out and the path classes left empty are not generated") {
         val result = renderWithDiagnostics(operationsWithErrorsSpec)
         val names = result.files.map { it.name }.toSet()
         assertEquals(null, result.file("Forms"))
@@ -134,13 +145,20 @@ val operationsDroppedOnErrorsSpec by testSuite {
         assertTrue("val forms" !in root && "val search" !in root, root)
     }
 
-    test("render still fails, and lists every error") {
+    test("render still fails for the error, and does not list the operations that are a warning") {
         val error = assertFailsWith<IllegalArgumentException> {
             OpenAPI.fromJson(operationsWithErrorsSpec).toApiTree().render(config)
         }
         val message = error.message.orEmpty()
-        assertTrue("GET /items/{id}/tags parameter Tags" in message, message)
-        assertTrue("POST /forms" in message && "POST /search" in message, message)
+        assertTrue("POST /search" in message, message)
+        assertTrue("GET /items/{id}/tags" !in message && "POST /forms" !in message, message)
+    }
+
+    test("the class of the client lists the operations that cannot be sent, not the one with an error") {
+        val root = requireNotNull(renderWithDiagnostics(operationsWithErrorsSpec).file("Diag")).toString()
+        assertTrue(" * - GET /items/{id}/tags: parameter Tags (in query" in root, root)
+        assertTrue(" * - POST /forms: request body (application/x-www-form-urlencoded)" in root, root)
+        assertTrue("/search" !in root, root)
     }
 
     test("a required form body with an unsupported field drops the operation, not the body") {
@@ -160,7 +178,8 @@ val operationsDroppedOnErrorsSpec by testSuite {
         result.assertOnlyXIsDropped("form fields [Parameters]")
     }
 
-    // No operation is dropped silently: every operation of the document that is not rendered is named by an error.
+    // No operation is dropped silently: every operation of the document that is not rendered is named by an error, or
+    // by the warning that it is not generated.
     listOf(
         "operations-with-errors" to { operationsWithErrorsSpec },
         "required-form" to { document("/x", body(required = true, "application/x-www-form-urlencoded", ARRAY_OF_OBJECTS_FIELD)) },
@@ -169,22 +188,22 @@ val operationsDroppedOnErrorsSpec by testSuite {
         "github.json" to { File("../parser/src/commonTest/resources/specs/github.json").readText() },
         "openai.yaml" to { File("../parser/src/commonTest/resources/specs/openai.yaml").readText() },
     ).forEach { [name, text] ->
-        test("$name: every operation that is not rendered is named by an error") {
+        test("$name: every operation that is not rendered is named by an error or a warning") {
             val api = if (name.endsWith(".yaml")) OpenAPI.fromYaml(text()) else OpenAPI.fromJson(text())
             val tree = api.toApiTree()
             val result = tree.renderWithDiagnostics(config)
-            val errors = result.errors()
+            val reports = result.errors() + result.warnings().filter { " is not generated: " in it }
             val dropped = tree.operationKeys() - tree.renderableTree().operationKeys()
             dropped.forEach { operation ->
-                assertTrue(errors.any { it.startsWith("$operation ") }, "$operation is not rendered, but no error names it: $errors")
+                assertTrue(reports.any { it.startsWith("$operation ") }, "$operation is not rendered, but nothing names it: $reports")
             }
-            errors.forEach { error ->
-                assertTrue(dropped.any { error.startsWith("$it ") }, "an error names an operation that is rendered: $error")
+            reports.forEach { report ->
+                assertTrue(dropped.any { report.startsWith("$it ") }, "a diagnostic names an operation that is rendered: $report")
             }
         }
     }
 
-    test("a document whose only operation has an error generates no client, and reports only the error") {
+    test("a document whose only operation cannot be sent generates no client, and reports only that") {
         val result = renderWithDiagnostics(
             """
             { "openapi": "3.1.0", "info": { "title": "Diag", "version": "1" },
@@ -195,6 +214,6 @@ val operationsDroppedOnErrorsSpec by testSuite {
         )
         assertEquals(emptyList(), result.files.map { it.name })
         assertEquals(1, result.diagnostics.size, "diagnostics: ${result.diagnostics}")
-        assertTrue("GET /a/b/c parameter v" in result.errors().single())
+        assertTrue(result.warnings().single().startsWith("GET /a/b/c is not generated: parameter v (in query"))
     }
 }

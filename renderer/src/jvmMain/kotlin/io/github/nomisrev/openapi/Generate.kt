@@ -25,7 +25,10 @@ fun ApiTree.render(config: RenderConfig): List<FileSpec> =
 
 /**
  * The files and every diagnostic of the document; it never throws for a diagnosed problem, the caller decides
- * ([throwOnErrors]). An operation with an `Error` is not in the files ([renderableTree]).
+ * ([throwOnErrors]). An operation that cannot be sent as declared (a parameter, a form field or its only request body
+ * has no supported serialization) is not in the files: that is a warning ([OperationNotGeneratedCategory]) and a line
+ * in the documentation of the client class, and the other operations are generated. An operation with an `Error` is
+ * not in the files either ([renderableTree]).
  */
 fun ApiTree.renderWithDiagnostics(config: RenderConfig): GenerationResult =
     withComputedUnionDecisions().renderDecidedWithDiagnostics(config)
@@ -34,7 +37,7 @@ private fun ApiTree.renderDecidedWithDiagnostics(config: RenderConfig): Generati
     val enrichedConfig = config.copy(contextSpecificNames = models.contextSpecificNames())
     val diagnostics = generationDiagnostics(enrichedConfig)
     val rendered = renderableTree()
-    val files = rendered.generateModels(enrichedConfig) + rendered.generateClientFiles(enrichedConfig.withResolvedNames(rendered))
+    val files = rendered.generateModels(enrichedConfig) + rendered.generateClientFiles(enrichedConfig.withResolvedNames(rendered), operationsNotGenerated())
     val declaresNothing = operations.isEmpty() && children.isEmpty()
     return GenerationResult(
         files = files,
@@ -43,8 +46,8 @@ private fun ApiTree.renderDecidedWithDiagnostics(config: RenderConfig): Generati
 }
 
 /**
- * An empty output directory is almost never what was asked for, and is otherwise a green build. A document whose
- * operations all have an error has their errors instead.
+ * An empty output directory is almost never what was asked for, and is otherwise a green build. A document none of
+ * whose operations is generated has their warnings or errors instead.
  */
 private val NoFilesDiagnostic = GenerationDiagnostic(
     GenerationDiagnosticSeverity.Warning,
