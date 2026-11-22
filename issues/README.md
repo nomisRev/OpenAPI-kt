@@ -154,8 +154,10 @@ Not reported yet, seen in that census:
   so the census, with 1 GB and 120 s, reported it as out of memory at render. With `--retry-heap 16g` it generates and
   fails to compile on one class: the response body of `/drives/{id}/items/{id}/workbook/worksheets/{id}/charts/{id}/image(width=…,height=…,fittingMode=…)`
   is 20 classes deep, and its
-  `…$Status2XXBody$Companion.class` is 270 bytes (30 more class files are 225 bytes or longer). Open: no limit on the
-  depth of the classes of a path. docusign.net and gsmtasks.com, which timed out compiling, compile with the retry.
+  `…$Status2XXBody$Companion.class` is 259 bytes (30 more class files are 225 bytes or longer). The body of a range is
+  `Status2XX.Body` since 2026-11-22, 9 bytes less, and Graph then fails on the next one: the case of an inline union
+  body, `…$Points$MicrosoftGraphItemAtIndex$IndexPath$Get$Response$Status2XX$Body$CasemicrosoftGraphWorkbookChartPoint.class`,
+  258 bytes. Open: no limit on the depth of the classes of a path; shorter names do not settle it. docusign.net and gsmtasks.com, which timed out compiling, compile with the retry.
 
 A twelfth census after `dadbcc06`, `5ff2e4f4` and `8272a0cc` (`exploration/build/census-2026-11-15g/`): 1,322 generate
 and compile, 49 fail to compile, 94 fail in typed, 28 fail at emit, 41 fail at render. 30 documents newly compile, none
