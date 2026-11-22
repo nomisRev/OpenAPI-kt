@@ -2,7 +2,7 @@
 
 Found 2026-11-23 (census `exploration/build/census-2026-11-22-fixes`, at `065d42f1`; re-run at `8383c7f1`).
 
-**Status:** open
+**Status:** fixed in `adeb0571`: declaration and reference take the name from one function (`pathParameterTypeName`, `InlineParameterScope.kt`). Proved by `PathParameterStepTypeSpec` (golden `client/path-parameter-step-type`) and `PathParameterStepTypeRuntimeTest` (`PUT /b/x,y/f`); opensuse.org:obs compiles. The open decision below did not have to be taken: two operations that reach one step with different inline types already get two steps (`pkg` and `pkg2`, with the rename warning), each with its own enum. Not tried: a literal child whose class has the parameter's name (`/b/{pkg}/pkg`).
 
 Stage: compile. 1 of 1,547 documents (opensuse.org:obs; it stopped in typed until `be5b5967`). A path parameter that is a list of an inline enum, followed by at least one more path segment: the enum is declared in the class of the parameter's own step (`PkgPath.Pkg`), and every reference names it under the class of the last segment of the operation's path (`PkgPath.FilePath.Pkg`). The two are one class only when the parameter is the last segment. The document is valid.
 

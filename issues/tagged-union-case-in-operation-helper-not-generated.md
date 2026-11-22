@@ -2,7 +2,7 @@
 
 Found 2026-11-23 (census `exploration/build/census-2026-11-22-fixes`, at `065d42f1`; re-run at `8383c7f1`).
 
-**Status:** open
+**Status:** fixed in `8472dc06`: the helpers of the models are generated whenever a union anywhere in the document has a tagged case (`additionalFiles`, `Generate.kt`); the helper stays in the model package. Proved by `OperationTaggedCaseHelperSpec` (goldens `client/operation-tagged-case-helper/api` and `/model`; every generated declaration that a generated file imports is declared) and `OperationTaggedCaseHelperRuntimeTest`; linode.com compiles. Left open: no warning for a case without the discriminator property; with one package for models and client, a document that needs both helper files gets two `SerializationSupport` files in one package (read in the code, not run).
 
 Stage: compile. 1 of 1,547 documents (linode.com; it stopped in typed until `0af4488f`). An inline union with a discriminator, in a response or request body, whose cases partly lack the discriminator property: the cases without the property are declared in the operation with a serializer that writes and checks their tag, `object Serializer : TaggedCaseSerializer<B>(...)`. The class is imported from the model package. It is part of the model package's `SerializationSupport.kt`, which is generated only when a component schema needs the union helpers. When none does, the helper is nowhere: `unresolved reference 'TaggedCaseSerializer'`. The document does not follow the rule for discriminators and is readable; the generator reads it.
 
