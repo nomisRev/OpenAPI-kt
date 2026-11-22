@@ -234,6 +234,26 @@ Against the census at `5e51e36d`: discourse.local and formapi.io compile (`0adf4
 gsmtasks.com compile on the retry, and microsoft.com:graph generates 1,464 files and fails to compile on a class-file
 name of 258 bytes (parked). No other document changed its outcome or its file count.
 
+A census at `065d42f1`, after the fixes of the day (`exploration/build/census-2026-11-22-fixes`; the full table is
+`results-full.jsonl`, because a later run with `--filter` replaces `results.jsonl`):
+
+| Outcome | At `c366f1b5` | At `065d42f1` |
+| --- | ---: | ---: |
+| Generates and compiles | 1,382 | 1,451 |
+| Generates, fails to compile | 47 | 38 |
+| Stopped by an error diagnostic | 46 | 0 |
+| Fails in typed transformation | 67 | 51 |
+| Fails in parse | 0 | 1 |
+| Fails while files are written | 0 | 1 |
+| Passes every phase, emits no files | 5 | 5 |
+| Not fetched | 1 | 1 |
+
+No document that compiled stopped compiling. Of the 46 that an error diagnostic stopped, 41 compile and 5 fail to
+compile on causes that were hidden behind it (atlassian.com:jira, box.com, gerermesaffaires.com, here.com:tracking,
+telnyx.com; not reduced yet). Of the 16 that left typed, 12 compile, 2 fail to compile (linode.com,
+vtex.local:Profile-System), codat.io:accounting stops in parse and one (KYC API) fails while files are written.
+The tables below carry the counts of the census at `c366f1b5`, with the fixes noted per row.
+
 Every one of the 160 failing documents was then reduced to a root cause: a reduced spec that reproduces, the place in
 the generator, and whether a report existed. Each report below has a `Status on 2026-11-22` section or is new. Counts
 are documents that show the cause; a document can show several.
