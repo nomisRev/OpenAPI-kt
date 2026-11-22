@@ -55,23 +55,31 @@ public data class CommitCommentEvent(
   )
 }
 
-internal fun admitsCommitCommentEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["comment"]) { property -> admitsCommitCommentEvent_Comment(property, json) }
+internal fun admitsCommitCommentEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["comment"]) { property -> admitsCommitCommentEvent_Comment(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "action", "comment" -> true; else -> false } }
 
-internal fun admitsCommitCommentEvent_Comment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["id"]) { property -> admitsLong(property) }
-  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["body"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["path"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["position"]) { property -> admitsLong(property) }
-  && admitsOptional(value["line"]) { property -> admitsLong(property) }
-  && admitsOptional(value["commit_id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["user"]) { property -> admitsNullableSimpleUser(property, json) }
-  && admitsOptional(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json) }
-  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json) }
+internal fun admitsCommitCommentEvent_Comment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["body"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["path"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["position"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["line"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["commit_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["user"]) { property -> admitsNullableSimpleUser(property, json, exact) }
+  && admitsOptional(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "html_url", "url", "id", "node_id", "body", "path", "position", "line", "commit_id", "user", "created_at", "updated_at", "reactions" -> true; else -> false } }

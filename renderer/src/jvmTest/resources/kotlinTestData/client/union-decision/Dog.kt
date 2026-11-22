@@ -19,7 +19,11 @@ public data class Dog(
   public val name: String? = null,
 )
 
-internal fun admitsDog(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["bark"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsDog(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["bark"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "bark", "name" -> true; else -> false } }

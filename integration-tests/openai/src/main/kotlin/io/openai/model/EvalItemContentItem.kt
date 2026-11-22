@@ -96,13 +96,17 @@ public sealed interface EvalItemContentItem {
   }
 }
 
-internal fun admitsEvalItemContentItem(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsEvalItemContentText(value, json)
+internal fun admitsEvalItemContentItem(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsEvalItemContentText(value, json, exact)
   value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-    "input_text" -> admitsInputTextContent(value, json)
-    "output_text" -> admitsEvalItemContentOutputText(value, json)
-    "input_image" -> admitsEvalItemInputImage(value, json)
-    "input_audio" -> admitsInputAudio(value, json)
+    "input_text" -> admitsInputTextContent(value, json, exact)
+    "output_text" -> admitsEvalItemContentOutputText(value, json, exact)
+    "input_image" -> admitsEvalItemInputImage(value, json, exact)
+    "input_audio" -> admitsInputAudio(value, json, exact)
     else -> false
   }
   else -> false

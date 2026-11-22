@@ -12,6 +12,10 @@ public data class Boxed(
   public val `value`: Long,
 )
 
-internal fun admitsBoxed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["value"]) { property -> admitsLong(property) }
+internal fun admitsBoxed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["value"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "value" }

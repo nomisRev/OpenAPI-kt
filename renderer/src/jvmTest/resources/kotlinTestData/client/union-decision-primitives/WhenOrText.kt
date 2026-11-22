@@ -50,7 +50,7 @@ public sealed interface WhenOrText {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when {
-        admitsInstant(value, json) -> CaseDateTime(json.decodeCase("WhenOrText", "CaseDateTime", Instant.serializer(), value))
+        admitsInstant(value, json, false) -> CaseDateTime(json.decodeCase("WhenOrText", "CaseDateTime", Instant.serializer(), value))
         else -> CaseString(json.decodeCase("WhenOrText", "CaseString", String.serializer(), value))
       }
     }

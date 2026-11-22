@@ -46,13 +46,17 @@ public sealed interface CredentialWrite {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "secret" in value -> when {
-          admitsPasswordWrite(value, json) -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
-          admitsToken(value, json) -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
+          admitsPasswordWrite(value, json, true) -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
+          admitsToken(value, json, true) -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
+          admitsPasswordWrite(value, json, false) -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
+          admitsToken(value, json, false) -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
           else -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
         }
         "token" in value -> when {
-          admitsToken(value, json) -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
-          admitsPasswordWrite(value, json) -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
+          admitsToken(value, json, true) -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
+          admitsPasswordWrite(value, json, true) -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
+          admitsToken(value, json, false) -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
+          admitsPasswordWrite(value, json, false) -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
           else -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [secret, token]")

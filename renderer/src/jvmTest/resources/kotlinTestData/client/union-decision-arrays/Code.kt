@@ -39,4 +39,8 @@ public enum class Code(
   }
 }
 
-internal fun admitsCode(`value`: JsonElement, json: Json): Boolean = admitsLong(value) && (value as JsonPrimitive).long.let { member -> Code.entries.any { it.value == member } }
+internal fun admitsCode(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsLong(value, exact) && (value as JsonPrimitive).long.let { member -> Code.entries.any { it.value == member } }

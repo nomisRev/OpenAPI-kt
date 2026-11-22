@@ -24,4 +24,8 @@ public enum class AuthorAssociation(
   ;
 }
 
-internal fun admitsAuthorAssociation(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, AuthorAssociation.serializer().descriptor)
+internal fun admitsAuthorAssociation(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, AuthorAssociation.serializer().descriptor)

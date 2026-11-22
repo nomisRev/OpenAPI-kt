@@ -13,4 +13,8 @@ public value class Fraction(
   public val `value`: Float,
 )
 
-internal fun admitsFraction(`value`: JsonElement, json: Json): Boolean = admitsFloat(value, json)
+internal fun admitsFraction(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsFloat(value, json, exact)

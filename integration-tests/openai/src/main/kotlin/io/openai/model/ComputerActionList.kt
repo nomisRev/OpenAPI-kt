@@ -19,4 +19,8 @@ public value class ComputerActionList(
   public val items: List<ComputerAction>,
 )
 
-internal fun admitsComputerActionList(`value`: JsonElement, json: Json): Boolean = (value as? JsonArray)?.all { item -> admitsComputerAction(item, json) } == true
+internal fun admitsComputerActionList(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonArray)?.all { item -> admitsComputerAction(item, json, exact) } == true

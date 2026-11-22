@@ -28,9 +28,17 @@ public data class ReasoningTextContent(
   }
 }
 
-internal fun admitsReasoningTextContent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsReasoningTextContent_Type(property, json) }
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsReasoningTextContent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsReasoningTextContent_Type(property, json, exact) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
 
-internal fun admitsReasoningTextContent_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ReasoningTextContent.Type.serializer().descriptor)
+internal fun admitsReasoningTextContent_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ReasoningTextContent.Type.serializer().descriptor)

@@ -52,25 +52,34 @@ public sealed interface Shape {
     override fun deserialize(decoder: Decoder): Shape {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      fun admitted(): Shape? = when {
-        admitsCircle(value, json) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
-        admitsSquare(value, json) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
-        admitsTriangle(value, json) -> CaseTriangle(json.decodeCase("Shape", "CaseTriangle", Triangle.serializer(), value))
+      fun admitted(exact: Boolean): Shape? = when {
+        admitsCircle(value, json, exact) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+        admitsSquare(value, json, exact) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+        admitsTriangle(value, json, exact) -> CaseTriangle(json.decodeCase("Shape", "CaseTriangle", Triangle.serializer(), value))
         else -> null
       }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "radius" in value -> when {
-          admitsCircle(value, json) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
-          else -> admitted() ?: CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+          admitsCircle(value, json, true) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+          else -> admitted(true) ?: when {
+            admitsCircle(value, json, false) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+            else -> admitted(false) ?: CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+          }
         }
         "side" in value -> when {
-          admitsSquare(value, json) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
-          else -> admitted() ?: CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+          admitsSquare(value, json, true) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+          else -> admitted(true) ?: when {
+            admitsSquare(value, json, false) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+            else -> admitted(false) ?: CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+          }
         }
         "base" in value -> when {
-          admitsTriangle(value, json) -> CaseTriangle(json.decodeCase("Shape", "CaseTriangle", Triangle.serializer(), value))
-          else -> admitted() ?: CaseTriangle(json.decodeCase("Shape", "CaseTriangle", Triangle.serializer(), value))
+          admitsTriangle(value, json, true) -> CaseTriangle(json.decodeCase("Shape", "CaseTriangle", Triangle.serializer(), value))
+          else -> admitted(true) ?: when {
+            admitsTriangle(value, json, false) -> CaseTriangle(json.decodeCase("Shape", "CaseTriangle", Triangle.serializer(), value))
+            else -> admitted(false) ?: CaseTriangle(json.decodeCase("Shape", "CaseTriangle", Triangle.serializer(), value))
+          }
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [radius, side, base]")
       }
@@ -86,20 +95,24 @@ public sealed interface Shape {
   }
 }
 
-internal fun admitsShape(`value`: JsonElement, json: Json): Boolean {
-  fun anyAdmits(): Boolean = admitsCircle(value, json) || admitsSquare(value, json) || admitsTriangle(value, json)
+internal fun admitsShape(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
+  fun anyAdmits(): Boolean = admitsCircle(value, json, exact) || admitsSquare(value, json, exact) || admitsTriangle(value, json, exact)
   return when {
     value !is JsonObject -> false
     "radius" in value -> when {
-      admitsCircle(value, json) -> true
+      admitsCircle(value, json, exact) -> true
       else -> anyAdmits()
     }
     "side" in value -> when {
-      admitsSquare(value, json) -> true
+      admitsSquare(value, json, exact) -> true
       else -> anyAdmits()
     }
     "base" in value -> when {
-      admitsTriangle(value, json) -> true
+      admitsTriangle(value, json, exact) -> true
       else -> anyAdmits()
     }
     else -> false

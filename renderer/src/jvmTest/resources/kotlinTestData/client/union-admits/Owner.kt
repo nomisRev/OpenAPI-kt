@@ -12,6 +12,10 @@ public data class Owner(
   public val id: Long,
 )
 
-internal fun admitsOwner(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+internal fun admitsOwner(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "id" }

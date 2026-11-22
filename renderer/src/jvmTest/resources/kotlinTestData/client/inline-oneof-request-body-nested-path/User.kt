@@ -78,16 +78,28 @@ public class User internal constructor(
   }
 }
 
-internal fun admitsUser_Codespaces_Post_RepositoryIdAndRef(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
-  && admitsOptional(value["ref"]) { property -> admitsString(property, json) }
+internal fun admitsUser_Codespaces_Post_RepositoryIdAndRef(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["ref"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "repository_id", "ref" -> true; else -> false } }
 
-internal fun admitsUser_Codespaces_Post_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["pull_request"]) { property -> admitsUser_Codespaces_Post_PullRequest_PullRequest(property, json) }
+internal fun admitsUser_Codespaces_Post_PullRequest(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request"]) { property -> admitsUser_Codespaces_Post_PullRequest_PullRequest(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "pull_request" }
 
-internal fun admitsUser_Codespaces_Post_PullRequest_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["pull_request_number"]) { property -> admitsLong(property) }
-  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
+internal fun admitsUser_Codespaces_Post_PullRequest_PullRequest(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request_number"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "pull_request_number", "repository_id" -> true; else -> false } }

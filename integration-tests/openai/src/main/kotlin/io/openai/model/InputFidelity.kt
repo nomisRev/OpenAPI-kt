@@ -18,4 +18,8 @@ public enum class InputFidelity(
   ;
 }
 
-internal fun admitsInputFidelity(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputFidelity.serializer().descriptor)
+internal fun admitsInputFidelity(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, InputFidelity.serializer().descriptor)

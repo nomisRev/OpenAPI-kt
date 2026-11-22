@@ -13,4 +13,8 @@ public value class Day(
   public val `value`: LocalDate,
 )
 
-internal fun admitsDay(`value`: JsonElement, json: Json): Boolean = admitsLocalDate(value, json)
+internal fun admitsDay(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsLocalDate(value, json, exact)

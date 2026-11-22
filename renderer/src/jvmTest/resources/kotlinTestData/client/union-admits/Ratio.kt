@@ -40,4 +40,8 @@ public enum class Ratio(
   }
 }
 
-internal fun admitsRatio(`value`: JsonElement, json: Json): Boolean = admitsDouble(value, json) && (value as JsonPrimitive).double.let { member -> Ratio.entries.any { it.value == member } }
+internal fun admitsRatio(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsDouble(value, json, exact) && (value as JsonPrimitive).double.let { member -> Ratio.entries.any { it.value == member } }

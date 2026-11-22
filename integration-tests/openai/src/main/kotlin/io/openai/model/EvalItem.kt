@@ -52,12 +52,24 @@ public data class EvalItem(
   }
 }
 
-internal fun admitsEvalItem(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["role"]) { property -> admitsEvalItem_Role(property, json) }
-  && admitsRequired(value["content"]) { property -> admitsEvalItemContent(property, json) }
-  && admitsOptionalEnum(value["type"], json) { property -> admitsEvalItem_Type(property, json) }
+internal fun admitsEvalItem(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsEvalItem_Role(property, json, exact) }
+  && admitsRequired(value["content"]) { property -> admitsEvalItemContent(property, json, exact) }
+  && admitsOptionalEnum(value["type"], json, exact) { property -> admitsEvalItem_Type(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "role", "content", "type" -> true; else -> false } }
 
-internal fun admitsEvalItem_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EvalItem.Role.serializer().descriptor)
+internal fun admitsEvalItem_Role(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, EvalItem.Role.serializer().descriptor)
 
-internal fun admitsEvalItem_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EvalItem.Type.serializer().descriptor)
+internal fun admitsEvalItem_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, EvalItem.Type.serializer().descriptor)

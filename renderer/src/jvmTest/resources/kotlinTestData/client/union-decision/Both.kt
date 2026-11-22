@@ -13,7 +13,11 @@ public data class Both(
   public val b: Long,
 )
 
-internal fun admitsBoth(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["a"]) { property -> admitsLong(property) }
-  && admitsRequired(value["b"]) { property -> admitsLong(property) }
+internal fun admitsBoth(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["a"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["b"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "a", "b" -> true; else -> false } }

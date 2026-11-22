@@ -16,7 +16,11 @@ public data class HybridSearchOptions(
   public val textWeight: Double,
 )
 
-internal fun admitsHybridSearchOptions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["embedding_weight"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["text_weight"]) { property -> admitsDouble(property, json) }
+internal fun admitsHybridSearchOptions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["embedding_weight"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["text_weight"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "embedding_weight", "text_weight" -> true; else -> false } }

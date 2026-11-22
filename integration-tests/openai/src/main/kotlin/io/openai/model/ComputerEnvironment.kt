@@ -24,4 +24,8 @@ public enum class ComputerEnvironment(
   ;
 }
 
-internal fun admitsComputerEnvironment(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ComputerEnvironment.serializer().descriptor)
+internal fun admitsComputerEnvironment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ComputerEnvironment.serializer().descriptor)

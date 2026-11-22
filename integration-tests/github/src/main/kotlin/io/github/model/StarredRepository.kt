@@ -18,7 +18,11 @@ public data class StarredRepository(
   public val repo: Repository,
 )
 
-internal fun admitsStarredRepository(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["starred_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["repo"]) { property -> admitsRepository(property, json) }
+internal fun admitsStarredRepository(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["starred_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["repo"]) { property -> admitsRepository(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "starred_at", "repo" -> true; else -> false } }

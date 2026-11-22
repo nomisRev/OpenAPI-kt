@@ -14,7 +14,11 @@ public data class Person(
   public val age: Int,
 )
 
-internal fun admitsPerson(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["age"]) { property -> admitsInt(property) }
+internal fun admitsPerson(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["age"]) { property -> admitsInt(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "age" -> true; else -> false } }

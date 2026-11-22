@@ -89,36 +89,60 @@ public data class CreateTranscriptionResponseDiarizedJson(
   }
 }
 
-internal fun admitsCreateTranscriptionResponseDiarizedJson(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["task"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Task(property, json) }
-  && admitsRequired(value["duration"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["segments"]) { property -> (property as? JsonArray)?.all { item -> admitsTranscriptionDiarizedSegment(item, json) } == true }
-  && admitsOptional(value["usage"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Usage(property, json) }
+internal fun admitsCreateTranscriptionResponseDiarizedJson(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["task"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Task(property, json, exact) }
+  && admitsRequired(value["duration"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["segments"]) { property -> (property as? JsonArray)?.all { item -> admitsTranscriptionDiarizedSegment(item, json, exact) } == true }
+  && admitsOptional(value["usage"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Usage(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "task", "duration", "text", "segments", "usage" -> true; else -> false } }
 
-internal fun admitsCreateTranscriptionResponseDiarizedJson_Task(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateTranscriptionResponseDiarizedJson.Task.serializer().descriptor)
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Task(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateTranscriptionResponseDiarizedJson.Task.serializer().descriptor)
 
-internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "tokens" -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens(body, json)
-    "duration" -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Duration(body, json)
+    "tokens" -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens(body, json, exact)
+    "duration" -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Duration(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["input_tokens"]) { property -> admitsLong(property) }
-  && admitsOptional(value["input_token_details"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens_InputTokenDetails(property, json) }
-  && admitsRequired(value["output_tokens"]) { property -> admitsLong(property) }
-  && admitsRequired(value["total_tokens"]) { property -> admitsLong(property) }
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["input_tokens"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["input_token_details"]) { property -> admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens_InputTokenDetails(property, json, exact) }
+  && admitsRequired(value["output_tokens"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["total_tokens"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "input_tokens", "input_token_details", "output_tokens", "total_tokens" -> true; else -> false } }
 
-internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens_InputTokenDetails(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["text_tokens"]) { property -> admitsLong(property) }
-  && admitsOptional(value["audio_tokens"]) { property -> admitsLong(property) }
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Tokens_InputTokenDetails(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["text_tokens"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["audio_tokens"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "text_tokens", "audio_tokens" -> true; else -> false } }
 
-internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Duration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json) }
+internal fun admitsCreateTranscriptionResponseDiarizedJson_Usage_Duration(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "seconds" }

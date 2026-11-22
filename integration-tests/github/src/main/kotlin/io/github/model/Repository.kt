@@ -319,127 +319,159 @@ public data class Repository(
   }
 }
 
-internal fun admitsRepository(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["full_name"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["license"], json) { property -> admitsNullableLicenseSimple(property, json) }
-  && admitsRequired(value["forks"]) { property -> admitsLong(property) }
-  && admitsOptional(value["permissions"]) { property -> admitsRepository_Permissions(property, json) }
-  && admitsRequired(value["owner"]) { property -> admitsSimpleUser(property, json) }
-  && admitsRequired(value["private"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["fork"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["archive_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["assignees_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["blobs_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["branches_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["collaborators_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["comments_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["commits_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["compare_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["contents_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["contributors_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["deployments_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["downloads_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["events_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["forks_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["git_commits_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["git_refs_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["git_tags_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["git_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["issue_comment_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["issue_events_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["issues_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["keys_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["labels_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["languages_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["merges_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["milestones_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["notifications_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["pulls_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["releases_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["ssh_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["stargazers_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["statuses_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["subscribers_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["subscription_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["tags_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["teams_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["trees_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["clone_url"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["mirror_url"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["hooks_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["svn_url"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["homepage"], json) { property -> admitsString(property, json) }
-  && admitsNullable(value["language"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["forks_count"]) { property -> admitsLong(property) }
-  && admitsRequired(value["stargazers_count"]) { property -> admitsLong(property) }
-  && admitsRequired(value["watchers_count"]) { property -> admitsLong(property) }
-  && admitsRequired(value["size"]) { property -> admitsLong(property) }
-  && admitsRequired(value["default_branch"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["open_issues_count"]) { property -> admitsLong(property) }
-  && admitsOptional(value["is_template"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["topics"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsRequired(value["has_issues"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["has_projects"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["has_wiki"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["has_pages"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["has_downloads"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["has_discussions"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["has_pull_requests"]) { property -> admitsBoolean(property) }
-  && admitsOptionalEnum(value["pull_request_creation_policy"], json) { property -> admitsRepository_PullRequestCreationPolicy(property, json) }
-  && admitsOptional(value["has_commit_comments"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["archived"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["disabled"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["visibility"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["pushed_at"], json) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["created_at"], json) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["updated_at"], json) { property -> admitsInstant(property, json) }
-  && admitsOptional(value["allow_rebase_merge"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["temp_clone_token"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["allow_squash_merge"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["allow_auto_merge"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["delete_branch_on_merge"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["allow_update_branch"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["use_squash_pr_title_as_default"]) { property -> admitsBoolean(property) }
-  && admitsOptionalEnum(value["squash_merge_commit_title"], json) { property -> admitsRepository_SquashMergeCommitTitle(property, json) }
-  && admitsOptionalEnum(value["squash_merge_commit_message"], json) { property -> admitsRepository_SquashMergeCommitMessage(property, json) }
-  && admitsOptionalEnum(value["merge_commit_title"], json) { property -> admitsRepository_MergeCommitTitle(property, json) }
-  && admitsOptionalEnum(value["merge_commit_message"], json) { property -> admitsRepository_MergeCommitMessage(property, json) }
-  && admitsOptional(value["allow_merge_commit"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["allow_forking"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["web_commit_signoff_required"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["open_issues"]) { property -> admitsLong(property) }
-  && admitsRequired(value["watchers"]) { property -> admitsLong(property) }
-  && admitsOptional(value["master_branch"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["starred_at"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["anonymous_access_enabled"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["code_search_index_status"]) { property -> admitsRepository_CodeSearchIndexStatus(property, json) }
+internal fun admitsRepository(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["full_name"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["license"], json, exact) { property -> admitsNullableLicenseSimple(property, json, exact) }
+  && admitsRequired(value["forks"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["permissions"]) { property -> admitsRepository_Permissions(property, json, exact) }
+  && admitsRequired(value["owner"]) { property -> admitsSimpleUser(property, json, exact) }
+  && admitsRequired(value["private"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["description"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["fork"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["archive_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["assignees_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["blobs_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["branches_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["collaborators_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["comments_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["commits_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["compare_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["contents_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["contributors_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["deployments_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["downloads_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["events_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["forks_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["git_commits_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["git_refs_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["git_tags_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["git_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["issue_comment_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["issue_events_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["issues_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["keys_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["labels_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["languages_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["merges_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["milestones_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["notifications_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["pulls_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["releases_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["ssh_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["stargazers_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["statuses_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["subscribers_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["subscription_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["tags_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["teams_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["trees_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["clone_url"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["mirror_url"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["hooks_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["svn_url"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["homepage"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["language"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["forks_count"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["stargazers_count"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["watchers_count"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["size"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["default_branch"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["open_issues_count"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["is_template"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["topics"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsRequired(value["has_issues"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["has_projects"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["has_wiki"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["has_pages"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["has_downloads"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["has_discussions"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["has_pull_requests"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptionalEnum(value["pull_request_creation_policy"], json, exact) { property -> admitsRepository_PullRequestCreationPolicy(property, json, exact) }
+  && admitsOptional(value["has_commit_comments"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["archived"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["disabled"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["visibility"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["pushed_at"], json, exact) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["created_at"], json, exact) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["updated_at"], json, exact) { property -> admitsInstant(property, json, exact) }
+  && admitsOptional(value["allow_rebase_merge"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["temp_clone_token"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["allow_squash_merge"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["allow_auto_merge"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["delete_branch_on_merge"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["allow_update_branch"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["use_squash_pr_title_as_default"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptionalEnum(value["squash_merge_commit_title"], json, exact) { property -> admitsRepository_SquashMergeCommitTitle(property, json, exact) }
+  && admitsOptionalEnum(value["squash_merge_commit_message"], json, exact) { property -> admitsRepository_SquashMergeCommitMessage(property, json, exact) }
+  && admitsOptionalEnum(value["merge_commit_title"], json, exact) { property -> admitsRepository_MergeCommitTitle(property, json, exact) }
+  && admitsOptionalEnum(value["merge_commit_message"], json, exact) { property -> admitsRepository_MergeCommitMessage(property, json, exact) }
+  && admitsOptional(value["allow_merge_commit"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["allow_forking"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["web_commit_signoff_required"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["open_issues"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["watchers"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["master_branch"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["starred_at"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["anonymous_access_enabled"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["code_search_index_status"]) { property -> admitsRepository_CodeSearchIndexStatus(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "name", "full_name", "license", "forks", "permissions", "owner", "private", "html_url", "description", "fork", "url", "archive_url", "assignees_url", "blobs_url", "branches_url", "collaborators_url", "comments_url", "commits_url", "compare_url", "contents_url", "contributors_url", "deployments_url", "downloads_url", "events_url", "forks_url", "git_commits_url", "git_refs_url", "git_tags_url", "git_url", "issue_comment_url", "issue_events_url", "issues_url", "keys_url", "labels_url", "languages_url", "merges_url", "milestones_url", "notifications_url", "pulls_url", "releases_url", "ssh_url", "stargazers_url", "statuses_url", "subscribers_url", "subscription_url", "tags_url", "teams_url", "trees_url", "clone_url", "mirror_url", "hooks_url", "svn_url", "homepage", "language", "forks_count", "stargazers_count", "watchers_count", "size", "default_branch", "open_issues_count", "is_template", "topics", "has_issues", "has_projects", "has_wiki", "has_pages", "has_downloads", "has_discussions", "has_pull_requests", "pull_request_creation_policy", "has_commit_comments", "archived", "disabled", "visibility", "pushed_at", "created_at", "updated_at", "allow_rebase_merge", "temp_clone_token", "allow_squash_merge", "allow_auto_merge", "delete_branch_on_merge", "allow_update_branch", "use_squash_pr_title_as_default", "squash_merge_commit_title", "squash_merge_commit_message", "merge_commit_title", "merge_commit_message", "allow_merge_commit", "allow_forking", "web_commit_signoff_required", "open_issues", "watchers", "master_branch", "starred_at", "anonymous_access_enabled", "code_search_index_status" -> true; else -> false } }
 
-internal fun admitsRepository_CodeSearchIndexStatus(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["lexical_search_ok"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["lexical_commit_sha"]) { property -> admitsString(property, json) }
+internal fun admitsRepository_CodeSearchIndexStatus(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["lexical_search_ok"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["lexical_commit_sha"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "lexical_search_ok", "lexical_commit_sha" -> true; else -> false } }
 
-internal fun admitsRepository_MergeCommitMessage(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repository.MergeCommitMessage.serializer().descriptor)
+internal fun admitsRepository_MergeCommitMessage(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repository.MergeCommitMessage.serializer().descriptor)
 
-internal fun admitsRepository_MergeCommitTitle(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repository.MergeCommitTitle.serializer().descriptor)
+internal fun admitsRepository_MergeCommitTitle(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repository.MergeCommitTitle.serializer().descriptor)
 
-internal fun admitsRepository_Permissions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["admin"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["pull"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["triage"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["push"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["maintain"]) { property -> admitsBoolean(property) }
+internal fun admitsRepository_Permissions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["admin"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["pull"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["triage"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["push"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["maintain"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "admin", "pull", "triage", "push", "maintain" -> true; else -> false } }
 
-internal fun admitsRepository_PullRequestCreationPolicy(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repository.PullRequestCreationPolicy.serializer().descriptor)
+internal fun admitsRepository_PullRequestCreationPolicy(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repository.PullRequestCreationPolicy.serializer().descriptor)
 
-internal fun admitsRepository_SquashMergeCommitMessage(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repository.SquashMergeCommitMessage.serializer().descriptor)
+internal fun admitsRepository_SquashMergeCommitMessage(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repository.SquashMergeCommitMessage.serializer().descriptor)
 
-internal fun admitsRepository_SquashMergeCommitTitle(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repository.SquashMergeCommitTitle.serializer().descriptor)
+internal fun admitsRepository_SquashMergeCommitTitle(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repository.SquashMergeCommitTitle.serializer().descriptor)

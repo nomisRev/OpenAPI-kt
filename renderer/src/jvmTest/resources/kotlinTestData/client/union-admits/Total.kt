@@ -13,4 +13,8 @@ public value class Total(
   public val `value`: Long,
 )
 
-internal fun admitsTotal(`value`: JsonElement, json: Json): Boolean = admitsLong(value)
+internal fun admitsTotal(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsLong(value, exact)

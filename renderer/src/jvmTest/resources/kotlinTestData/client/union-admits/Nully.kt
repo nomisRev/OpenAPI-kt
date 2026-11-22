@@ -18,4 +18,8 @@ public enum class Nully(
   ;
 }
 
-internal fun admitsNully(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Nully.serializer().descriptor)
+internal fun admitsNully(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Nully.serializer().descriptor)

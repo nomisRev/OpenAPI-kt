@@ -23,8 +23,12 @@ public data class FunctionShellAction(
   public val maxOutputLength: Long?,
 )
 
-internal fun admitsFunctionShellAction(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["commands"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsNullable(value["timeout_ms"], json) { property -> admitsLong(property) }
-  && admitsNullable(value["max_output_length"], json) { property -> admitsLong(property) }
+internal fun admitsFunctionShellAction(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["commands"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsNullable(value["timeout_ms"], json, exact) { property -> admitsLong(property, exact) }
+  && admitsNullable(value["max_output_length"], json, exact) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "commands", "timeout_ms", "max_output_length" -> true; else -> false } }

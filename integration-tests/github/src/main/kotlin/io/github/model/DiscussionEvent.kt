@@ -13,7 +13,11 @@ public data class DiscussionEvent(
   public val discussion: Discussion,
 )
 
-internal fun admitsDiscussionEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["discussion"]) { property -> admitsDiscussion(property, json) }
+internal fun admitsDiscussionEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["discussion"]) { property -> admitsDiscussion(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "action", "discussion" -> true; else -> false } }

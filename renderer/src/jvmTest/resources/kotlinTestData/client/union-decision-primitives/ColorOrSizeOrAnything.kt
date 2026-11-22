@@ -53,19 +53,25 @@ public sealed interface ColorOrSizeOrAnything {
       return when {
         value is JsonPrimitive && value.isString -> when (value.content) {
           "small", "large" -> when {
-            admitsSize(value, json) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
-            admitsColor(value, json) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
+            admitsSize(value, json, true) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
+            admitsColor(value, json, true) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
+            admitsSize(value, json, false) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
+            admitsColor(value, json, false) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("ColorOrSizeOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
           }
           else -> when {
-            admitsColor(value, json) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
-            admitsSize(value, json) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
+            admitsColor(value, json, true) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
+            admitsSize(value, json, true) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
+            admitsColor(value, json, false) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
+            admitsSize(value, json, false) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("ColorOrSizeOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
           }
         }
         else -> when {
-          admitsColor(value, json) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
-          admitsSize(value, json) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
+          admitsColor(value, json, true) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
+          admitsSize(value, json, true) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
+          admitsColor(value, json, false) -> CaseColor(json.decodeCase("ColorOrSizeOrAnything", "CaseColor", Color.serializer(), value))
+          admitsSize(value, json, false) -> CaseSize(json.decodeCase("ColorOrSizeOrAnything", "CaseSize", Size.serializer(), value))
           else -> CaseJsonElement(json.decodeCase("ColorOrSizeOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
         }
       }

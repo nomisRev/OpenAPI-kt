@@ -50,9 +50,17 @@ public data class Err(
   }
 }
 
-internal fun admitsErr(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["success"]) { property -> admitsErr_Success(property, json) }
-  && admitsOptional(value["error"]) { property -> admitsString(property, json) }
+internal fun admitsErr(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["success"]) { property -> admitsErr_Success(property, json, exact) }
+  && admitsOptional(value["error"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "success", "error" -> true; else -> false } }
 
-internal fun admitsErr_Success(`value`: JsonElement, json: Json): Boolean = admitsBoolean(value) && (value as JsonPrimitive).boolean.let { member -> Err.Success.entries.any { it.value == member } }
+internal fun admitsErr_Success(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsBoolean(value, exact) && (value as JsonPrimitive).boolean.let { member -> Err.Success.entries.any { it.value == member } }

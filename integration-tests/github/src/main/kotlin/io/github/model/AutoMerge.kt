@@ -36,11 +36,19 @@ public data class AutoMerge(
   }
 }
 
-internal fun admitsAutoMerge(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["enabled_by"]) { property -> admitsSimpleUser(property, json) }
-  && admitsRequired(value["merge_method"]) { property -> admitsAutoMerge_MergeMethod(property, json) }
-  && admitsRequired(value["commit_title"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["commit_message"]) { property -> admitsString(property, json) }
+internal fun admitsAutoMerge(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["enabled_by"]) { property -> admitsSimpleUser(property, json, exact) }
+  && admitsRequired(value["merge_method"]) { property -> admitsAutoMerge_MergeMethod(property, json, exact) }
+  && admitsRequired(value["commit_title"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["commit_message"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "enabled_by", "merge_method", "commit_title", "commit_message" -> true; else -> false } }
 
-internal fun admitsAutoMerge_MergeMethod(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, AutoMerge.MergeMethod.serializer().descriptor)
+internal fun admitsAutoMerge_MergeMethod(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, AutoMerge.MergeMethod.serializer().descriptor)

@@ -26,11 +26,19 @@ public data class QueryVariable(
   )
 }
 
-internal fun admitsQueryVariable(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["values"]) { property -> admitsQueryVariable_Values(property, json) }
+internal fun admitsQueryVariable(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["values"]) { property -> admitsQueryVariable_Values(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "values" }
 
-internal fun admitsQueryVariable_Values(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["query"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["language"]) { property -> admitsString(property, json) }
+internal fun admitsQueryVariable_Values(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["query"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["language"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "query", "language" -> true; else -> false } }

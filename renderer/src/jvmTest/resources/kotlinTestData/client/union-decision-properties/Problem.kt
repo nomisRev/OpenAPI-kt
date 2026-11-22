@@ -12,6 +12,10 @@ public data class Problem(
   public val code: String,
 )
 
-internal fun admitsProblem(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["code"]) { property -> admitsString(property, json) }
+internal fun admitsProblem(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["code"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "code" }

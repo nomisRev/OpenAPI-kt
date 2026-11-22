@@ -78,6 +78,7 @@ internal fun FileSpec.withAdmitsFunctions(): FileSpec {
                 .addModifiers(KModifier.INTERNAL)
                 .addParameter("value", JsonElementType)
                 .addParameter("json", JsonType)
+                .addParameter("exact", BOOLEAN)
                 .returns(BOOLEAN)
                 .addCode(check.body(className))
                 .build()
@@ -92,11 +93,14 @@ internal fun FileSpec.withAdmitsFunctions(): FileSpec {
 /**
  * Where a check is written: [typeOf] is the Kotlin type of a model there, as the class refers to it. With
  * [bySerializer] the model is read by the serializer `serializerCode` names (a case of a union, the values of an
- * object's additional properties); otherwise by the serializer of its Kotlin type (a property).
+ * object's additional properties); otherwise by the serializer of its Kotlin type (a property). [exact] is the
+ * expression of whether the value has to be written as its type, without a conversion the `Json` or the decoder
+ * allows: the parameter of the check, or `true` or `false` where a `deserialize` asks.
  */
 internal class AdmitsScope(
     val config: RenderConfig,
     val bySerializer: Boolean = false,
+    val exact: String = "exact",
     val typeOf: (Model) -> TypeName,
 )
 
@@ -112,9 +116,10 @@ internal fun Model.admits(subject: String, scope: AdmitsScope, depth: Int = 0, n
 @Suppress("CyclomaticComplexMethod")
 private fun Model.nonNullAdmitsOrNull(subject: String, scope: AdmitsScope, depth: Int): CodeBlock? {
     val config = scope.config
-    fun helper(name: String, json: Boolean = true): CodeBlock =
-        if (json) CodeBlock.of("%M(%L, json)", config.helper(name), subject) else CodeBlock.of("%M(%L)", config.helper(name), subject)
-    fun named(): CodeBlock = CodeBlock.of("%M(%L, json)", admitsMember((scope.typeOf(this) as ClassName).copy(nullable = false) as ClassName), subject)
+    fun helper(name: String, json: Boolean = true, exact: Boolean = true): CodeBlock =
+        CodeBlock.of("%M(%L)", config.helper(name), listOfNotNull(subject, "json".takeIf { json }, scope.exact.takeIf { exact }).joinToString(", "))
+    fun named(): CodeBlock =
+        CodeBlock.of("%M(%L, json, %L)", admitsMember((scope.typeOf(this) as ClassName).copy(nullable = false) as ClassName), subject, scope.exact)
     val item = "item" + if (depth == 0) "" else depth.toString()
     return when (this) {
         is Model.Primitive.String -> helper("admitsString")
@@ -123,8 +128,8 @@ private fun Model.nonNullAdmitsOrNull(subject: String, scope: AdmitsScope, depth
         is Model.Primitive.Float -> helper("admitsFloat")
         is Model.Primitive.Double -> helper("admitsDouble")
         is Model.Primitive.Boolean -> helper("admitsBoolean", json = false)
-        is Model.Primitive.Unit -> helper("admitsUnit")
-        is Model.ByteArray, is Model.RawResponse -> helper("admitsByteArray", json = false)
+        is Model.Primitive.Unit -> helper("admitsUnit", exact = false)
+        is Model.ByteArray, is Model.RawResponse -> helper("admitsByteArray", json = false, exact = false)
         is Model.Uuid -> helper("admitsUuid")
         is Model.Date -> helper("admitsLocalDate")
         is Model.DateTime -> helper("admitsInstant")
@@ -180,11 +185,11 @@ private fun propertyAdmits(name: String, property: Model.Object.Property, scope:
     return when {
         !property.isRequired ->
             if (check == null) null
-            else if (enum) CodeBlock.of("%M(value[%S], json) %L", config.helper("admitsOptionalEnum"), name, lambda)
+            else if (enum) CodeBlock.of("%M(value[%S], json, %L) %L", config.helper("admitsOptionalEnum"), name, scope.exact, lambda)
             else CodeBlock.of("%M(value[%S]) %L", config.helper("admitsOptional"), name, lambda)
         model.isNullable ->
-            if (enum) CodeBlock.of("%M(value[%S], json) %L", config.helper("admitsNullableEnum"), name, lambda)
-            else CodeBlock.of("%M(value[%S], json) %L", config.helper("admitsNullable"), name, lambda)
+            if (enum) CodeBlock.of("%M(value[%S], json, %L) %L", config.helper("admitsNullableEnum"), name, scope.exact, lambda)
+            else CodeBlock.of("%M(value[%S], json, %L) %L", config.helper("admitsNullable"), name, scope.exact, lambda)
         else -> CodeBlock.of("%M(value[%S]) %L", config.helper("admitsRequired"), name, lambda)
     }
 }
@@ -230,7 +235,7 @@ internal fun Model.Object.objectAdmits(
     when {
         !keepsAdditional -> clauses += CodeBlock.of("%M(value, json) { key -> %L }", config.helper("admitsKeys"), knownKey("key", known))
         additional != null -> {
-            val values = AdmitsScope(config, bySerializer = true) { it.toTypeName(config) }
+            val values = AdmitsScope(config, bySerializer = true, exact = scope.exact) { it.toTypeName(config) }
             additional.admitsOrNull("entry.value", values)?.let { check ->
                 clauses += CodeBlock.of("value.all { entry -> %L || %L }", knownKey("entry.key", known), check)
             }
@@ -253,18 +258,18 @@ internal fun Model.Enum.enumAdmits(config: RenderConfig, className: ClassName, p
             )
         typed != null -> {
             val [check, read] = when (typed) {
-                TypedEnumKind.Int -> CodeBlock.of("%M(value)", config.helper("admitsInt")) to "int"
-                TypedEnumKind.Long -> CodeBlock.of("%M(value)", config.helper("admitsLong")) to "long"
-                TypedEnumKind.Float -> CodeBlock.of("%M(value, json)", config.helper("admitsFloat")) to "float"
-                TypedEnumKind.Double -> CodeBlock.of("%M(value, json)", config.helper("admitsDouble")) to "double"
-                TypedEnumKind.Boolean -> CodeBlock.of("%M(value)", config.helper("admitsBoolean")) to "boolean"
+                TypedEnumKind.Int -> CodeBlock.of("%M(value, exact)", config.helper("admitsInt")) to "int"
+                TypedEnumKind.Long -> CodeBlock.of("%M(value, exact)", config.helper("admitsLong")) to "long"
+                TypedEnumKind.Float -> CodeBlock.of("%M(value, json, exact)", config.helper("admitsFloat")) to "float"
+                TypedEnumKind.Double -> CodeBlock.of("%M(value, json, exact)", config.helper("admitsDouble")) to "double"
+                TypedEnumKind.Boolean -> CodeBlock.of("%M(value, exact)", config.helper("admitsBoolean")) to "boolean"
             }
             CodeBlock.of(
                 "%L && (value as %T).%M.let { member -> %T.entries.any { it.value == member } }",
                 check, JsonPrimitiveType, MemberName("kotlinx.serialization.json", read), className,
             )
         }
-        else -> CodeBlock.of("%M(value, json, %T.serializer().descriptor)", config.helper("admitsEnum"), className)
+        else -> CodeBlock.of("%M(value, json, exact, %T.serializer().descriptor)", config.helper("admitsEnum"), className)
     }
 }
 
@@ -272,11 +277,12 @@ internal fun Model.Enum.enumAdmits(config: RenderConfig, className: ClassName, p
 // Unions.
 
 /** The check of an open enum, an enum next to a string: its serializer reads any string. */
-internal fun openEnumAdmits(config: RenderConfig): CodeBlock = CodeBlock.of("%M(value, json)", config.helper("admitsString"))
+internal fun openEnumAdmits(config: RenderConfig): CodeBlock = CodeBlock.of("%M(value, json, exact)", config.helper("admitsString"))
 
 /**
  * Whether a case of a union with its own serializer admits `value`, as the serializer the union decodes the case
- * with reads it (`caseSerializerCode`): the class of an inline case, or the serializer of the case's model.
+ * with reads it (`caseSerializerCode`): the class of an inline case, or the serializer of the case's model. [exact]:
+ * see [AdmitsScope.exact].
  */
 @Suppress("LongParameterList")
 internal fun unionCaseAdmits(
@@ -286,13 +292,14 @@ internal fun unionCaseAdmits(
     originalClassName: ClassName,
     className: ClassName,
     externalTypeNames: Map<ClassName, TypeName>,
+    exact: String = "exact",
 ): CodeBlock {
-    val scope = AdmitsScope(config, bySerializer = true) { model ->
+    val scope = AdmitsScope(config, bySerializer = true, exact = exact) { model ->
         model.toTypeName(config).remapNestedClassName(originalClassName, className).remapTypeNames(externalTypeNames)
     }
     return when {
         rendered.isInlined && case.model is Model.Primitive.Unit -> CodeBlock.of("%M(value, json)", config.helper("admitsUnit"))
-        rendered.isInlined -> CodeBlock.of("%M(value, json)", admitsMember(className.nestedClass(rendered.caseSimpleName)))
+        rendered.isInlined -> CodeBlock.of("%M(value, json, %L)", admitsMember(className.nestedClass(rendered.caseSimpleName)), exact)
         else -> case.model.admits("value", scope)
     }
 }
@@ -326,7 +333,7 @@ internal fun Model.Union.nativeUnionAdmits(
         val check = when {
             model is Model.Primitive.Unit -> CodeBlock.of("%M(%L, json)", config.helper("admitsUnit"), subject)
             model is Model.ContextHolder && model !is Model.Reference && !model.context.isTopLevel() ->
-                CodeBlock.of("%M(%L, json)", admitsMember(caseClassName), subject)
+                CodeBlock.of("%M(%L, json, exact)", admitsMember(caseClassName), subject)
             else -> model.admits(subject, scope)
         }
         CodeBlock.of("%S -> %L", serialName, check)
@@ -358,9 +365,9 @@ internal fun discriminatedAdmits(
         .beginControlFlow("when (%M(value, %S))", config.helper("admitsTag"), discriminator)
         .apply {
             branches.forEach { [className, tags] ->
-                add("%L -> %M(value, json)\n", tags.joinToCode { CodeBlock.of("%S", it) }, admitsMember(className))
+                add("%L -> %M(value, json, exact)\n", tags.joinToCode { CodeBlock.of("%S", it) }, admitsMember(className))
             }
-            if (default != null) add("else -> %M(value, json)\n", admitsMember(default)) else add("else -> false\n")
+            if (default != null) add("else -> %M(value, json, exact)\n", admitsMember(default)) else add("else -> false\n")
         }
         .endControlFlow()
         .build()
@@ -381,12 +388,13 @@ private fun jsonMember(name: String): MemberName = MemberName("kotlinx.serializa
 /** Which formats the models of a tree have: their helpers need the format's type, which the client then depends on. */
 internal data class AdmitsFormats(val uuid: Boolean, val date: Boolean, val dateTime: Boolean)
 
-private fun helper(name: String, json: Boolean, kdoc: String, vararg extra: ParameterSpec): FunSpec.Builder =
+private fun helper(name: String, json: Boolean, kdoc: String, vararg extra: ParameterSpec, exact: Boolean = false): FunSpec.Builder =
     FunSpec.builder(name)
         .addModifiers(KModifier.INTERNAL)
         .addKdoc("%L\n", kdoc)
         .addParameter("value", JsonElementType)
         .apply { if (json) addParameter("json", JsonType) }
+        .apply { if (exact) addParameter("exact", BOOLEAN) }
         .apply { extra.forEach(::addParameter) }
         .returns(BOOLEAN)
 
@@ -397,7 +405,7 @@ private fun propertyHelper(name: String, json: Boolean, kdoc: String): FunSpec.B
         .addModifiers(KModifier.INTERNAL, KModifier.INLINE)
         .addKdoc("%L\n", kdoc)
         .addParameter("value", JsonElementType.copy(nullable = true))
-        .apply { if (json) addParameter("json", JsonType) }
+        .apply { if (json) addParameter("json", JsonType).addParameter("exact", BOOLEAN) }
         .addParameter("check", CheckType)
         .returns(BOOLEAN)
 
@@ -411,6 +419,11 @@ private fun propertyHelper(name: String, json: Boolean, kdoc: String): FunSpec.B
  * - a missing key that is required and nullable is `null` unless `explicitNulls`;
  * - with `coerceInputValues`, an unknown value of an enum property that has a default is dropped;
  * - a key that is no property is refused unless `ignoreUnknownKeys`.
+ *
+ * With `exact` a helper admits only a value that is written as its type: a string in quotes, a number or a boolean
+ * without them, a name of an enum in its own case, a required key that is there, and no value that is coerced. What
+ * it admits exactly it also admits otherwise. A union asks its cases for that first, so that a value two cases read
+ * is the case it is written as (`5` is the integer, also where a lenient string reads it).
  */
 @Suppress("LongMethod")
 internal fun generateAdmitsSupport(config: RenderConfig, formats: AdmitsFormats): FileSpec {
@@ -420,9 +433,9 @@ internal fun generateAdmitsSupport(config: RenderConfig, formats: AdmitsFormats)
         ExperimentalUuidApiType.takeIf { formats.uuid },
         ExperimentalTimeType.takeIf { formats.dateTime },
     )
-    val string = helper("admitsString", json = true, "A string, as `String.serializer()` reads it.")
+    val string = helper("admitsString", json = true, "A string, as `String.serializer()` reads it.", exact = true)
         .addStatement(
-            "return value is %T && value !is %T && (value.isString || json.configuration.isLenient)",
+            "return value is %T && value !is %T && (value.isString || !exact && json.configuration.isLenient)",
             JsonPrimitiveType, JsonNullType,
         )
         .build()
@@ -438,30 +451,30 @@ internal fun generateAdmitsSupport(config: RenderConfig, formats: AdmitsFormats)
         )
         .addFunction(string)
         .addFunction(
-            helper("admitsInt", json = false, "An integer of 32 bits, as `Int.serializer()` reads it.")
-                .addStatement("return value is %T && value.%M != null", JsonPrimitiveType, jsonMember("intOrNull"))
+            helper("admitsInt", json = false, "An integer of 32 bits, as `Int.serializer()` reads it.", exact = true)
+                .addStatement("return value is %T && !(exact && value.isString) && value.%M != null", JsonPrimitiveType, jsonMember("intOrNull"))
                 .build()
         )
         .addFunction(
-            helper("admitsLong", json = false, "An integer of 64 bits, as `Long.serializer()` reads it.")
-                .addStatement("return value is %T && value.%M != null", JsonPrimitiveType, jsonMember("longOrNull"))
+            helper("admitsLong", json = false, "An integer of 64 bits, as `Long.serializer()` reads it.", exact = true)
+                .addStatement("return value is %T && !(exact && value.isString) && value.%M != null", JsonPrimitiveType, jsonMember("longOrNull"))
                 .build()
         )
         .addFunction(
-            helper("admitsFloat", json = true, "A number, as `Float.serializer()` reads it.")
-                .addStatement("val number = (value as? %T)?.%M ?: return false", JsonPrimitiveType, jsonMember("floatOrNull"))
+            helper("admitsFloat", json = true, "A number, as `Float.serializer()` reads it.", exact = true)
+                .addStatement("val number = (value as? %T)?.takeUnless { exact && it.isString }?.%M ?: return false", JsonPrimitiveType, jsonMember("floatOrNull"))
                 .addStatement("return json.configuration.allowSpecialFloatingPointValues || number.isFinite()")
                 .build()
         )
         .addFunction(
-            helper("admitsDouble", json = true, "A number, as `Double.serializer()` reads it.")
-                .addStatement("val number = (value as? %T)?.%M ?: return false", JsonPrimitiveType, jsonMember("doubleOrNull"))
+            helper("admitsDouble", json = true, "A number, as `Double.serializer()` reads it.", exact = true)
+                .addStatement("val number = (value as? %T)?.takeUnless { exact && it.isString }?.%M ?: return false", JsonPrimitiveType, jsonMember("doubleOrNull"))
                 .addStatement("return json.configuration.allowSpecialFloatingPointValues || number.isFinite()")
                 .build()
         )
         .addFunction(
-            helper("admitsBoolean", json = false, "A boolean, as `Boolean.serializer()` reads it.")
-                .addStatement("return value is %T && value.%M != null", JsonPrimitiveType, jsonMember("booleanOrNull"))
+            helper("admitsBoolean", json = false, "A boolean, as `Boolean.serializer()` reads it.", exact = true)
+                .addStatement("return value is %T && !(exact && value.isString) && value.%M != null", JsonPrimitiveType, jsonMember("booleanOrNull"))
                 .build()
         )
         .addFunction(
@@ -482,20 +495,20 @@ internal fun generateAdmitsSupport(config: RenderConfig, formats: AdmitsFormats)
         )
         .apply {
             if (formats.uuid) addFunction(
-                helper("admitsUuid", json = true, "A string that `Uuid.serializer()` parses.")
-                    .addStatement("return admitsString(value, json) && %T.parseOrNull((value as %T).content) != null", UuidType, JsonPrimitiveType)
+                helper("admitsUuid", json = true, "A string that `Uuid.serializer()` parses.", exact = true)
+                    .addStatement("return admitsString(value, json, exact) && %T.parseOrNull((value as %T).content) != null", UuidType, JsonPrimitiveType)
                     .build()
             )
             if (formats.dateTime) addFunction(
-                helper("admitsInstant", json = true, "A string that `Instant.serializer()` parses.")
-                    .addStatement("return admitsString(value, json) && %T.parseOrNull((value as %T).content) != null", InstantType, JsonPrimitiveType)
+                helper("admitsInstant", json = true, "A string that `Instant.serializer()` parses.", exact = true)
+                    .addStatement("return admitsString(value, json, exact) && %T.parseOrNull((value as %T).content) != null", InstantType, JsonPrimitiveType)
                     .build()
             )
             if (formats.date) addFunction(
-                helper("admitsLocalDate", json = true, "A string that `LocalDate.serializer()` parses.")
+                helper("admitsLocalDate", json = true, "A string that `LocalDate.serializer()` parses.", exact = true)
                     // The format `LocalDate.parse` reads, whose `parseOrNull` kotlinx-datetime has had longer than its own.
                     .addStatement(
-                        "return admitsString(value, json) && %T.Formats.ISO.parseOrNull((value as %T).content) != null",
+                        "return admitsString(value, json, exact) && %T.Formats.ISO.parseOrNull((value as %T).content) != null",
                         LocalDateType, JsonPrimitiveType,
                     )
                     .build()
@@ -506,9 +519,10 @@ internal fun generateAdmitsSupport(config: RenderConfig, formats: AdmitsFormats)
                 "admitsEnum", json = true,
                 "A name of the enum of [descriptor], as the serializer of an `enum class` reads it: the content of any primitive.",
                 ParameterSpec.builder("descriptor", SerialDescriptorType).build(),
+                exact = true,
             )
                 .addStatement("if (value !is %T) return false", JsonPrimitiveType)
-                .beginControlFlow("if (!json.configuration.decodeEnumsCaseInsensitive)")
+                .beginControlFlow("if (exact || !json.configuration.decodeEnumsCaseInsensitive)")
                 .addStatement("return descriptor.getElementIndex(value.content) != %T.UNKNOWN_NAME", CompositeDecoderType)
                 .endControlFlow()
                 .addStatement("val name = value.content.lowercase()")
@@ -574,7 +588,7 @@ internal fun generateAdmitsSupport(config: RenderConfig, formats: AdmitsFormats)
                 "A property that is required and nullable: `null` or a value that passes [check]; a missing key is `null` " +
                     "unless the `Json` has explicit nulls.",
             )
-                .addStatement("return if (value == null) !json.configuration.explicitNulls else value is %T || check(value)", JsonNullType)
+                .addStatement("return if (value == null) !exact && !json.configuration.explicitNulls else value is %T || check(value)", JsonNullType)
                 .build()
         )
         .addFunction(
@@ -588,10 +602,10 @@ internal fun generateAdmitsSupport(config: RenderConfig, formats: AdmitsFormats)
                 "[admitsNullable] for an enum: with `coerceInputValues` and without explicit nulls, a primitive that is no " +
                     "name of the enum is read as `null`.",
             )
-                .addStatement("if (value == null) return !json.configuration.explicitNulls")
+                .addStatement("if (value == null) return !exact && !json.configuration.explicitNulls")
                 .addStatement(
                     "return value is %T || check(value) || " +
-                        "(json.configuration.coerceInputValues && !json.configuration.explicitNulls && value is %T)",
+                        "(!exact && json.configuration.coerceInputValues && !json.configuration.explicitNulls && value is %T)",
                     JsonNullType, JsonPrimitiveType,
                 )
                 .build()
@@ -602,7 +616,7 @@ internal fun generateAdmitsSupport(config: RenderConfig, formats: AdmitsFormats)
                 "[admitsOptional] for an enum: with `coerceInputValues`, a primitive that is no name of the enum is dropped.",
             )
                 .addStatement(
-                    "return value == null || value is %T || check(value) || (json.configuration.coerceInputValues && value is %T)",
+                    "return value == null || value is %T || check(value) || (!exact && json.configuration.coerceInputValues && value is %T)",
                     JsonNullType, JsonPrimitiveType,
                 )
                 .build()

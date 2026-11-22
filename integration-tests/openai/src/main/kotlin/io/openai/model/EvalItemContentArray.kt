@@ -19,4 +19,8 @@ public value class EvalItemContentArray(
   public val items: List<EvalItemContentItem>,
 )
 
-internal fun admitsEvalItemContentArray(`value`: JsonElement, json: Json): Boolean = (value as? JsonArray)?.all { item -> admitsEvalItemContentItem(item, json) } == true
+internal fun admitsEvalItemContentArray(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonArray)?.all { item -> admitsEvalItemContentItem(item, json, exact) } == true

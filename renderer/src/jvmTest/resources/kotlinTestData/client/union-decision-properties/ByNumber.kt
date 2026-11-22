@@ -11,6 +11,10 @@ public data class ByNumber(
   public val owner: NumberedOwner,
 )
 
-internal fun admitsByNumber(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["owner"]) { property -> admitsNumberedOwner(property, json) }
+internal fun admitsByNumber(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["owner"]) { property -> admitsNumberedOwner(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "owner" }

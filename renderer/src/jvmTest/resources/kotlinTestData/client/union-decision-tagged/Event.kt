@@ -107,23 +107,47 @@ public sealed interface Event {
   }
 }
 
-internal fun admitsEvent_Sent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsEvent_Sent_Type(property, json) }
-  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsEvent_Sent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvent_Sent_Type(property, json, exact) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
 
-internal fun admitsEvent_Sent_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Event.Sent.Type.serializer().descriptor)
+internal fun admitsEvent_Sent_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Event.Sent.Type.serializer().descriptor)
 
-internal fun admitsEvent_Received(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsEvent_Received_Type(property, json) }
-  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsEvent_Received(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvent_Received_Type(property, json, exact) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
 
-internal fun admitsEvent_Received_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Event.Received.Type.serializer().descriptor)
+internal fun admitsEvent_Received_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Event.Received.Type.serializer().descriptor)
 
-internal fun admitsEvent_Note(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsEvent_Note_Type(property, json) }
-  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsEvent_Note(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvent_Note_Type(property, json, exact) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
 
-internal fun admitsEvent_Note_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Event.Note.Type.serializer().descriptor)
+internal fun admitsEvent_Note_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Event.Note.Type.serializer().descriptor)

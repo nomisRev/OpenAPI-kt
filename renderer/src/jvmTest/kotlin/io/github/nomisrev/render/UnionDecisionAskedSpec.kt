@@ -17,7 +17,8 @@ import kotlin.test.assertEquals
  * - `Stage` (R1): `status` is `enum [a, b]` in one case and `enum [b, c]` in the other, and optional. The cases admit
  *   `b` and an object without it, so the analysis takes them to admit the same values: `c` was read as the first.
  * - `Problem` (R4): `errors` is an array of strings or of objects, and `note` a string or an integer. An empty `errors`
- *   decided the whole object, whatever `note` is.
+ *   decided the whole object, whatever `note` is. `Trouble` is the same cases the other way around: a value both
+ *   read is the case it is written as, whatever the order (`"5"` is the string, `5` the integer).
  * - `Reading`: `p` is a nullable string or a nullable integer, and so is `q`: `null` in the one tells nothing.
  * - What was tried in turn (R5): `Rows` (arrays of arrays of an enum or of strings), `Lists` (references to arrays),
  *   `Event` (a `date-time` or any string in a property), `Chain` (cases that differ through a reference to
@@ -43,7 +44,7 @@ val unionDecisionAskedSpec by testSuite {
 }
 
 private val unionNames = listOf(
-    "Stage", "Problem", "Reading", "Rows", "Lists", "Event", "Chain", "Deep", "Bag", "Precision", "Stamp",
+    "Stage", "Problem", "Trouble", "Reading", "Rows", "Lists", "Event", "Chain", "Deep", "Bag", "Precision", "Stamp",
 )
 
 private fun response(name: String): String = $$"""
@@ -77,6 +78,7 @@ private val unionDecisionAskedDocument = $$"""
             "errors": { "type": "array", "items": { "type": "string" } }, "note": { "type": "string" } } },
           "Detailed": { "type": "object", "required": ["errors"], "properties": {
             "errors": { "type": "array", "items": { "$ref": "#/components/schemas/Cause" } }, "note": { "type": "integer" } } },
+          "Trouble": { "oneOf": [ { "$ref": "#/components/schemas/Detailed" }, { "$ref": "#/components/schemas/Simple" } ] },
           "Cause": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" } } },
 
           "Reading": { "oneOf": [ { "$ref": "#/components/schemas/Text" }, { "$ref": "#/components/schemas/Count" } ] },

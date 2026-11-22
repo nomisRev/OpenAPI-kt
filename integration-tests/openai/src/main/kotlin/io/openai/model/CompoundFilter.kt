@@ -228,40 +228,68 @@ public data class CompoundFilter(
   }
 }
 
-internal fun admitsCompoundFilter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsCompoundFilter_Type(property, json) }
-  && admitsRequired(value["filters"]) { property -> (property as? JsonArray)?.all { item -> admitsCompoundFilter_Filters(item, json) } == true }
+internal fun admitsCompoundFilter(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsCompoundFilter_Type(property, json, exact) }
+  && admitsRequired(value["filters"]) { property -> (property as? JsonArray)?.all { item -> admitsCompoundFilter_Filters(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "type", "filters" -> true; else -> false } }
 
-internal fun admitsCompoundFilter_Filters(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsCompoundFilter_Filters(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-    "eq", "ne", "gt", "gte", "lt", "lte" -> admitsCompoundFilter_Filters_ComparisonFilter(value, json)
-    "and", "or" -> admitsCompoundFilter(value, json)
+    "eq", "ne", "gt", "gte", "lt", "lte" -> admitsCompoundFilter_Filters_ComparisonFilter(value, json, exact)
+    "and", "or" -> admitsCompoundFilter(value, json, exact)
     else -> false
   }
 }
 
-internal fun admitsCompoundFilter_Filters_ComparisonFilter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsCompoundFilter_Filters_ComparisonFilter_Type(property, json) }
-  && admitsRequired(value["key"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["value"]) { property -> admitsCompoundFilter_Filters_ComparisonFilter_Value(property, json) }
+internal fun admitsCompoundFilter_Filters_ComparisonFilter(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsCompoundFilter_Filters_ComparisonFilter_Type(property, json, exact) }
+  && admitsRequired(value["key"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["value"]) { property -> admitsCompoundFilter_Filters_ComparisonFilter_Value(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "key", "value" -> true; else -> false } }
 
-internal fun admitsCompoundFilter_Filters_ComparisonFilter_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CompoundFilter.Filters.ComparisonFilter.Type.serializer().descriptor)
+internal fun admitsCompoundFilter_Filters_ComparisonFilter_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CompoundFilter.Filters.ComparisonFilter.Type.serializer().descriptor)
 
-internal fun admitsCompoundFilter_Filters_ComparisonFilter_Value(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
-  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json)
-  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> admitsBoolean(value)
-  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsCompoundFilter_Filters_ComparisonFilter_Value_StringOrDouble(item, json) } == true
+internal fun admitsCompoundFilter_Filters_ComparisonFilter_Value(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json, exact)
+  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> admitsBoolean(value, exact)
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsCompoundFilter_Filters_ComparisonFilter_Value_StringOrDouble(item, json, exact) } == true
   else -> false
 }
 
-internal fun admitsCompoundFilter_Filters_ComparisonFilter_Value_StringOrDouble(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
-  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json)
+internal fun admitsCompoundFilter_Filters_ComparisonFilter_Value_StringOrDouble(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json, exact)
   else -> false
 }
 
-internal fun admitsCompoundFilter_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CompoundFilter.Type.serializer().descriptor)
+internal fun admitsCompoundFilter_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CompoundFilter.Type.serializer().descriptor)

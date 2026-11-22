@@ -46,12 +46,12 @@ public sealed interface FreeFormOrCat {
       return when {
         value is JsonObject -> when {
           else -> when {
-            admitsCat(value, json) -> CaseCat(json.decodeCase("FreeFormOrCat", "CaseCat", Cat.serializer(), value))
+            admitsCat(value, json, false) -> CaseCat(json.decodeCase("FreeFormOrCat", "CaseCat", Cat.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("FreeFormOrCat", "CaseJsonElement", JsonElement.serializer(), value))
           }
         }
         else -> when {
-          admitsCat(value, json) -> CaseCat(json.decodeCase("FreeFormOrCat", "CaseCat", Cat.serializer(), value))
+          admitsCat(value, json, false) -> CaseCat(json.decodeCase("FreeFormOrCat", "CaseCat", Cat.serializer(), value))
           else -> CaseJsonElement(json.decodeCase("FreeFormOrCat", "CaseJsonElement", JsonElement.serializer(), value))
         }
       }

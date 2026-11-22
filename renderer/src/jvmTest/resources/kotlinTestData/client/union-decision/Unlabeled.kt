@@ -14,8 +14,12 @@ public data class Unlabeled(
   public val `by`: String,
 )
 
-internal fun admitsUnlabeled(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["event"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["label"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["by"]) { property -> admitsString(property, json) }
+internal fun admitsUnlabeled(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["event"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["label"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["by"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "event", "label", "by" -> true; else -> false } }

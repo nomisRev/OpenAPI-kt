@@ -62,13 +62,17 @@ public data class Thing(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "radius" in value -> when {
-            admitsThing_Shape_RadiusAndColor(value, json) -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
-            admitsThing_Shape_SideAndColor(value, json) -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
+            admitsThing_Shape_RadiusAndColor(value, json, true) -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
+            admitsThing_Shape_SideAndColor(value, json, true) -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
+            admitsThing_Shape_RadiusAndColor(value, json, false) -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
+            admitsThing_Shape_SideAndColor(value, json, false) -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
             else -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
           }
           "side" in value -> when {
-            admitsThing_Shape_SideAndColor(value, json) -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
-            admitsThing_Shape_RadiusAndColor(value, json) -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
+            admitsThing_Shape_SideAndColor(value, json, true) -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
+            admitsThing_Shape_RadiusAndColor(value, json, true) -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
+            admitsThing_Shape_SideAndColor(value, json, false) -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
+            admitsThing_Shape_RadiusAndColor(value, json, false) -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
             else -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [radius, side]")
@@ -85,12 +89,20 @@ public data class Thing(
   }
 }
 
-internal fun admitsThing_Shape_RadiusAndColor(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["radius"]) { property -> admitsDouble(property, json) }
-  && admitsOptional(value["color"]) { property -> admitsString(property, json) }
+internal fun admitsThing_Shape_RadiusAndColor(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["radius"]) { property -> admitsDouble(property, json, exact) }
+  && admitsOptional(value["color"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "radius", "color" -> true; else -> false } }
 
-internal fun admitsThing_Shape_SideAndColor(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["side"]) { property -> admitsDouble(property, json) }
-  && admitsOptional(value["color"]) { property -> admitsString(property, json) }
+internal fun admitsThing_Shape_SideAndColor(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["side"]) { property -> admitsDouble(property, json, exact) }
+  && admitsOptional(value["color"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "side", "color" -> true; else -> false } }

@@ -59,29 +59,35 @@ public sealed interface NamesOrPetsOrAnything {
       return when {
         value is JsonArray -> when (val first = value.firstOrNull()) {
           null -> when {
-            (value as? JsonArray)?.all { item -> admitsString(item, json) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
-            (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsString(item, json, true) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json, true) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsString(item, json, false) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json, false) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
             else -> CaseJsonElement(json.decodeCase("NamesOrPetsOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
           }
           else -> when {
             first is JsonPrimitive && first.isString -> when {
-              (value as? JsonArray)?.all { item -> admitsString(item, json) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsString(item, json, false) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
               else -> CaseJsonElement(json.decodeCase("NamesOrPetsOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
             }
             first is JsonObject -> when {
-              (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsPet(item, json, false) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
               else -> CaseJsonElement(json.decodeCase("NamesOrPetsOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
             }
             else -> when {
-              (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
-              (value as? JsonArray)?.all { item -> admitsString(item, json) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsPet(item, json, true) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsString(item, json, true) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsPet(item, json, false) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsString(item, json, false) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
               else -> CaseJsonElement(json.decodeCase("NamesOrPetsOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
             }
           }
         }
         else -> when {
-          (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
-          (value as? JsonArray)?.all { item -> admitsString(item, json) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
+          (value as? JsonArray)?.all { item -> admitsPet(item, json, true) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
+          (value as? JsonArray)?.all { item -> admitsString(item, json, true) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
+          (value as? JsonArray)?.all { item -> admitsPet(item, json, false) } == true -> CasePetList(json.decodeCase("NamesOrPetsOrAnything", "CasePetList", ListSerializer(Pet.serializer()), value))
+          (value as? JsonArray)?.all { item -> admitsString(item, json, false) } == true -> CaseStrings(json.decodeCase("NamesOrPetsOrAnything", "CaseStrings", ListSerializer(String.serializer()), value))
           else -> CaseJsonElement(json.decodeCase("NamesOrPetsOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
         }
       }

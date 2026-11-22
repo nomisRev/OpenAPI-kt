@@ -29,8 +29,12 @@ public data class FunctionShellActionParam(
   public val maxOutputLength: Optional<Long> = Optional.Absent,
 )
 
-internal fun admitsFunctionShellActionParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["commands"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["timeout_ms"]) { property -> admitsLong(property) }
-  && admitsOptional(value["max_output_length"]) { property -> admitsLong(property) }
+internal fun admitsFunctionShellActionParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["commands"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["timeout_ms"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["max_output_length"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "commands", "timeout_ms", "max_output_length" -> true; else -> false } }

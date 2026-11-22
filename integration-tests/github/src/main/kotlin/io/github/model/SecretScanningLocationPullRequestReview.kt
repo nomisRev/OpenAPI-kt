@@ -17,6 +17,10 @@ public data class SecretScanningLocationPullRequestReview(
   public val pullRequestReviewUrl: String,
 )
 
-internal fun admitsSecretScanningLocationPullRequestReview(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["pull_request_review_url"]) { property -> admitsString(property, json) }
+internal fun admitsSecretScanningLocationPullRequestReview(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request_review_url"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "pull_request_review_url" }

@@ -22,4 +22,8 @@ public enum class ImageDetail(
   ;
 }
 
-internal fun admitsImageDetail(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ImageDetail.serializer().descriptor)
+internal fun admitsImageDetail(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ImageDetail.serializer().descriptor)

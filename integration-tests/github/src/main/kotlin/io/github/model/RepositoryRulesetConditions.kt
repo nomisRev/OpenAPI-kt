@@ -33,11 +33,19 @@ public data class RepositoryRulesetConditions(
   )
 }
 
-internal fun admitsRepositoryRulesetConditions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["ref_name"]) { property -> admitsRepositoryRulesetConditions_RefName(property, json) }
+internal fun admitsRepositoryRulesetConditions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["ref_name"]) { property -> admitsRepositoryRulesetConditions_RefName(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "ref_name" }
 
-internal fun admitsRepositoryRulesetConditions_RefName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["include"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["exclude"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsRepositoryRulesetConditions_RefName(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["include"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["exclude"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "include", "exclude" -> true; else -> false } }

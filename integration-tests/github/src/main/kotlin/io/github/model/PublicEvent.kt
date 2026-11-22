@@ -12,4 +12,8 @@ public value class PublicEvent(
   public val `value`: JsonElement,
 )
 
-internal fun admitsPublicEvent(`value`: JsonElement, json: Json): Boolean = true
+internal fun admitsPublicEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = true

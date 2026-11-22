@@ -47,8 +47,10 @@ public sealed interface Reading {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
-        admitsText(value, json) -> CaseText(json.decodeCase("Reading", "CaseText", Text.serializer(), value))
-        admitsCount(value, json) -> CaseCount(json.decodeCase("Reading", "CaseCount", Count.serializer(), value))
+        admitsText(value, json, true) -> CaseText(json.decodeCase("Reading", "CaseText", Text.serializer(), value))
+        admitsCount(value, json, true) -> CaseCount(json.decodeCase("Reading", "CaseCount", Count.serializer(), value))
+        admitsText(value, json, false) -> CaseText(json.decodeCase("Reading", "CaseText", Text.serializer(), value))
+        admitsCount(value, json, false) -> CaseCount(json.decodeCase("Reading", "CaseCount", Count.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a value that one of [CaseText, CaseCount] admits")
       }
     }
@@ -62,11 +64,15 @@ public sealed interface Reading {
   }
 }
 
-internal fun admitsReading(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsReading(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when {
-    admitsText(value, json) -> true
-    admitsCount(value, json) -> true
+    admitsText(value, json, exact) -> true
+    admitsCount(value, json, exact) -> true
     else -> false
   }
 }

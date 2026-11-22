@@ -19,7 +19,11 @@ public data class Circle(
   public val color: String? = null,
 )
 
-internal fun admitsCircle(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["radius"]) { property -> admitsDouble(property, json) }
-  && admitsOptional(value["color"]) { property -> admitsString(property, json) }
+internal fun admitsCircle(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["radius"]) { property -> admitsDouble(property, json, exact) }
+  && admitsOptional(value["color"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "radius", "color" -> true; else -> false } }

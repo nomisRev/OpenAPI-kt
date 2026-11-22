@@ -18,6 +18,10 @@ public data class MapVariable(
   public val values: Map<String, String>? = null,
 )
 
-internal fun admitsMapVariable(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["values"]) { property -> (property as? JsonObject)?.values?.all { item -> admitsString(item, json) } == true }
+internal fun admitsMapVariable(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["values"]) { property -> (property as? JsonObject)?.values?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "values" }

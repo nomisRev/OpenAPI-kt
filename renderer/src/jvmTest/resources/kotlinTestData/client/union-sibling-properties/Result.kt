@@ -74,13 +74,17 @@ public sealed interface Result {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "projects" in value -> when {
-          admitsResult_ForProjects(value, json) -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
-          admitsResult_ForProject(value, json) -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
+          admitsResult_ForProjects(value, json, true) -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
+          admitsResult_ForProject(value, json, true) -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
+          admitsResult_ForProjects(value, json, false) -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
+          admitsResult_ForProject(value, json, false) -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
           else -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
         }
         "project" in value -> when {
-          admitsResult_ForProject(value, json) -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
-          admitsResult_ForProjects(value, json) -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
+          admitsResult_ForProject(value, json, true) -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
+          admitsResult_ForProjects(value, json, true) -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
+          admitsResult_ForProject(value, json, false) -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
+          admitsResult_ForProjects(value, json, false) -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
           else -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [projects, project]")
@@ -96,20 +100,32 @@ public sealed interface Result {
   }
 }
 
-internal fun admitsResult_ForProjects(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["issue"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["fixed"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["detail"]) { property -> admitsResult_Detail(property, json) }
-  && admitsRequired(value["projects"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsResult_ForProjects(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["issue"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["fixed"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["detail"]) { property -> admitsResult_Detail(property, json, exact) }
+  && admitsRequired(value["projects"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "issue", "fixed", "detail", "projects" -> true; else -> false } }
 
-internal fun admitsResult_ForProject(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["issue"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["fixed"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["detail"]) { property -> admitsResult_Detail(property, json) }
-  && admitsRequired(value["project"]) { property -> admitsString(property, json) }
+internal fun admitsResult_ForProject(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["issue"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["fixed"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["detail"]) { property -> admitsResult_Detail(property, json, exact) }
+  && admitsRequired(value["project"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "issue", "fixed", "detail", "project" -> true; else -> false } }
 
-internal fun admitsResult_Detail(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+internal fun admitsResult_Detail(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["url"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "url" }

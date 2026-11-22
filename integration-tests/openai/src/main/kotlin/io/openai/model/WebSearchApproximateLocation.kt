@@ -39,12 +39,20 @@ public data class WebSearchApproximateLocation(
   }
 }
 
-internal fun admitsWebSearchApproximateLocation(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["type"], json) { property -> admitsWebSearchApproximateLocation_Type(property, json) }
-  && admitsOptional(value["country"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["region"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["city"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["timezone"]) { property -> admitsString(property, json) }
+internal fun admitsWebSearchApproximateLocation(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["type"], json, exact) { property -> admitsWebSearchApproximateLocation_Type(property, json, exact) }
+  && admitsOptional(value["country"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["region"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["city"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["timezone"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "country", "region", "city", "timezone" -> true; else -> false } }
 
-internal fun admitsWebSearchApproximateLocation_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, WebSearchApproximateLocation.Type.serializer().descriptor)
+internal fun admitsWebSearchApproximateLocation_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, WebSearchApproximateLocation.Type.serializer().descriptor)

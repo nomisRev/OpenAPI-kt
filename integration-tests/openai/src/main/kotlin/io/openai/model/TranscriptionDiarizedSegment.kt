@@ -31,13 +31,21 @@ public data class TranscriptionDiarizedSegment(
   }
 }
 
-internal fun admitsTranscriptionDiarizedSegment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTranscriptionDiarizedSegment_Type(property, json) }
-  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["start"]) { property -> admitsFloat(property, json) }
-  && admitsRequired(value["end"]) { property -> admitsFloat(property, json) }
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["speaker"]) { property -> admitsString(property, json) }
+internal fun admitsTranscriptionDiarizedSegment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTranscriptionDiarizedSegment_Type(property, json, exact) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["start"]) { property -> admitsFloat(property, json, exact) }
+  && admitsRequired(value["end"]) { property -> admitsFloat(property, json, exact) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["speaker"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "id", "start", "end", "text", "speaker" -> true; else -> false } }
 
-internal fun admitsTranscriptionDiarizedSegment_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, TranscriptionDiarizedSegment.Type.serializer().descriptor)
+internal fun admitsTranscriptionDiarizedSegment_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, TranscriptionDiarizedSegment.Type.serializer().descriptor)

@@ -19,6 +19,10 @@ public data class ConstantVariable(
   public val values: List<String>? = null,
 )
 
-internal fun admitsConstantVariable(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["values"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsConstantVariable(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["values"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "values" }

@@ -17,6 +17,8 @@ public class Api internal constructor(
 
   public val problems: Problems = Problems(__client)
 
+  public val troubles: Troubles = Troubles(__client)
+
   public val readings: Readings = Readings(__client)
 
   public val rowss: Rowss = Rowss(__client)

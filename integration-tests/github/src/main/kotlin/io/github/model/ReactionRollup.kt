@@ -24,15 +24,19 @@ public data class ReactionRollup(
   public val rocket: Long,
 )
 
-internal fun admitsReactionRollup(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["total_count"]) { property -> admitsLong(property) }
-  && admitsRequired(value["+1"]) { property -> admitsLong(property) }
-  && admitsRequired(value["-1"]) { property -> admitsLong(property) }
-  && admitsRequired(value["laugh"]) { property -> admitsLong(property) }
-  && admitsRequired(value["confused"]) { property -> admitsLong(property) }
-  && admitsRequired(value["heart"]) { property -> admitsLong(property) }
-  && admitsRequired(value["hooray"]) { property -> admitsLong(property) }
-  && admitsRequired(value["eyes"]) { property -> admitsLong(property) }
-  && admitsRequired(value["rocket"]) { property -> admitsLong(property) }
+internal fun admitsReactionRollup(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["total_count"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["+1"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["-1"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["laugh"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["confused"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["heart"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["hooray"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["eyes"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["rocket"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "url", "total_count", "+1", "-1", "laugh", "confused", "heart", "hooray", "eyes", "rocket" -> true; else -> false } }

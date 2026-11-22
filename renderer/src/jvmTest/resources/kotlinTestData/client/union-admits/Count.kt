@@ -13,4 +13,8 @@ public value class Count(
   public val `value`: Int,
 )
 
-internal fun admitsCount(`value`: JsonElement, json: Json): Boolean = admitsInt(value)
+internal fun admitsCount(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsInt(value, exact)

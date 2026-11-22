@@ -47,8 +47,10 @@ public sealed interface Deep {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
-        admitsDeepA(value, json) -> CaseDeepA(json.decodeCase("Deep", "CaseDeepA", DeepA.serializer(), value))
-        admitsDeepB(value, json) -> CaseDeepB(json.decodeCase("Deep", "CaseDeepB", DeepB.serializer(), value))
+        admitsDeepA(value, json, true) -> CaseDeepA(json.decodeCase("Deep", "CaseDeepA", DeepA.serializer(), value))
+        admitsDeepB(value, json, true) -> CaseDeepB(json.decodeCase("Deep", "CaseDeepB", DeepB.serializer(), value))
+        admitsDeepA(value, json, false) -> CaseDeepA(json.decodeCase("Deep", "CaseDeepA", DeepA.serializer(), value))
+        admitsDeepB(value, json, false) -> CaseDeepB(json.decodeCase("Deep", "CaseDeepB", DeepB.serializer(), value))
         else -> CaseDeepA(json.decodeCase("Deep", "CaseDeepA", DeepA.serializer(), value))
       }
     }
@@ -62,11 +64,15 @@ public sealed interface Deep {
   }
 }
 
-internal fun admitsDeep(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsDeep(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when {
-    admitsDeepA(value, json) -> true
-    admitsDeepB(value, json) -> true
+    admitsDeepA(value, json, exact) -> true
+    admitsDeepB(value, json, exact) -> true
     else -> false
   }
 }

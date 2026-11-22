@@ -20,7 +20,11 @@ public data class Detailed(
   public val note: Long? = null,
 )
 
-internal fun admitsDetailed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsCause(item, json) } == true }
-  && admitsOptional(value["note"]) { property -> admitsLong(property) }
+internal fun admitsDetailed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsCause(item, json, exact) } == true }
+  && admitsOptional(value["note"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "errors", "note" -> true; else -> false } }

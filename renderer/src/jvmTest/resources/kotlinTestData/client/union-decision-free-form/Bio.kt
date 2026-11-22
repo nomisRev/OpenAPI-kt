@@ -20,7 +20,11 @@ public data class Bio(
   public val age: Long? = null,
 )
 
-internal fun admitsBio(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["about"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["age"]) { property -> admitsLong(property) }
+internal fun admitsBio(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["about"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["age"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "about", "age" -> true; else -> false } }

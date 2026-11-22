@@ -88,13 +88,17 @@ public data class CopilotSeatDetails(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "node_id" in value -> when {
-            admitsTeam(value, json) -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
-            admitsEnterpriseTeam(value, json) -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
+            admitsTeam(value, json, true) -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
+            admitsEnterpriseTeam(value, json, true) -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
+            admitsTeam(value, json, false) -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
+            admitsEnterpriseTeam(value, json, false) -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
             else -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
           }
           "group_id" in value -> when {
-            admitsEnterpriseTeam(value, json) -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
-            admitsTeam(value, json) -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
+            admitsEnterpriseTeam(value, json, true) -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
+            admitsTeam(value, json, true) -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
+            admitsEnterpriseTeam(value, json, false) -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
+            admitsTeam(value, json, false) -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
             else -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [node_id, group_id]")

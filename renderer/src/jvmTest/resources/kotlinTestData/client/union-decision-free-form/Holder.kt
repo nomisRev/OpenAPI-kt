@@ -46,7 +46,7 @@ public sealed interface Holder {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         else -> when {
-          admitsAll(value, json) -> CaseAll(json.decodeCase("Holder", "CaseAll", All.serializer(), value))
+          admitsAll(value, json, false) -> CaseAll(json.decodeCase("Holder", "CaseAll", All.serializer(), value))
           else -> CaseJsonObject(json.decodeCase("Holder", "CaseJsonObject", JsonObject.serializer(), value))
         }
       }

@@ -30,9 +30,17 @@ public data class Known(
   }
 }
 
-internal fun admitsKnown(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["level"], json) { property -> admitsKnown_Level(property, json) }
+internal fun admitsKnown(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["level"], json, exact) { property -> admitsKnown_Level(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "level" -> true; else -> false } }
 
-internal fun admitsKnown_Level(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Known.Level.serializer().descriptor)
+internal fun admitsKnown_Level(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Known.Level.serializer().descriptor)

@@ -17,6 +17,10 @@ public data class Fraction(
   public val total: Double? = null,
 )
 
-internal fun admitsFraction(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["total"]) { property -> admitsDouble(property, json) }
+internal fun admitsFraction(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["total"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "total" }

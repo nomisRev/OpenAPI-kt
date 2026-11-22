@@ -64,7 +64,7 @@ public sealed interface Parcel {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "crate" -> when {
-          admitsParcel_Crate(value, json) -> json.decodeCase("Parcel", "Crate", Crate.serializer(), value)
+          admitsParcel_Crate(value, json, false) -> json.decodeCase("Parcel", "Crate", Crate.serializer(), value)
           else -> CaseJsonObject(json.decodeCase("Parcel", "CaseJsonObject", JsonObject.serializer(), value))
         }
         else -> CaseJsonObject(json.decodeCase("Parcel", "CaseJsonObject", JsonObject.serializer(), value))
@@ -80,20 +80,32 @@ public sealed interface Parcel {
   }
 }
 
-internal fun admitsParcel(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsParcel(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
     "crate" -> when {
-      admitsParcel_Crate(value, json) -> true
+      admitsParcel_Crate(value, json, exact) -> true
       else -> value is JsonObject
     }
     else -> value is JsonObject
   }
 }
 
-internal fun admitsParcel_Crate(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsParcel_Crate_Type(property, json) }
-  && admitsOptional(value["label"]) { property -> admitsString(property, json) }
+internal fun admitsParcel_Crate(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsParcel_Crate_Type(property, json, exact) }
+  && admitsOptional(value["label"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "label" -> true; else -> false } }
 
-internal fun admitsParcel_Crate_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Parcel.Crate.Type.serializer().descriptor)
+internal fun admitsParcel_Crate_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Parcel.Crate.Type.serializer().descriptor)

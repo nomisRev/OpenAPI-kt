@@ -47,8 +47,10 @@ public sealed interface Bag {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
-        admitsTextBag(value, json) -> CaseTextBag(json.decodeCase("Bag", "CaseTextBag", TextBag.serializer(), value))
-        admitsCountBag(value, json) -> CaseCountBag(json.decodeCase("Bag", "CaseCountBag", CountBag.serializer(), value))
+        admitsTextBag(value, json, true) -> CaseTextBag(json.decodeCase("Bag", "CaseTextBag", TextBag.serializer(), value))
+        admitsCountBag(value, json, true) -> CaseCountBag(json.decodeCase("Bag", "CaseCountBag", CountBag.serializer(), value))
+        admitsTextBag(value, json, false) -> CaseTextBag(json.decodeCase("Bag", "CaseTextBag", TextBag.serializer(), value))
+        admitsCountBag(value, json, false) -> CaseCountBag(json.decodeCase("Bag", "CaseCountBag", CountBag.serializer(), value))
         else -> CaseTextBag(json.decodeCase("Bag", "CaseTextBag", TextBag.serializer(), value))
       }
     }
@@ -62,11 +64,15 @@ public sealed interface Bag {
   }
 }
 
-internal fun admitsBag(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsBag(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when {
-    admitsTextBag(value, json) -> true
-    admitsCountBag(value, json) -> true
+    admitsTextBag(value, json, exact) -> true
+    admitsCountBag(value, json, exact) -> true
     else -> false
   }
 }

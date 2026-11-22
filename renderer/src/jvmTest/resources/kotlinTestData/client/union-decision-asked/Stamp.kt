@@ -64,8 +64,8 @@ public sealed interface Stamp {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when {
-        admitsInstant(value, json) -> CaseDateTime(json.decodeCase("Stamp", "CaseDateTime", Instant.serializer(), value))
-        admitsUuid(value, json) -> CaseUuid(json.decodeCase("Stamp", "CaseUuid", Uuid.serializer(), value))
+        admitsInstant(value, json, false) -> CaseDateTime(json.decodeCase("Stamp", "CaseDateTime", Instant.serializer(), value))
+        admitsUuid(value, json, false) -> CaseUuid(json.decodeCase("Stamp", "CaseUuid", Uuid.serializer(), value))
         else -> CaseString(json.decodeCase("Stamp", "CaseString", String.serializer(), value))
       }
     }
@@ -80,11 +80,15 @@ public sealed interface Stamp {
   }
 }
 
-internal fun admitsStamp(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsStamp(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (!(value is JsonPrimitive && value.isString)) return false
   return when {
-    admitsInstant(value, json) -> true
-    admitsUuid(value, json) -> true
-    else -> admitsString(value, json)
+    admitsInstant(value, json, exact) -> true
+    admitsUuid(value, json, exact) -> true
+    else -> admitsString(value, json, exact)
   }
 }

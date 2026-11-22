@@ -40,4 +40,8 @@ public enum class Level(
   }
 }
 
-internal fun admitsLevel(`value`: JsonElement, json: Json): Boolean = admitsInt(value) && (value as JsonPrimitive).int.let { member -> Level.entries.any { it.value == member } }
+internal fun admitsLevel(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsInt(value, exact) && (value as JsonPrimitive).int.let { member -> Level.entries.any { it.value == member } }

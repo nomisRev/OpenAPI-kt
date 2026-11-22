@@ -14,4 +14,8 @@ public value class Pets(
   public val items: List<Owner>,
 )
 
-internal fun admitsPets(`value`: JsonElement, json: Json): Boolean = (value as? JsonArray)?.all { item -> admitsOwner(item, json) } == true
+internal fun admitsPets(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonArray)?.all { item -> admitsOwner(item, json, exact) } == true

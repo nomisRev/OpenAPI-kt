@@ -64,13 +64,17 @@ public sealed interface Notice {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "address" in value -> when {
-          admitsEmail(value, json) -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
-          admitsSms(value, json) -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
+          admitsEmail(value, json, true) -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
+          admitsSms(value, json, true) -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
+          admitsEmail(value, json, false) -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
+          admitsSms(value, json, false) -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
           else -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
         }
         "number" in value -> when {
-          admitsSms(value, json) -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
-          admitsEmail(value, json) -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
+          admitsSms(value, json, true) -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
+          admitsEmail(value, json, true) -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
+          admitsSms(value, json, false) -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
+          admitsEmail(value, json, false) -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
           else -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [address, number]")

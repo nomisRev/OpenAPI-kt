@@ -33,10 +33,18 @@ public data class ProjectsV2FieldSingleSelectOption(
   }
 }
 
-internal fun admitsProjectsV2FieldSingleSelectOption(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["color"], json) { property -> admitsProjectsV2FieldSingleSelectOption_Color(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
+internal fun admitsProjectsV2FieldSingleSelectOption(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["color"], json, exact) { property -> admitsProjectsV2FieldSingleSelectOption_Color(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "color", "description" -> true; else -> false } }
 
-internal fun admitsProjectsV2FieldSingleSelectOption_Color(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ProjectsV2FieldSingleSelectOption.Color.serializer().descriptor)
+internal fun admitsProjectsV2FieldSingleSelectOption_Color(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ProjectsV2FieldSingleSelectOption.Color.serializer().descriptor)

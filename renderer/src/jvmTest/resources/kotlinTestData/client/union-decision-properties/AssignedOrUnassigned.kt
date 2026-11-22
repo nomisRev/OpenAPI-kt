@@ -48,8 +48,10 @@ public sealed interface AssignedOrUnassigned {
       return when {
         value["app"] is JsonNull -> CaseUnassigned(json.decodeCase("AssignedOrUnassigned", "CaseUnassigned", Unassigned.serializer(), value))
         else -> when {
-          admitsAssigned(value, json) -> CaseAssigned(json.decodeCase("AssignedOrUnassigned", "CaseAssigned", Assigned.serializer(), value))
-          admitsUnassigned(value, json) -> CaseUnassigned(json.decodeCase("AssignedOrUnassigned", "CaseUnassigned", Unassigned.serializer(), value))
+          admitsAssigned(value, json, true) -> CaseAssigned(json.decodeCase("AssignedOrUnassigned", "CaseAssigned", Assigned.serializer(), value))
+          admitsUnassigned(value, json, true) -> CaseUnassigned(json.decodeCase("AssignedOrUnassigned", "CaseUnassigned", Unassigned.serializer(), value))
+          admitsAssigned(value, json, false) -> CaseAssigned(json.decodeCase("AssignedOrUnassigned", "CaseAssigned", Assigned.serializer(), value))
+          admitsUnassigned(value, json, false) -> CaseUnassigned(json.decodeCase("AssignedOrUnassigned", "CaseUnassigned", Unassigned.serializer(), value))
           else -> CaseAssigned(json.decodeCase("AssignedOrUnassigned", "CaseAssigned", Assigned.serializer(), value))
         }
       }

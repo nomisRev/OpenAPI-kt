@@ -46,18 +46,22 @@ public data class EnterpriseTeam(
   public val updatedAt: Instant,
 )
 
-internal fun admitsEnterpriseTeam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["slug"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["sync_to_organizations"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["organization_selection_type"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["group_id"], json) { property -> admitsString(property, json) }
-  && admitsOptional(value["group_name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["members_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+internal fun admitsEnterpriseTeam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["slug"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["sync_to_organizations"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["organization_selection_type"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["group_id"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["group_name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["members_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "name", "description", "slug", "url", "sync_to_organizations", "organization_selection_type", "group_id", "group_name", "html_url", "members_url", "created_at", "updated_at" -> true; else -> false } }

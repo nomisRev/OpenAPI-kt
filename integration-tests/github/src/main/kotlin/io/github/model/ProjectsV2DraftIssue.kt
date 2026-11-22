@@ -32,12 +32,16 @@ public data class ProjectsV2DraftIssue(
   public val updatedAt: Instant,
 )
 
-internal fun admitsProjectsV2DraftIssue(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["body"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
-  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
+internal fun admitsProjectsV2DraftIssue(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["title"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["body"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["user"], json, exact) { property -> admitsNullableSimpleUser(property, json, exact) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "title", "body", "user", "created_at", "updated_at" -> true; else -> false } }

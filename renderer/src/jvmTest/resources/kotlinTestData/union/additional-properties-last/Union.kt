@@ -81,13 +81,17 @@ public sealed interface Union {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "id" in value -> when {
-          admitsUnion_IdAndName(value, json) -> json.decodeCase("Union", "IdAndName", IdAndName.serializer(), value)
-          admitsUnion_Name(value, json) -> json.decodeCase("Union", "Name", Name.serializer(), value)
+          admitsUnion_IdAndName(value, json, true) -> json.decodeCase("Union", "IdAndName", IdAndName.serializer(), value)
+          admitsUnion_Name(value, json, true) -> json.decodeCase("Union", "Name", Name.serializer(), value)
+          admitsUnion_IdAndName(value, json, false) -> json.decodeCase("Union", "IdAndName", IdAndName.serializer(), value)
+          admitsUnion_Name(value, json, false) -> json.decodeCase("Union", "Name", Name.serializer(), value)
           else -> json.decodeCase("Union", "IdAndName", IdAndName.serializer(), value)
         }
         else -> when {
-          admitsUnion_Name(value, json) -> json.decodeCase("Union", "Name", Name.serializer(), value)
-          admitsUnion_IdAndName(value, json) -> json.decodeCase("Union", "IdAndName", IdAndName.serializer(), value)
+          admitsUnion_Name(value, json, true) -> json.decodeCase("Union", "Name", Name.serializer(), value)
+          admitsUnion_IdAndName(value, json, true) -> json.decodeCase("Union", "IdAndName", IdAndName.serializer(), value)
+          admitsUnion_Name(value, json, false) -> json.decodeCase("Union", "Name", Name.serializer(), value)
+          admitsUnion_IdAndName(value, json, false) -> json.decodeCase("Union", "IdAndName", IdAndName.serializer(), value)
           else -> json.decodeCase("Union", "Name", Name.serializer(), value)
         }
       }
@@ -102,10 +106,18 @@ public sealed interface Union {
   }
 }
 
-internal fun admitsUnion_IdAndName(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsInt(property) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsUnion_IdAndName(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsInt(property, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "name" -> true; else -> false } }
 
-internal fun admitsUnion_Name(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsUnion_Name(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }

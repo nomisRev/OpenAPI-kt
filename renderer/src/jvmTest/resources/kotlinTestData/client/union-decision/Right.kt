@@ -12,6 +12,10 @@ public data class Right(
   public val x: String,
 )
 
-internal fun admitsRight(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["x"]) { property -> admitsString(property, json) }
+internal fun admitsRight(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["x"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "x" }

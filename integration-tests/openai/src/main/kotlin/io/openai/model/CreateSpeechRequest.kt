@@ -113,4 +113,8 @@ public data class CreateSpeechRequest(
   }
 }
 
-internal fun admitsCreateSpeechRequest_Model_Tts1OrTts1HdOrGpt4oMiniTtsOrGpt4oMiniTts20251215(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateSpeechRequest.Model.Tts1OrTts1HdOrGpt4oMiniTtsOrGpt4oMiniTts20251215.serializer().descriptor)
+internal fun admitsCreateSpeechRequest_Model_Tts1OrTts1HdOrGpt4oMiniTtsOrGpt4oMiniTts20251215(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateSpeechRequest.Model.Tts1OrTts1HdOrGpt4oMiniTtsOrGpt4oMiniTts20251215.serializer().descriptor)

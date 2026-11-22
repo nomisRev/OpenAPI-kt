@@ -55,23 +55,31 @@ public data class NullableMilestone(
   }
 }
 
-internal fun admitsNullableMilestone(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["labels_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["number"]) { property -> admitsLong(property) }
-  && admitsRequired(value["state"]) { property -> admitsNullableMilestone_State(property, json) }
-  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
-  && admitsNullable(value["creator"], json) { property -> admitsNullableSimpleUser(property, json) }
-  && admitsRequired(value["open_issues"]) { property -> admitsLong(property) }
-  && admitsRequired(value["closed_issues"]) { property -> admitsLong(property) }
-  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["closed_at"], json) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["due_on"], json) { property -> admitsInstant(property, json) }
+internal fun admitsNullableMilestone(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["labels_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["number"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["state"]) { property -> admitsNullableMilestone_State(property, json, exact) }
+  && admitsRequired(value["title"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["description"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["creator"], json, exact) { property -> admitsNullableSimpleUser(property, json, exact) }
+  && admitsRequired(value["open_issues"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["closed_issues"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["closed_at"], json, exact) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["due_on"], json, exact) { property -> admitsInstant(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "url", "html_url", "labels_url", "id", "node_id", "number", "state", "title", "description", "creator", "open_issues", "closed_issues", "created_at", "updated_at", "closed_at", "due_on" -> true; else -> false } }
 
-internal fun admitsNullableMilestone_State(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, NullableMilestone.State.serializer().descriptor)
+internal fun admitsNullableMilestone_State(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, NullableMilestone.State.serializer().descriptor)

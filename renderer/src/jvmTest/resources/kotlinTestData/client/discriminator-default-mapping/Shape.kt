@@ -61,7 +61,7 @@ public sealed interface Shape {
       return when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "circle" -> json.decodeCase("Shape", "Circle", Circle.serializer(), value)
         else -> when {
-          "kind" !in value || admitsShape_Unknown(value, json) -> json.decodeCase("Shape", "Unknown", Unknown.serializer(), value)
+          "kind" !in value || admitsShape_Unknown(value, json, false) -> json.decodeCase("Shape", "Unknown", Unknown.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'kind' to be one of [circle]")
         }
       }
@@ -76,12 +76,20 @@ public sealed interface Shape {
   }
 }
 
-internal fun admitsShape_Circle(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+internal fun admitsShape_Circle(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
   && admitsTag(value, "kind").let { tag -> tag == "circle" }
-  && admitsOptional(value["radius"]) { property -> admitsDouble(property, json) }
+  && admitsOptional(value["radius"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "radius", "kind" -> true; else -> false } }
 
-internal fun admitsShape_Unknown(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["label"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["kind"]) { property -> admitsString(property, json) }
+internal fun admitsShape_Unknown(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["label"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["kind"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "label", "kind" -> true; else -> false } }

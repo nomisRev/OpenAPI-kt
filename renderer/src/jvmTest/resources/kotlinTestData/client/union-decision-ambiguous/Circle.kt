@@ -12,6 +12,10 @@ public data class Circle(
   public val radius: Long,
 )
 
-internal fun admitsCircle(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["radius"]) { property -> admitsLong(property) }
+internal fun admitsCircle(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["radius"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "radius" }

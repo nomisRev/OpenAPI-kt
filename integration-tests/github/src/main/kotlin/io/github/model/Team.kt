@@ -69,32 +69,44 @@ public data class Team(
   }
 }
 
-internal fun admitsTeam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["slug"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
-  && admitsOptional(value["privacy"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["notification_setting"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["permission"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["permissions"]) { property -> admitsTeam_Permissions(property, json) }
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["members_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["repositories_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["type"]) { property -> admitsTeam_Type(property, json) }
-  && admitsOptional(value["organization_id"]) { property -> admitsLong(property) }
-  && admitsOptional(value["enterprise_id"]) { property -> admitsLong(property) }
-  && admitsNullable(value["parent"], json) { property -> admitsNullableTeamSimple(property, json) }
+internal fun admitsTeam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["slug"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["description"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["privacy"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["notification_setting"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["permission"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["permissions"]) { property -> admitsTeam_Permissions(property, json, exact) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["members_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["repositories_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["type"]) { property -> admitsTeam_Type(property, json, exact) }
+  && admitsOptional(value["organization_id"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["enterprise_id"]) { property -> admitsLong(property, exact) }
+  && admitsNullable(value["parent"], json, exact) { property -> admitsNullableTeamSimple(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "name", "slug", "description", "privacy", "notification_setting", "permission", "permissions", "url", "html_url", "members_url", "repositories_url", "type", "organization_id", "enterprise_id", "parent" -> true; else -> false } }
 
-internal fun admitsTeam_Permissions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["pull"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["triage"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["push"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["maintain"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["admin"]) { property -> admitsBoolean(property) }
+internal fun admitsTeam_Permissions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["pull"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["triage"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["push"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["maintain"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["admin"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "pull", "triage", "push", "maintain", "admin" -> true; else -> false } }
 
-internal fun admitsTeam_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Team.Type.serializer().descriptor)
+internal fun admitsTeam_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Team.Type.serializer().descriptor)

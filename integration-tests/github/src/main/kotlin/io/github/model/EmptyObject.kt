@@ -12,5 +12,9 @@ import kotlinx.serialization.json.JsonObject
 @Serializable
 public data object EmptyObject
 
-internal fun admitsEmptyObject(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+internal fun admitsEmptyObject(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
   && admitsKeys(value, json) { key -> false }

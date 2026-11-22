@@ -19,7 +19,11 @@ public data class Kitten(
   public val naps: Long? = null,
 )
 
-internal fun admitsKitten(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["naps"]) { property -> admitsLong(property) }
+internal fun admitsKitten(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["naps"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "naps" -> true; else -> false } }

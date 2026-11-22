@@ -20,4 +20,8 @@ public enum class InteractionGroup(
   ;
 }
 
-internal fun admitsInteractionGroup(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InteractionGroup.serializer().descriptor)
+internal fun admitsInteractionGroup(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, InteractionGroup.serializer().descriptor)

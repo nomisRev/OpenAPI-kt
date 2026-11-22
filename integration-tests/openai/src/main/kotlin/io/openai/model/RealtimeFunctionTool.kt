@@ -33,10 +33,18 @@ public data class RealtimeFunctionTool(
   }
 }
 
-internal fun admitsRealtimeFunctionTool(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["type"], json) { property -> admitsRealtimeFunctionTool_Type(property, json) }
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
+internal fun admitsRealtimeFunctionTool(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["type"], json, exact) { property -> admitsRealtimeFunctionTool_Type(property, json, exact) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "name", "description", "parameters" -> true; else -> false } }
 
-internal fun admitsRealtimeFunctionTool_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, RealtimeFunctionTool.Type.serializer().descriptor)
+internal fun admitsRealtimeFunctionTool_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, RealtimeFunctionTool.Type.serializer().descriptor)

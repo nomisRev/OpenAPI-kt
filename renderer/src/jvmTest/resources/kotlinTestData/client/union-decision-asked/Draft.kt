@@ -29,8 +29,16 @@ public data class Draft(
   }
 }
 
-internal fun admitsDraft(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["status"], json) { property -> admitsDraft_Status(property, json) }
+internal fun admitsDraft(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["status"], json, exact) { property -> admitsDraft_Status(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "status" }
 
-internal fun admitsDraft_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Draft.Status.serializer().descriptor)
+internal fun admitsDraft_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Draft.Status.serializer().descriptor)

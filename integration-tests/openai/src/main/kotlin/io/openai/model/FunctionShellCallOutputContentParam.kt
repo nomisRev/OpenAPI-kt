@@ -17,8 +17,12 @@ public data class FunctionShellCallOutputContentParam(
   public val outcome: FunctionShellCallOutputOutcomeParam,
 )
 
-internal fun admitsFunctionShellCallOutputContentParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["stdout"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["stderr"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["outcome"]) { property -> admitsFunctionShellCallOutputOutcomeParam(property, json) }
+internal fun admitsFunctionShellCallOutputContentParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["stdout"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["stderr"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["outcome"]) { property -> admitsFunctionShellCallOutputOutcomeParam(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "stdout", "stderr", "outcome" -> true; else -> false } }

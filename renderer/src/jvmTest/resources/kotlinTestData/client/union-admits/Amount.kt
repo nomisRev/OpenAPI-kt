@@ -13,4 +13,8 @@ public value class Amount(
   public val `value`: Double,
 )
 
-internal fun admitsAmount(`value`: JsonElement, json: Json): Boolean = admitsDouble(value, json)
+internal fun admitsAmount(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsDouble(value, json, exact)

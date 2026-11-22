@@ -48,18 +48,24 @@ public sealed interface Chain {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "word" in value -> when {
-          admitsWords(value, json) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
-          admitsDigits(value, json) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
+          admitsWords(value, json, true) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
+          admitsDigits(value, json, true) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
+          admitsWords(value, json, false) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
+          admitsDigits(value, json, false) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
           else -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
         }
         "digit" in value -> when {
-          admitsDigits(value, json) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
-          admitsWords(value, json) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
+          admitsDigits(value, json, true) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
+          admitsWords(value, json, true) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
+          admitsDigits(value, json, false) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
+          admitsWords(value, json, false) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
           else -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
         }
         else -> when {
-          admitsWords(value, json) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
-          admitsDigits(value, json) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
+          admitsWords(value, json, true) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
+          admitsDigits(value, json, true) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
+          admitsWords(value, json, false) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
+          admitsDigits(value, json, false) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
           else -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
         }
       }
@@ -74,21 +80,25 @@ public sealed interface Chain {
   }
 }
 
-internal fun admitsChain(`value`: JsonElement, json: Json): Boolean = when {
+internal fun admitsChain(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
   value !is JsonObject -> false
   "word" in value -> when {
-    admitsWords(value, json) -> true
-    admitsDigits(value, json) -> true
+    admitsWords(value, json, exact) -> true
+    admitsDigits(value, json, exact) -> true
     else -> false
   }
   "digit" in value -> when {
-    admitsDigits(value, json) -> true
-    admitsWords(value, json) -> true
+    admitsDigits(value, json, exact) -> true
+    admitsWords(value, json, exact) -> true
     else -> false
   }
   else -> when {
-    admitsWords(value, json) -> true
-    admitsDigits(value, json) -> true
+    admitsWords(value, json, exact) -> true
+    admitsDigits(value, json, exact) -> true
     else -> false
   }
 }

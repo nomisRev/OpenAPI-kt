@@ -15,4 +15,8 @@ public value class Names(
   public val items: List<String>,
 )
 
-internal fun admitsNames(`value`: JsonElement, json: Json): Boolean = (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
+internal fun admitsNames(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true

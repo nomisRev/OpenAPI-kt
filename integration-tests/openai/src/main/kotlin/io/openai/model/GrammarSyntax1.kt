@@ -18,4 +18,8 @@ public enum class GrammarSyntax1(
   ;
 }
 
-internal fun admitsGrammarSyntax1(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, GrammarSyntax1.serializer().descriptor)
+internal fun admitsGrammarSyntax1(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, GrammarSyntax1.serializer().descriptor)

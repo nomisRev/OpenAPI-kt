@@ -18,7 +18,11 @@ public data class Detailed(
   public val detail: String? = null,
 )
 
-internal fun admitsDetailed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["message"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["detail"]) { property -> admitsString(property, json) }
+internal fun admitsDetailed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["message"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["detail"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "message", "detail" -> true; else -> false } }

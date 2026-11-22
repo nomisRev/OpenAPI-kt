@@ -18,7 +18,11 @@ public data class Half(
   public val y: String,
 )
 
-internal fun admitsHalf(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["x"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["y"]) { property -> admitsString(property, json) }
+internal fun admitsHalf(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["x"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["y"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "x", "y" -> true; else -> false } }

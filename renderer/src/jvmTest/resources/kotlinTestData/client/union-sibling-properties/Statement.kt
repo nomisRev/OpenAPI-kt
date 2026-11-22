@@ -54,18 +54,24 @@ public sealed interface Statement {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "balance" in value -> when {
-          admitsStatement_Balance(value, json) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
-          admitsStatement_Authored(value, json) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          admitsStatement_Balance(value, json, true) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          admitsStatement_Authored(value, json, true) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          admitsStatement_Balance(value, json, false) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          admitsStatement_Authored(value, json, false) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
           else -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
         }
         "author" in value -> when {
-          admitsStatement_Authored(value, json) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
-          admitsStatement_Balance(value, json) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          admitsStatement_Authored(value, json, true) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          admitsStatement_Balance(value, json, true) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          admitsStatement_Authored(value, json, false) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          admitsStatement_Balance(value, json, false) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
           else -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
         }
         else -> when {
-          admitsStatement_Balance(value, json) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
-          admitsStatement_Authored(value, json) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          admitsStatement_Balance(value, json, true) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          admitsStatement_Authored(value, json, true) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          admitsStatement_Balance(value, json, false) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          admitsStatement_Authored(value, json, false) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
           else -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
         }
       }
@@ -80,12 +86,20 @@ public sealed interface Statement {
   }
 }
 
-internal fun admitsStatement_Balance(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["documentId"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["balance"]) { property -> admitsDouble(property, json) }
+internal fun admitsStatement_Balance(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["documentId"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["balance"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "documentId", "balance" -> true; else -> false } }
 
-internal fun admitsStatement_Authored(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["documentId"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["author"]) { property -> admitsString(property, json) }
+internal fun admitsStatement_Authored(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["documentId"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["author"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "documentId", "author" -> true; else -> false } }

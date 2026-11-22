@@ -47,19 +47,31 @@ public sealed interface Animal {
   }
 }
 
-internal fun admitsAnimal(`value`: JsonElement, json: Json): Boolean = value is JsonObject && when (admitsTag(value, "kind")) {
-  "cat" -> admitsAnimal_Cat(value, json)
-  "dog" -> admitsAnimal_Dog(value, json)
+internal fun admitsAnimal(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && when (admitsTag(value, "kind")) {
+  "cat" -> admitsAnimal_Cat(value, json, exact)
+  "dog" -> admitsAnimal_Dog(value, json, exact)
   else -> false
 }
 
 
-internal fun admitsAnimal_Cat(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+internal fun admitsAnimal_Cat(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
   && admitsTag(value, "kind").let { tag -> tag == "cat" }
-  && admitsRequired(value["meow"]) { property -> admitsString(property, json) }
+  && admitsRequired(value["meow"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "meow", "kind" -> true; else -> false } }
 
-internal fun admitsAnimal_Dog(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+internal fun admitsAnimal_Dog(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
   && admitsTag(value, "kind").let { tag -> tag == "dog" }
-  && admitsOptional(value["bark"]) { property -> admitsString(property, json) }
+  && admitsOptional(value["bark"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "bark", "kind" -> true; else -> false } }

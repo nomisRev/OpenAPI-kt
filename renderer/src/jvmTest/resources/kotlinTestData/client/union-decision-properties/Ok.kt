@@ -50,9 +50,17 @@ public data class Ok(
   }
 }
 
-internal fun admitsOk(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["success"]) { property -> admitsOk_Success(property, json) }
-  && admitsOptional(value["data"]) { property -> admitsString(property, json) }
+internal fun admitsOk(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["success"]) { property -> admitsOk_Success(property, json, exact) }
+  && admitsOptional(value["data"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "success", "data" -> true; else -> false } }
 
-internal fun admitsOk_Success(`value`: JsonElement, json: Json): Boolean = admitsBoolean(value) && (value as JsonPrimitive).boolean.let { member -> Ok.Success.entries.any { it.value == member } }
+internal fun admitsOk_Success(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsBoolean(value, exact) && (value as JsonPrimitive).boolean.let { member -> Ok.Success.entries.any { it.value == member } }

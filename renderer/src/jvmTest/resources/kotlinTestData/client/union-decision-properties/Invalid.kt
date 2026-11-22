@@ -50,9 +50,17 @@ public data class Invalid(
   }
 }
 
-internal fun admitsInvalid(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["carrier"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["valid"]) { property -> admitsInvalid_Valid(property, json) }
+internal fun admitsInvalid(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["carrier"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["valid"]) { property -> admitsInvalid_Valid(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "carrier", "valid" -> true; else -> false } }
 
-internal fun admitsInvalid_Valid(`value`: JsonElement, json: Json): Boolean = admitsBoolean(value) && (value as JsonPrimitive).boolean.let { member -> Invalid.Valid.entries.any { it.value == member } }
+internal fun admitsInvalid_Valid(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsBoolean(value, exact) && (value as JsonPrimitive).boolean.let { member -> Invalid.Valid.entries.any { it.value == member } }

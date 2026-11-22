@@ -83,37 +83,45 @@ public data class ReleaseEvent(
   )
 }
 
-internal fun admitsReleaseEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["release"]) { property -> admitsReleaseEvent_Release(property, json) }
+internal fun admitsReleaseEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["release"]) { property -> admitsReleaseEvent_Release(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "action", "release" -> true; else -> false } }
 
-internal fun admitsReleaseEvent_Release(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["assets_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["upload_url"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["tarball_url"], json) { property -> admitsString(property, json) }
-  && admitsNullable(value["zipball_url"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["tag_name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["target_commitish"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["name"], json) { property -> admitsString(property, json) }
-  && admitsOptional(value["body"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["draft"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["prerelease"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["immutable"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["published_at"], json) { property -> admitsInstant(property, json) }
-  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["author"]) { property -> admitsSimpleUser(property, json) }
-  && admitsRequired(value["assets"]) { property -> (property as? JsonArray)?.all { item -> admitsReleaseAsset(item, json) } == true }
-  && admitsOptional(value["body_html"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["body_text"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["mentions_count"]) { property -> admitsLong(property) }
-  && admitsOptional(value["discussion_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json) }
-  && admitsOptional(value["is_short_description_html_truncated"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["short_description_html"]) { property -> admitsString(property, json) }
+internal fun admitsReleaseEvent_Release(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["assets_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["upload_url"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["tarball_url"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["zipball_url"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["tag_name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["target_commitish"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["name"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["body"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["draft"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["prerelease"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["immutable"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["published_at"], json, exact) { property -> admitsInstant(property, json, exact) }
+  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["author"]) { property -> admitsSimpleUser(property, json, exact) }
+  && admitsRequired(value["assets"]) { property -> (property as? JsonArray)?.all { item -> admitsReleaseAsset(item, json, exact) } == true }
+  && admitsOptional(value["body_html"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["body_text"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["mentions_count"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["discussion_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json, exact) }
+  && admitsOptional(value["is_short_description_html_truncated"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["short_description_html"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "url", "html_url", "assets_url", "upload_url", "tarball_url", "zipball_url", "id", "node_id", "tag_name", "target_commitish", "name", "body", "draft", "prerelease", "immutable", "created_at", "published_at", "updated_at", "author", "assets", "body_html", "body_text", "mentions_count", "discussion_url", "reactions", "is_short_description_html_truncated", "short_description_html" -> true; else -> false } }

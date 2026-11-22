@@ -16,7 +16,11 @@ public data class CoordParam(
   public val y: Long,
 )
 
-internal fun admitsCoordParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["x"]) { property -> admitsLong(property) }
-  && admitsRequired(value["y"]) { property -> admitsLong(property) }
+internal fun admitsCoordParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["x"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["y"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "x", "y" -> true; else -> false } }

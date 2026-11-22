@@ -19,7 +19,11 @@ public data class MaybeCounted(
   public val note: String? = null,
 )
 
-internal fun admitsMaybeCounted(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsNullable(value["amount"], json) { property -> admitsLong(property) }
-  && admitsOptional(value["note"]) { property -> admitsString(property, json) }
+internal fun admitsMaybeCounted(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsNullable(value["amount"], json, exact) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["note"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "amount", "note" -> true; else -> false } }

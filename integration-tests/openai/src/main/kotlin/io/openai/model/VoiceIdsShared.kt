@@ -85,4 +85,8 @@ public sealed interface VoiceIdsShared {
   }
 }
 
-internal fun admitsVoiceIdsShared_AlloyOrAshOrBalladOrCoralOrEchoOrSageOrShimmerOrVerseOrMarinOrCedar(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, VoiceIdsShared.AlloyOrAshOrBalladOrCoralOrEchoOrSageOrShimmerOrVerseOrMarinOrCedar.serializer().descriptor)
+internal fun admitsVoiceIdsShared_AlloyOrAshOrBalladOrCoralOrEchoOrSageOrShimmerOrVerseOrMarinOrCedar(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, VoiceIdsShared.AlloyOrAshOrBalladOrCoralOrEchoOrSageOrShimmerOrVerseOrMarinOrCedar.serializer().descriptor)

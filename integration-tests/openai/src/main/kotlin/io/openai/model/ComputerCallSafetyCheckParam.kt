@@ -23,8 +23,12 @@ public data class ComputerCallSafetyCheckParam(
   public val message: Optional<String> = Optional.Absent,
 )
 
-internal fun admitsComputerCallSafetyCheckParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["code"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["message"]) { property -> admitsString(property, json) }
+internal fun admitsComputerCallSafetyCheckParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["code"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["message"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "code", "message" -> true; else -> false } }

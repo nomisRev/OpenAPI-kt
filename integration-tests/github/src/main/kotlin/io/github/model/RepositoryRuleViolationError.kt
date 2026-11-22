@@ -57,22 +57,38 @@ public data class RepositoryRuleViolationError(
   }
 }
 
-internal fun admitsRepositoryRuleViolationError(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["message"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["documentation_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["status"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["metadata"]) { property -> admitsRepositoryRuleViolationError_Metadata(property, json) }
+internal fun admitsRepositoryRuleViolationError(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["message"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["documentation_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["status"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["metadata"]) { property -> admitsRepositoryRuleViolationError_Metadata(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "message", "documentation_url", "status", "metadata" -> true; else -> false } }
 
-internal fun admitsRepositoryRuleViolationError_Metadata(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["secret_scanning"]) { property -> admitsRepositoryRuleViolationError_Metadata_SecretScanning(property, json) }
+internal fun admitsRepositoryRuleViolationError_Metadata(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["secret_scanning"]) { property -> admitsRepositoryRuleViolationError_Metadata_SecretScanning(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "secret_scanning" }
 
-internal fun admitsRepositoryRuleViolationError_Metadata_SecretScanning(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["bypass_placeholders"]) { property -> (property as? JsonArray)?.all { item -> admitsRepositoryRuleViolationError_Metadata_SecretScanning_BypassPlaceholders(item, json) } == true }
+internal fun admitsRepositoryRuleViolationError_Metadata_SecretScanning(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["bypass_placeholders"]) { property -> (property as? JsonArray)?.all { item -> admitsRepositoryRuleViolationError_Metadata_SecretScanning_BypassPlaceholders(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "bypass_placeholders" }
 
-internal fun admitsRepositoryRuleViolationError_Metadata_SecretScanning_BypassPlaceholders(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["placeholder_id"]) { property -> admitsSecretScanningPushProtectionBypassPlaceholderId(property, json) }
-  && admitsOptional(value["token_type"]) { property -> admitsString(property, json) }
+internal fun admitsRepositoryRuleViolationError_Metadata_SecretScanning_BypassPlaceholders(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["placeholder_id"]) { property -> admitsSecretScanningPushProtectionBypassPlaceholderId(property, json, exact) }
+  && admitsOptional(value["token_type"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "placeholder_id", "token_type" -> true; else -> false } }

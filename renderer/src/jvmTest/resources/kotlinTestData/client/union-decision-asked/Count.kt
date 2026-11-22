@@ -13,7 +13,11 @@ public data class Count(
   public val q: Long?,
 )
 
-internal fun admitsCount(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsNullable(value["p"], json) { property -> admitsLong(property) }
-  && admitsNullable(value["q"], json) { property -> admitsLong(property) }
+internal fun admitsCount(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsNullable(value["p"], json, exact) { property -> admitsLong(property, exact) }
+  && admitsNullable(value["q"], json, exact) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "p", "q" -> true; else -> false } }

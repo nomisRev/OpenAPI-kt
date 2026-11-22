@@ -74,13 +74,17 @@ public sealed interface Slot {
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "null" -> when {
           "since" in value -> when {
-            admitsSlot_Vacant(value, json) -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
-            admitsSlot_Unset(value, json) -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
+            admitsSlot_Vacant(value, json, true) -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
+            admitsSlot_Unset(value, json, true) -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
+            admitsSlot_Vacant(value, json, false) -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
+            admitsSlot_Unset(value, json, false) -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
             else -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
           }
           "reason" in value -> when {
-            admitsSlot_Unset(value, json) -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
-            admitsSlot_Vacant(value, json) -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
+            admitsSlot_Unset(value, json, true) -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
+            admitsSlot_Vacant(value, json, true) -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
+            admitsSlot_Unset(value, json, false) -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
+            admitsSlot_Vacant(value, json, false) -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
             else -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [since, reason]")
@@ -100,16 +104,32 @@ public sealed interface Slot {
   }
 }
 
-internal fun admitsSlot_Vacant(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsSlot_Vacant_Type(property, json) }
-  && admitsRequired(value["since"]) { property -> admitsString(property, json) }
+internal fun admitsSlot_Vacant(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsSlot_Vacant_Type(property, json, exact) }
+  && admitsRequired(value["since"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "since" -> true; else -> false } }
 
-internal fun admitsSlot_Vacant_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Slot.Vacant.Type.serializer().descriptor)
+internal fun admitsSlot_Vacant_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Slot.Vacant.Type.serializer().descriptor)
 
-internal fun admitsSlot_Unset(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsSlot_Unset_Type(property, json) }
-  && admitsRequired(value["reason"]) { property -> admitsString(property, json) }
+internal fun admitsSlot_Unset(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsSlot_Unset_Type(property, json, exact) }
+  && admitsRequired(value["reason"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "reason" -> true; else -> false } }
 
-internal fun admitsSlot_Unset_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Slot.Unset.Type.serializer().descriptor)
+internal fun admitsSlot_Unset_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Slot.Unset.Type.serializer().descriptor)

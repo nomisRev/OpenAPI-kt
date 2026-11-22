@@ -56,4 +56,8 @@ public enum class Loose(
   }
 }
 
-internal fun admitsLoose(`value`: JsonElement, json: Json): Boolean = value is JsonPrimitive && Loose.entries.any { admitsJsonMember(it.value, value) }
+internal fun admitsLoose(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonPrimitive && Loose.entries.any { admitsJsonMember(it.value, value) }

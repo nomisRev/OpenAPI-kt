@@ -566,16 +566,20 @@ public class Orgs internal constructor(
               if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
               return when (val errors = value["errors"]) {
                 null, JsonNull -> when {
-                  admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
-                  admitsValidationErrorSimple(value, json) -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
+                  admitsValidationError(value, json, true) -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                  admitsValidationErrorSimple(value, json, true) -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
+                  admitsValidationError(value, json, false) -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                  admitsValidationErrorSimple(value, json, false) -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
                   else -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                 }
                 else -> when {
                   !(errors is JsonArray) -> throw UnionSerializationException(value, "expected 'errors' to be an array")
                   else -> when (val firstOfErrors = errors.firstOrNull()) {
                     null -> when {
-                      admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
-                      admitsValidationErrorSimple(value, json) -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
+                      admitsValidationError(value, json, true) -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                      admitsValidationErrorSimple(value, json, true) -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
+                      admitsValidationError(value, json, false) -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                      admitsValidationErrorSimple(value, json, false) -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
                       else -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                     }
                     else -> when {
@@ -7166,13 +7170,17 @@ public class Orgs internal constructor(
                     value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "CaseString", String.serializer(), value))
                     value is JsonObject -> when {
                       "ifAnyMatch" in value -> when {
-                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
-                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json, true) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json, true) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json, false) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json, false) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
                         else -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
                       }
                       "ifNoneMatch" in value -> when {
-                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
-                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json, true) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json, true) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json, false) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json, false) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
                         else -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
                       }
                       else -> throw UnionSerializationException(value, "expected one of the keys [ifAnyMatch, ifNoneMatch]")
@@ -9639,13 +9647,17 @@ public class Orgs internal constructor(
               return when {
                 value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                 "limit" in value -> when {
-                  admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsInteractionLimitResponse(value, json, true) -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsUnit(value, json) -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                  admitsInteractionLimitResponse(value, json, false) -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                   admitsUnit(value, json) -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
                   else -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                 }
                 else -> when {
                   admitsUnit(value, json) -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
-                  admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsInteractionLimitResponse(value, json, true) -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsUnit(value, json) -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                  admitsInteractionLimitResponse(value, json, false) -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                   else -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
                 }
               }
@@ -19102,45 +19114,89 @@ public class Orgs internal constructor(
   }
 }
 
-internal fun admitsOrgs_OrgPath_Attestations_DeleteRequest_Post_One(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsOrgs_OrgPath_Attestations_DeleteRequest_Post_One(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "subject_digests" }
 
-internal fun admitsOrgs_OrgPath_Attestations_DeleteRequest_Post_Two(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item) } == true }
+internal fun admitsOrgs_OrgPath_Attestations_DeleteRequest_Post_Two(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item, exact) } == true }
   && admitsKeys(value, json) { key -> key == "attestation_ids" }
 
-internal fun admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["ifAnyMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["ifAnyMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "ifAnyMatch" }
 
-internal fun admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["ifNoneMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["ifNoneMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "ifNoneMatch" }
 
-internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_IssueFieldId(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["issue_field_id"]) { property -> admitsLong(property) }
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_IssueFieldId(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["issue_field_id"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "issue_field_id" }
 
-internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType_DataType(property, json) }
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType_DataType(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "data_type" -> true; else -> false } }
 
-internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType_DataType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataType.DataType.serializer().descriptor)
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataType_DataType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataType.DataType.serializer().descriptor)
 
-internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions_DataType(property, json) }
-  && admitsRequired(value["single_select_options"]) { property -> (property as? JsonArray)?.all { item -> admitsProjectsV2FieldSingleSelectOption(item, json) } == true }
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions_DataType(property, json, exact) }
+  && admitsRequired(value["single_select_options"]) { property -> (property as? JsonArray)?.all { item -> admitsProjectsV2FieldSingleSelectOption(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "name", "data_type", "single_select_options" -> true; else -> false } }
 
-internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions_DataType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataTypeAndSingleSelectOptions.DataType.serializer().descriptor)
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndSingleSelectOptions_DataType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataTypeAndSingleSelectOptions.DataType.serializer().descriptor)
 
-internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration_DataType(property, json) }
-  && admitsRequired(value["iteration_configuration"]) { property -> admitsProjectsV2FieldIterationConfiguration(property, json) }
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["data_type"]) { property -> admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration_DataType(property, json, exact) }
+  && admitsRequired(value["iteration_configuration"]) { property -> admitsProjectsV2FieldIterationConfiguration(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "data_type", "iteration_configuration" -> true; else -> false } }
 
-internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration_DataType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataTypeAndIterationConfiguration.DataType.serializer().descriptor)
+internal fun admitsOrgs_OrgPath_ProjectsV2_ProjectNumberPath_Fields_Post_NameAndDataTypeAndIterationConfiguration_DataType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Fields.Post.NameAndDataTypeAndIterationConfiguration.DataType.serializer().descriptor)

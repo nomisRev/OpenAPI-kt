@@ -14,7 +14,11 @@ public data class Company(
   public val employeeCount: Int,
 )
 
-internal fun admitsCompany(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["employeeCount"]) { property -> admitsInt(property) }
+internal fun admitsCompany(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["employeeCount"]) { property -> admitsInt(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "employeeCount" -> true; else -> false } }

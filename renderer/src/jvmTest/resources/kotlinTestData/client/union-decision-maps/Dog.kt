@@ -11,6 +11,10 @@ public data class Dog(
   public val barks: Boolean,
 )
 
-internal fun admitsDog(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["barks"]) { property -> admitsBoolean(property) }
+internal fun admitsDog(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["barks"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> key == "barks" }

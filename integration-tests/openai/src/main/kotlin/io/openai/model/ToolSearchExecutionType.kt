@@ -18,4 +18,8 @@ public enum class ToolSearchExecutionType(
   ;
 }
 
-internal fun admitsToolSearchExecutionType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ToolSearchExecutionType.serializer().descriptor)
+internal fun admitsToolSearchExecutionType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ToolSearchExecutionType.serializer().descriptor)

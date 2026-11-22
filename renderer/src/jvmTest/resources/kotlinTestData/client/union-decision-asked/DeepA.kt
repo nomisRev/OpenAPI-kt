@@ -32,22 +32,42 @@ public data class DeepA(
   }
 }
 
-internal fun admitsDeepA(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["p"]) { property -> admitsDeepA_P(property, json) }
+internal fun admitsDeepA(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["p"]) { property -> admitsDeepA_P(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "p" }
 
-internal fun admitsDeepA_P(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["p"]) { property -> admitsDeepA_P_P(property, json) }
+internal fun admitsDeepA_P(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["p"]) { property -> admitsDeepA_P_P(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "p" }
 
-internal fun admitsDeepA_P_P(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["p"]) { property -> admitsDeepA_P_P_P(property, json) }
+internal fun admitsDeepA_P_P(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["p"]) { property -> admitsDeepA_P_P_P(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "p" }
 
-internal fun admitsDeepA_P_P_P(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["p"]) { property -> admitsDeepA_P_P_P_P(property, json) }
+internal fun admitsDeepA_P_P_P(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["p"]) { property -> admitsDeepA_P_P_P_P(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "p" }
 
-internal fun admitsDeepA_P_P_P_P(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["a"]) { property -> admitsString(property, json) }
+internal fun admitsDeepA_P_P_P_P(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["a"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "a" }

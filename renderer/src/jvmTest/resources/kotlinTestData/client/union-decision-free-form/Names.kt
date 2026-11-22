@@ -51,7 +51,7 @@ public sealed interface Names {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when {
-        (value as? JsonArray)?.all { item -> admitsString(item, json) } == true -> CaseStrings(json.decodeCase("Names", "CaseStrings", ListSerializer(String.serializer()), value))
+        (value as? JsonArray)?.all { item -> admitsString(item, json, false) } == true -> CaseStrings(json.decodeCase("Names", "CaseStrings", ListSerializer(String.serializer()), value))
         else -> CaseJsonElements(json.decodeCase("Names", "CaseJsonElements", JsonArray.serializer(), value))
       }
     }
@@ -65,10 +65,14 @@ public sealed interface Names {
   }
 }
 
-internal fun admitsNames(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsNames(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (!(value is JsonArray)) return false
   return when {
-    (value as? JsonArray)?.all { item -> admitsString(item, json) } == true -> true
+    (value as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true -> true
     else -> value is JsonArray
   }
 }

@@ -12,6 +12,10 @@ public data class NumberedOwner(
   public val id: Long,
 )
 
-internal fun admitsNumberedOwner(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
+internal fun admitsNumberedOwner(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "id" }

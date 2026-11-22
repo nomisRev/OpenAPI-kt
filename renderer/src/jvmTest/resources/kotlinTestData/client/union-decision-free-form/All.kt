@@ -26,11 +26,15 @@ public data class All(
   public val figure: Figure? = null,
 )
 
-internal fun admitsAll(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["owner"]) { property -> admitsOwner(property, json) }
-  && admitsOptional(value["profile"]) { property -> admitsProfile(property, json) }
-  && admitsOptional(value["names"]) { property -> admitsNames(property, json) }
-  && admitsOptional(value["parcel"]) { property -> admitsParcel(property, json) }
-  && admitsOptional(value["shape"]) { property -> admitsShape(property, json) }
-  && admitsOptional(value["figure"]) { property -> admitsFigure(property, json) }
+internal fun admitsAll(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["owner"]) { property -> admitsOwner(property, json, exact) }
+  && admitsOptional(value["profile"]) { property -> admitsProfile(property, json, exact) }
+  && admitsOptional(value["names"]) { property -> admitsNames(property, json, exact) }
+  && admitsOptional(value["parcel"]) { property -> admitsParcel(property, json, exact) }
+  && admitsOptional(value["shape"]) { property -> admitsShape(property, json, exact) }
+  && admitsOptional(value["figure"]) { property -> admitsFigure(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "owner", "profile", "names", "parcel", "shape", "figure" -> true; else -> false } }

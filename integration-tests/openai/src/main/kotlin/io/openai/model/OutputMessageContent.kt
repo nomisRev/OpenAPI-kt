@@ -38,20 +38,32 @@ public sealed interface OutputMessageContent {
   ) : OutputMessageContent
 }
 
-internal fun admitsOutputMessageContent(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsOutputMessageContent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "output_text" -> admitsOutputMessageContent_OutputText(body, json)
-    "refusal" -> admitsOutputMessageContent_Refusal(body, json)
+    "output_text" -> admitsOutputMessageContent_OutputText(body, json, exact)
+    "refusal" -> admitsOutputMessageContent_Refusal(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsOutputMessageContent_OutputText(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["annotations"]) { property -> (property as? JsonArray)?.all { item -> admitsAnnotation(item, json) } == true }
-  && admitsRequired(value["logprobs"]) { property -> (property as? JsonArray)?.all { item -> admitsLogProb(item, json) } == true }
+internal fun admitsOutputMessageContent_OutputText(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["annotations"]) { property -> (property as? JsonArray)?.all { item -> admitsAnnotation(item, json, exact) } == true }
+  && admitsRequired(value["logprobs"]) { property -> (property as? JsonArray)?.all { item -> admitsLogProb(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "text", "annotations", "logprobs" -> true; else -> false } }
 
-internal fun admitsOutputMessageContent_Refusal(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["refusal"]) { property -> admitsString(property, json) }
+internal fun admitsOutputMessageContent_Refusal(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["refusal"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "refusal" }

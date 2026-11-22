@@ -14,4 +14,8 @@ public value class Colors(
   public val items: List<Color>,
 )
 
-internal fun admitsColors(`value`: JsonElement, json: Json): Boolean = (value as? JsonArray)?.all { item -> admitsColor(item, json) } == true
+internal fun admitsColors(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonArray)?.all { item -> admitsColor(item, json, exact) } == true

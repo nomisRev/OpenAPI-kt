@@ -46,18 +46,24 @@ public sealed interface Pet {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "meow" in value -> when {
-          admitsCat(value, json) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
-          admitsDog(value, json) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
+          admitsCat(value, json, true) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
+          admitsDog(value, json, true) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
+          admitsCat(value, json, false) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
+          admitsDog(value, json, false) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
           else -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
         }
         "bark" in value -> when {
-          admitsDog(value, json) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
-          admitsCat(value, json) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
+          admitsDog(value, json, true) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
+          admitsCat(value, json, true) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
+          admitsDog(value, json, false) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
+          admitsCat(value, json, false) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
           else -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
         }
         else -> when {
-          admitsCat(value, json) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
-          admitsDog(value, json) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
+          admitsCat(value, json, true) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
+          admitsDog(value, json, true) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
+          admitsCat(value, json, false) -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
+          admitsDog(value, json, false) -> CaseDog(json.decodeCase("Pet", "CaseDog", Dog.serializer(), value))
           else -> CaseCat(json.decodeCase("Pet", "CaseCat", Cat.serializer(), value))
         }
       }

@@ -33,14 +33,18 @@ public data class SecretScanningLocationCommit(
   public val commitUrl: String,
 )
 
-internal fun admitsSecretScanningLocationCommit(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["start_line"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["end_line"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["start_column"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["end_column"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["blob_sha"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["blob_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["commit_sha"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["commit_url"]) { property -> admitsString(property, json) }
+internal fun admitsSecretScanningLocationCommit(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["start_line"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["end_line"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["start_column"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["end_column"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["blob_sha"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["blob_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["commit_sha"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["commit_url"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "path", "start_line", "end_line", "start_column", "end_column", "blob_sha", "blob_url", "commit_sha", "commit_url" -> true; else -> false } }

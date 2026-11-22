@@ -206,4 +206,8 @@ public data class Environment(
   }
 }
 
-internal fun admitsEnvironment_ProtectionRules_Reviewers_Reviewer_Type_EnterpriseOrOrganization(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Environment.ProtectionRules.Reviewers.Reviewer.Type.EnterpriseOrOrganization.serializer().descriptor)
+internal fun admitsEnvironment_ProtectionRules_Reviewers_Reviewer_Type_EnterpriseOrOrganization(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Environment.ProtectionRules.Reviewers.Reviewer.Type.EnterpriseOrOrganization.serializer().descriptor)

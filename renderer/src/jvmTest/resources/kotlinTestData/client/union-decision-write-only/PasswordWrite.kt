@@ -13,7 +13,11 @@ public data class PasswordWrite(
   public val login: String,
 )
 
-internal fun admitsPasswordWrite(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["secret"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["login"]) { property -> admitsString(property, json) }
+internal fun admitsPasswordWrite(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["secret"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["login"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "secret", "login" -> true; else -> false } }

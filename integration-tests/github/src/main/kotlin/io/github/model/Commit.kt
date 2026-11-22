@@ -74,13 +74,17 @@ public data class Commit(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "login" in value -> when {
-            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("Commit.Author", "CaseSimpleUser", SimpleUser.serializer(), value))
-            admitsEmptyObject(value, json) -> CaseEmptyObject(json.decodeCase("Commit.Author", "CaseEmptyObject", EmptyObject.serializer(), value))
+            admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("Commit.Author", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEmptyObject(value, json, true) -> CaseEmptyObject(json.decodeCase("Commit.Author", "CaseEmptyObject", EmptyObject.serializer(), value))
+            admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("Commit.Author", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEmptyObject(value, json, false) -> CaseEmptyObject(json.decodeCase("Commit.Author", "CaseEmptyObject", EmptyObject.serializer(), value))
             else -> CaseSimpleUser(json.decodeCase("Commit.Author", "CaseSimpleUser", SimpleUser.serializer(), value))
           }
           else -> when {
-            admitsEmptyObject(value, json) -> CaseEmptyObject(json.decodeCase("Commit.Author", "CaseEmptyObject", EmptyObject.serializer(), value))
-            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("Commit.Author", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEmptyObject(value, json, true) -> CaseEmptyObject(json.decodeCase("Commit.Author", "CaseEmptyObject", EmptyObject.serializer(), value))
+            admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("Commit.Author", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEmptyObject(value, json, false) -> CaseEmptyObject(json.decodeCase("Commit.Author", "CaseEmptyObject", EmptyObject.serializer(), value))
+            admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("Commit.Author", "CaseSimpleUser", SimpleUser.serializer(), value))
             else -> CaseEmptyObject(json.decodeCase("Commit.Author", "CaseEmptyObject", EmptyObject.serializer(), value))
           }
         }
@@ -146,13 +150,17 @@ public data class Commit(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "login" in value -> when {
-            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("Commit.Committer", "CaseSimpleUser", SimpleUser.serializer(), value))
-            admitsEmptyObject(value, json) -> CaseEmptyObject(json.decodeCase("Commit.Committer", "CaseEmptyObject", EmptyObject.serializer(), value))
+            admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("Commit.Committer", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEmptyObject(value, json, true) -> CaseEmptyObject(json.decodeCase("Commit.Committer", "CaseEmptyObject", EmptyObject.serializer(), value))
+            admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("Commit.Committer", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEmptyObject(value, json, false) -> CaseEmptyObject(json.decodeCase("Commit.Committer", "CaseEmptyObject", EmptyObject.serializer(), value))
             else -> CaseSimpleUser(json.decodeCase("Commit.Committer", "CaseSimpleUser", SimpleUser.serializer(), value))
           }
           else -> when {
-            admitsEmptyObject(value, json) -> CaseEmptyObject(json.decodeCase("Commit.Committer", "CaseEmptyObject", EmptyObject.serializer(), value))
-            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("Commit.Committer", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEmptyObject(value, json, true) -> CaseEmptyObject(json.decodeCase("Commit.Committer", "CaseEmptyObject", EmptyObject.serializer(), value))
+            admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("Commit.Committer", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEmptyObject(value, json, false) -> CaseEmptyObject(json.decodeCase("Commit.Committer", "CaseEmptyObject", EmptyObject.serializer(), value))
+            admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("Commit.Committer", "CaseSimpleUser", SimpleUser.serializer(), value))
             else -> CaseEmptyObject(json.decodeCase("Commit.Committer", "CaseEmptyObject", EmptyObject.serializer(), value))
           }
         }

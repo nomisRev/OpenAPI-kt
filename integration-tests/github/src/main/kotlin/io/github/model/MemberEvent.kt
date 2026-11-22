@@ -13,7 +13,11 @@ public data class MemberEvent(
   public val member: SimpleUser,
 )
 
-internal fun admitsMemberEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["member"]) { property -> admitsSimpleUser(property, json) }
+internal fun admitsMemberEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["member"]) { property -> admitsSimpleUser(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "action", "member" -> true; else -> false } }

@@ -90,10 +90,10 @@ public sealed interface InputItem {
     override fun deserialize(decoder: Decoder): InputItem {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      fun admitted(): InputItem? = when {
-        admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
-        admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
-        admitsInputItem_ItemReference(value, json) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+      fun admitted(exact: Boolean): InputItem? = when {
+        admitsInputItem_Message(value, json, exact) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+        admitsInputItem_Item(value, json, exact) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+        admitsInputItem_ItemReference(value, json, exact) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
         else -> null
       }
       return when {
@@ -101,13 +101,17 @@ public sealed interface InputItem {
         "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "message" -> when {
             "role" in value -> when {
-              admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
-              admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              admitsInputItem_Message(value, json, true) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              admitsInputItem_Item(value, json, true) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              admitsInputItem_Message(value, json, false) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              admitsInputItem_Item(value, json, false) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
               else -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
             }
             else -> when {
-              admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
-              admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              admitsInputItem_Item(value, json, true) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              admitsInputItem_Message(value, json, true) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              admitsInputItem_Item(value, json, false) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              admitsInputItem_Message(value, json, false) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
               else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
             }
           }
@@ -116,8 +120,11 @@ public sealed interface InputItem {
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, function_call, item_reference]")
         }
         else -> when {
-          admitsInputItem_ItemReference(value, json) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
-          else -> admitted() ?: json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+          admitsInputItem_ItemReference(value, json, true) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+          else -> admitted(true) ?: when {
+            admitsInputItem_ItemReference(value, json, false) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+            else -> admitted(false) ?: json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+          }
         }
       }
     }
@@ -132,33 +139,61 @@ public sealed interface InputItem {
   }
 }
 
-internal fun admitsInputItem_Message(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsInputItem_Message_Type(property, json) }
-  && admitsRequired(value["role"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["content"]) { property -> admitsString(property, json) }
+internal fun admitsInputItem_Message(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputItem_Message_Type(property, json, exact) }
+  && admitsRequired(value["role"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["content"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "role", "content" -> true; else -> false } }
 
-internal fun admitsInputItem_Message_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Message.Type.serializer().descriptor)
+internal fun admitsInputItem_Message_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, InputItem.Message.Type.serializer().descriptor)
 
-internal fun admitsInputItem_Item(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsInputItem_Item(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "message" -> admitsInputItem_Item_Message(body, json)
-    "function_call" -> admitsInputItem_Item_FunctionCall(body, json)
+    "message" -> admitsInputItem_Item_Message(body, json, exact)
+    "function_call" -> admitsInputItem_Item_FunctionCall(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsInputItem_Item_Message(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["content"]) { property -> admitsString(property, json) }
+internal fun admitsInputItem_Item_Message(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["content"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "content" }
 
-internal fun admitsInputItem_Item_FunctionCall(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["call_id"]) { property -> admitsString(property, json) }
+internal fun admitsInputItem_Item_FunctionCall(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["call_id"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "call_id" }
 
-internal fun admitsInputItem_ItemReference(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["type"], json) { property -> admitsInputItem_ItemReference_Type(property, json) }
-  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+internal fun admitsInputItem_ItemReference(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["type"], json, exact) { property -> admitsInputItem_ItemReference_Type(property, json, exact) }
+  && admitsRequired(value["id"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "id" -> true; else -> false } }
 
-internal fun admitsInputItem_ItemReference_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.ItemReference.Type.serializer().descriptor)
+internal fun admitsInputItem_ItemReference_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, InputItem.ItemReference.Type.serializer().descriptor)

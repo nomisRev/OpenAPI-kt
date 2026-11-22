@@ -21,8 +21,12 @@ public data class Digits(
   public val digit: Long? = null,
 )
 
-internal fun admitsDigits(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["next"]) { property -> admitsDigits(property, json) }
-  && admitsOptional(value["digit"]) { property -> admitsLong(property) }
+internal fun admitsDigits(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["next"]) { property -> admitsDigits(property, json, exact) }
+  && admitsOptional(value["digit"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "next", "digit" -> true; else -> false } }

@@ -58,6 +58,10 @@ public data class TextBag(
   }
 }
 
-internal fun admitsTextBag(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
-  && value.all { entry -> entry.key == "name" || admitsString(entry.value, json) }
+internal fun admitsTextBag(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
+  && value.all { entry -> entry.key == "name" || admitsString(entry.value, json, exact) }

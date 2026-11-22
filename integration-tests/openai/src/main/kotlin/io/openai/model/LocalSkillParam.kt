@@ -14,8 +14,12 @@ public data class LocalSkillParam(
   public val path: String,
 )
 
-internal fun admitsLocalSkillParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["description"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+internal fun admitsLocalSkillParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["path"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "description", "path" -> true; else -> false } }

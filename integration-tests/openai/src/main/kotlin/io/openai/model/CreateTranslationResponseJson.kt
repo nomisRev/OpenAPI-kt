@@ -12,6 +12,10 @@ public data class CreateTranslationResponseJson(
   public val text: String,
 )
 
-internal fun admitsCreateTranslationResponseJson(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsCreateTranslationResponseJson(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "text" }

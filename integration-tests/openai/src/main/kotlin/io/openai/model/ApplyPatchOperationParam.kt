@@ -48,25 +48,41 @@ public sealed interface ApplyPatchOperationParam {
   ) : ApplyPatchOperationParam
 }
 
-internal fun admitsApplyPatchOperationParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsApplyPatchOperationParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "create_file" -> admitsApplyPatchOperationParam_CreateFile(body, json)
-    "delete_file" -> admitsApplyPatchOperationParam_DeleteFile(body, json)
-    "update_file" -> admitsApplyPatchOperationParam_UpdateFile(body, json)
+    "create_file" -> admitsApplyPatchOperationParam_CreateFile(body, json, exact)
+    "delete_file" -> admitsApplyPatchOperationParam_DeleteFile(body, json, exact)
+    "update_file" -> admitsApplyPatchOperationParam_UpdateFile(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsApplyPatchOperationParam_CreateFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["diff"]) { property -> admitsString(property, json) }
+internal fun admitsApplyPatchOperationParam_CreateFile(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["diff"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "path", "diff" -> true; else -> false } }
 
-internal fun admitsApplyPatchOperationParam_DeleteFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+internal fun admitsApplyPatchOperationParam_DeleteFile(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "path" }
 
-internal fun admitsApplyPatchOperationParam_UpdateFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["diff"]) { property -> admitsString(property, json) }
+internal fun admitsApplyPatchOperationParam_UpdateFile(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["diff"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "path", "diff" -> true; else -> false } }

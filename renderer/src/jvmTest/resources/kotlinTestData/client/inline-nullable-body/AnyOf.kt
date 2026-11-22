@@ -64,7 +64,7 @@ public class AnyOf internal constructor(
           return when {
             value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
             else -> when {
-              admitsUser(value, json) -> CaseUser(json.decodeCase("AnyOf.Get.Response", "CaseUser", User.serializer(), value))
+              admitsUser(value, json, false) -> CaseUser(json.decodeCase("AnyOf.Get.Response", "CaseUser", User.serializer(), value))
               else -> CaseJsonObject(json.decodeCase("AnyOf.Get.Response", "CaseJsonObject", JsonObject.serializer(), value))
             }
           }

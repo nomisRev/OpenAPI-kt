@@ -266,13 +266,17 @@ public data class CreateEvalRunRequest(
                 return when ((value["role"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
                   "user", "assistant", "system", "developer" -> when {
                     "phase" in value -> when {
-                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
-                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(value, json, true) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(value, json, true) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(value, json, false) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(value, json, false) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
                       else -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
                     }
                     else -> when {
-                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
-                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(value, json, true) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(value, json, true) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(value, json, false) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(value, json, false) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
                       else -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
                     }
                   }
@@ -477,8 +481,10 @@ public data class CreateEvalRunRequest(
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                   "type" in value -> when {
-                    admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
-                    admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                    admitsEvalItem(value, json, true) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                    admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json, true) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                    admitsEvalItem(value, json, false) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                    admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json, false) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
                     else -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
                   }
                   else -> when (val role = value["role"]) {
@@ -487,13 +493,17 @@ public data class CreateEvalRunRequest(
                       !(role is JsonPrimitive && role.isString) -> throw UnionSerializationException(value, "expected 'role' to be a string")
                       else -> when (role.content) {
                         "user", "assistant", "system", "developer" -> when {
-                          admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
-                          admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                          admitsEvalItem(value, json, true) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                          admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json, true) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                          admitsEvalItem(value, json, false) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                          admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json, false) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
                           else -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
                         }
                         else -> when {
-                          admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
-                          admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                          admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json, true) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                          admitsEvalItem(value, json, true) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                          admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json, false) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                          admitsEvalItem(value, json, false) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
                           else -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
                         }
                       }
@@ -622,34 +632,66 @@ public data class CreateEvalRunRequest(
   }
 }
 
-internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["role"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Role(property, json) }
-  && admitsRequired(value["content"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Content(property, json) }
-  && admitsOptionalEnum(value["phase"], json) { property -> admitsMessagePhase(property, json) }
-  && admitsOptionalEnum(value["type"], json) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Type(property, json) }
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Role(property, json, exact) }
+  && admitsRequired(value["content"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Content(property, json, exact) }
+  && admitsOptionalEnum(value["phase"], json, exact) { property -> admitsMessagePhase(property, json, exact) }
+  && admitsOptionalEnum(value["type"], json, exact) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Type(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "role", "content", "phase", "type" -> true; else -> false } }
 
-internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Content(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
-  value is JsonArray -> admitsInputMessageContentList(value, json)
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Content(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
+  value is JsonArray -> admitsInputMessageContentList(value, json, exact)
   else -> false
 }
 
-internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EasyInputMessage.Role.serializer().descriptor)
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Role(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EasyInputMessage.Role.serializer().descriptor)
 
-internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EasyInputMessage.Type.serializer().descriptor)
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EasyInputMessage.Type.serializer().descriptor)
 
-internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["role"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Role(property, json) }
-  && admitsRequired(value["content"]) { property -> admitsEvalItemContent(property, json) }
-  && admitsOptionalEnum(value["type"], json) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Type(property, json) }
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Role(property, json, exact) }
+  && admitsRequired(value["content"]) { property -> admitsEvalItemContent(property, json, exact) }
+  && admitsOptionalEnum(value["type"], json, exact) { property -> admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Type(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "role", "content", "type" -> true; else -> false } }
 
-internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Role(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EvalItem.Role.serializer().descriptor)
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Role(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EvalItem.Role.serializer().descriptor)
 
-internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EvalItem.Type.serializer().descriptor)
+internal fun admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template.EvalItem.Type.serializer().descriptor)
 
-internal fun admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["role"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["content"]) { property -> admitsString(property, json) }
+internal fun admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["content"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "role", "content" -> true; else -> false } }

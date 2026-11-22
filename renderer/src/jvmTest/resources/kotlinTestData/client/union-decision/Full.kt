@@ -13,7 +13,11 @@ public data class Full(
   public val y: String,
 )
 
-internal fun admitsFull(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["x"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["y"]) { property -> admitsString(property, json) }
+internal fun admitsFull(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["x"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["y"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "x", "y" -> true; else -> false } }

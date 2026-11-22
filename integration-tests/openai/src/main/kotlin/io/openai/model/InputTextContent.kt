@@ -28,9 +28,17 @@ public data class InputTextContent(
   }
 }
 
-internal fun admitsInputTextContent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsInputTextContent_Type(property, json) }
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsInputTextContent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInputTextContent_Type(property, json, exact) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
 
-internal fun admitsInputTextContent_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputTextContent.Type.serializer().descriptor)
+internal fun admitsInputTextContent_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, InputTextContent.Type.serializer().descriptor)

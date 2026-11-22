@@ -127,27 +127,43 @@ public data class IssueFieldValue(
   }
 }
 
-internal fun admitsIssueFieldValue(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["issue_field_id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["data_type"]) { property -> admitsIssueFieldValue_DataType(property, json) }
-  && admitsNullable(value["value"], json) { property -> admitsIssueFieldValue_Value(property, json) }
-  && admitsOptional(value["single_select_option"]) { property -> admitsIssueFieldValue_SingleSelectOption(property, json) }
+internal fun admitsIssueFieldValue(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["issue_field_id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["data_type"]) { property -> admitsIssueFieldValue_DataType(property, json, exact) }
+  && admitsNullable(value["value"], json, exact) { property -> admitsIssueFieldValue_Value(property, json, exact) }
+  && admitsOptional(value["single_select_option"]) { property -> admitsIssueFieldValue_SingleSelectOption(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "issue_field_id", "node_id", "data_type", "value", "single_select_option" -> true; else -> false } }
 
-internal fun admitsIssueFieldValue_DataType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, IssueFieldValue.DataType.serializer().descriptor)
+internal fun admitsIssueFieldValue_DataType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, IssueFieldValue.DataType.serializer().descriptor)
 
-internal fun admitsIssueFieldValue_SingleSelectOption(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["color"]) { property -> admitsString(property, json) }
+internal fun admitsIssueFieldValue_SingleSelectOption(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["color"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "name", "color" -> true; else -> false } }
 
-internal fun admitsIssueFieldValue_Value(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
+internal fun admitsIssueFieldValue_Value(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
   value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
-    value.longOrNull != null -> admitsLong(value)
-    else -> admitsDouble(value, json)
+    value.longOrNull != null -> admitsLong(value, exact)
+    else -> admitsDouble(value, json, exact)
   }
   else -> false
 }

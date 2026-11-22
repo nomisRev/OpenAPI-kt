@@ -27,9 +27,17 @@ public data class EvalItemContentOutputText(
   }
 }
 
-internal fun admitsEvalItemContentOutputText(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsEvalItemContentOutputText_Type(property, json) }
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsEvalItemContentOutputText(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsEvalItemContentOutputText_Type(property, json, exact) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
 
-internal fun admitsEvalItemContentOutputText_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EvalItemContentOutputText.Type.serializer().descriptor)
+internal fun admitsEvalItemContentOutputText_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, EvalItemContentOutputText.Type.serializer().descriptor)

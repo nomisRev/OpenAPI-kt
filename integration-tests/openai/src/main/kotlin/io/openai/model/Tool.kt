@@ -999,320 +999,572 @@ public sealed interface Tool {
   }
 }
 
-internal fun admitsTool(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsTool(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-    "function" -> admitsTool_Function(value, json)
-    "file_search" -> admitsTool_FileSearch(value, json)
-    "computer" -> admitsTool_Computer(value, json)
-    "computer_use_preview" -> admitsTool_ComputerUsePreview(value, json)
-    "web_search", "web_search_2025_08_26" -> admitsTool_WebSearchTool(value, json)
-    "mcp" -> admitsTool_Mcp(value, json)
-    "code_interpreter" -> admitsTool_CodeInterpreter(value, json)
-    "image_generation" -> admitsTool_ImageGeneration(value, json)
-    "local_shell" -> admitsTool_LocalShell(value, json)
-    "shell" -> admitsTool_Shell(value, json)
-    "custom" -> admitsTool_Custom(value, json)
-    "namespace" -> admitsTool_Namespace(value, json)
-    "tool_search" -> admitsTool_ToolSearch(value, json)
-    "web_search_preview", "web_search_preview_2025_03_11" -> admitsTool_WebSearchPreviewTool(value, json)
-    "apply_patch" -> admitsTool_ApplyPatch(value, json)
+    "function" -> admitsTool_Function(value, json, exact)
+    "file_search" -> admitsTool_FileSearch(value, json, exact)
+    "computer" -> admitsTool_Computer(value, json, exact)
+    "computer_use_preview" -> admitsTool_ComputerUsePreview(value, json, exact)
+    "web_search", "web_search_2025_08_26" -> admitsTool_WebSearchTool(value, json, exact)
+    "mcp" -> admitsTool_Mcp(value, json, exact)
+    "code_interpreter" -> admitsTool_CodeInterpreter(value, json, exact)
+    "image_generation" -> admitsTool_ImageGeneration(value, json, exact)
+    "local_shell" -> admitsTool_LocalShell(value, json, exact)
+    "shell" -> admitsTool_Shell(value, json, exact)
+    "custom" -> admitsTool_Custom(value, json, exact)
+    "namespace" -> admitsTool_Namespace(value, json, exact)
+    "tool_search" -> admitsTool_ToolSearch(value, json, exact)
+    "web_search_preview", "web_search_preview_2025_03_11" -> admitsTool_WebSearchPreviewTool(value, json, exact)
+    "apply_patch" -> admitsTool_ApplyPatch(value, json, exact)
     else -> false
   }
 }
 
-internal fun admitsTool_Function(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_Function_Type(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["parameters"], json) { property -> property is JsonObject }
-  && admitsNullable(value["strict"], json) { property -> admitsBoolean(property) }
-  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property) }
+internal fun admitsTool_Function(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_Function_Type(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["parameters"], json, exact) { property -> property is JsonObject }
+  && admitsNullable(value["strict"], json, exact) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "name", "description", "parameters", "strict", "defer_loading" -> true; else -> false } }
 
-internal fun admitsTool_Function_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.Function.Type.serializer().descriptor)
+internal fun admitsTool_Function_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.Function.Type.serializer().descriptor)
 
-internal fun admitsTool_FileSearch(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_FileSearch_Type(property, json) }
-  && admitsRequired(value["vector_store_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["max_num_results"]) { property -> admitsLong(property) }
-  && admitsOptional(value["ranking_options"]) { property -> admitsRankingOptions(property, json) }
-  && admitsOptional(value["filters"]) { property -> admitsFilters(property, json) }
+internal fun admitsTool_FileSearch(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_FileSearch_Type(property, json, exact) }
+  && admitsRequired(value["vector_store_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["max_num_results"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["ranking_options"]) { property -> admitsRankingOptions(property, json, exact) }
+  && admitsOptional(value["filters"]) { property -> admitsFilters(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "vector_store_ids", "max_num_results", "ranking_options", "filters" -> true; else -> false } }
 
-internal fun admitsTool_FileSearch_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.FileSearch.Type.serializer().descriptor)
+internal fun admitsTool_FileSearch_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.FileSearch.Type.serializer().descriptor)
 
-internal fun admitsTool_Computer(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_Computer_Type(property, json) }
+internal fun admitsTool_Computer(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_Computer_Type(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "type" }
 
-internal fun admitsTool_Computer_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.Computer.Type.serializer().descriptor)
+internal fun admitsTool_Computer_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.Computer.Type.serializer().descriptor)
 
-internal fun admitsTool_ComputerUsePreview(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_ComputerUsePreview_Type(property, json) }
-  && admitsRequired(value["environment"]) { property -> admitsComputerEnvironment(property, json) }
-  && admitsRequired(value["display_width"]) { property -> admitsLong(property) }
-  && admitsRequired(value["display_height"]) { property -> admitsLong(property) }
+internal fun admitsTool_ComputerUsePreview(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_ComputerUsePreview_Type(property, json, exact) }
+  && admitsRequired(value["environment"]) { property -> admitsComputerEnvironment(property, json, exact) }
+  && admitsRequired(value["display_width"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["display_height"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "environment", "display_width", "display_height" -> true; else -> false } }
 
-internal fun admitsTool_ComputerUsePreview_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ComputerUsePreview.Type.serializer().descriptor)
+internal fun admitsTool_ComputerUsePreview_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ComputerUsePreview.Type.serializer().descriptor)
 
-internal fun admitsTool_WebSearchTool(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_WebSearchTool_Type(property, json) }
-  && admitsOptional(value["filters"]) { property -> admitsTool_WebSearchTool_Filters(property, json) }
-  && admitsOptional(value["user_location"]) { property -> admitsWebSearchApproximateLocation(property, json) }
-  && admitsOptionalEnum(value["search_context_size"], json) { property -> admitsTool_WebSearchTool_SearchContextSize(property, json) }
+internal fun admitsTool_WebSearchTool(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_WebSearchTool_Type(property, json, exact) }
+  && admitsOptional(value["filters"]) { property -> admitsTool_WebSearchTool_Filters(property, json, exact) }
+  && admitsOptional(value["user_location"]) { property -> admitsWebSearchApproximateLocation(property, json, exact) }
+  && admitsOptionalEnum(value["search_context_size"], json, exact) { property -> admitsTool_WebSearchTool_SearchContextSize(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "filters", "user_location", "search_context_size" -> true; else -> false } }
 
-internal fun admitsTool_WebSearchTool_Filters(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["allowed_domains"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsTool_WebSearchTool_Filters(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["allowed_domains"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "allowed_domains" }
 
-internal fun admitsTool_WebSearchTool_SearchContextSize(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.WebSearchTool.SearchContextSize.serializer().descriptor)
+internal fun admitsTool_WebSearchTool_SearchContextSize(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.WebSearchTool.SearchContextSize.serializer().descriptor)
 
-internal fun admitsTool_WebSearchTool_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.WebSearchTool.Type.serializer().descriptor)
+internal fun admitsTool_WebSearchTool_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.WebSearchTool.Type.serializer().descriptor)
 
-internal fun admitsTool_Mcp(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_Mcp_Type(property, json) }
-  && admitsRequired(value["server_label"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["server_url"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["connector_id"], json) { property -> admitsTool_Mcp_ConnectorId(property, json) }
-  && admitsOptional(value["authorization"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["server_description"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["headers"]) { property -> (property as? JsonObject)?.values?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["allowed_tools"]) { property -> admitsTool_Mcp_AllowedTools(property, json) }
-  && admitsOptional(value["require_approval"]) { property -> admitsTool_Mcp_RequireApproval(property, json) }
-  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property) }
+internal fun admitsTool_Mcp(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_Mcp_Type(property, json, exact) }
+  && admitsRequired(value["server_label"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["server_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["connector_id"], json, exact) { property -> admitsTool_Mcp_ConnectorId(property, json, exact) }
+  && admitsOptional(value["authorization"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["server_description"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["headers"]) { property -> (property as? JsonObject)?.values?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["allowed_tools"]) { property -> admitsTool_Mcp_AllowedTools(property, json, exact) }
+  && admitsOptional(value["require_approval"]) { property -> admitsTool_Mcp_RequireApproval(property, json, exact) }
+  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "server_label", "server_url", "connector_id", "authorization", "server_description", "headers", "allowed_tools", "require_approval", "defer_loading" -> true; else -> false } }
 
-internal fun admitsTool_Mcp_AllowedTools(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
-  value is JsonObject -> admitsMCPToolFilter(value, json)
+internal fun admitsTool_Mcp_AllowedTools(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true
+  value is JsonObject -> admitsMCPToolFilter(value, json, exact)
   else -> false
 }
 
-internal fun admitsTool_Mcp_ConnectorId(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.Mcp.ConnectorId.serializer().descriptor)
+internal fun admitsTool_Mcp_ConnectorId(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.Mcp.ConnectorId.serializer().descriptor)
 
-internal fun admitsTool_Mcp_RequireApproval(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsTool_Mcp_RequireApproval_MCPToolApprovalSetting(value, json)
-  value is JsonObject -> admitsTool_Mcp_RequireApproval_MCPToolApprovalFilter(value, json)
+internal fun admitsTool_Mcp_RequireApproval(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsTool_Mcp_RequireApproval_MCPToolApprovalSetting(value, json, exact)
+  value is JsonObject -> admitsTool_Mcp_RequireApproval_MCPToolApprovalFilter(value, json, exact)
   else -> false
 }
 
-internal fun admitsTool_Mcp_RequireApproval_MCPToolApprovalFilter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["always"]) { property -> admitsMCPToolFilter(property, json) }
-  && admitsOptional(value["never"]) { property -> admitsMCPToolFilter(property, json) }
+internal fun admitsTool_Mcp_RequireApproval_MCPToolApprovalFilter(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["always"]) { property -> admitsMCPToolFilter(property, json, exact) }
+  && admitsOptional(value["never"]) { property -> admitsMCPToolFilter(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "always", "never" -> true; else -> false } }
 
-internal fun admitsTool_Mcp_RequireApproval_MCPToolApprovalSetting(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.Mcp.RequireApproval.MCPToolApprovalSetting.serializer().descriptor)
+internal fun admitsTool_Mcp_RequireApproval_MCPToolApprovalSetting(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.Mcp.RequireApproval.MCPToolApprovalSetting.serializer().descriptor)
 
-internal fun admitsTool_Mcp_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.Mcp.Type.serializer().descriptor)
+internal fun admitsTool_Mcp_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.Mcp.Type.serializer().descriptor)
 
-internal fun admitsTool_CodeInterpreter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_CodeInterpreter_Type(property, json) }
-  && admitsRequired(value["container"]) { property -> admitsTool_CodeInterpreter_Container(property, json) }
+internal fun admitsTool_CodeInterpreter(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_CodeInterpreter_Type(property, json, exact) }
+  && admitsRequired(value["container"]) { property -> admitsTool_CodeInterpreter_Container(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "container" -> true; else -> false } }
 
-internal fun admitsTool_CodeInterpreter_Container(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
-  value is JsonObject -> admitsAutoCodeInterpreterToolParam(value, json)
+internal fun admitsTool_CodeInterpreter_Container(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
+  value is JsonObject -> admitsAutoCodeInterpreterToolParam(value, json, exact)
   else -> false
 }
 
-internal fun admitsTool_CodeInterpreter_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.CodeInterpreter.Type.serializer().descriptor)
+internal fun admitsTool_CodeInterpreter_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.CodeInterpreter.Type.serializer().descriptor)
 
-internal fun admitsTool_ImageGeneration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_ImageGeneration_Type(property, json) }
-  && admitsOptional(value["model"]) { property -> admitsTool_ImageGeneration_Model(property, json) }
-  && admitsOptionalEnum(value["quality"], json) { property -> admitsTool_ImageGeneration_Quality(property, json) }
-  && admitsOptionalEnum(value["size"], json) { property -> admitsTool_ImageGeneration_Size(property, json) }
-  && admitsOptionalEnum(value["output_format"], json) { property -> admitsTool_ImageGeneration_OutputFormat(property, json) }
-  && admitsOptional(value["output_compression"]) { property -> admitsLong(property) }
-  && admitsOptionalEnum(value["moderation"], json) { property -> admitsTool_ImageGeneration_Moderation(property, json) }
-  && admitsOptionalEnum(value["background"], json) { property -> admitsTool_ImageGeneration_Background(property, json) }
-  && admitsOptionalEnum(value["input_fidelity"], json) { property -> admitsInputFidelity(property, json) }
-  && admitsOptional(value["input_image_mask"]) { property -> admitsTool_ImageGeneration_InputImageMask(property, json) }
-  && admitsOptional(value["partial_images"]) { property -> admitsLong(property) }
-  && admitsOptionalEnum(value["action"], json) { property -> admitsImageGenActionEnum(property, json) }
+internal fun admitsTool_ImageGeneration(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_ImageGeneration_Type(property, json, exact) }
+  && admitsOptional(value["model"]) { property -> admitsTool_ImageGeneration_Model(property, json, exact) }
+  && admitsOptionalEnum(value["quality"], json, exact) { property -> admitsTool_ImageGeneration_Quality(property, json, exact) }
+  && admitsOptionalEnum(value["size"], json, exact) { property -> admitsTool_ImageGeneration_Size(property, json, exact) }
+  && admitsOptionalEnum(value["output_format"], json, exact) { property -> admitsTool_ImageGeneration_OutputFormat(property, json, exact) }
+  && admitsOptional(value["output_compression"]) { property -> admitsLong(property, exact) }
+  && admitsOptionalEnum(value["moderation"], json, exact) { property -> admitsTool_ImageGeneration_Moderation(property, json, exact) }
+  && admitsOptionalEnum(value["background"], json, exact) { property -> admitsTool_ImageGeneration_Background(property, json, exact) }
+  && admitsOptionalEnum(value["input_fidelity"], json, exact) { property -> admitsInputFidelity(property, json, exact) }
+  && admitsOptional(value["input_image_mask"]) { property -> admitsTool_ImageGeneration_InputImageMask(property, json, exact) }
+  && admitsOptional(value["partial_images"]) { property -> admitsLong(property, exact) }
+  && admitsOptionalEnum(value["action"], json, exact) { property -> admitsImageGenActionEnum(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "model", "quality", "size", "output_format", "output_compression", "moderation", "background", "input_fidelity", "input_image_mask", "partial_images", "action" -> true; else -> false } }
 
-internal fun admitsTool_ImageGeneration_Background(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ImageGeneration.Background.serializer().descriptor)
+internal fun admitsTool_ImageGeneration_Background(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ImageGeneration.Background.serializer().descriptor)
 
-internal fun admitsTool_ImageGeneration_InputImageMask(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["image_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
+internal fun admitsTool_ImageGeneration_InputImageMask(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["image_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "image_url", "file_id" -> true; else -> false } }
 
-internal fun admitsTool_ImageGeneration_Model(`value`: JsonElement, json: Json): Boolean = admitsString(value, json)
+internal fun admitsTool_ImageGeneration_Model(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsString(value, json, exact)
 
-internal fun admitsTool_ImageGeneration_Model_GptImage1OrGptImage1MiniOrGptImage15(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ImageGeneration.Model.GptImage1OrGptImage1MiniOrGptImage15.serializer().descriptor)
+internal fun admitsTool_ImageGeneration_Model_GptImage1OrGptImage1MiniOrGptImage15(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ImageGeneration.Model.GptImage1OrGptImage1MiniOrGptImage15.serializer().descriptor)
 
-internal fun admitsTool_ImageGeneration_Moderation(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ImageGeneration.Moderation.serializer().descriptor)
+internal fun admitsTool_ImageGeneration_Moderation(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ImageGeneration.Moderation.serializer().descriptor)
 
-internal fun admitsTool_ImageGeneration_OutputFormat(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ImageGeneration.OutputFormat.serializer().descriptor)
+internal fun admitsTool_ImageGeneration_OutputFormat(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ImageGeneration.OutputFormat.serializer().descriptor)
 
-internal fun admitsTool_ImageGeneration_Quality(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ImageGeneration.Quality.serializer().descriptor)
+internal fun admitsTool_ImageGeneration_Quality(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ImageGeneration.Quality.serializer().descriptor)
 
-internal fun admitsTool_ImageGeneration_Size(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ImageGeneration.Size.serializer().descriptor)
+internal fun admitsTool_ImageGeneration_Size(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ImageGeneration.Size.serializer().descriptor)
 
-internal fun admitsTool_ImageGeneration_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ImageGeneration.Type.serializer().descriptor)
+internal fun admitsTool_ImageGeneration_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ImageGeneration.Type.serializer().descriptor)
 
-internal fun admitsTool_LocalShell(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_LocalShell_Type(property, json) }
+internal fun admitsTool_LocalShell(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_LocalShell_Type(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "type" }
 
-internal fun admitsTool_LocalShell_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.LocalShell.Type.serializer().descriptor)
+internal fun admitsTool_LocalShell_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.LocalShell.Type.serializer().descriptor)
 
-internal fun admitsTool_Shell(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_Shell_Type(property, json) }
-  && admitsOptional(value["environment"]) { property -> admitsTool_Shell_Environment(property, json) }
+internal fun admitsTool_Shell(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_Shell_Type(property, json, exact) }
+  && admitsOptional(value["environment"]) { property -> admitsTool_Shell_Environment(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "environment" -> true; else -> false } }
 
-internal fun admitsTool_Shell_Environment(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsTool_Shell_Environment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "container_auto" -> admitsTool_Shell_Environment_ContainerAuto(body, json)
-    "local" -> admitsTool_Shell_Environment_Local(body, json)
-    "container_reference" -> admitsTool_Shell_Environment_ContainerReference(body, json)
+    "container_auto" -> admitsTool_Shell_Environment_ContainerAuto(body, json, exact)
+    "local" -> admitsTool_Shell_Environment_Local(body, json, exact)
+    "container_reference" -> admitsTool_Shell_Environment_ContainerReference(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsTool_Shell_Environment_ContainerAuto(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["file_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptionalEnum(value["memory_limit"], json) { property -> admitsContainerMemoryLimit(property, json) }
-  && admitsOptional(value["network_policy"]) { property -> admitsTool_Shell_Environment_ContainerAuto_NetworkPolicy(property, json) }
-  && admitsOptional(value["skills"]) { property -> (property as? JsonArray)?.all { item -> admitsTool_Shell_Environment_ContainerAuto_Skills(item, json) } == true }
+internal fun admitsTool_Shell_Environment_ContainerAuto(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["file_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptionalEnum(value["memory_limit"], json, exact) { property -> admitsContainerMemoryLimit(property, json, exact) }
+  && admitsOptional(value["network_policy"]) { property -> admitsTool_Shell_Environment_ContainerAuto_NetworkPolicy(property, json, exact) }
+  && admitsOptional(value["skills"]) { property -> (property as? JsonArray)?.all { item -> admitsTool_Shell_Environment_ContainerAuto_Skills(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "file_ids", "memory_limit", "network_policy", "skills" -> true; else -> false } }
 
-internal fun admitsTool_Shell_Environment_ContainerAuto_NetworkPolicy(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsTool_Shell_Environment_ContainerAuto_NetworkPolicy(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
     "disabled" -> admitsUnit(body, json)
-    "allowlist" -> admitsTool_Shell_Environment_ContainerAuto_NetworkPolicy_Allowlist(body, json)
+    "allowlist" -> admitsTool_Shell_Environment_ContainerAuto_NetworkPolicy_Allowlist(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsTool_Shell_Environment_ContainerAuto_NetworkPolicy_Allowlist(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["allowed_domains"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["domain_secrets"]) { property -> (property as? JsonArray)?.all { item -> admitsContainerNetworkPolicyDomainSecretParam(item, json) } == true }
+internal fun admitsTool_Shell_Environment_ContainerAuto_NetworkPolicy_Allowlist(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["allowed_domains"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["domain_secrets"]) { property -> (property as? JsonArray)?.all { item -> admitsContainerNetworkPolicyDomainSecretParam(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "allowed_domains", "domain_secrets" -> true; else -> false } }
 
-internal fun admitsTool_Shell_Environment_ContainerAuto_Skills(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsTool_Shell_Environment_ContainerAuto_Skills(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "skill_reference" -> admitsTool_Shell_Environment_ContainerAuto_Skills_SkillReference(body, json)
-    "inline" -> admitsTool_Shell_Environment_ContainerAuto_Skills_Inline(body, json)
+    "skill_reference" -> admitsTool_Shell_Environment_ContainerAuto_Skills_SkillReference(body, json, exact)
+    "inline" -> admitsTool_Shell_Environment_ContainerAuto_Skills_Inline(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsTool_Shell_Environment_ContainerAuto_Skills_SkillReference(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["skill_id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["version"]) { property -> admitsString(property, json) }
+internal fun admitsTool_Shell_Environment_ContainerAuto_Skills_SkillReference(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["skill_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["version"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "skill_id", "version" -> true; else -> false } }
 
-internal fun admitsTool_Shell_Environment_ContainerAuto_Skills_Inline(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["description"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["source"]) { property -> admitsInlineSkillSourceParam(property, json) }
+internal fun admitsTool_Shell_Environment_ContainerAuto_Skills_Inline(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["source"]) { property -> admitsInlineSkillSourceParam(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "description", "source" -> true; else -> false } }
 
-internal fun admitsTool_Shell_Environment_Local(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["skills"]) { property -> (property as? JsonArray)?.all { item -> admitsLocalSkillParam(item, json) } == true }
+internal fun admitsTool_Shell_Environment_Local(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["skills"]) { property -> (property as? JsonArray)?.all { item -> admitsLocalSkillParam(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "skills" }
 
-internal fun admitsTool_Shell_Environment_ContainerReference(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["container_id"]) { property -> admitsString(property, json) }
+internal fun admitsTool_Shell_Environment_ContainerReference(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["container_id"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "container_id" }
 
-internal fun admitsTool_Shell_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.Shell.Type.serializer().descriptor)
+internal fun admitsTool_Shell_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.Shell.Type.serializer().descriptor)
 
-internal fun admitsTool_Custom(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_Custom_Type(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["format"]) { property -> admitsTool_Custom_Format(property, json) }
-  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property) }
+internal fun admitsTool_Custom(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_Custom_Type(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["format"]) { property -> admitsTool_Custom_Format(property, json, exact) }
+  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "name", "description", "format", "defer_loading" -> true; else -> false } }
 
-internal fun admitsTool_Custom_Format(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsTool_Custom_Format(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
     "text" -> admitsUnit(body, json)
-    "grammar" -> admitsTool_Custom_Format_Grammar(body, json)
+    "grammar" -> admitsTool_Custom_Format_Grammar(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsTool_Custom_Format_Grammar(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["syntax"]) { property -> admitsGrammarSyntax1(property, json) }
-  && admitsRequired(value["definition"]) { property -> admitsString(property, json) }
+internal fun admitsTool_Custom_Format_Grammar(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["syntax"]) { property -> admitsGrammarSyntax1(property, json, exact) }
+  && admitsRequired(value["definition"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "syntax", "definition" -> true; else -> false } }
 
-internal fun admitsTool_Custom_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.Custom.Type.serializer().descriptor)
+internal fun admitsTool_Custom_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.Custom.Type.serializer().descriptor)
 
-internal fun admitsTool_Namespace(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_Namespace_Type(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["description"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["tools"]) { property -> (property as? JsonArray)?.all { item -> admitsTool_Namespace_Tools(item, json) } == true }
+internal fun admitsTool_Namespace(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_Namespace_Type(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["tools"]) { property -> (property as? JsonArray)?.all { item -> admitsTool_Namespace_Tools(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "type", "name", "description", "tools" -> true; else -> false } }
 
-internal fun admitsTool_Namespace_Tools(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsTool_Namespace_Tools(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "function" -> admitsTool_Namespace_Tools_Function(body, json)
-    "custom" -> admitsTool_Namespace_Tools_Custom(body, json)
+    "function" -> admitsTool_Namespace_Tools_Function(body, json, exact)
+    "custom" -> admitsTool_Namespace_Tools_Custom(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsTool_Namespace_Tools_Function(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["parameters"]) { property -> admitsEmptyModelParam(property, json) }
-  && admitsOptional(value["strict"]) { property -> admitsBoolean(property) }
+internal fun admitsTool_Namespace_Tools_Function(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["parameters"]) { property -> admitsEmptyModelParam(property, json, exact) }
+  && admitsOptional(value["strict"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "description", "parameters", "strict" -> true; else -> false } }
 
-internal fun admitsTool_Namespace_Tools_Custom(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["format"]) { property -> admitsTool_Namespace_Tools_Custom_Format(property, json) }
-  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property) }
+internal fun admitsTool_Namespace_Tools_Custom(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["format"]) { property -> admitsTool_Namespace_Tools_Custom_Format(property, json, exact) }
+  && admitsOptional(value["defer_loading"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "description", "format", "defer_loading" -> true; else -> false } }
 
-internal fun admitsTool_Namespace_Tools_Custom_Format(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsTool_Namespace_Tools_Custom_Format(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
     "text" -> admitsUnit(body, json)
-    "grammar" -> admitsTool_Namespace_Tools_Custom_Format_Grammar(body, json)
+    "grammar" -> admitsTool_Namespace_Tools_Custom_Format_Grammar(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsTool_Namespace_Tools_Custom_Format_Grammar(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["syntax"]) { property -> admitsGrammarSyntax1(property, json) }
-  && admitsRequired(value["definition"]) { property -> admitsString(property, json) }
+internal fun admitsTool_Namespace_Tools_Custom_Format_Grammar(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["syntax"]) { property -> admitsGrammarSyntax1(property, json, exact) }
+  && admitsRequired(value["definition"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "syntax", "definition" -> true; else -> false } }
 
-internal fun admitsTool_Namespace_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.Namespace.Type.serializer().descriptor)
+internal fun admitsTool_Namespace_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.Namespace.Type.serializer().descriptor)
 
-internal fun admitsTool_ToolSearch(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_ToolSearch_Type(property, json) }
-  && admitsOptionalEnum(value["execution"], json) { property -> admitsToolSearchExecutionType(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["parameters"]) { property -> admitsEmptyModelParam(property, json) }
+internal fun admitsTool_ToolSearch(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_ToolSearch_Type(property, json, exact) }
+  && admitsOptionalEnum(value["execution"], json, exact) { property -> admitsToolSearchExecutionType(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["parameters"]) { property -> admitsEmptyModelParam(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "execution", "description", "parameters" -> true; else -> false } }
 
-internal fun admitsTool_ToolSearch_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ToolSearch.Type.serializer().descriptor)
+internal fun admitsTool_ToolSearch_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ToolSearch.Type.serializer().descriptor)
 
-internal fun admitsTool_WebSearchPreviewTool(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_WebSearchPreviewTool_Type(property, json) }
-  && admitsOptional(value["user_location"]) { property -> admitsApproximateLocation(property, json) }
-  && admitsOptionalEnum(value["search_context_size"], json) { property -> admitsSearchContextSize(property, json) }
-  && admitsOptional(value["search_content_types"]) { property -> (property as? JsonArray)?.all { item -> admitsSearchContentType(item, json) } == true }
+internal fun admitsTool_WebSearchPreviewTool(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_WebSearchPreviewTool_Type(property, json, exact) }
+  && admitsOptional(value["user_location"]) { property -> admitsApproximateLocation(property, json, exact) }
+  && admitsOptionalEnum(value["search_context_size"], json, exact) { property -> admitsSearchContextSize(property, json, exact) }
+  && admitsOptional(value["search_content_types"]) { property -> (property as? JsonArray)?.all { item -> admitsSearchContentType(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "type", "user_location", "search_context_size", "search_content_types" -> true; else -> false } }
 
-internal fun admitsTool_WebSearchPreviewTool_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.WebSearchPreviewTool.Type.serializer().descriptor)
+internal fun admitsTool_WebSearchPreviewTool_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.WebSearchPreviewTool.Type.serializer().descriptor)
 
-internal fun admitsTool_ApplyPatch(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTool_ApplyPatch_Type(property, json) }
+internal fun admitsTool_ApplyPatch(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTool_ApplyPatch_Type(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "type" }
 
-internal fun admitsTool_ApplyPatch_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Tool.ApplyPatch.Type.serializer().descriptor)
+internal fun admitsTool_ApplyPatch_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Tool.ApplyPatch.Type.serializer().descriptor)

@@ -98,4 +98,8 @@ public enum class AssistantSupportedModels(
   ;
 }
 
-internal fun admitsAssistantSupportedModels(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, AssistantSupportedModels.serializer().descriptor)
+internal fun admitsAssistantSupportedModels(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, AssistantSupportedModels.serializer().descriptor)

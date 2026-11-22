@@ -20,10 +20,14 @@ public data class PushEvent(
   public val before: String,
 )
 
-internal fun admitsPushEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["push_id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["ref"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["head"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["before"]) { property -> admitsString(property, json) }
+internal fun admitsPushEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["push_id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["ref"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["head"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["before"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "repository_id", "push_id", "ref", "head", "before" -> true; else -> false } }

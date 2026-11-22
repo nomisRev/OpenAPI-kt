@@ -33,14 +33,22 @@ public sealed interface FunctionShellCallOutputOutcomeParam {
   ) : FunctionShellCallOutputOutcomeParam
 }
 
-internal fun admitsFunctionShellCallOutputOutcomeParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsFunctionShellCallOutputOutcomeParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
     "timeout" -> admitsUnit(body, json)
-    "exit" -> admitsFunctionShellCallOutputOutcomeParam_Exit(body, json)
+    "exit" -> admitsFunctionShellCallOutputOutcomeParam_Exit(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsFunctionShellCallOutputOutcomeParam_Exit(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["exit_code"]) { property -> admitsLong(property) }
+internal fun admitsFunctionShellCallOutputOutcomeParam_Exit(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["exit_code"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "exit_code" }

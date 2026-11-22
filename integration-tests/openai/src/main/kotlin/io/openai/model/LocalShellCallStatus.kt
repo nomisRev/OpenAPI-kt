@@ -20,4 +20,8 @@ public enum class LocalShellCallStatus(
   ;
 }
 
-internal fun admitsLocalShellCallStatus(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, LocalShellCallStatus.serializer().descriptor)
+internal fun admitsLocalShellCallStatus(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, LocalShellCallStatus.serializer().descriptor)

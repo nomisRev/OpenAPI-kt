@@ -304,4 +304,8 @@ public data class CreateFineTuningJobRequest(
   }
 }
 
-internal fun admitsCreateFineTuningJobRequest_Model_Babbage002OrDavinci002OrGpt35TurboOrGpt4oMini(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateFineTuningJobRequest.Model.Babbage002OrDavinci002OrGpt35TurboOrGpt4oMini.serializer().descriptor)
+internal fun admitsCreateFineTuningJobRequest_Model_Babbage002OrDavinci002OrGpt35TurboOrGpt4oMini(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateFineTuningJobRequest.Model.Babbage002OrDavinci002OrGpt35TurboOrGpt4oMini.serializer().descriptor)

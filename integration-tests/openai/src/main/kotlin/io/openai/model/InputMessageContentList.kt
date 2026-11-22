@@ -19,4 +19,8 @@ public value class InputMessageContentList(
   public val items: List<InputContent>,
 )
 
-internal fun admitsInputMessageContentList(`value`: JsonElement, json: Json): Boolean = (value as? JsonArray)?.all { item -> admitsInputContent(item, json) } == true
+internal fun admitsInputMessageContentList(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonArray)?.all { item -> admitsInputContent(item, json, exact) } == true

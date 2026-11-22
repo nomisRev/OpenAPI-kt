@@ -46,13 +46,17 @@ public sealed interface Union {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "age" in value -> when {
-          admitsPerson(value, json) -> CasePerson(json.decodeCase("Union", "CasePerson", Person.serializer(), value))
-          admitsCompany(value, json) -> CaseCompany(json.decodeCase("Union", "CaseCompany", Company.serializer(), value))
+          admitsPerson(value, json, true) -> CasePerson(json.decodeCase("Union", "CasePerson", Person.serializer(), value))
+          admitsCompany(value, json, true) -> CaseCompany(json.decodeCase("Union", "CaseCompany", Company.serializer(), value))
+          admitsPerson(value, json, false) -> CasePerson(json.decodeCase("Union", "CasePerson", Person.serializer(), value))
+          admitsCompany(value, json, false) -> CaseCompany(json.decodeCase("Union", "CaseCompany", Company.serializer(), value))
           else -> CasePerson(json.decodeCase("Union", "CasePerson", Person.serializer(), value))
         }
         "employeeCount" in value -> when {
-          admitsCompany(value, json) -> CaseCompany(json.decodeCase("Union", "CaseCompany", Company.serializer(), value))
-          admitsPerson(value, json) -> CasePerson(json.decodeCase("Union", "CasePerson", Person.serializer(), value))
+          admitsCompany(value, json, true) -> CaseCompany(json.decodeCase("Union", "CaseCompany", Company.serializer(), value))
+          admitsPerson(value, json, true) -> CasePerson(json.decodeCase("Union", "CasePerson", Person.serializer(), value))
+          admitsCompany(value, json, false) -> CaseCompany(json.decodeCase("Union", "CaseCompany", Company.serializer(), value))
+          admitsPerson(value, json, false) -> CasePerson(json.decodeCase("Union", "CasePerson", Person.serializer(), value))
           else -> CaseCompany(json.decodeCase("Union", "CaseCompany", Company.serializer(), value))
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [age, employeeCount]")

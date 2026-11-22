@@ -13,7 +13,11 @@ public data class Assigned(
   public val app: String,
 )
 
-internal fun admitsAssigned(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["assignee"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["app"]) { property -> admitsString(property, json) }
+internal fun admitsAssigned(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["assignee"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["app"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "assignee", "app" -> true; else -> false } }

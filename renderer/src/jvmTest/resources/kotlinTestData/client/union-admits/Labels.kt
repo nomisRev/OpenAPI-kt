@@ -15,4 +15,8 @@ public value class Labels(
   public val values: Map<String, Owner>,
 )
 
-internal fun admitsLabels(`value`: JsonElement, json: Json): Boolean = (value as? JsonObject)?.values?.all { item -> admitsOwner(item, json) } == true
+internal fun admitsLabels(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonObject)?.values?.all { item -> admitsOwner(item, json, exact) } == true

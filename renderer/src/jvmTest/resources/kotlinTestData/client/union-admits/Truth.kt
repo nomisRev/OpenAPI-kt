@@ -12,4 +12,8 @@ public value class Truth(
   public val `value`: Boolean,
 )
 
-internal fun admitsTruth(`value`: JsonElement, json: Json): Boolean = admitsBoolean(value)
+internal fun admitsTruth(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsBoolean(value, exact)

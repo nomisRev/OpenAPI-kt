@@ -86,4 +86,8 @@ public sealed interface Level {
   }
 }
 
-internal fun admitsLevel_Value99(`value`: JsonElement, json: Json): Boolean = admitsLong(value) && (value as JsonPrimitive).long.let { member -> Level.Value99.entries.any { it.value == member } }
+internal fun admitsLevel_Value99(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsLong(value, exact) && (value as JsonPrimitive).long.let { member -> Level.Value99.entries.any { it.value == member } }

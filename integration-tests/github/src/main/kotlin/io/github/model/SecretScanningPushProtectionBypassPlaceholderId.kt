@@ -16,4 +16,8 @@ public value class SecretScanningPushProtectionBypassPlaceholderId(
   public val `value`: String,
 )
 
-internal fun admitsSecretScanningPushProtectionBypassPlaceholderId(`value`: JsonElement, json: Json): Boolean = admitsString(value, json)
+internal fun admitsSecretScanningPushProtectionBypassPlaceholderId(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsString(value, json, exact)

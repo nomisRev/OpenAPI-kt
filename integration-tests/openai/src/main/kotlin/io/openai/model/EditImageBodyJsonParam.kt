@@ -186,4 +186,8 @@ public data class EditImageBodyJsonParam(
   }
 }
 
-internal fun admitsEditImageBodyJsonParam_Model_GptImage15OrGptImage1OrGptImage1MiniOrChatgptImageLatest(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EditImageBodyJsonParam.Model.GptImage15OrGptImage1OrGptImage1MiniOrChatgptImageLatest.serializer().descriptor)
+internal fun admitsEditImageBodyJsonParam_Model_GptImage15OrGptImage1OrGptImage1MiniOrChatgptImageLatest(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, EditImageBodyJsonParam.Model.GptImage15OrGptImage1OrGptImage1MiniOrChatgptImageLatest.serializer().descriptor)

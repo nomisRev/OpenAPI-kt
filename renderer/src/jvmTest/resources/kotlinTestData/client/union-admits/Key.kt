@@ -16,4 +16,8 @@ public value class Key(
   public val `value`: Uuid,
 )
 
-internal fun admitsKey(`value`: JsonElement, json: Json): Boolean = admitsUuid(value, json)
+internal fun admitsKey(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsUuid(value, json, exact)

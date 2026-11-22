@@ -89,38 +89,62 @@ public data class CreateTranscriptionResponseJson(
   }
 }
 
-internal fun admitsCreateTranscriptionResponseJson(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["logprobs"]) { property -> (property as? JsonArray)?.all { item -> admitsCreateTranscriptionResponseJson_Logprobs(item, json) } == true }
-  && admitsOptional(value["usage"]) { property -> admitsCreateTranscriptionResponseJson_Usage(property, json) }
+internal fun admitsCreateTranscriptionResponseJson(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["logprobs"]) { property -> (property as? JsonArray)?.all { item -> admitsCreateTranscriptionResponseJson_Logprobs(item, json, exact) } == true }
+  && admitsOptional(value["usage"]) { property -> admitsCreateTranscriptionResponseJson_Usage(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "text", "logprobs", "usage" -> true; else -> false } }
 
-internal fun admitsCreateTranscriptionResponseJson_Logprobs(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["token"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["logprob"]) { property -> admitsDouble(property, json) }
-  && admitsOptional(value["bytes"]) { property -> (property as? JsonArray)?.all { item -> admitsDouble(item, json) } == true }
+internal fun admitsCreateTranscriptionResponseJson_Logprobs(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["token"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["logprob"]) { property -> admitsDouble(property, json, exact) }
+  && admitsOptional(value["bytes"]) { property -> (property as? JsonArray)?.all { item -> admitsDouble(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "token", "logprob", "bytes" -> true; else -> false } }
 
-internal fun admitsCreateTranscriptionResponseJson_Usage(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsCreateTranscriptionResponseJson_Usage(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "tokens" -> admitsCreateTranscriptionResponseJson_Usage_Tokens(body, json)
-    "duration" -> admitsCreateTranscriptionResponseJson_Usage_Duration(body, json)
+    "tokens" -> admitsCreateTranscriptionResponseJson_Usage_Tokens(body, json, exact)
+    "duration" -> admitsCreateTranscriptionResponseJson_Usage_Duration(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsCreateTranscriptionResponseJson_Usage_Tokens(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["input_tokens"]) { property -> admitsLong(property) }
-  && admitsOptional(value["input_token_details"]) { property -> admitsCreateTranscriptionResponseJson_Usage_Tokens_InputTokenDetails(property, json) }
-  && admitsRequired(value["output_tokens"]) { property -> admitsLong(property) }
-  && admitsRequired(value["total_tokens"]) { property -> admitsLong(property) }
+internal fun admitsCreateTranscriptionResponseJson_Usage_Tokens(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["input_tokens"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["input_token_details"]) { property -> admitsCreateTranscriptionResponseJson_Usage_Tokens_InputTokenDetails(property, json, exact) }
+  && admitsRequired(value["output_tokens"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["total_tokens"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "input_tokens", "input_token_details", "output_tokens", "total_tokens" -> true; else -> false } }
 
-internal fun admitsCreateTranscriptionResponseJson_Usage_Tokens_InputTokenDetails(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["text_tokens"]) { property -> admitsLong(property) }
-  && admitsOptional(value["audio_tokens"]) { property -> admitsLong(property) }
+internal fun admitsCreateTranscriptionResponseJson_Usage_Tokens_InputTokenDetails(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["text_tokens"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["audio_tokens"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "text_tokens", "audio_tokens" -> true; else -> false } }
 
-internal fun admitsCreateTranscriptionResponseJson_Usage_Duration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json) }
+internal fun admitsCreateTranscriptionResponseJson_Usage_Duration(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "seconds" }

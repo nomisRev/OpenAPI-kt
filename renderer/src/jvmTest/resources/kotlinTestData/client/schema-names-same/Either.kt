@@ -48,13 +48,17 @@ public sealed interface Either {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "x" in value -> when {
-          admitsEither_CaseElse(value, json) -> json.decodeCase("Either", "CaseElse", CaseElse.serializer(), value)
-          admitsMetadata2(value, json) -> CaseMetadata2(json.decodeCase("Either", "CaseMetadata2", Metadata2.serializer(), value))
+          admitsEither_CaseElse(value, json, true) -> json.decodeCase("Either", "CaseElse", CaseElse.serializer(), value)
+          admitsMetadata2(value, json, true) -> CaseMetadata2(json.decodeCase("Either", "CaseMetadata2", Metadata2.serializer(), value))
+          admitsEither_CaseElse(value, json, false) -> json.decodeCase("Either", "CaseElse", CaseElse.serializer(), value)
+          admitsMetadata2(value, json, false) -> CaseMetadata2(json.decodeCase("Either", "CaseMetadata2", Metadata2.serializer(), value))
           else -> json.decodeCase("Either", "CaseElse", CaseElse.serializer(), value)
         }
         "kind" in value -> when {
-          admitsMetadata2(value, json) -> CaseMetadata2(json.decodeCase("Either", "CaseMetadata2", Metadata2.serializer(), value))
-          admitsEither_CaseElse(value, json) -> json.decodeCase("Either", "CaseElse", CaseElse.serializer(), value)
+          admitsMetadata2(value, json, true) -> CaseMetadata2(json.decodeCase("Either", "CaseMetadata2", Metadata2.serializer(), value))
+          admitsEither_CaseElse(value, json, true) -> json.decodeCase("Either", "CaseElse", CaseElse.serializer(), value)
+          admitsMetadata2(value, json, false) -> CaseMetadata2(json.decodeCase("Either", "CaseMetadata2", Metadata2.serializer(), value))
+          admitsEither_CaseElse(value, json, false) -> json.decodeCase("Either", "CaseElse", CaseElse.serializer(), value)
           else -> CaseMetadata2(json.decodeCase("Either", "CaseMetadata2", Metadata2.serializer(), value))
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [x, kind]")
@@ -70,6 +74,10 @@ public sealed interface Either {
   }
 }
 
-internal fun admitsEither_CaseElse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["x"]) { property -> admitsLong(property) }
+internal fun admitsEither_CaseElse(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["x"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "x" }

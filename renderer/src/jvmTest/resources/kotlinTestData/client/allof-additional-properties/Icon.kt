@@ -18,4 +18,8 @@ public enum class Icon(
   ;
 }
 
-internal fun admitsIcon(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Icon.serializer().descriptor)
+internal fun admitsIcon(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Icon.serializer().descriptor)

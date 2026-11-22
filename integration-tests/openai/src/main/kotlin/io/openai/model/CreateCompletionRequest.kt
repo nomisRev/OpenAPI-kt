@@ -192,4 +192,8 @@ public data class CreateCompletionRequest(
   }
 }
 
-internal fun admitsCreateCompletionRequest_Model_Gpt35TurboInstructOrDavinci002OrBabbage002(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateCompletionRequest.Model.Gpt35TurboInstructOrDavinci002OrBabbage002.serializer().descriptor)
+internal fun admitsCreateCompletionRequest_Model_Gpt35TurboInstructOrDavinci002OrBabbage002(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateCompletionRequest.Model.Gpt35TurboInstructOrDavinci002OrBabbage002.serializer().descriptor)

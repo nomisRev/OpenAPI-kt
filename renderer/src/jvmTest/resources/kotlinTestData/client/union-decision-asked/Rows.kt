@@ -51,8 +51,10 @@ public sealed interface Rows {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when {
-        (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsColor(item1, json) } == true } == true -> CaseColorListList(json.decodeCase("Rows", "CaseColorListList", ListSerializer(ListSerializer(Color.serializer())), value))
-        (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsString(item1, json) } == true } == true -> CaseStringsList(json.decodeCase("Rows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer())), value))
+        (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsColor(item1, json, true) } == true } == true -> CaseColorListList(json.decodeCase("Rows", "CaseColorListList", ListSerializer(ListSerializer(Color.serializer())), value))
+        (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsString(item1, json, true) } == true } == true -> CaseStringsList(json.decodeCase("Rows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer())), value))
+        (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsColor(item1, json, false) } == true } == true -> CaseColorListList(json.decodeCase("Rows", "CaseColorListList", ListSerializer(ListSerializer(Color.serializer())), value))
+        (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsString(item1, json, false) } == true } == true -> CaseStringsList(json.decodeCase("Rows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer())), value))
         else -> throw UnionSerializationException(value, "expected a value that one of [CaseColorListList, CaseStringsList] admits")
       }
     }
@@ -66,11 +68,15 @@ public sealed interface Rows {
   }
 }
 
-internal fun admitsRows(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsRows(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (!(value is JsonArray)) return false
   return when {
-    (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsColor(item1, json) } == true } == true -> true
-    (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsString(item1, json) } == true } == true -> true
+    (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsColor(item1, json, exact) } == true } == true -> true
+    (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> admitsString(item1, json, exact) } == true } == true -> true
     else -> false
   }
 }

@@ -537,8 +537,8 @@ private class DecisionRenderer(
     }
 
     /**
-     * `fun admitted(): Union? = when { admitsA(value, json) -> A; ...; else -> null }`: the first of [scope] that
-     * admits the value, decoded; for the check of the union, whether any does.
+     * `fun admitted(exact: Boolean): Union? = when { admitsA(value, json, exact) -> A; ...; else -> null }`: the first
+     * of [scope] that admits the value, decoded; for the check of the union, whether any does.
      */
     private fun scopeFunction(name: String, scope: List<Int>): CodeBlock =
         if (admits) {
@@ -549,8 +549,8 @@ private class DecisionRenderer(
                 .build()
         } else {
             CodeBlock.builder()
-                .add("fun %L(): %T = ", name, className.copy(nullable = true))
-                .add(whenOf(scope.map { Branch(caseAdmits(it), decode(it)) }, CodeBlock.of("null\n")))
+                .add("fun %L(exact: %T): %T = ", name, com.squareup.kotlinpoet.BOOLEAN, className.copy(nullable = true))
+                .add(whenOf(scope.map { Branch(caseAdmits(it, "exact"), decode(it)) }, CodeBlock.of("null\n")))
                 .build()
         }
 
@@ -704,40 +704,46 @@ private class DecisionRenderer(
     }
 
     /**
-     * Asks each of [candidates] in turn whether it admits the whole value (its generated check, `admitsX`), and decodes
-     * the first that does, once. No case is decoded to see whether it throws. A value none admits is decoded as
-     * [pick], the case the decision selects, so that the error is that case's own; without one it is what [otherwise]
-     * does with it.
+     * Asks each of [candidates] in turn whether it admits the whole value (its generated check, `admitsX`), and then
+     * the other cases that are asked there ([asked]), and decodes the first that does, once. No case is decoded to see
+     * whether it throws. Several cases are asked twice: first whether they admit the value exactly, as it is written,
+     * and then whether they read it at all, so that a value two cases read is the case it is written as (`5` is the
+     * integer, also where a lenient string reads it). A value none admits is decoded as [pick], the case the decision
+     * selects, so that the error is that case's own, or is the free-form fallback next to one; without a pick it is
+     * what [otherwise] does with it.
      */
     private fun ask(candidates: List<Int>, pick: Int?, otherwise: Otherwise): CodeBlock {
         val first = candidates.distinct()
         val scope = asked.orEmpty()
         val rest = scope.filter { it !in first }
-        val checks = first.map { it to caseAdmits(it) }
         // A case that admits every value is the last one asked.
-        val always = checks.indexOfFirst { it.second.toString() == "true" }
+        val always = first.indexOfFirst { caseAdmits(it).toString() == "true" }
         val last = when {
-            always >= 0 -> if (admits) CodeBlock.of("true\n") else decode(checks[always].first)
+            always >= 0 -> if (admits) CodeBlock.of("true\n") else decode(first[always])
             pick != null -> otherwise.freeForm?.invoke() ?: if (admits) CodeBlock.of("false\n") else decode(pick)
             else -> otherwise.code("expected a value that one of ${(first + rest).joinToString(", ", "[", "]") { cases[it].second.caseSimpleName }} admits")
         }
-        val inline = (if (always < 0) checks else checks.take(always)).toMutableList()
-        var orElse = last
+        val inline = (if (always < 0) first else first.take(always)).toMutableList()
+        var function: String? = null
         if (always < 0 && rest.isNotEmpty()) {
-            if (scope.size <= InlineScope) inline += rest.map { it to caseAdmits(it) }
-            else {
-                val call = CodeBlock.of("%L()", scopeName(scope))
-                orElse = when {
-                    !admits -> CodeBlock.builder().add("%L ?: ", call).add(last).build()
-                    last.toString() == "false\n" -> CodeBlock.of("%L\n", call)
-                    else -> CodeBlock.builder().add("%L || ", call).add(last).build()
-                }
-            }
+            if (scope.size <= InlineScope) inline += rest else function = scopeName(scope)
         }
+        fun branches(exact: String): List<Branch> =
+            inline.map { Branch(caseAdmits(it, exact), if (admits) CodeBlock.of("true\n") else decode(it)) }
+        if (admits) {
+            val orElse = when {
+                function == null -> last
+                last.toString() == "false\n" -> CodeBlock.of("%L()\n", function)
+                else -> CodeBlock.builder().add("%L() || ", function).add(last).build()
+            }
+            return whenOfDistinct(branches("exact"), orElse)
+        }
+        val passes = if (inline.size > 1 || function != null) listOf("true", "false") else listOf("false")
         // Asking a case and then decoding it all the same says nothing: its own error is what is reported.
-        val branches = inline.map { [case, check] -> Branch(check, if (admits) CodeBlock.of("true\n") else decode(case)) }
-            .dropLastWhile { it.code.toString() == orElse.toString() }
-        return if (branches.isEmpty()) orElse else whenOf(branches, orElse)
+        if (function == null) return whenOfDistinct(passes.flatMap(::branches), last)
+        return passes.foldRight(last) { exact, orElse ->
+            whenOfDistinct(branches(exact), CodeBlock.builder().add("%L(%L) ?: ", function, exact).add(orElse).build())
+        }
     }
 
     /**
@@ -1294,9 +1300,9 @@ private class DecisionRenderer(
     }
 
     /** Whether the case admits the value, as the serializer `deserialize` decodes it with reads it. */
-    private fun caseAdmits(case: Int): CodeBlock {
+    private fun caseAdmits(case: Int, exact: String = if (admits) "exact" else "false"): CodeBlock {
         val [model, rendered] = cases[case]
-        return unionCaseAdmits(model, rendered, config, originalClassName, className, externalTypeNames)
+        return unionCaseAdmits(model, rendered, config, originalClassName, className, externalTypeNames, exact)
     }
 
     private fun decode(case: Int): CodeBlock {

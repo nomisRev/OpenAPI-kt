@@ -24,12 +24,16 @@ public data class Label(
   public val default: Boolean,
 )
 
-internal fun admitsLabel(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["color"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["default"]) { property -> admitsBoolean(property) }
+internal fun admitsLabel(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["description"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["color"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["default"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "url", "name", "description", "color", "default" -> true; else -> false } }

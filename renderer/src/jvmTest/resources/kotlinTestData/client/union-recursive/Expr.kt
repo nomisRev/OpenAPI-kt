@@ -57,7 +57,7 @@ public sealed interface Expr {
         else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "lit" -> json.decodeCase("Expr", "Lit", Lit.serializer(), value)
           else -> when {
-            "kind" !in value || (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true -> CaseExprList(json.decodeCase("Expr", "CaseExprList", ListSerializer(Expr.serializer()), value))
+            "kind" !in value || (value as? JsonArray)?.all { item -> admitsExpr(item, json, false) } == true -> CaseExprList(json.decodeCase("Expr", "CaseExprList", ListSerializer(Expr.serializer()), value))
             else -> throw UnionSerializationException(value, "expected 'kind' to be one of [lit]")
           }
         }
@@ -73,21 +73,29 @@ public sealed interface Expr {
   }
 }
 
-internal fun admitsExpr(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsExpr(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (!(value is JsonArray || value is JsonObject)) return false
   return when {
-    value !is JsonObject -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
+    value !is JsonObject -> (value as? JsonArray)?.all { item -> admitsExpr(item, json, exact) } == true
     else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-      "lit" -> admitsExpr_Lit(value, json)
+      "lit" -> admitsExpr_Lit(value, json, exact)
       else -> when {
-        "kind" !in value || (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
+        "kind" !in value || (value as? JsonArray)?.all { item -> admitsExpr(item, json, exact) } == true -> (value as? JsonArray)?.all { item -> admitsExpr(item, json, exact) } == true
         else -> false
       }
     }
   }
 }
 
-internal fun admitsExpr_Lit(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["kind"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["value"]) { property -> admitsString(property, json) }
+internal fun admitsExpr_Lit(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["kind"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["value"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "kind", "value" -> true; else -> false } }

@@ -15,8 +15,12 @@ public data class TranscriptionWord(
   public val end: Float,
 )
 
-internal fun admitsTranscriptionWord(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["word"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["start"]) { property -> admitsFloat(property, json) }
-  && admitsRequired(value["end"]) { property -> admitsFloat(property, json) }
+internal fun admitsTranscriptionWord(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["word"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["start"]) { property -> admitsFloat(property, json, exact) }
+  && admitsRequired(value["end"]) { property -> admitsFloat(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "word", "start", "end" -> true; else -> false } }

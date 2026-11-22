@@ -58,7 +58,7 @@ public sealed interface DiscriminatedEnumUnion {
         else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "manual" -> json.decodeCase("DiscriminatedEnumUnion", "Manual", Manual.serializer(), value)
           else -> when {
-            "kind" !in value || admitsDiscriminatedEnumUnion_AscOrDesc(value, json) -> json.decodeCase("DiscriminatedEnumUnion", "AscOrDesc", AscOrDesc.serializer(), value)
+            "kind" !in value || admitsDiscriminatedEnumUnion_AscOrDesc(value, json, false) -> json.decodeCase("DiscriminatedEnumUnion", "AscOrDesc", AscOrDesc.serializer(), value)
             else -> throw UnionSerializationException(value, "expected 'kind' to be one of [manual]")
           }
         }
@@ -74,8 +74,16 @@ public sealed interface DiscriminatedEnumUnion {
   }
 }
 
-internal fun admitsDiscriminatedEnumUnion_AscOrDesc(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, DiscriminatedEnumUnion.AscOrDesc.serializer().descriptor)
+internal fun admitsDiscriminatedEnumUnion_AscOrDesc(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, DiscriminatedEnumUnion.AscOrDesc.serializer().descriptor)
 
-internal fun admitsDiscriminatedEnumUnion_Manual(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["kind"]) { property -> admitsString(property, json) }
+internal fun admitsDiscriminatedEnumUnion_Manual(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["kind"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "kind" }

@@ -38,4 +38,8 @@ public enum class Big(
   }
 }
 
-internal fun admitsBig(`value`: JsonElement, json: Json): Boolean = admitsLong(value) && (value as JsonPrimitive).long.let { member -> Big.entries.any { it.value == member } }
+internal fun admitsBig(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsLong(value, exact) && (value as JsonPrimitive).long.let { member -> Big.entries.any { it.value == member } }

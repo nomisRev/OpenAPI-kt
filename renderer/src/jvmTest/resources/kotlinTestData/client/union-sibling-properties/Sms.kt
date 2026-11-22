@@ -14,8 +14,12 @@ public data class Sms(
   public val number: String,
 )
 
-internal fun admitsSms(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["sent"]) { property -> admitsBoolean(property) }
-  && admitsRequired(value["number"]) { property -> admitsString(property, json) }
+internal fun admitsSms(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["sent"]) { property -> admitsBoolean(property, exact) }
+  && admitsRequired(value["number"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "sent", "number" -> true; else -> false } }

@@ -28,18 +28,30 @@ public sealed interface Payment {
   ) : Payment
 }
 
-internal fun admitsPayment(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsPayment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "card" -> admitsPayment_Card(body, json)
-    "bank" -> admitsPayment_Bank(body, json)
+    "card" -> admitsPayment_Card(body, json, exact)
+    "bank" -> admitsPayment_Bank(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsPayment_Card(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["number"]) { property -> admitsString(property, json) }
+internal fun admitsPayment_Card(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["number"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "number" }
 
-internal fun admitsPayment_Bank(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["iban"]) { property -> admitsString(property, json) }
+internal fun admitsPayment_Bank(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["iban"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "iban" }

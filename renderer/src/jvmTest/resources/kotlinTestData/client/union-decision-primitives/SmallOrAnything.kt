@@ -50,16 +50,16 @@ public sealed interface SmallOrAnything {
       return when {
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
           value.intOrNull != null -> when {
-            admitsInt(value) -> CaseInt(json.decodeCase("SmallOrAnything", "CaseInt", Int.serializer(), value))
+            admitsInt(value, false) -> CaseInt(json.decodeCase("SmallOrAnything", "CaseInt", Int.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("SmallOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
           }
           else -> when {
-            admitsInt(value) -> CaseInt(json.decodeCase("SmallOrAnything", "CaseInt", Int.serializer(), value))
+            admitsInt(value, false) -> CaseInt(json.decodeCase("SmallOrAnything", "CaseInt", Int.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("SmallOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
           }
         }
         else -> when {
-          admitsInt(value) -> CaseInt(json.decodeCase("SmallOrAnything", "CaseInt", Int.serializer(), value))
+          admitsInt(value, false) -> CaseInt(json.decodeCase("SmallOrAnything", "CaseInt", Int.serializer(), value))
           else -> CaseJsonElement(json.decodeCase("SmallOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
         }
       }

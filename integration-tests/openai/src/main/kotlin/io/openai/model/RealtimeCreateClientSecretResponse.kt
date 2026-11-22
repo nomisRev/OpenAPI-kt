@@ -407,13 +407,17 @@ public data class RealtimeCreateClientSecretResponse(
             return when {
               value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
               "server_label" in value -> when {
-                admitsMCPTool(value, json) -> CaseMCPTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseMCPTool", MCPTool.serializer(), value))
-                admitsRealtimeFunctionTool(value, json) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+                admitsMCPTool(value, json, true) -> CaseMCPTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+                admitsRealtimeFunctionTool(value, json, true) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+                admitsMCPTool(value, json, false) -> CaseMCPTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+                admitsRealtimeFunctionTool(value, json, false) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
                 else -> CaseMCPTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseMCPTool", MCPTool.serializer(), value))
               }
               else -> when {
-                admitsRealtimeFunctionTool(value, json) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
-                admitsMCPTool(value, json) -> CaseMCPTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+                admitsRealtimeFunctionTool(value, json, true) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+                admitsMCPTool(value, json, true) -> CaseMCPTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+                admitsRealtimeFunctionTool(value, json, false) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+                admitsMCPTool(value, json, false) -> CaseMCPTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseMCPTool", MCPTool.serializer(), value))
                 else -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeCreateClientSecretResponse.Session.Realtime.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
               }
             }
@@ -583,4 +587,8 @@ public data class RealtimeCreateClientSecretResponse(
   }
 }
 
-internal fun admitsRealtimeCreateClientSecretResponse_Session_Realtime_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, RealtimeCreateClientSecretResponse.Session.Realtime.Model.CaseEnum.serializer().descriptor)
+internal fun admitsRealtimeCreateClientSecretResponse_Session_Realtime_Model_CaseEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, RealtimeCreateClientSecretResponse.Session.Realtime.Model.CaseEnum.serializer().descriptor)

@@ -99,52 +99,84 @@ public sealed interface ComputerAction {
   public data object Wait : ComputerAction
 }
 
-internal fun admitsComputerAction(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsComputerAction(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "click" -> admitsComputerAction_Click(body, json)
-    "double_click" -> admitsComputerAction_DoubleClick(body, json)
-    "drag" -> admitsComputerAction_Drag(body, json)
-    "keypress" -> admitsComputerAction_Keypress(body, json)
-    "move" -> admitsComputerAction_Move(body, json)
+    "click" -> admitsComputerAction_Click(body, json, exact)
+    "double_click" -> admitsComputerAction_DoubleClick(body, json, exact)
+    "drag" -> admitsComputerAction_Drag(body, json, exact)
+    "keypress" -> admitsComputerAction_Keypress(body, json, exact)
+    "move" -> admitsComputerAction_Move(body, json, exact)
     "screenshot" -> admitsUnit(body, json)
-    "scroll" -> admitsComputerAction_Scroll(body, json)
-    "type" -> admitsComputerAction_Type(body, json)
+    "scroll" -> admitsComputerAction_Scroll(body, json, exact)
+    "type" -> admitsComputerAction_Type(body, json, exact)
     "wait" -> admitsUnit(body, json)
     else -> false
   }
 }
 
-internal fun admitsComputerAction_Click(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["button"]) { property -> admitsClickButtonType(property, json) }
-  && admitsRequired(value["x"]) { property -> admitsLong(property) }
-  && admitsRequired(value["y"]) { property -> admitsLong(property) }
+internal fun admitsComputerAction_Click(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["button"]) { property -> admitsClickButtonType(property, json, exact) }
+  && admitsRequired(value["x"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["y"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "button", "x", "y" -> true; else -> false } }
 
-internal fun admitsComputerAction_DoubleClick(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["x"]) { property -> admitsLong(property) }
-  && admitsRequired(value["y"]) { property -> admitsLong(property) }
+internal fun admitsComputerAction_DoubleClick(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["x"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["y"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "x", "y" -> true; else -> false } }
 
-internal fun admitsComputerAction_Drag(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["path"]) { property -> (property as? JsonArray)?.all { item -> admitsCoordParam(item, json) } == true }
+internal fun admitsComputerAction_Drag(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> (property as? JsonArray)?.all { item -> admitsCoordParam(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "path" }
 
-internal fun admitsComputerAction_Keypress(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["keys"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsComputerAction_Keypress(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["keys"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "keys" }
 
-internal fun admitsComputerAction_Move(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["x"]) { property -> admitsLong(property) }
-  && admitsRequired(value["y"]) { property -> admitsLong(property) }
+internal fun admitsComputerAction_Move(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["x"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["y"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "x", "y" -> true; else -> false } }
 
-internal fun admitsComputerAction_Scroll(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["x"]) { property -> admitsLong(property) }
-  && admitsRequired(value["y"]) { property -> admitsLong(property) }
-  && admitsRequired(value["scroll_x"]) { property -> admitsLong(property) }
-  && admitsRequired(value["scroll_y"]) { property -> admitsLong(property) }
+internal fun admitsComputerAction_Scroll(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["x"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["y"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["scroll_x"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["scroll_y"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "x", "y", "scroll_x", "scroll_y" -> true; else -> false } }
 
-internal fun admitsComputerAction_Type(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsComputerAction_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "text" }

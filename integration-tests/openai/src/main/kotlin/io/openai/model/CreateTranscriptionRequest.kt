@@ -170,4 +170,8 @@ public data class CreateTranscriptionRequest(
   }
 }
 
-internal fun admitsCreateTranscriptionRequest_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateTranscriptionRequest.Model.CaseEnum.serializer().descriptor)
+internal fun admitsCreateTranscriptionRequest_Model_CaseEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateTranscriptionRequest.Model.CaseEnum.serializer().descriptor)

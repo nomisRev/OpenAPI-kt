@@ -23,9 +23,13 @@ public data class CreateTranslationResponseVerboseJson(
   public val segments: List<TranscriptionSegment>? = null,
 )
 
-internal fun admitsCreateTranslationResponseVerboseJson(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["language"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["duration"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["segments"]) { property -> (property as? JsonArray)?.all { item -> admitsTranscriptionSegment(item, json) } == true }
+internal fun admitsCreateTranslationResponseVerboseJson(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["language"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["duration"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["segments"]) { property -> (property as? JsonArray)?.all { item -> admitsTranscriptionSegment(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "language", "duration", "text", "segments" -> true; else -> false } }

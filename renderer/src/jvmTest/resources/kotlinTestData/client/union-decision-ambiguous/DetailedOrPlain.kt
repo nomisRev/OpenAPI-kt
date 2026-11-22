@@ -46,13 +46,17 @@ public sealed interface DetailedOrPlain {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "detail" in value -> when {
-          admitsDetailed(value, json) -> CaseDetailed(json.decodeCase("DetailedOrPlain", "CaseDetailed", Detailed.serializer(), value))
-          admitsPlain(value, json) -> CasePlain(json.decodeCase("DetailedOrPlain", "CasePlain", Plain.serializer(), value))
+          admitsDetailed(value, json, true) -> CaseDetailed(json.decodeCase("DetailedOrPlain", "CaseDetailed", Detailed.serializer(), value))
+          admitsPlain(value, json, true) -> CasePlain(json.decodeCase("DetailedOrPlain", "CasePlain", Plain.serializer(), value))
+          admitsDetailed(value, json, false) -> CaseDetailed(json.decodeCase("DetailedOrPlain", "CaseDetailed", Detailed.serializer(), value))
+          admitsPlain(value, json, false) -> CasePlain(json.decodeCase("DetailedOrPlain", "CasePlain", Plain.serializer(), value))
           else -> CaseDetailed(json.decodeCase("DetailedOrPlain", "CaseDetailed", Detailed.serializer(), value))
         }
         else -> when {
-          admitsPlain(value, json) -> CasePlain(json.decodeCase("DetailedOrPlain", "CasePlain", Plain.serializer(), value))
-          admitsDetailed(value, json) -> CaseDetailed(json.decodeCase("DetailedOrPlain", "CaseDetailed", Detailed.serializer(), value))
+          admitsPlain(value, json, true) -> CasePlain(json.decodeCase("DetailedOrPlain", "CasePlain", Plain.serializer(), value))
+          admitsDetailed(value, json, true) -> CaseDetailed(json.decodeCase("DetailedOrPlain", "CaseDetailed", Detailed.serializer(), value))
+          admitsPlain(value, json, false) -> CasePlain(json.decodeCase("DetailedOrPlain", "CasePlain", Plain.serializer(), value))
+          admitsDetailed(value, json, false) -> CaseDetailed(json.decodeCase("DetailedOrPlain", "CaseDetailed", Detailed.serializer(), value))
           else -> CasePlain(json.decodeCase("DetailedOrPlain", "CasePlain", Plain.serializer(), value))
         }
       }

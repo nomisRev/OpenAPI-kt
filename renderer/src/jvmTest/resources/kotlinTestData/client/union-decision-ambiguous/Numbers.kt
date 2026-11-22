@@ -16,4 +16,8 @@ public value class Numbers(
   public val values: Map<String, Double>,
 )
 
-internal fun admitsNumbers(`value`: JsonElement, json: Json): Boolean = (value as? JsonObject)?.values?.all { item -> admitsDouble(item, json) } == true
+internal fun admitsNumbers(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonObject)?.values?.all { item -> admitsDouble(item, json, exact) } == true

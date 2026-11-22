@@ -24,38 +24,50 @@ import kotlinx.serialization.json.longOrNull
 /**
  * A string, as `String.serializer()` reads it.
  */
-internal fun admitsString(`value`: JsonElement, json: Json): Boolean = value is JsonPrimitive && value !is JsonNull && (value.isString || json.configuration.isLenient)
+internal fun admitsString(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonPrimitive && value !is JsonNull && (value.isString || !exact && json.configuration.isLenient)
 
 /**
  * An integer of 32 bits, as `Int.serializer()` reads it.
  */
-internal fun admitsInt(`value`: JsonElement): Boolean = value is JsonPrimitive && value.intOrNull != null
+internal fun admitsInt(`value`: JsonElement, exact: Boolean): Boolean = value is JsonPrimitive && !(exact && value.isString) && value.intOrNull != null
 
 /**
  * An integer of 64 bits, as `Long.serializer()` reads it.
  */
-internal fun admitsLong(`value`: JsonElement): Boolean = value is JsonPrimitive && value.longOrNull != null
+internal fun admitsLong(`value`: JsonElement, exact: Boolean): Boolean = value is JsonPrimitive && !(exact && value.isString) && value.longOrNull != null
 
 /**
  * A number, as `Float.serializer()` reads it.
  */
-internal fun admitsFloat(`value`: JsonElement, json: Json): Boolean {
-  val number = (value as? JsonPrimitive)?.floatOrNull ?: return false
+internal fun admitsFloat(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
+  val number = (value as? JsonPrimitive)?.takeUnless { exact && it.isString }?.floatOrNull ?: return false
   return json.configuration.allowSpecialFloatingPointValues || number.isFinite()
 }
 
 /**
  * A number, as `Double.serializer()` reads it.
  */
-internal fun admitsDouble(`value`: JsonElement, json: Json): Boolean {
-  val number = (value as? JsonPrimitive)?.doubleOrNull ?: return false
+internal fun admitsDouble(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
+  val number = (value as? JsonPrimitive)?.takeUnless { exact && it.isString }?.doubleOrNull ?: return false
   return json.configuration.allowSpecialFloatingPointValues || number.isFinite()
 }
 
 /**
  * A boolean, as `Boolean.serializer()` reads it.
  */
-internal fun admitsBoolean(`value`: JsonElement): Boolean = value is JsonPrimitive && value.booleanOrNull != null
+internal fun admitsBoolean(`value`: JsonElement, exact: Boolean): Boolean = value is JsonPrimitive && !(exact && value.isString) && value.booleanOrNull != null
 
 /**
  * An object without keys, as the serializer of an `object` reads it.
@@ -73,10 +85,11 @@ internal fun admitsByteArray(`value`: JsonElement): Boolean = value is JsonArray
 internal fun admitsEnum(
   `value`: JsonElement,
   json: Json,
+  exact: Boolean,
   descriptor: SerialDescriptor,
 ): Boolean {
   if (value !is JsonPrimitive) return false
-  if (!json.configuration.decodeEnumsCaseInsensitive) {
+  if (exact || !json.configuration.decodeEnumsCaseInsensitive) {
     return descriptor.getElementIndex(value.content) != CompositeDecoder.UNKNOWN_NAME
   }
   val name = value.content.lowercase()
@@ -123,8 +136,9 @@ internal inline fun admitsRequired(`value`: JsonElement?, check: (JsonElement) -
 internal inline fun admitsNullable(
   `value`: JsonElement?,
   json: Json,
+  exact: Boolean,
   check: (JsonElement) -> Boolean,
-): Boolean = if (value == null) !json.configuration.explicitNulls else value is JsonNull || check(value)
+): Boolean = if (value == null) !exact && !json.configuration.explicitNulls else value is JsonNull || check(value)
 
 /**
  * A property that is not required: missing, `null` or a value that passes [check].
@@ -137,10 +151,11 @@ internal inline fun admitsOptional(`value`: JsonElement?, check: (JsonElement) -
 internal inline fun admitsNullableEnum(
   `value`: JsonElement?,
   json: Json,
+  exact: Boolean,
   check: (JsonElement) -> Boolean,
 ): Boolean {
-  if (value == null) return !json.configuration.explicitNulls
-  return value is JsonNull || check(value) || (json.configuration.coerceInputValues && !json.configuration.explicitNulls && value is JsonPrimitive)
+  if (value == null) return !exact && !json.configuration.explicitNulls
+  return value is JsonNull || check(value) || (!exact && json.configuration.coerceInputValues && !json.configuration.explicitNulls && value is JsonPrimitive)
 }
 
 /**
@@ -149,5 +164,6 @@ internal inline fun admitsNullableEnum(
 internal inline fun admitsOptionalEnum(
   `value`: JsonElement?,
   json: Json,
+  exact: Boolean,
   check: (JsonElement) -> Boolean,
-): Boolean = value == null || value is JsonNull || check(value) || (json.configuration.coerceInputValues && value is JsonPrimitive)
+): Boolean = value == null || value is JsonNull || check(value) || (!exact && json.configuration.coerceInputValues && value is JsonPrimitive)

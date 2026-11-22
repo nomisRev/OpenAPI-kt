@@ -72,7 +72,7 @@ public sealed interface Pet {
         "cat" -> json.decodeCase("Pet", "Cat", Cat.serializer(), value)
         "dog" -> json.decodeCase("Pet", "Dog", Dog.serializer(), value)
         else -> when {
-          "petType" !in value || admitsPet_OtherPet(value, json) -> json.decodeCase("Pet", "OtherPet", OtherPet.serializer(), value)
+          "petType" !in value || admitsPet_OtherPet(value, json, false) -> json.decodeCase("Pet", "OtherPet", OtherPet.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'petType' to be one of [cat, dog]")
         }
       }
@@ -88,17 +88,29 @@ public sealed interface Pet {
   }
 }
 
-internal fun admitsPet_Cat(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+internal fun admitsPet_Cat(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
   && admitsTag(value, "petType").let { tag -> tag == "cat" }
-  && admitsOptional(value["meows"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["meows"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "meows", "petType" -> true; else -> false } }
 
-internal fun admitsPet_Dog(`value`: JsonElement, json: Json): Boolean = value is JsonObject
+internal fun admitsPet_Dog(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
   && admitsTag(value, "petType").let { tag -> tag == "dog" }
-  && admitsOptional(value["barks"]) { property -> admitsBoolean(property) }
+  && admitsOptional(value["barks"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "barks", "petType" -> true; else -> false } }
 
-internal fun admitsPet_OtherPet(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["petType"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsPet_OtherPet(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["petType"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "petType", "name" -> true; else -> false } }

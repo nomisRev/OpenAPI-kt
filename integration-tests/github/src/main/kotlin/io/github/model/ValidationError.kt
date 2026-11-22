@@ -109,24 +109,36 @@ public data class ValidationError(
   }
 }
 
-internal fun admitsValidationError(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["message"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["documentation_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsValidationError_Errors(item, json) } == true }
+internal fun admitsValidationError(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["message"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["documentation_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsValidationError_Errors(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "message", "documentation_url", "errors" -> true; else -> false } }
 
-internal fun admitsValidationError_Errors(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["resource"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["field"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["message"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["code"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["index"]) { property -> admitsLong(property) }
-  && admitsOptional(value["value"]) { property -> admitsValidationError_Errors_Value(property, json) }
+internal fun admitsValidationError_Errors(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["resource"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["field"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["message"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["code"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["index"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["value"]) { property -> admitsValidationError_Errors_Value(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "resource", "field", "message", "code", "index", "value" -> true; else -> false } }
 
-internal fun admitsValidationError_Errors_Value(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
-  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsLong(value)
-  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
+internal fun admitsValidationError_Errors_Value(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsLong(value, exact)
+  value is JsonArray -> (value as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true
   else -> false
 }

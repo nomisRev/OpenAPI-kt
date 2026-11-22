@@ -18,4 +18,8 @@ public enum class SearchContentType(
   ;
 }
 
-internal fun admitsSearchContentType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, SearchContentType.serializer().descriptor)
+internal fun admitsSearchContentType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, SearchContentType.serializer().descriptor)

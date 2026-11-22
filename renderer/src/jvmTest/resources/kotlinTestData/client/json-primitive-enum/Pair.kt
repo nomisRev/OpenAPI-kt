@@ -56,4 +56,8 @@ public enum class Pair(
   }
 }
 
-internal fun admitsPair(`value`: JsonElement, json: Json): Boolean = value is JsonPrimitive && Pair.entries.any { admitsJsonMember(it.value, value) }
+internal fun admitsPair(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonPrimitive && Pair.entries.any { admitsJsonMember(it.value, value) }

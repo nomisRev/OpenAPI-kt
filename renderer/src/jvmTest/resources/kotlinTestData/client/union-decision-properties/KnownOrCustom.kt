@@ -48,8 +48,10 @@ public sealed interface KnownOrCustom {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val level = value["level"]) {
         null, JsonNull -> when {
-          admitsKnown(value, json) -> CaseKnown(json.decodeCase("KnownOrCustom", "CaseKnown", Known.serializer(), value))
-          admitsCustom(value, json) -> CaseCustom(json.decodeCase("KnownOrCustom", "CaseCustom", Custom.serializer(), value))
+          admitsKnown(value, json, true) -> CaseKnown(json.decodeCase("KnownOrCustom", "CaseKnown", Known.serializer(), value))
+          admitsCustom(value, json, true) -> CaseCustom(json.decodeCase("KnownOrCustom", "CaseCustom", Custom.serializer(), value))
+          admitsKnown(value, json, false) -> CaseKnown(json.decodeCase("KnownOrCustom", "CaseKnown", Known.serializer(), value))
+          admitsCustom(value, json, false) -> CaseCustom(json.decodeCase("KnownOrCustom", "CaseCustom", Custom.serializer(), value))
           else -> CaseKnown(json.decodeCase("KnownOrCustom", "CaseKnown", Known.serializer(), value))
         }
         else -> when {

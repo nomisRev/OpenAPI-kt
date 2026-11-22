@@ -12,6 +12,10 @@ public data class Timed(
   public val at: Instant,
 )
 
-internal fun admitsTimed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["at"]) { property -> admitsInstant(property, json) }
+internal fun admitsTimed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["at"]) { property -> admitsInstant(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "at" }

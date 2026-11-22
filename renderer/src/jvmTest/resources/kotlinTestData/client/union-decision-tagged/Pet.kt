@@ -70,13 +70,17 @@ public sealed interface Pet {
         "cat" -> json.decodeCase("Pet", "Cat", Cat.serializer(), value)
         else -> when {
           "barks" in value -> when {
-            admitsPet_Barks(value, json) -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
-            admitsPet_Sings(value, json) -> json.decodeCase("Pet", "Sings", Sings.serializer(), value)
+            admitsPet_Barks(value, json, true) -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
+            admitsPet_Sings(value, json, true) -> json.decodeCase("Pet", "Sings", Sings.serializer(), value)
+            admitsPet_Barks(value, json, false) -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
+            admitsPet_Sings(value, json, false) -> json.decodeCase("Pet", "Sings", Sings.serializer(), value)
             else -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
           }
           "sings" in value -> when {
-            admitsPet_Sings(value, json) -> json.decodeCase("Pet", "Sings", Sings.serializer(), value)
-            admitsPet_Barks(value, json) -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
+            admitsPet_Sings(value, json, true) -> json.decodeCase("Pet", "Sings", Sings.serializer(), value)
+            admitsPet_Barks(value, json, true) -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
+            admitsPet_Sings(value, json, false) -> json.decodeCase("Pet", "Sings", Sings.serializer(), value)
+            admitsPet_Barks(value, json, false) -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
             else -> json.decodeCase("Pet", "Sings", Sings.serializer(), value)
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [barks, sings]")
@@ -94,17 +98,33 @@ public sealed interface Pet {
   }
 }
 
-internal fun admitsPet_Cat(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsPet_Cat_Type(property, json) }
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsPet_Cat(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsPet_Cat_Type(property, json, exact) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "name" -> true; else -> false } }
 
-internal fun admitsPet_Cat_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Pet.Cat.Type.serializer().descriptor)
+internal fun admitsPet_Cat_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Pet.Cat.Type.serializer().descriptor)
 
-internal fun admitsPet_Barks(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["barks"]) { property -> admitsBoolean(property) }
+internal fun admitsPet_Barks(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["barks"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> key == "barks" }
 
-internal fun admitsPet_Sings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["sings"]) { property -> admitsBoolean(property) }
+internal fun admitsPet_Sings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["sings"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> key == "sings" }

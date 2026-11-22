@@ -60,15 +60,23 @@ public data class IssueType(
   }
 }
 
-internal fun admitsIssueType(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["color"], json) { property -> admitsIssueType_Color(property, json) }
-  && admitsOptional(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json) }
-  && admitsOptional(value["is_enabled"]) { property -> admitsBoolean(property) }
+internal fun admitsIssueType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["description"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["color"], json, exact) { property -> admitsIssueType_Color(property, json, exact) }
+  && admitsOptional(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsOptional(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsOptional(value["is_enabled"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "name", "description", "color", "created_at", "updated_at", "is_enabled" -> true; else -> false } }
 
-internal fun admitsIssueType_Color(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, IssueType.Color.serializer().descriptor)
+internal fun admitsIssueType_Color(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, IssueType.Color.serializer().descriptor)

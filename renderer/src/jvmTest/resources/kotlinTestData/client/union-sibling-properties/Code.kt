@@ -60,7 +60,7 @@ public sealed interface Code {
       return when (value.content) {
         "a", "b" -> json.decodeCase("Code", "AOrB", AOrB.serializer(), value)
         else -> when {
-          admitsUuid(value, json) -> CaseUuid(json.decodeCase("Code", "CaseUuid", Uuid.serializer(), value))
+          admitsUuid(value, json, false) -> CaseUuid(json.decodeCase("Code", "CaseUuid", Uuid.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string of format uuid")
         }
       }
@@ -75,4 +75,8 @@ public sealed interface Code {
   }
 }
 
-internal fun admitsCode_AOrB(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Code.AOrB.serializer().descriptor)
+internal fun admitsCode_AOrB(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Code.AOrB.serializer().descriptor)

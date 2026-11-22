@@ -18,7 +18,11 @@ public data class Labelled(
   public val note: String? = null,
 )
 
-internal fun admitsLabelled(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["amount"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["note"]) { property -> admitsString(property, json) }
+internal fun admitsLabelled(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["amount"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["note"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "amount", "note" -> true; else -> false } }

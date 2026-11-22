@@ -16,8 +16,12 @@ public data class SubIssuesSummary(
   public val percentCompleted: Long,
 )
 
-internal fun admitsSubIssuesSummary(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["total"]) { property -> admitsLong(property) }
-  && admitsRequired(value["completed"]) { property -> admitsLong(property) }
-  && admitsRequired(value["percent_completed"]) { property -> admitsLong(property) }
+internal fun admitsSubIssuesSummary(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["total"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["completed"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["percent_completed"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "total", "completed", "percent_completed" -> true; else -> false } }

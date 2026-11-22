@@ -13,4 +13,8 @@ public value class Blob(
   public val `value`: String,
 )
 
-internal fun admitsBlob(`value`: JsonElement, json: Json): Boolean = admitsString(value, json)
+internal fun admitsBlob(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsString(value, json, exact)

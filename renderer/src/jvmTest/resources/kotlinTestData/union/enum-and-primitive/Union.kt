@@ -53,4 +53,8 @@ public sealed interface Union {
   }
 }
 
-internal fun admitsUnion_AscOrDesc(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Union.AscOrDesc.serializer().descriptor)
+internal fun admitsUnion_AscOrDesc(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Union.AscOrDesc.serializer().descriptor)

@@ -55,24 +55,32 @@ public sealed interface Figure {
       return when {
         value is JsonObject -> when {
           "radius" in value -> when {
-            admitsCircle(value, json) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
-            admitsSquare(value, json) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
+            admitsCircle(value, json, true) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
+            admitsSquare(value, json, true) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
+            admitsCircle(value, json, false) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
+            admitsSquare(value, json, false) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("Figure", "CaseJsonElement", JsonElement.serializer(), value))
           }
           "side" in value -> when {
-            admitsSquare(value, json) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
-            admitsCircle(value, json) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
+            admitsSquare(value, json, true) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
+            admitsCircle(value, json, true) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
+            admitsSquare(value, json, false) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
+            admitsCircle(value, json, false) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("Figure", "CaseJsonElement", JsonElement.serializer(), value))
           }
           else -> when {
-            admitsCircle(value, json) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
-            admitsSquare(value, json) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
+            admitsCircle(value, json, true) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
+            admitsSquare(value, json, true) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
+            admitsCircle(value, json, false) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
+            admitsSquare(value, json, false) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("Figure", "CaseJsonElement", JsonElement.serializer(), value))
           }
         }
         else -> when {
-          admitsCircle(value, json) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
-          admitsSquare(value, json) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
+          admitsCircle(value, json, true) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
+          admitsSquare(value, json, true) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
+          admitsCircle(value, json, false) -> CaseCircle(json.decodeCase("Figure", "CaseCircle", Circle.serializer(), value))
+          admitsSquare(value, json, false) -> CaseSquare(json.decodeCase("Figure", "CaseSquare", Square.serializer(), value))
           else -> CaseJsonElement(json.decodeCase("Figure", "CaseJsonElement", JsonElement.serializer(), value))
         }
       }
@@ -88,4 +96,8 @@ public sealed interface Figure {
   }
 }
 
-internal fun admitsFigure(`value`: JsonElement, json: Json): Boolean = true
+internal fun admitsFigure(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = true

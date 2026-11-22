@@ -24,8 +24,12 @@ public data class RankingOptions(
   public val hybridSearch: HybridSearchOptions? = null,
 )
 
-internal fun admitsRankingOptions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["ranker"], json) { property -> admitsRankerVersionType(property, json) }
-  && admitsOptional(value["score_threshold"]) { property -> admitsDouble(property, json) }
-  && admitsOptional(value["hybrid_search"]) { property -> admitsHybridSearchOptions(property, json) }
+internal fun admitsRankingOptions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["ranker"], json, exact) { property -> admitsRankerVersionType(property, json, exact) }
+  && admitsOptional(value["score_threshold"]) { property -> admitsDouble(property, json, exact) }
+  && admitsOptional(value["hybrid_search"]) { property -> admitsHybridSearchOptions(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "ranker", "score_threshold", "hybrid_search" -> true; else -> false } }

@@ -46,7 +46,7 @@ public sealed interface Owner {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         else -> when {
-          admitsUser(value, json) -> CaseUser(json.decodeCase("Owner", "CaseUser", User.serializer(), value))
+          admitsUser(value, json, false) -> CaseUser(json.decodeCase("Owner", "CaseUser", User.serializer(), value))
           else -> CaseJsonObject(json.decodeCase("Owner", "CaseJsonObject", JsonObject.serializer(), value))
         }
       }

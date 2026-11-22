@@ -85,7 +85,7 @@ internal fun <T> assertAgree(
     name: String,
     serializer: KSerializer<T>,
     vararg examples: String,
-    check: (JsonElement, Json) -> Boolean,
+    check: (JsonElement, Json, Boolean) -> Boolean,
 ) {
     val seeds = examples.map(::parseJson)
     val values = (admitsAtoms + seeds + seeds.flatMap { it.admitsVariants() }).distinct()
@@ -103,7 +103,11 @@ internal fun <T> assertAgree(
                 false
             }
             if (reads) read++
-            if (check(value, json) != reads) {
+            // What a check admits exactly, as it is written, it admits.
+            if (check(value, json, true) && !check(value, json, false)) {
+                disagreements += "[$configuration] $value: the check admits it exactly, and does not admit it"
+            }
+            if (check(value, json, false) != reads) {
                 disagreements += "[$configuration] $value: the serializer ${if (reads) "reads" else "refuses"} it, the check " +
                     if (reads) "refuses it" else "admits it"
             }

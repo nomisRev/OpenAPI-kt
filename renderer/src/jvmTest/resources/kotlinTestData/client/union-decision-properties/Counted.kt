@@ -19,7 +19,11 @@ public data class Counted(
   public val note: String? = null,
 )
 
-internal fun admitsCounted(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["amount"]) { property -> admitsLong(property) }
-  && admitsOptional(value["note"]) { property -> admitsString(property, json) }
+internal fun admitsCounted(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["amount"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["note"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "amount", "note" -> true; else -> false } }

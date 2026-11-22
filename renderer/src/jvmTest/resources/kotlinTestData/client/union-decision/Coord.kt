@@ -46,13 +46,17 @@ public sealed interface Coord {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "x" in value -> when {
-          admitsFull(value, json) -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
-          admitsHalf(value, json) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
+          admitsFull(value, json, true) -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
+          admitsHalf(value, json, true) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
+          admitsFull(value, json, false) -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
+          admitsHalf(value, json, false) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
           else -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
         }
         else -> when {
-          admitsHalf(value, json) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
-          admitsFull(value, json) -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
+          admitsHalf(value, json, true) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
+          admitsFull(value, json, true) -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
+          admitsHalf(value, json, false) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
+          admitsFull(value, json, false) -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
           else -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
         }
       }

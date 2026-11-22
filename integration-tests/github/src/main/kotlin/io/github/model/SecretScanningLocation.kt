@@ -1,5 +1,6 @@
 package io.github.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.jvm.JvmInline
@@ -131,78 +132,117 @@ public data class SecretScanningLocation(
       override fun deserialize(decoder: Decoder): Details {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-        fun admitted(): Details? = when {
-          admitsSecretScanningLocationCommit(value, json) -> CaseSecretScanningLocationCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
-          admitsSecretScanningLocationWikiCommit(value, json) -> CaseSecretScanningLocationWikiCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
-          admitsSecretScanningLocationIssueTitle(value, json) -> CaseSecretScanningLocationIssueTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
-          admitsSecretScanningLocationIssueBody(value, json) -> CaseSecretScanningLocationIssueBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
-          admitsSecretScanningLocationIssueComment(value, json) -> CaseSecretScanningLocationIssueComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
-          admitsSecretScanningLocationDiscussionTitle(value, json) -> CaseSecretScanningLocationDiscussionTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
-          admitsSecretScanningLocationDiscussionBody(value, json) -> CaseSecretScanningLocationDiscussionBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
-          admitsSecretScanningLocationDiscussionComment(value, json) -> CaseSecretScanningLocationDiscussionComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
-          admitsSecretScanningLocationPullRequestTitle(value, json) -> CaseSecretScanningLocationPullRequestTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
-          admitsSecretScanningLocationPullRequestBody(value, json) -> CaseSecretScanningLocationPullRequestBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
-          admitsSecretScanningLocationPullRequestComment(value, json) -> CaseSecretScanningLocationPullRequestComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
-          admitsSecretScanningLocationPullRequestReview(value, json) -> CaseSecretScanningLocationPullRequestReview(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
-          admitsSecretScanningLocationPullRequestReviewComment(value, json) -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+        fun admitted(exact: Boolean): Details? = when {
+          admitsSecretScanningLocationCommit(value, json, exact) -> CaseSecretScanningLocationCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
+          admitsSecretScanningLocationWikiCommit(value, json, exact) -> CaseSecretScanningLocationWikiCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+          admitsSecretScanningLocationIssueTitle(value, json, exact) -> CaseSecretScanningLocationIssueTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
+          admitsSecretScanningLocationIssueBody(value, json, exact) -> CaseSecretScanningLocationIssueBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
+          admitsSecretScanningLocationIssueComment(value, json, exact) -> CaseSecretScanningLocationIssueComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
+          admitsSecretScanningLocationDiscussionTitle(value, json, exact) -> CaseSecretScanningLocationDiscussionTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
+          admitsSecretScanningLocationDiscussionBody(value, json, exact) -> CaseSecretScanningLocationDiscussionBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
+          admitsSecretScanningLocationDiscussionComment(value, json, exact) -> CaseSecretScanningLocationDiscussionComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
+          admitsSecretScanningLocationPullRequestTitle(value, json, exact) -> CaseSecretScanningLocationPullRequestTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
+          admitsSecretScanningLocationPullRequestBody(value, json, exact) -> CaseSecretScanningLocationPullRequestBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
+          admitsSecretScanningLocationPullRequestComment(value, json, exact) -> CaseSecretScanningLocationPullRequestComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
+          admitsSecretScanningLocationPullRequestReview(value, json, exact) -> CaseSecretScanningLocationPullRequestReview(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
+          admitsSecretScanningLocationPullRequestReviewComment(value, json, exact) -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
           else -> null
         }
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "path" in value -> when {
             "blob_url" in value -> when {
-              admitsSecretScanningLocationCommit(value, json) -> CaseSecretScanningLocationCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
-              else -> admitted() ?: CaseSecretScanningLocationCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
+              admitsSecretScanningLocationCommit(value, json, true) -> CaseSecretScanningLocationCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
+              else -> admitted(true) ?: when {
+                admitsSecretScanningLocationCommit(value, json, false) -> CaseSecretScanningLocationCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
+                else -> admitted(false) ?: CaseSecretScanningLocationCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
+              }
             }
             "page_url" in value -> when {
-              admitsSecretScanningLocationWikiCommit(value, json) -> CaseSecretScanningLocationWikiCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
-              else -> admitted() ?: CaseSecretScanningLocationWikiCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+              admitsSecretScanningLocationWikiCommit(value, json, true) -> CaseSecretScanningLocationWikiCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+              else -> admitted(true) ?: when {
+                admitsSecretScanningLocationWikiCommit(value, json, false) -> CaseSecretScanningLocationWikiCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+                else -> admitted(false) ?: CaseSecretScanningLocationWikiCommit(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+              }
             }
             else -> throw UnionSerializationException(value, "expected one of the keys [blob_url, page_url]")
           }
           "issue_title_url" in value -> when {
-            admitsSecretScanningLocationIssueTitle(value, json) -> CaseSecretScanningLocationIssueTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationIssueTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
+            admitsSecretScanningLocationIssueTitle(value, json, true) -> CaseSecretScanningLocationIssueTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationIssueTitle(value, json, false) -> CaseSecretScanningLocationIssueTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationIssueTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
+            }
           }
           "issue_body_url" in value -> when {
-            admitsSecretScanningLocationIssueBody(value, json) -> CaseSecretScanningLocationIssueBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationIssueBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
+            admitsSecretScanningLocationIssueBody(value, json, true) -> CaseSecretScanningLocationIssueBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationIssueBody(value, json, false) -> CaseSecretScanningLocationIssueBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationIssueBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
+            }
           }
           "issue_comment_url" in value -> when {
-            admitsSecretScanningLocationIssueComment(value, json) -> CaseSecretScanningLocationIssueComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationIssueComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
+            admitsSecretScanningLocationIssueComment(value, json, true) -> CaseSecretScanningLocationIssueComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationIssueComment(value, json, false) -> CaseSecretScanningLocationIssueComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationIssueComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
+            }
           }
           "discussion_title_url" in value -> when {
-            admitsSecretScanningLocationDiscussionTitle(value, json) -> CaseSecretScanningLocationDiscussionTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationDiscussionTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
+            admitsSecretScanningLocationDiscussionTitle(value, json, true) -> CaseSecretScanningLocationDiscussionTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationDiscussionTitle(value, json, false) -> CaseSecretScanningLocationDiscussionTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationDiscussionTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
+            }
           }
           "discussion_body_url" in value -> when {
-            admitsSecretScanningLocationDiscussionBody(value, json) -> CaseSecretScanningLocationDiscussionBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationDiscussionBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
+            admitsSecretScanningLocationDiscussionBody(value, json, true) -> CaseSecretScanningLocationDiscussionBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationDiscussionBody(value, json, false) -> CaseSecretScanningLocationDiscussionBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationDiscussionBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
+            }
           }
           "discussion_comment_url" in value -> when {
-            admitsSecretScanningLocationDiscussionComment(value, json) -> CaseSecretScanningLocationDiscussionComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationDiscussionComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
+            admitsSecretScanningLocationDiscussionComment(value, json, true) -> CaseSecretScanningLocationDiscussionComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationDiscussionComment(value, json, false) -> CaseSecretScanningLocationDiscussionComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationDiscussionComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
+            }
           }
           "pull_request_title_url" in value -> when {
-            admitsSecretScanningLocationPullRequestTitle(value, json) -> CaseSecretScanningLocationPullRequestTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationPullRequestTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
+            admitsSecretScanningLocationPullRequestTitle(value, json, true) -> CaseSecretScanningLocationPullRequestTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationPullRequestTitle(value, json, false) -> CaseSecretScanningLocationPullRequestTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationPullRequestTitle(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
+            }
           }
           "pull_request_body_url" in value -> when {
-            admitsSecretScanningLocationPullRequestBody(value, json) -> CaseSecretScanningLocationPullRequestBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationPullRequestBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
+            admitsSecretScanningLocationPullRequestBody(value, json, true) -> CaseSecretScanningLocationPullRequestBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationPullRequestBody(value, json, false) -> CaseSecretScanningLocationPullRequestBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationPullRequestBody(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
+            }
           }
           "pull_request_comment_url" in value -> when {
-            admitsSecretScanningLocationPullRequestComment(value, json) -> CaseSecretScanningLocationPullRequestComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationPullRequestComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
+            admitsSecretScanningLocationPullRequestComment(value, json, true) -> CaseSecretScanningLocationPullRequestComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationPullRequestComment(value, json, false) -> CaseSecretScanningLocationPullRequestComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationPullRequestComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
+            }
           }
           "pull_request_review_url" in value -> when {
-            admitsSecretScanningLocationPullRequestReview(value, json) -> CaseSecretScanningLocationPullRequestReview(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationPullRequestReview(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
+            admitsSecretScanningLocationPullRequestReview(value, json, true) -> CaseSecretScanningLocationPullRequestReview(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationPullRequestReview(value, json, false) -> CaseSecretScanningLocationPullRequestReview(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationPullRequestReview(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
+            }
           }
           "pull_request_review_comment_url" in value -> when {
-            admitsSecretScanningLocationPullRequestReviewComment(value, json) -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
-            else -> admitted() ?: CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+            admitsSecretScanningLocationPullRequestReviewComment(value, json, true) -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsSecretScanningLocationPullRequestReviewComment(value, json, false) -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+              else -> admitted(false) ?: CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("SecretScanningLocation.Details", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+            }
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [path, issue_title_url, issue_body_url, issue_comment_url, discussion_title_url, discussion_body_url, discussion_comment_url, pull_request_title_url, pull_request_body_url, pull_request_comment_url, pull_request_review_url, pull_request_review_comment_url]")
         }

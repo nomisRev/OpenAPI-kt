@@ -39,15 +39,19 @@ public data class Enterprise(
   public val avatarUrl: String,
 )
 
-internal fun admitsEnterprise(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["website_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["slug"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["created_at"], json) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["updated_at"], json) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["avatar_url"]) { property -> admitsString(property, json) }
+internal fun admitsEnterprise(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["website_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["slug"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["created_at"], json, exact) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["updated_at"], json, exact) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["avatar_url"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "description", "html_url", "website_url", "id", "node_id", "name", "slug", "created_at", "updated_at", "avatar_url" -> true; else -> false } }

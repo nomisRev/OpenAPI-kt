@@ -39,4 +39,8 @@ public enum class Portion(
   }
 }
 
-internal fun admitsPortion(`value`: JsonElement, json: Json): Boolean = admitsFloat(value, json) && (value as JsonPrimitive).float.let { member -> Portion.entries.any { it.value == member } }
+internal fun admitsPortion(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsFloat(value, json, exact) && (value as JsonPrimitive).float.let { member -> Portion.entries.any { it.value == member } }

@@ -19,9 +19,13 @@ public data class IssueDependenciesSummary(
   public val totalBlocking: Long,
 )
 
-internal fun admitsIssueDependenciesSummary(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["blocked_by"]) { property -> admitsLong(property) }
-  && admitsRequired(value["blocking"]) { property -> admitsLong(property) }
-  && admitsRequired(value["total_blocked_by"]) { property -> admitsLong(property) }
-  && admitsRequired(value["total_blocking"]) { property -> admitsLong(property) }
+internal fun admitsIssueDependenciesSummary(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["blocked_by"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["blocking"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["total_blocked_by"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["total_blocking"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "blocked_by", "blocking", "total_blocked_by", "total_blocking" -> true; else -> false } }

@@ -90,13 +90,17 @@ public data class NullableIntegration(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "login" in value -> when {
-            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
-            admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json, true) -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json, false) -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
             else -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
           }
           "slug" in value -> when {
-            admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
-            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json, true) -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json, false) -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
             else -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
@@ -163,42 +167,54 @@ public data class NullableIntegration(
   }
 }
 
-internal fun admitsNullableIntegration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsOptional(value["slug"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["client_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["owner"]) { property -> admitsNullableIntegration_Owner(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["external_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["permissions"]) { property -> admitsNullableIntegration_Permissions(property, json) }
-  && admitsRequired(value["events"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["installations_count"]) { property -> admitsLong(property) }
+internal fun admitsNullableIntegration(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["slug"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["client_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["owner"]) { property -> admitsNullableIntegration_Owner(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["description"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["external_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["permissions"]) { property -> admitsNullableIntegration_Permissions(property, json, exact) }
+  && admitsRequired(value["events"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["installations_count"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "slug", "node_id", "client_id", "owner", "name", "description", "external_url", "html_url", "created_at", "updated_at", "permissions", "events", "installations_count" -> true; else -> false } }
 
-internal fun admitsNullableIntegration_Owner(`value`: JsonElement, json: Json): Boolean = when {
+internal fun admitsNullableIntegration_Owner(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
   value !is JsonObject -> false
   "login" in value -> when {
-    admitsSimpleUser(value, json) -> true
-    admitsEnterprise(value, json) -> true
+    admitsSimpleUser(value, json, exact) -> true
+    admitsEnterprise(value, json, exact) -> true
     else -> false
   }
   "slug" in value -> when {
-    admitsEnterprise(value, json) -> true
-    admitsSimpleUser(value, json) -> true
+    admitsEnterprise(value, json, exact) -> true
+    admitsSimpleUser(value, json, exact) -> true
     else -> false
   }
   else -> false
 }
 
-internal fun admitsNullableIntegration_Permissions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["issues"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["checks"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["metadata"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["contents"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["deployments"]) { property -> admitsString(property, json) }
-  && value.all { entry -> when (entry.key) { "issues", "checks", "metadata", "contents", "deployments" -> true; else -> false } || admitsString(entry.value, json) }
+internal fun admitsNullableIntegration_Permissions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["issues"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["checks"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["metadata"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["contents"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["deployments"]) { property -> admitsString(property, json, exact) }
+  && value.all { entry -> when (entry.key) { "issues", "checks", "metadata", "contents", "deployments" -> true; else -> false } || admitsString(entry.value, json, exact) }

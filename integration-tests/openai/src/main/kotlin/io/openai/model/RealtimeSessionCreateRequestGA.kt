@@ -373,13 +373,17 @@ public data class RealtimeSessionCreateRequestGA(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "server_label" in value -> when {
-            admitsMCPTool(value, json) -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
-            admitsRealtimeFunctionTool(value, json) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+            admitsMCPTool(value, json, true) -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+            admitsRealtimeFunctionTool(value, json, true) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+            admitsMCPTool(value, json, false) -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+            admitsRealtimeFunctionTool(value, json, false) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
             else -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
           }
           else -> when {
-            admitsRealtimeFunctionTool(value, json) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
-            admitsMCPTool(value, json) -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+            admitsRealtimeFunctionTool(value, json, true) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+            admitsMCPTool(value, json, true) -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+            admitsRealtimeFunctionTool(value, json, false) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+            admitsMCPTool(value, json, false) -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
             else -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
           }
         }
@@ -470,4 +474,8 @@ public data class RealtimeSessionCreateRequestGA(
   }
 }
 
-internal fun admitsRealtimeSessionCreateRequestGA_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, RealtimeSessionCreateRequestGA.Model.CaseEnum.serializer().descriptor)
+internal fun admitsRealtimeSessionCreateRequestGA_Model_CaseEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, RealtimeSessionCreateRequestGA.Model.CaseEnum.serializer().descriptor)

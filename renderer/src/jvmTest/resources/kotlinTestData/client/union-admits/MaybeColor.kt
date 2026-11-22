@@ -18,4 +18,8 @@ public enum class MaybeColor(
   ;
 }
 
-internal fun admitsMaybeColor(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, MaybeColor.serializer().descriptor)
+internal fun admitsMaybeColor(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, MaybeColor.serializer().descriptor)

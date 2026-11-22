@@ -51,9 +51,17 @@ public data class V1(
   }
 }
 
-internal fun admitsV1(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["version"]) { property -> admitsV1_Version(property, json) }
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsV1(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["version"]) { property -> admitsV1_Version(property, json, exact) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "version", "name" -> true; else -> false } }
 
-internal fun admitsV1_Version(`value`: JsonElement, json: Json): Boolean = admitsLong(value) && (value as JsonPrimitive).long.let { member -> V1.Version.entries.any { it.value == member } }
+internal fun admitsV1_Version(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsLong(value, exact) && (value as JsonPrimitive).long.let { member -> V1.Version.entries.any { it.value == member } }

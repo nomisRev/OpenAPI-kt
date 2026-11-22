@@ -115,9 +115,9 @@ public sealed interface Union {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonPrimitive && value.isString -> when {
-          admitsInstant(value, json) -> CaseDateTime(json.decodeCase("Union", "CaseDateTime", Instant.serializer(), value))
-          admitsLocalDate(value, json) -> CaseDate(json.decodeCase("Union", "CaseDate", LocalDate.serializer(), value))
-          admitsUuid(value, json) -> CaseUuid(json.decodeCase("Union", "CaseUuid", Uuid.serializer(), value))
+          admitsInstant(value, json, false) -> CaseDateTime(json.decodeCase("Union", "CaseDateTime", Instant.serializer(), value))
+          admitsLocalDate(value, json, false) -> CaseDate(json.decodeCase("Union", "CaseDate", LocalDate.serializer(), value))
+          admitsUuid(value, json, false) -> CaseUuid(json.decodeCase("Union", "CaseUuid", Uuid.serializer(), value))
           else -> CaseString(json.decodeCase("Union", "CaseString", String.serializer(), value))
         }
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {

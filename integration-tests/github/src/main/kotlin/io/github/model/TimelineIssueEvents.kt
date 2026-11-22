@@ -188,13 +188,17 @@ public data class TimelineIssueEvents(
           else -> when {
             first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
             "pull_request_review_id" in first -> when {
-              (value as? JsonArray)?.all { item -> admitsPullRequestReviewComment(item, json) } == true -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
-              (value as? JsonArray)?.all { item -> admitsCommitComment(item, json) } == true -> CaseCommitCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CaseCommitCommentList", ListSerializer(CommitComment.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsPullRequestReviewComment(item, json, true) } == true -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsCommitComment(item, json, true) } == true -> CaseCommitCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CaseCommitCommentList", ListSerializer(CommitComment.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsPullRequestReviewComment(item, json, false) } == true -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsCommitComment(item, json, false) } == true -> CaseCommitCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CaseCommitCommentList", ListSerializer(CommitComment.serializer()), value))
               else -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
             }
             else -> when {
-              (value as? JsonArray)?.all { item -> admitsCommitComment(item, json) } == true -> CaseCommitCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CaseCommitCommentList", ListSerializer(CommitComment.serializer()), value))
-              (value as? JsonArray)?.all { item -> admitsPullRequestReviewComment(item, json) } == true -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsCommitComment(item, json, true) } == true -> CaseCommitCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CaseCommitCommentList", ListSerializer(CommitComment.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsPullRequestReviewComment(item, json, true) } == true -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsCommitComment(item, json, false) } == true -> CaseCommitCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CaseCommitCommentList", ListSerializer(CommitComment.serializer()), value))
+              (value as? JsonArray)?.all { item -> admitsPullRequestReviewComment(item, json, false) } == true -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
               else -> CaseCommitCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CaseCommitCommentList", ListSerializer(CommitComment.serializer()), value))
             }
           }
@@ -251,7 +255,7 @@ public data class TimelineIssueEvents(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
         return when {
-          admitsInstant(value, json) -> CaseDateTime(json.decodeCase("TimelineIssueEvents.CreatedAt", "CaseDateTime", Instant.serializer(), value))
+          admitsInstant(value, json, false) -> CaseDateTime(json.decodeCase("TimelineIssueEvents.CreatedAt", "CaseDateTime", Instant.serializer(), value))
           else -> CaseString(json.decodeCase("TimelineIssueEvents.CreatedAt", "CaseString", String.serializer(), value))
         }
       }
@@ -373,13 +377,17 @@ public data class TimelineIssueEvents(
           return when {
             value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
             "login" in value -> when {
-              admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
-              admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+              admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+              admitsEnterprise(value, json, true) -> CaseEnterprise(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+              admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+              admitsEnterprise(value, json, false) -> CaseEnterprise(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
               else -> CaseSimpleUser(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
             }
             "slug" in value -> when {
-              admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
-              admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+              admitsEnterprise(value, json, true) -> CaseEnterprise(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+              admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+              admitsEnterprise(value, json, false) -> CaseEnterprise(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+              admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
               else -> CaseEnterprise(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
             }
             else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")

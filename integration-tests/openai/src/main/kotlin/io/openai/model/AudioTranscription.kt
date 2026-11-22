@@ -79,4 +79,8 @@ public data class AudioTranscription(
   }
 }
 
-internal fun admitsAudioTranscription_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, AudioTranscription.Model.CaseEnum.serializer().descriptor)
+internal fun admitsAudioTranscription_Model_CaseEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, AudioTranscription.Model.CaseEnum.serializer().descriptor)

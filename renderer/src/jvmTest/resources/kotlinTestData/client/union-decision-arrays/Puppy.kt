@@ -19,7 +19,11 @@ public data class Puppy(
   public val tricks: Long? = null,
 )
 
-internal fun admitsPuppy(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["tricks"]) { property -> admitsLong(property) }
+internal fun admitsPuppy(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["tricks"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "tricks" -> true; else -> false } }

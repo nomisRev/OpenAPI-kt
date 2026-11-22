@@ -181,89 +181,125 @@ public data class PullRequestReviewCommentEvent(
   }
 }
 
-internal fun admitsPullRequestReviewCommentEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestMinimal(property, json) }
-  && admitsRequired(value["comment"]) { property -> admitsPullRequestReviewCommentEvent_Comment(property, json) }
+internal fun admitsPullRequestReviewCommentEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestMinimal(property, json, exact) }
+  && admitsRequired(value["comment"]) { property -> admitsPullRequestReviewCommentEvent_Comment(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "action", "pull_request", "comment" -> true; else -> false } }
 
-internal fun admitsPullRequestReviewCommentEvent_Comment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["pull_request_review_id"], json) { property -> admitsLong(property) }
-  && admitsRequired(value["diff_hunk"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["position"], json) { property -> admitsLong(property) }
-  && admitsRequired(value["original_position"]) { property -> admitsLong(property) }
-  && admitsOptional(value["subject_type"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["commit_id"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["user"], json) { property -> admitsPullRequestReviewCommentEvent_Comment_User(property, json) }
-  && admitsRequired(value["body"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["pull_request_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["_links"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Links(property, json) }
-  && admitsRequired(value["original_commit_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["reactions"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Reactions(property, json) }
-  && admitsOptional(value["in_reply_to_id"]) { property -> admitsLong(property) }
+internal fun admitsPullRequestReviewCommentEvent_Comment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["pull_request_review_id"], json, exact) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["diff_hunk"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["path"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["position"], json, exact) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["original_position"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["subject_type"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["commit_id"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["user"], json, exact) { property -> admitsPullRequestReviewCommentEvent_Comment_User(property, json, exact) }
+  && admitsRequired(value["body"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["pull_request_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["_links"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Links(property, json, exact) }
+  && admitsRequired(value["original_commit_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["reactions"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Reactions(property, json, exact) }
+  && admitsOptional(value["in_reply_to_id"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "url", "pull_request_review_id", "diff_hunk", "path", "position", "original_position", "subject_type", "commit_id", "user", "body", "created_at", "updated_at", "html_url", "pull_request_url", "_links", "original_commit_id", "reactions", "in_reply_to_id" -> true; else -> false } }
 
-internal fun admitsPullRequestReviewCommentEvent_Comment_Links(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["html"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Links_Html(property, json) }
-  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Links_PullRequest(property, json) }
-  && admitsRequired(value["self"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Links_Self(property, json) }
+internal fun admitsPullRequestReviewCommentEvent_Comment_Links(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["html"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Links_Html(property, json, exact) }
+  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Links_PullRequest(property, json, exact) }
+  && admitsRequired(value["self"]) { property -> admitsPullRequestReviewCommentEvent_Comment_Links_Self(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "html", "pull_request", "self" -> true; else -> false } }
 
-internal fun admitsPullRequestReviewCommentEvent_Comment_Links_Html(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["href"]) { property -> admitsString(property, json) }
+internal fun admitsPullRequestReviewCommentEvent_Comment_Links_Html(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["href"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "href" }
 
-internal fun admitsPullRequestReviewCommentEvent_Comment_Links_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["href"]) { property -> admitsString(property, json) }
+internal fun admitsPullRequestReviewCommentEvent_Comment_Links_PullRequest(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["href"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "href" }
 
-internal fun admitsPullRequestReviewCommentEvent_Comment_Links_Self(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["href"]) { property -> admitsString(property, json) }
+internal fun admitsPullRequestReviewCommentEvent_Comment_Links_Self(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["href"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "href" }
 
-internal fun admitsPullRequestReviewCommentEvent_Comment_Reactions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["+1"]) { property -> admitsLong(property) }
-  && admitsOptional(value["-1"]) { property -> admitsLong(property) }
-  && admitsOptional(value["confused"]) { property -> admitsLong(property) }
-  && admitsOptional(value["eyes"]) { property -> admitsLong(property) }
-  && admitsOptional(value["heart"]) { property -> admitsLong(property) }
-  && admitsOptional(value["hooray"]) { property -> admitsLong(property) }
-  && admitsOptional(value["laugh"]) { property -> admitsLong(property) }
-  && admitsOptional(value["rocket"]) { property -> admitsLong(property) }
-  && admitsOptional(value["total_count"]) { property -> admitsLong(property) }
-  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
+internal fun admitsPullRequestReviewCommentEvent_Comment_Reactions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["+1"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["-1"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["confused"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["eyes"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["heart"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["hooray"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["laugh"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["rocket"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["total_count"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "+1", "-1", "confused", "eyes", "heart", "hooray", "laugh", "rocket", "total_count", "url" -> true; else -> false } }
 
-internal fun admitsPullRequestReviewCommentEvent_Comment_User(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["avatar_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["deleted"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["email"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["events_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["followers_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["following_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["gists_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["gravatar_id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["id"]) { property -> admitsLong(property) }
-  && admitsOptional(value["login"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["organizations_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["received_events_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["repos_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["site_admin"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["starred_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["subscriptions_url"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["type"], json) { property -> admitsPullRequestReviewCommentEvent_Comment_User_Type(property, json) }
-  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["user_view_type"]) { property -> admitsString(property, json) }
+internal fun admitsPullRequestReviewCommentEvent_Comment_User(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["avatar_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["deleted"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["email"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["events_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["followers_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["following_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["gists_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["gravatar_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["login"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["organizations_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["received_events_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["repos_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["site_admin"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["starred_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["subscriptions_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["type"], json, exact) { property -> admitsPullRequestReviewCommentEvent_Comment_User_Type(property, json, exact) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["user_view_type"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "avatar_url", "deleted", "email", "events_url", "followers_url", "following_url", "gists_url", "gravatar_id", "html_url", "id", "login", "name", "node_id", "organizations_url", "received_events_url", "repos_url", "site_admin", "starred_url", "subscriptions_url", "type", "url", "user_view_type" -> true; else -> false } }
 
-internal fun admitsPullRequestReviewCommentEvent_Comment_User_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, PullRequestReviewCommentEvent.Comment.User.Type.serializer().descriptor)
+internal fun admitsPullRequestReviewCommentEvent_Comment_User_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, PullRequestReviewCommentEvent.Comment.User.Type.serializer().descriptor)

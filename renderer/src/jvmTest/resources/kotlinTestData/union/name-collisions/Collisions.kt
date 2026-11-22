@@ -150,8 +150,10 @@ public data class Collisions(
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val valueProperty = value["value"]) {
           null, JsonNull -> when {
-            admitsCollisions_Positional_Value1(value, json) -> json.decodeCase("Collisions.Positional", "Value1", Value1.serializer(), value)
-            admitsCollisions_Positional_Value2(value, json) -> json.decodeCase("Collisions.Positional", "Value2", Value2.serializer(), value)
+            admitsCollisions_Positional_Value1(value, json, true) -> json.decodeCase("Collisions.Positional", "Value1", Value1.serializer(), value)
+            admitsCollisions_Positional_Value2(value, json, true) -> json.decodeCase("Collisions.Positional", "Value2", Value2.serializer(), value)
+            admitsCollisions_Positional_Value1(value, json, false) -> json.decodeCase("Collisions.Positional", "Value1", Value1.serializer(), value)
+            admitsCollisions_Positional_Value2(value, json, false) -> json.decodeCase("Collisions.Positional", "Value2", Value2.serializer(), value)
             else -> json.decodeCase("Collisions.Positional", "Value1", Value1.serializer(), value)
           }
           else -> when {
@@ -224,8 +226,10 @@ public data class Collisions(
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val status = value["status"]) {
           null, JsonNull -> when {
-            admitsCollisions_Result_Succeeded(value, json) -> json.decodeCase("Collisions.Result", "Succeeded", Succeeded.serializer(), value)
-            admitsCollisions_Result_FailedOrRejected(value, json) -> json.decodeCase("Collisions.Result", "FailedOrRejected", FailedOrRejected.serializer(), value)
+            admitsCollisions_Result_Succeeded(value, json, true) -> json.decodeCase("Collisions.Result", "Succeeded", Succeeded.serializer(), value)
+            admitsCollisions_Result_FailedOrRejected(value, json, true) -> json.decodeCase("Collisions.Result", "FailedOrRejected", FailedOrRejected.serializer(), value)
+            admitsCollisions_Result_Succeeded(value, json, false) -> json.decodeCase("Collisions.Result", "Succeeded", Succeeded.serializer(), value)
+            admitsCollisions_Result_FailedOrRejected(value, json, false) -> json.decodeCase("Collisions.Result", "FailedOrRejected", FailedOrRejected.serializer(), value)
             else -> json.decodeCase("Collisions.Result", "Succeeded", Succeeded.serializer(), value)
           }
           else -> when {
@@ -281,8 +285,10 @@ public data class Collisions(
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val valueProperty = value["value"]) {
           null, JsonNull -> when {
-            admitsCollisions_Titled_First(value, json) -> json.decodeCase("Collisions.Titled", "First", First.serializer(), value)
-            admitsCollisions_Titled_Second(value, json) -> json.decodeCase("Collisions.Titled", "Second", Second.serializer(), value)
+            admitsCollisions_Titled_First(value, json, true) -> json.decodeCase("Collisions.Titled", "First", First.serializer(), value)
+            admitsCollisions_Titled_Second(value, json, true) -> json.decodeCase("Collisions.Titled", "Second", Second.serializer(), value)
+            admitsCollisions_Titled_First(value, json, false) -> json.decodeCase("Collisions.Titled", "First", First.serializer(), value)
+            admitsCollisions_Titled_Second(value, json, false) -> json.decodeCase("Collisions.Titled", "Second", Second.serializer(), value)
             else -> json.decodeCase("Collisions.Titled", "First", First.serializer(), value)
           }
           else -> when {
@@ -303,30 +309,62 @@ public data class Collisions(
   }
 }
 
-internal fun admitsCollisions_Positional_Value1(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["value"]) { property -> admitsString(property, json) }
+internal fun admitsCollisions_Positional_Value1(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["value"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "value" }
 
-internal fun admitsCollisions_Positional_Value2(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["value"]) { property -> admitsInt(property) }
+internal fun admitsCollisions_Positional_Value2(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["value"]) { property -> admitsInt(property, exact) }
   && admitsKeys(value, json) { key -> key == "value" }
 
-internal fun admitsCollisions_Result_Succeeded(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["status"], json) { property -> admitsCollisions_Result_Succeeded_Status(property, json) }
+internal fun admitsCollisions_Result_Succeeded(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["status"], json, exact) { property -> admitsCollisions_Result_Succeeded_Status(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "status" }
 
-internal fun admitsCollisions_Result_Succeeded_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Collisions.Result.Succeeded.Status.serializer().descriptor)
+internal fun admitsCollisions_Result_Succeeded_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Collisions.Result.Succeeded.Status.serializer().descriptor)
 
-internal fun admitsCollisions_Result_FailedOrRejected(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["status"], json) { property -> admitsCollisions_Result_FailedOrRejected_Status(property, json) }
+internal fun admitsCollisions_Result_FailedOrRejected(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["status"], json, exact) { property -> admitsCollisions_Result_FailedOrRejected_Status(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "status" }
 
-internal fun admitsCollisions_Result_FailedOrRejected_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Collisions.Result.FailedOrRejected.Status.serializer().descriptor)
+internal fun admitsCollisions_Result_FailedOrRejected_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Collisions.Result.FailedOrRejected.Status.serializer().descriptor)
 
-internal fun admitsCollisions_Titled_First(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["value"]) { property -> admitsString(property, json) }
+internal fun admitsCollisions_Titled_First(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["value"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "value" }
 
-internal fun admitsCollisions_Titled_Second(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["value"]) { property -> admitsInt(property) }
+internal fun admitsCollisions_Titled_Second(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["value"]) { property -> admitsInt(property, exact) }
   && admitsKeys(value, json) { key -> key == "value" }

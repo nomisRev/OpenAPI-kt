@@ -27,8 +27,12 @@ public data class MCPListToolsTool(
   public val annotations: Optional<JsonElement> = Optional.Absent,
 )
 
-internal fun admitsMCPListToolsTool(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
+internal fun admitsMCPListToolsTool(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
   && admitsRequired(value["input_schema"]) { property -> true }
   && admitsKeys(value, json) { key -> when (key) { "name", "description", "input_schema", "annotations" -> true; else -> false } }

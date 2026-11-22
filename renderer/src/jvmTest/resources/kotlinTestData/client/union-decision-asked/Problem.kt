@@ -54,8 +54,10 @@ public sealed interface Problem {
           !(errors is JsonArray) -> throw UnionSerializationException(value, "expected 'errors' to be an array")
           else -> when (val firstOfErrors = errors.firstOrNull()) {
             null -> when {
-              admitsSimple(value, json) -> CaseSimple(json.decodeCase("Problem", "CaseSimple", Simple.serializer(), value))
-              admitsDetailed(value, json) -> CaseDetailed(json.decodeCase("Problem", "CaseDetailed", Detailed.serializer(), value))
+              admitsSimple(value, json, true) -> CaseSimple(json.decodeCase("Problem", "CaseSimple", Simple.serializer(), value))
+              admitsDetailed(value, json, true) -> CaseDetailed(json.decodeCase("Problem", "CaseDetailed", Detailed.serializer(), value))
+              admitsSimple(value, json, false) -> CaseSimple(json.decodeCase("Problem", "CaseSimple", Simple.serializer(), value))
+              admitsDetailed(value, json, false) -> CaseDetailed(json.decodeCase("Problem", "CaseDetailed", Detailed.serializer(), value))
               else -> CaseSimple(json.decodeCase("Problem", "CaseSimple", Simple.serializer(), value))
             }
             else -> when {
@@ -77,7 +79,11 @@ public sealed interface Problem {
   }
 }
 
-internal fun admitsProblem(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsProblem(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when (val errors = value["errors"]) {
     null -> false
@@ -85,13 +91,13 @@ internal fun admitsProblem(`value`: JsonElement, json: Json): Boolean {
       !(errors is JsonArray) -> false
       else -> when (val firstOfErrors = errors.firstOrNull()) {
         null -> when {
-          admitsSimple(value, json) -> true
-          admitsDetailed(value, json) -> true
+          admitsSimple(value, json, exact) -> true
+          admitsDetailed(value, json, exact) -> true
           else -> false
         }
         else -> when {
-          firstOfErrors is JsonPrimitive && firstOfErrors.isString -> admitsSimple(value, json)
-          firstOfErrors is JsonObject -> admitsDetailed(value, json)
+          firstOfErrors is JsonPrimitive && firstOfErrors.isString -> admitsSimple(value, json, exact)
+          firstOfErrors is JsonObject -> admitsDetailed(value, json, exact)
           else -> false
         }
       }

@@ -23,9 +23,17 @@ public data class Bank(
   }
 }
 
-internal fun admitsBank(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsBank_Type(property, json) }
-  && admitsRequired(value["iban"]) { property -> admitsString(property, json) }
+internal fun admitsBank(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsBank_Type(property, json, exact) }
+  && admitsRequired(value["iban"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "iban" -> true; else -> false } }
 
-internal fun admitsBank_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Bank.Type.serializer().descriptor)
+internal fun admitsBank_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Bank.Type.serializer().descriptor)

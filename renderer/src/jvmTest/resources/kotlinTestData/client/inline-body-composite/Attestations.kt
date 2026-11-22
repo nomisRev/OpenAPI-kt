@@ -61,10 +61,18 @@ public class Attestations internal constructor(
   }
 }
 
-internal fun admitsAttestations_DeleteRequest_Post_SubjectDigestsStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsAttestations_DeleteRequest_Post_SubjectDigestsStrings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "subject_digests" }
 
-internal fun admitsAttestations_DeleteRequest_Post_AttestationIdsLongs(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item) } == true }
+internal fun admitsAttestations_DeleteRequest_Post_AttestationIdsLongs(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item, exact) } == true }
   && admitsKeys(value, json) { key -> key == "attestation_ids" }

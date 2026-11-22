@@ -16,4 +16,8 @@ public value class Rows(
   public val items: List<List<String?>>,
 )
 
-internal fun admitsRows(`value`: JsonElement, json: Json): Boolean = (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> (item1 is JsonNull || admitsString(item1, json)) } == true } == true
+internal fun admitsRows(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonArray)?.all { item -> (item as? JsonArray)?.all { item1 -> (item1 is JsonNull || admitsString(item1, json, exact)) } == true } == true

@@ -14,8 +14,12 @@ public data class ContainerNetworkPolicyDomainSecretParam(
   public val `value`: String,
 )
 
-internal fun admitsContainerNetworkPolicyDomainSecretParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["domain"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["value"]) { property -> admitsString(property, json) }
+internal fun admitsContainerNetworkPolicyDomainSecretParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["domain"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["value"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "domain", "name", "value" -> true; else -> false } }

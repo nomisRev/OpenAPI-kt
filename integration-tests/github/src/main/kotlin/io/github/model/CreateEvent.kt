@@ -27,11 +27,15 @@ public data class CreateEvent(
   public val pusherType: String,
 )
 
-internal fun admitsCreateEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["ref"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["ref_type"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["full_ref"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["master_branch"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["description"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["pusher_type"]) { property -> admitsString(property, json) }
+internal fun admitsCreateEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["ref"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["ref_type"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["full_ref"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["master_branch"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["pusher_type"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "ref", "ref_type", "full_ref", "master_branch", "description", "pusher_type" -> true; else -> false } }

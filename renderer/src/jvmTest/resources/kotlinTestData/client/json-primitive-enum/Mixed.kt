@@ -60,4 +60,8 @@ public enum class Mixed(
   }
 }
 
-internal fun admitsMixed(`value`: JsonElement, json: Json): Boolean = value is JsonPrimitive && Mixed.entries.any { admitsJsonMember(it.value, value) }
+internal fun admitsMixed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonPrimitive && Mixed.entries.any { admitsJsonMember(it.value, value) }

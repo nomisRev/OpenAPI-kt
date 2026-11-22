@@ -65,4 +65,8 @@ public sealed interface VideoModel {
   }
 }
 
-internal fun admitsVideoModel_Sora2OrSora2ProOrSora220251006OrSora2Pro20251006OrSora220251208(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, VideoModel.Sora2OrSora2ProOrSora220251006OrSora2Pro20251006OrSora220251208.serializer().descriptor)
+internal fun admitsVideoModel_Sora2OrSora2ProOrSora220251006OrSora2Pro20251006OrSora220251208(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, VideoModel.Sora2OrSora2ProOrSora220251006OrSora2Pro20251006OrSora220251208.serializer().descriptor)

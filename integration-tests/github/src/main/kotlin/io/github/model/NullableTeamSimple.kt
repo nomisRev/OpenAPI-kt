@@ -60,23 +60,31 @@ public data class NullableTeamSimple(
   }
 }
 
-internal fun admitsNullableTeamSimple(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["members_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["description"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["permission"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["privacy"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["notification_setting"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["repositories_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["slug"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["ldap_dn"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["type"]) { property -> admitsNullableTeamSimple_Type(property, json) }
-  && admitsOptional(value["organization_id"]) { property -> admitsLong(property) }
-  && admitsOptional(value["enterprise_id"]) { property -> admitsLong(property) }
+internal fun admitsNullableTeamSimple(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["members_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["description"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["permission"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["privacy"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["notification_setting"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["repositories_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["slug"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["ldap_dn"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["type"]) { property -> admitsNullableTeamSimple_Type(property, json, exact) }
+  && admitsOptional(value["organization_id"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["enterprise_id"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "url", "members_url", "name", "description", "permission", "privacy", "notification_setting", "html_url", "repositories_url", "slug", "ldap_dn", "type", "organization_id", "enterprise_id" -> true; else -> false } }
 
-internal fun admitsNullableTeamSimple_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, NullableTeamSimple.Type.serializer().descriptor)
+internal fun admitsNullableTeamSimple_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, NullableTeamSimple.Type.serializer().descriptor)

@@ -37,4 +37,8 @@ public enum class Flag(
   }
 }
 
-internal fun admitsFlag(`value`: JsonElement, json: Json): Boolean = admitsBoolean(value) && (value as JsonPrimitive).boolean.let { member -> Flag.entries.any { it.value == member } }
+internal fun admitsFlag(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsBoolean(value, exact) && (value as JsonPrimitive).boolean.let { member -> Flag.entries.any { it.value == member } }

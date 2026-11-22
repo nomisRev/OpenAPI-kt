@@ -13,7 +13,11 @@ public data class Text(
   public val q: String?,
 )
 
-internal fun admitsText(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsNullable(value["p"], json) { property -> admitsString(property, json) }
-  && admitsNullable(value["q"], json) { property -> admitsString(property, json) }
+internal fun admitsText(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsNullable(value["p"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["q"], json, exact) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "p", "q" -> true; else -> false } }

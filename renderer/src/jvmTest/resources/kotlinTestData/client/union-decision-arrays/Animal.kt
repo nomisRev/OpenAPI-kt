@@ -12,6 +12,10 @@ public data class Animal(
   public val name: String,
 )
 
-internal fun admitsAnimal(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsAnimal(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "name" }

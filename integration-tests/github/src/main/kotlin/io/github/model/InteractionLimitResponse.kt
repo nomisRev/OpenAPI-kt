@@ -20,8 +20,12 @@ public data class InteractionLimitResponse(
   public val expiresAt: Instant,
 )
 
-internal fun admitsInteractionLimitResponse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["limit"]) { property -> admitsInteractionGroup(property, json) }
-  && admitsRequired(value["origin"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["expires_at"]) { property -> admitsInstant(property, json) }
+internal fun admitsInteractionLimitResponse(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["limit"]) { property -> admitsInteractionGroup(property, json, exact) }
+  && admitsRequired(value["origin"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["expires_at"]) { property -> admitsInstant(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "limit", "origin", "expires_at" -> true; else -> false } }

@@ -13,4 +13,8 @@ public value class PlainString(
   public val `value`: String,
 )
 
-internal fun admitsPlainString(`value`: JsonElement, json: Json): Boolean = admitsString(value, json)
+internal fun admitsPlainString(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsString(value, json, exact)

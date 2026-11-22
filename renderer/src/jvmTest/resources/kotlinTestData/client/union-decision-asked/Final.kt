@@ -29,8 +29,16 @@ public data class Final(
   }
 }
 
-internal fun admitsFinal(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["status"], json) { property -> admitsFinal_Status(property, json) }
+internal fun admitsFinal(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["status"], json, exact) { property -> admitsFinal_Status(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "status" }
 
-internal fun admitsFinal_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Final.Status.serializer().descriptor)
+internal fun admitsFinal_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Final.Status.serializer().descriptor)

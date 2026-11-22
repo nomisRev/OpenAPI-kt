@@ -80,8 +80,10 @@ public sealed interface Run {
           else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
         }
         else -> when {
-          admitsRun_Pending(value, json) -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
-          admitsRun_Completed(value, json) -> json.decodeCase("Run", "Completed", Completed.serializer(), value)
+          admitsRun_Pending(value, json, true) -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
+          admitsRun_Completed(value, json, true) -> json.decodeCase("Run", "Completed", Completed.serializer(), value)
+          admitsRun_Pending(value, json, false) -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
+          admitsRun_Completed(value, json, false) -> json.decodeCase("Run", "Completed", Completed.serializer(), value)
           else -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
         }
       }
@@ -96,16 +98,32 @@ public sealed interface Run {
   }
 }
 
-internal fun admitsRun_Completed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["status"]) { property -> admitsRun_Completed_Status(property, json) }
-  && admitsRequired(value["conclusion"]) { property -> admitsString(property, json) }
+internal fun admitsRun_Completed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["status"]) { property -> admitsRun_Completed_Status(property, json, exact) }
+  && admitsRequired(value["conclusion"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "status", "conclusion" -> true; else -> false } }
 
-internal fun admitsRun_Completed_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Run.Completed.Status.serializer().descriptor)
+internal fun admitsRun_Completed_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Run.Completed.Status.serializer().descriptor)
 
-internal fun admitsRun_Pending(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptionalEnum(value["status"], json) { property -> admitsRun_Pending_Status(property, json) }
-  && admitsOptional(value["conclusion"]) { property -> admitsString(property, json) }
+internal fun admitsRun_Pending(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptionalEnum(value["status"], json, exact) { property -> admitsRun_Pending_Status(property, json, exact) }
+  && admitsOptional(value["conclusion"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "status", "conclusion" -> true; else -> false } }
 
-internal fun admitsRun_Pending_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Run.Pending.Status.serializer().descriptor)
+internal fun admitsRun_Pending_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Run.Pending.Status.serializer().descriptor)

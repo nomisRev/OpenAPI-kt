@@ -59,6 +59,10 @@ public data class Counted(
   }
 }
 
-internal fun admitsCounted(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
-  && value.all { entry -> entry.key == "name" || admitsInt(entry.value) }
+internal fun admitsCounted(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
+  && value.all { entry -> entry.key == "name" || admitsInt(entry.value, exact) }

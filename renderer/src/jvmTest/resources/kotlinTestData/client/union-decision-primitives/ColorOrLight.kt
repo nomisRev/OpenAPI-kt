@@ -47,8 +47,10 @@ public sealed interface ColorOrLight {
       return when (value.content) {
         "red" -> CaseColor(json.decodeCase("ColorOrLight", "CaseColor", Color.serializer(), value))
         "green" -> when {
-          admitsColor(value, json) -> CaseColor(json.decodeCase("ColorOrLight", "CaseColor", Color.serializer(), value))
-          admitsLight(value, json) -> CaseLight(json.decodeCase("ColorOrLight", "CaseLight", Light.serializer(), value))
+          admitsColor(value, json, true) -> CaseColor(json.decodeCase("ColorOrLight", "CaseColor", Color.serializer(), value))
+          admitsLight(value, json, true) -> CaseLight(json.decodeCase("ColorOrLight", "CaseLight", Light.serializer(), value))
+          admitsColor(value, json, false) -> CaseColor(json.decodeCase("ColorOrLight", "CaseColor", Color.serializer(), value))
+          admitsLight(value, json, false) -> CaseLight(json.decodeCase("ColorOrLight", "CaseLight", Light.serializer(), value))
           else -> CaseColor(json.decodeCase("ColorOrLight", "CaseColor", Color.serializer(), value))
         }
         "amber" -> CaseLight(json.decodeCase("ColorOrLight", "CaseLight", Light.serializer(), value))

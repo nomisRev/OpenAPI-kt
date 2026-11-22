@@ -6181,8 +6181,10 @@ public class Repos internal constructor(
                     else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
                   }
                   else -> when {
-                    admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
-                    admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "Completed", Completed.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress(value, json, true) -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed(value, json, true) -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "Completed", Completed.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress(value, json, false) -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed(value, json, false) -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "Completed", Completed.serializer(), value)
                     else -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
                   }
                 }
@@ -10364,18 +10366,24 @@ public class Repos internal constructor(
                     return when {
                       value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                       "url" in value -> when {
-                        admitsBasicError(value, json) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
-                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsBasicError(value, json, true) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, true) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsBasicError(value, json, false) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, false) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                         else -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
                       }
                       "metadata" in value -> when {
-                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
-                        admitsBasicError(value, json) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, true) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsBasicError(value, json, true) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, false) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsBasicError(value, json, false) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
                         else -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                       }
                       else -> when {
-                        admitsBasicError(value, json) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
-                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsBasicError(value, json, true) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, true) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsBasicError(value, json, false) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, false) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                         else -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
                       }
                     }
@@ -12494,29 +12502,39 @@ public class Repos internal constructor(
                     return when {
                       value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                       "errors" in value -> when {
-                        admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
-                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsValidationError(value, json, true) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, true) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsValidationError(value, json, false) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, false) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                         else -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                       }
                       "status" in value || "metadata" in value -> when {
-                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
-                        admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, true) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsValidationError(value, json, true) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json, false) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsValidationError(value, json, false) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                         else -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                       }
                       else -> when {
                         value["message"] is JsonNull -> when {
-                          admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
-                          admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          admitsRepositoryRuleViolationError(value, json, true) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          admitsValidationError(value, json, true) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          admitsRepositoryRuleViolationError(value, json, false) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          admitsValidationError(value, json, false) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                           else -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                         }
                         value["documentation_url"] is JsonNull -> when {
-                          admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
-                          admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          admitsRepositoryRuleViolationError(value, json, true) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          admitsValidationError(value, json, true) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          admitsRepositoryRuleViolationError(value, json, false) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          admitsValidationError(value, json, false) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                           else -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                         }
                         else -> when {
-                          admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
-                          admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          admitsValidationError(value, json, true) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          admitsRepositoryRuleViolationError(value, json, true) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          admitsValidationError(value, json, false) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          admitsRepositoryRuleViolationError(value, json, false) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                           else -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                         }
                       }
@@ -14382,13 +14400,17 @@ public class Repos internal constructor(
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                   "limit" in value -> when {
-                    admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                    admitsInteractionLimitResponse(value, json, true) -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                    admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                    admitsInteractionLimitResponse(value, json, false) -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                     admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
                     else -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                   }
                   else -> when {
                     admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
-                    admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                    admitsInteractionLimitResponse(value, json, true) -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                    admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                    admitsInteractionLimitResponse(value, json, false) -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                     else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
                   }
                 }
@@ -23043,13 +23065,17 @@ public class Repos internal constructor(
                     else -> when {
                       first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
                       "login" in first -> when {
-                        (value as? JsonArray)?.all { item -> admitsSimpleUser(item, json) } == true -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
-                        (value as? JsonArray)?.all { item -> admitsStargazer(item, json) } == true -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsSimpleUser(item, json, true) } == true -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsStargazer(item, json, true) } == true -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsSimpleUser(item, json, false) } == true -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsStargazer(item, json, false) } == true -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
                         else -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
                       }
                       "user" in first -> when {
-                        (value as? JsonArray)?.all { item -> admitsStargazer(item, json) } == true -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
-                        (value as? JsonArray)?.all { item -> admitsSimpleUser(item, json) } == true -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsStargazer(item, json, true) } == true -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsSimpleUser(item, json, true) } == true -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsStargazer(item, json, false) } == true -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsSimpleUser(item, json, false) } == true -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
                         else -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
                       }
                       else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [login, user]")
@@ -23984,86 +24010,146 @@ public class Repos internal constructor(
   }
 }
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["head_sha"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["details_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["external_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["status"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed_Status(property, json) }
-  && admitsOptional(value["started_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["conclusion"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(property, json) }
-  && admitsOptional(value["completed_at"]) { property -> admitsInstant(property, json) }
-  && admitsOptional(value["output"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(property, json) }
-  && admitsOptional(value["actions"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(item, json) } == true }
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["head_sha"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["details_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["external_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["status"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed_Status(property, json, exact) }
+  && admitsOptional(value["started_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["conclusion"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(property, json, exact) }
+  && admitsOptional(value["completed_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsOptional(value["output"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(property, json, exact) }
+  && admitsOptional(value["actions"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(item, json, exact) } == true }
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Completed.Status.serializer().descriptor)
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Completed.Status.serializer().descriptor)
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["head_sha"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["details_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["external_id"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["status"], json) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress_Status(property, json) }
-  && admitsOptional(value["started_at"]) { property -> admitsInstant(property, json) }
-  && admitsOptionalEnum(value["conclusion"], json) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(property, json) }
-  && admitsOptional(value["completed_at"]) { property -> admitsInstant(property, json) }
-  && admitsOptional(value["output"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(property, json) }
-  && admitsOptional(value["actions"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(item, json) } == true }
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["head_sha"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["details_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["external_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["status"], json, exact) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress_Status(property, json, exact) }
+  && admitsOptional(value["started_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsOptionalEnum(value["conclusion"], json, exact) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(property, json, exact) }
+  && admitsOptional(value["completed_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsOptional(value["output"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(property, json, exact) }
+  && admitsOptional(value["actions"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(item, json, exact) } == true }
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.QueuedOrInProgress.Status.serializer().descriptor)
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.QueuedOrInProgress.Status.serializer().descriptor)
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Conclusion.serializer().descriptor)
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Conclusion(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Conclusion.serializer().descriptor)
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["summary"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["text"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["annotations"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations(item, json) } == true }
-  && admitsOptional(value["images"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Images(item, json) } == true }
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["title"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["summary"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["text"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["annotations"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations(item, json, exact) } == true }
+  && admitsOptional(value["images"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Images(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "title", "summary", "text", "annotations", "images" -> true; else -> false } }
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["start_line"]) { property -> admitsLong(property) }
-  && admitsRequired(value["end_line"]) { property -> admitsLong(property) }
-  && admitsOptional(value["start_column"]) { property -> admitsLong(property) }
-  && admitsOptional(value["end_column"]) { property -> admitsLong(property) }
-  && admitsRequired(value["annotation_level"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations_AnnotationLevel(property, json) }
-  && admitsRequired(value["message"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["title"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["raw_details"]) { property -> admitsString(property, json) }
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["path"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["start_line"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["end_line"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["start_column"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["end_column"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["annotation_level"]) { property -> admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations_AnnotationLevel(property, json, exact) }
+  && admitsRequired(value["message"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["title"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["raw_details"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "path", "start_line", "end_line", "start_column", "end_column", "annotation_level", "message", "title", "raw_details" -> true; else -> false } }
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations_AnnotationLevel(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Output.Annotations.AnnotationLevel.serializer().descriptor)
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Annotations_AnnotationLevel(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Repos.OwnerPath.RepoPath.CheckRuns.Post.Body.Output.Annotations.AnnotationLevel.serializer().descriptor)
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Images(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["alt"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["image_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["caption"]) { property -> admitsString(property, json) }
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Output_Images(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["alt"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["image_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["caption"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "alt", "image_url", "caption" -> true; else -> false } }
 
-internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["label"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["description"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["identifier"]) { property -> admitsString(property, json) }
+internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Actions(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["label"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["description"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["identifier"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "label", "description", "identifier" -> true; else -> false } }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Post_LabelsStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Post_LabelsStrings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "labels" }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Post_Name(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Post_Name(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "name" }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsStrings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "labels" }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsNames(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(item, json) } == true }
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsNames(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "labels" }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "name" }

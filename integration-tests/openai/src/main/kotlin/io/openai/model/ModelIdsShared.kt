@@ -341,6 +341,14 @@ public sealed interface ModelIdsShared {
   }
 }
 
-internal fun admitsModelIdsShared(`value`: JsonElement, json: Json): Boolean = admitsString(value, json)
+internal fun admitsModelIdsShared(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsString(value, json, exact)
 
-internal fun admitsModelIdsShared_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ModelIdsShared.CaseEnum.serializer().descriptor)
+internal fun admitsModelIdsShared_CaseEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ModelIdsShared.CaseEnum.serializer().descriptor)

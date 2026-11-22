@@ -18,7 +18,11 @@ public data class Stargazer(
   public val user: NullableSimpleUser?,
 )
 
-internal fun admitsStargazer(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["starred_at"]) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
+internal fun admitsStargazer(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["starred_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["user"], json, exact) { property -> admitsNullableSimpleUser(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "starred_at", "user" -> true; else -> false } }

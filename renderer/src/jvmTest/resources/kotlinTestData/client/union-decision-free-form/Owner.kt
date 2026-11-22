@@ -48,7 +48,7 @@ public sealed interface Owner {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         else -> when {
-          admitsUser(value, json) -> CaseUser(json.decodeCase("Owner", "CaseUser", User.serializer(), value))
+          admitsUser(value, json, false) -> CaseUser(json.decodeCase("Owner", "CaseUser", User.serializer(), value))
           else -> CaseJsonObject(json.decodeCase("Owner", "CaseJsonObject", JsonObject.serializer(), value))
         }
       }
@@ -63,10 +63,14 @@ public sealed interface Owner {
   }
 }
 
-internal fun admitsOwner(`value`: JsonElement, json: Json): Boolean = when {
+internal fun admitsOwner(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
   value !is JsonObject -> false
   else -> when {
-    admitsUser(value, json) -> true
+    admitsUser(value, json, exact) -> true
     else -> value is JsonObject
   }
 }

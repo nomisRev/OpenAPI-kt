@@ -12,6 +12,10 @@ public data class One(
   public val a: Long,
 )
 
-internal fun admitsOne(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["a"]) { property -> admitsLong(property) }
+internal fun admitsOne(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["a"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "a" }

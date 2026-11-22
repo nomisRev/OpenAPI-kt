@@ -4315,13 +4315,17 @@ public class Users internal constructor(
                 else -> when {
                   first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
                   "repo" in first -> when {
-                    (value as? JsonArray)?.all { item -> admitsStarredRepository(item, json) } == true -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
-                    (value as? JsonArray)?.all { item -> admitsRepository(item, json) } == true -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsStarredRepository(item, json, true) } == true -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsRepository(item, json, true) } == true -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsStarredRepository(item, json, false) } == true -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsRepository(item, json, false) } == true -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
                     else -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
                   }
                   "id" in first -> when {
-                    (value as? JsonArray)?.all { item -> admitsRepository(item, json) } == true -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
-                    (value as? JsonArray)?.all { item -> admitsStarredRepository(item, json) } == true -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsRepository(item, json, true) } == true -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsStarredRepository(item, json, true) } == true -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsRepository(item, json, false) } == true -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsStarredRepository(item, json, false) } == true -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
                     else -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
                   }
                   else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [repo, id]")
@@ -4367,10 +4371,18 @@ public class Users internal constructor(
   }
 }
 
-internal fun admitsUsers_UsernamePath_Attestations_DeleteRequest_Post_One(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsUsers_UsernamePath_Attestations_DeleteRequest_Post_One(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["subject_digests"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "subject_digests" }
 
-internal fun admitsUsers_UsernamePath_Attestations_DeleteRequest_Post_Two(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item) } == true }
+internal fun admitsUsers_UsernamePath_Attestations_DeleteRequest_Post_Two(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["attestation_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsLong(item, exact) } == true }
   && admitsKeys(value, json) { key -> key == "attestation_ids" }

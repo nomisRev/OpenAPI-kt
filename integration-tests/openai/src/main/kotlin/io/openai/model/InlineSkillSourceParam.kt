@@ -40,12 +40,24 @@ public data class InlineSkillSourceParam(
   }
 }
 
-internal fun admitsInlineSkillSourceParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsInlineSkillSourceParam_Type(property, json) }
-  && admitsRequired(value["media_type"]) { property -> admitsInlineSkillSourceParam_MediaType(property, json) }
-  && admitsRequired(value["data"]) { property -> admitsString(property, json) }
+internal fun admitsInlineSkillSourceParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsInlineSkillSourceParam_Type(property, json, exact) }
+  && admitsRequired(value["media_type"]) { property -> admitsInlineSkillSourceParam_MediaType(property, json, exact) }
+  && admitsRequired(value["data"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "media_type", "data" -> true; else -> false } }
 
-internal fun admitsInlineSkillSourceParam_MediaType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InlineSkillSourceParam.MediaType.serializer().descriptor)
+internal fun admitsInlineSkillSourceParam_MediaType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, InlineSkillSourceParam.MediaType.serializer().descriptor)
 
-internal fun admitsInlineSkillSourceParam_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InlineSkillSourceParam.Type.serializer().descriptor)
+internal fun admitsInlineSkillSourceParam_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, InlineSkillSourceParam.Type.serializer().descriptor)

@@ -106,18 +106,30 @@ public data class CreateModerationRequest(
   }
 }
 
-internal fun admitsCreateModerationRequest_Input_ImageUrlOrText(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsCreateModerationRequest_Input_ImageUrlOrText(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "image_url" -> admitsCreateModerationRequest_Input_ImageUrlOrText_ImageUrl(body, json)
-    "text" -> admitsCreateModerationRequest_Input_ImageUrlOrText_Text(body, json)
+    "image_url" -> admitsCreateModerationRequest_Input_ImageUrlOrText_ImageUrl(body, json, exact)
+    "text" -> admitsCreateModerationRequest_Input_ImageUrlOrText_Text(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsCreateModerationRequest_Input_ImageUrlOrText_ImageUrl(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
+internal fun admitsCreateModerationRequest_Input_ImageUrlOrText_ImageUrl(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "url" }
 
-internal fun admitsCreateModerationRequest_Input_ImageUrlOrText_Text(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsCreateModerationRequest_Input_ImageUrlOrText_Text(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "text" }

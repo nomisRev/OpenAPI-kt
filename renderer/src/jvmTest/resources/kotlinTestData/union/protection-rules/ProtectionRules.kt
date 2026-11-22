@@ -73,25 +73,34 @@ public sealed interface ProtectionRules {
     override fun deserialize(decoder: Decoder): ProtectionRules {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      fun admitted(): ProtectionRules? = when {
-        admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
-        admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
-        admitsProtectionRules_IdAndNodeIdAndType(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+      fun admitted(exact: Boolean): ProtectionRules? = when {
+        admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(value, json, exact) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+        admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(value, json, exact) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+        admitsProtectionRules_IdAndNodeIdAndType(value, json, exact) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
         else -> null
       }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "wait_timer" in value -> when {
-          admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
-          else -> admitted() ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+          admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(value, json, true) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+          else -> admitted(true) ?: when {
+            admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(value, json, false) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+            else -> admitted(false) ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+          }
         }
         "prevent_self_review" in value || "reviewers" in value -> when {
-          admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
-          else -> admitted() ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+          admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(value, json, true) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+          else -> admitted(true) ?: when {
+            admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(value, json, false) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+            else -> admitted(false) ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+          }
         }
         else -> when {
-          admitsProtectionRules_IdAndNodeIdAndType(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
-          else -> admitted() ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+          admitsProtectionRules_IdAndNodeIdAndType(value, json, true) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+          else -> admitted(true) ?: when {
+            admitsProtectionRules_IdAndNodeIdAndType(value, json, false) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+            else -> admitted(false) ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+          }
         }
       }
     }
@@ -106,23 +115,35 @@ public sealed interface ProtectionRules {
   }
 }
 
-internal fun admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsInt(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["type"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["wait_timer"]) { property -> admitsInt(property) }
+internal fun admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsInt(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["type"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["wait_timer"]) { property -> admitsInt(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "type", "wait_timer" -> true; else -> false } }
 
-internal fun admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsInt(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["type"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["prevent_self_review"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["reviewers"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsInt(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["type"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["prevent_self_review"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["reviewers"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "type", "prevent_self_review", "reviewers" -> true; else -> false } }
 
-internal fun admitsProtectionRules_IdAndNodeIdAndType(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsInt(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["type"]) { property -> admitsString(property, json) }
+internal fun admitsProtectionRules_IdAndNodeIdAndType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsInt(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["type"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "node_id", "type" -> true; else -> false } }

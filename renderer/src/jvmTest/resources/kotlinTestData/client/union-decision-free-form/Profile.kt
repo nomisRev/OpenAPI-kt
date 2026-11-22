@@ -48,7 +48,7 @@ public sealed interface Profile {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         else -> when {
-          admitsBio(value, json) -> CaseBio(json.decodeCase("Profile", "CaseBio", Bio.serializer(), value))
+          admitsBio(value, json, false) -> CaseBio(json.decodeCase("Profile", "CaseBio", Bio.serializer(), value))
           else -> CaseJsonObject(json.decodeCase("Profile", "CaseJsonObject", JsonObject.serializer(), value))
         }
       }
@@ -63,10 +63,14 @@ public sealed interface Profile {
   }
 }
 
-internal fun admitsProfile(`value`: JsonElement, json: Json): Boolean = when {
+internal fun admitsProfile(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
   value !is JsonObject -> false
   else -> when {
-    admitsBio(value, json) -> true
+    admitsBio(value, json, exact) -> true
     else -> value is JsonObject
   }
 }

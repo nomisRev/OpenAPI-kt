@@ -196,4 +196,8 @@ public data class PendingDeployment(
   }
 }
 
-internal fun admitsPendingDeployment_Reviewers_Reviewer_Type_EnterpriseOrOrganization(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, PendingDeployment.Reviewers.Reviewer.Type.EnterpriseOrOrganization.serializer().descriptor)
+internal fun admitsPendingDeployment_Reviewers_Reviewer_Type_EnterpriseOrOrganization(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, PendingDeployment.Reviewers.Reviewer.Type.EnterpriseOrOrganization.serializer().descriptor)

@@ -20,4 +20,8 @@ public enum class ImageGenActionEnum(
   ;
 }
 
-internal fun admitsImageGenActionEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ImageGenActionEnum.serializer().descriptor)
+internal fun admitsImageGenActionEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ImageGenActionEnum.serializer().descriptor)

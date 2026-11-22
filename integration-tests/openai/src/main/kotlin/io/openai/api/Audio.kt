@@ -254,25 +254,34 @@ public class Audio internal constructor(
           override fun deserialize(decoder: Decoder): JsonResponse {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            fun admitted(): JsonResponse? = when {
-              admitsCreateTranscriptionResponseDiarizedJson(value, json) -> CaseCreateTranscriptionResponseDiarizedJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseDiarizedJson", CreateTranscriptionResponseDiarizedJson.serializer(), value))
-              admitsCreateTranscriptionResponseVerboseJson(value, json) -> CaseCreateTranscriptionResponseVerboseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseVerboseJson", CreateTranscriptionResponseVerboseJson.serializer(), value))
-              admitsCreateTranscriptionResponseJson(value, json) -> CaseCreateTranscriptionResponseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseJson", CreateTranscriptionResponseJson.serializer(), value))
+            fun admitted(exact: Boolean): JsonResponse? = when {
+              admitsCreateTranscriptionResponseDiarizedJson(value, json, exact) -> CaseCreateTranscriptionResponseDiarizedJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseDiarizedJson", CreateTranscriptionResponseDiarizedJson.serializer(), value))
+              admitsCreateTranscriptionResponseVerboseJson(value, json, exact) -> CaseCreateTranscriptionResponseVerboseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseVerboseJson", CreateTranscriptionResponseVerboseJson.serializer(), value))
+              admitsCreateTranscriptionResponseJson(value, json, exact) -> CaseCreateTranscriptionResponseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseJson", CreateTranscriptionResponseJson.serializer(), value))
               else -> null
             }
             return when {
               value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
               "task" in value -> when {
-                admitsCreateTranscriptionResponseDiarizedJson(value, json) -> CaseCreateTranscriptionResponseDiarizedJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseDiarizedJson", CreateTranscriptionResponseDiarizedJson.serializer(), value))
-                else -> admitted() ?: CaseCreateTranscriptionResponseDiarizedJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseDiarizedJson", CreateTranscriptionResponseDiarizedJson.serializer(), value))
+                admitsCreateTranscriptionResponseDiarizedJson(value, json, true) -> CaseCreateTranscriptionResponseDiarizedJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseDiarizedJson", CreateTranscriptionResponseDiarizedJson.serializer(), value))
+                else -> admitted(true) ?: when {
+                  admitsCreateTranscriptionResponseDiarizedJson(value, json, false) -> CaseCreateTranscriptionResponseDiarizedJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseDiarizedJson", CreateTranscriptionResponseDiarizedJson.serializer(), value))
+                  else -> admitted(false) ?: CaseCreateTranscriptionResponseDiarizedJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseDiarizedJson", CreateTranscriptionResponseDiarizedJson.serializer(), value))
+                }
               }
               "language" in value -> when {
-                admitsCreateTranscriptionResponseVerboseJson(value, json) -> CaseCreateTranscriptionResponseVerboseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseVerboseJson", CreateTranscriptionResponseVerboseJson.serializer(), value))
-                else -> admitted() ?: CaseCreateTranscriptionResponseVerboseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseVerboseJson", CreateTranscriptionResponseVerboseJson.serializer(), value))
+                admitsCreateTranscriptionResponseVerboseJson(value, json, true) -> CaseCreateTranscriptionResponseVerboseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseVerboseJson", CreateTranscriptionResponseVerboseJson.serializer(), value))
+                else -> admitted(true) ?: when {
+                  admitsCreateTranscriptionResponseVerboseJson(value, json, false) -> CaseCreateTranscriptionResponseVerboseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseVerboseJson", CreateTranscriptionResponseVerboseJson.serializer(), value))
+                  else -> admitted(false) ?: CaseCreateTranscriptionResponseVerboseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseVerboseJson", CreateTranscriptionResponseVerboseJson.serializer(), value))
+                }
               }
               else -> when {
-                admitsCreateTranscriptionResponseJson(value, json) -> CaseCreateTranscriptionResponseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseJson", CreateTranscriptionResponseJson.serializer(), value))
-                else -> admitted() ?: CaseCreateTranscriptionResponseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseJson", CreateTranscriptionResponseJson.serializer(), value))
+                admitsCreateTranscriptionResponseJson(value, json, true) -> CaseCreateTranscriptionResponseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseJson", CreateTranscriptionResponseJson.serializer(), value))
+                else -> admitted(true) ?: when {
+                  admitsCreateTranscriptionResponseJson(value, json, false) -> CaseCreateTranscriptionResponseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseJson", CreateTranscriptionResponseJson.serializer(), value))
+                  else -> admitted(false) ?: CaseCreateTranscriptionResponseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseJson", CreateTranscriptionResponseJson.serializer(), value))
+                }
               }
             }
           }
@@ -354,13 +363,17 @@ public class Audio internal constructor(
             return when {
               value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
               "language" in value -> when {
-                admitsCreateTranslationResponseVerboseJson(value, json) -> CaseCreateTranslationResponseVerboseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseVerboseJson", CreateTranslationResponseVerboseJson.serializer(), value))
-                admitsCreateTranslationResponseJson(value, json) -> CaseCreateTranslationResponseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseJson", CreateTranslationResponseJson.serializer(), value))
+                admitsCreateTranslationResponseVerboseJson(value, json, true) -> CaseCreateTranslationResponseVerboseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseVerboseJson", CreateTranslationResponseVerboseJson.serializer(), value))
+                admitsCreateTranslationResponseJson(value, json, true) -> CaseCreateTranslationResponseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseJson", CreateTranslationResponseJson.serializer(), value))
+                admitsCreateTranslationResponseVerboseJson(value, json, false) -> CaseCreateTranslationResponseVerboseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseVerboseJson", CreateTranslationResponseVerboseJson.serializer(), value))
+                admitsCreateTranslationResponseJson(value, json, false) -> CaseCreateTranslationResponseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseJson", CreateTranslationResponseJson.serializer(), value))
                 else -> CaseCreateTranslationResponseVerboseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseVerboseJson", CreateTranslationResponseVerboseJson.serializer(), value))
               }
               else -> when {
-                admitsCreateTranslationResponseJson(value, json) -> CaseCreateTranslationResponseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseJson", CreateTranslationResponseJson.serializer(), value))
-                admitsCreateTranslationResponseVerboseJson(value, json) -> CaseCreateTranslationResponseVerboseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseVerboseJson", CreateTranslationResponseVerboseJson.serializer(), value))
+                admitsCreateTranslationResponseJson(value, json, true) -> CaseCreateTranslationResponseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseJson", CreateTranslationResponseJson.serializer(), value))
+                admitsCreateTranslationResponseVerboseJson(value, json, true) -> CaseCreateTranslationResponseVerboseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseVerboseJson", CreateTranslationResponseVerboseJson.serializer(), value))
+                admitsCreateTranslationResponseJson(value, json, false) -> CaseCreateTranslationResponseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseJson", CreateTranslationResponseJson.serializer(), value))
+                admitsCreateTranslationResponseVerboseJson(value, json, false) -> CaseCreateTranslationResponseVerboseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseVerboseJson", CreateTranslationResponseVerboseJson.serializer(), value))
                 else -> CaseCreateTranslationResponseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseJson", CreateTranslationResponseJson.serializer(), value))
               }
             }

@@ -18,4 +18,8 @@ public enum class ApplyPatchCallStatusParam(
   ;
 }
 
-internal fun admitsApplyPatchCallStatusParam(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ApplyPatchCallStatusParam.serializer().descriptor)
+internal fun admitsApplyPatchCallStatusParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ApplyPatchCallStatusParam.serializer().descriptor)

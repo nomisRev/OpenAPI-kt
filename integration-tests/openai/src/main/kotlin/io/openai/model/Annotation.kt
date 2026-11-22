@@ -75,38 +75,58 @@ public sealed interface Annotation {
   ) : Annotation
 }
 
-internal fun admitsAnnotation(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsAnnotation(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "file_citation" -> admitsAnnotation_FileCitation(body, json)
-    "url_citation" -> admitsAnnotation_UrlCitation(body, json)
-    "container_file_citation" -> admitsAnnotation_ContainerFileCitation(body, json)
-    "file_path" -> admitsAnnotation_FilePath(body, json)
+    "file_citation" -> admitsAnnotation_FileCitation(body, json, exact)
+    "url_citation" -> admitsAnnotation_UrlCitation(body, json, exact)
+    "container_file_citation" -> admitsAnnotation_ContainerFileCitation(body, json, exact)
+    "file_path" -> admitsAnnotation_FilePath(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsAnnotation_FileCitation(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["file_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["index"]) { property -> admitsLong(property) }
-  && admitsRequired(value["filename"]) { property -> admitsString(property, json) }
+internal fun admitsAnnotation_FileCitation(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["file_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["index"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["filename"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "file_id", "index", "filename" -> true; else -> false } }
 
-internal fun admitsAnnotation_UrlCitation(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["start_index"]) { property -> admitsLong(property) }
-  && admitsRequired(value["end_index"]) { property -> admitsLong(property) }
-  && admitsRequired(value["title"]) { property -> admitsString(property, json) }
+internal fun admitsAnnotation_UrlCitation(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["start_index"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["end_index"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["title"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "url", "start_index", "end_index", "title" -> true; else -> false } }
 
-internal fun admitsAnnotation_ContainerFileCitation(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["container_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["file_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["start_index"]) { property -> admitsLong(property) }
-  && admitsRequired(value["end_index"]) { property -> admitsLong(property) }
-  && admitsRequired(value["filename"]) { property -> admitsString(property, json) }
+internal fun admitsAnnotation_ContainerFileCitation(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["container_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["file_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["start_index"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["end_index"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["filename"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "container_id", "file_id", "start_index", "end_index", "filename" -> true; else -> false } }
 
-internal fun admitsAnnotation_FilePath(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["file_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["index"]) { property -> admitsLong(property) }
+internal fun admitsAnnotation_FilePath(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["file_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["index"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "file_id", "index" -> true; else -> false } }

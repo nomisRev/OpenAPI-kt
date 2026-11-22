@@ -14,8 +14,12 @@ public data class IssueCommentEvent(
   public val comment: IssueComment,
 )
 
-internal fun admitsIssueCommentEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["issue"]) { property -> admitsIssue(property, json) }
-  && admitsRequired(value["comment"]) { property -> admitsIssueComment(property, json) }
+internal fun admitsIssueCommentEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["issue"]) { property -> admitsIssue(property, json, exact) }
+  && admitsRequired(value["comment"]) { property -> admitsIssueComment(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "action", "issue", "comment" -> true; else -> false } }

@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -50,28 +51,37 @@ public sealed interface Event {
     override fun deserialize(decoder: Decoder): Event {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-      fun admitted(): Event? = when {
-        admitsLabeled(value, json) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
-        admitsUnlabeled(value, json) -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
-        admitsAssigned(value, json) -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+      fun admitted(exact: Boolean): Event? = when {
+        admitsLabeled(value, json, exact) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+        admitsUnlabeled(value, json, exact) -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+        admitsAssigned(value, json, exact) -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
         else -> null
       }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "label" in value -> when {
           "color" in value -> when {
-            admitsLabeled(value, json) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
-            else -> admitted() ?: CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+            admitsLabeled(value, json, true) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsLabeled(value, json, false) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+              else -> admitted(false) ?: CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+            }
           }
           "by" in value -> when {
-            admitsUnlabeled(value, json) -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
-            else -> admitted() ?: CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+            admitsUnlabeled(value, json, true) -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+            else -> admitted(true) ?: when {
+              admitsUnlabeled(value, json, false) -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+              else -> admitted(false) ?: CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+            }
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [color, by]")
         }
         "assignee" in value -> when {
-          admitsAssigned(value, json) -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
-          else -> admitted() ?: CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+          admitsAssigned(value, json, true) -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+          else -> admitted(true) ?: when {
+            admitsAssigned(value, json, false) -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+            else -> admitted(false) ?: CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+          }
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [label, assignee]")
       }

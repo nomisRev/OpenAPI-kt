@@ -24,4 +24,8 @@ public enum class ClickButtonType(
   ;
 }
 
-internal fun admitsClickButtonType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ClickButtonType.serializer().descriptor)
+internal fun admitsClickButtonType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ClickButtonType.serializer().descriptor)

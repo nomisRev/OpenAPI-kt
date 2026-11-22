@@ -20,4 +20,8 @@ public enum class FunctionCallOutputStatusEnum(
   ;
 }
 
-internal fun admitsFunctionCallOutputStatusEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, FunctionCallOutputStatusEnum.serializer().descriptor)
+internal fun admitsFunctionCallOutputStatusEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, FunctionCallOutputStatusEnum.serializer().descriptor)

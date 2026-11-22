@@ -26,8 +26,12 @@ public data class ValidationErrorSimple(
   public val errors: List<String>? = null,
 )
 
-internal fun admitsValidationErrorSimple(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["message"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["documentation_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsValidationErrorSimple(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["message"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["documentation_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "message", "documentation_url", "errors" -> true; else -> false } }

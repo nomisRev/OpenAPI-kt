@@ -19,7 +19,11 @@ public data class Triangle(
   public val label: String? = null,
 )
 
-internal fun admitsTriangle(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["base"]) { property -> admitsDouble(property, json) }
-  && admitsOptional(value["label"]) { property -> admitsString(property, json) }
+internal fun admitsTriangle(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["base"]) { property -> admitsDouble(property, json, exact) }
+  && admitsOptional(value["label"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "base", "label" -> true; else -> false } }

@@ -19,7 +19,11 @@ public data class Square(
   public val color: String? = null,
 )
 
-internal fun admitsSquare(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["side"]) { property -> admitsDouble(property, json) }
-  && admitsOptional(value["color"]) { property -> admitsString(property, json) }
+internal fun admitsSquare(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["side"]) { property -> admitsDouble(property, json, exact) }
+  && admitsOptional(value["color"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "side", "color" -> true; else -> false } }

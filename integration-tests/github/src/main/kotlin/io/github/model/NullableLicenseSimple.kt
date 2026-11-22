@@ -29,11 +29,15 @@ public data class NullableLicenseSimple(
   public val htmlUrl: String? = null,
 )
 
-internal fun admitsNullableLicenseSimple(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["key"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["url"], json) { property -> admitsString(property, json) }
-  && admitsNullable(value["spdx_id"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["html_url"]) { property -> admitsString(property, json) }
+internal fun admitsNullableLicenseSimple(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["key"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["url"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["spdx_id"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["html_url"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "key", "name", "url", "spdx_id", "node_id", "html_url" -> true; else -> false } }

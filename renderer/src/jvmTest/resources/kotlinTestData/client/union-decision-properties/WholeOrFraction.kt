@@ -50,8 +50,10 @@ public sealed interface WholeOrFraction {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val total = value["total"]) {
         null, JsonNull -> when {
-          admitsWhole(value, json) -> CaseWhole(json.decodeCase("WholeOrFraction", "CaseWhole", Whole.serializer(), value))
-          admitsFraction(value, json) -> CaseFraction(json.decodeCase("WholeOrFraction", "CaseFraction", Fraction.serializer(), value))
+          admitsWhole(value, json, true) -> CaseWhole(json.decodeCase("WholeOrFraction", "CaseWhole", Whole.serializer(), value))
+          admitsFraction(value, json, true) -> CaseFraction(json.decodeCase("WholeOrFraction", "CaseFraction", Fraction.serializer(), value))
+          admitsWhole(value, json, false) -> CaseWhole(json.decodeCase("WholeOrFraction", "CaseWhole", Whole.serializer(), value))
+          admitsFraction(value, json, false) -> CaseFraction(json.decodeCase("WholeOrFraction", "CaseFraction", Fraction.serializer(), value))
           else -> CaseWhole(json.decodeCase("WholeOrFraction", "CaseWhole", Whole.serializer(), value))
         }
         else -> when {

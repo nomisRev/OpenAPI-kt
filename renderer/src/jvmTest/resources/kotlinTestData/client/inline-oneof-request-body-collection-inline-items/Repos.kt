@@ -149,14 +149,26 @@ public class Repos internal constructor(
   }
 }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsStrings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "labels" }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsNames(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(item, json) } == true }
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsNames(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "labels" }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "name" }

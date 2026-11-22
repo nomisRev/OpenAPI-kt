@@ -68,22 +68,34 @@ public data class Pet(
   }
 }
 
-internal fun admitsPet(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["age"]) { property -> admitsInt(property) }
-  && admitsNullable(value["tag"], json) { property -> admitsString(property, json) }
-  && admitsOptional(value["nick"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["home"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["weight"]) { property -> admitsDouble(property, json) }
-  && admitsRequired(value["state"]) { property -> admitsColor(property, json) }
-  && admitsOptionalEnum(value["mood"], json) { property -> admitsColor(property, json) }
-  && admitsNullableEnum(value["maybeMood"], json) { property -> admitsPet_MaybeMood(property, json) }
-  && admitsOptionalEnum(value["laterMood"], json) { property -> admitsPet_LaterMood(property, json) }
-  && admitsOptional(value["owner"]) { property -> admitsOwner(property, json) }
-  && admitsOptional(value["toys"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["scores"]) { property -> (property as? JsonObject)?.values?.all { item -> admitsInt(item) } == true }
+internal fun admitsPet(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["age"]) { property -> admitsInt(property, exact) }
+  && admitsNullable(value["tag"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["nick"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["home"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["weight"]) { property -> admitsDouble(property, json, exact) }
+  && admitsRequired(value["state"]) { property -> admitsColor(property, json, exact) }
+  && admitsOptionalEnum(value["mood"], json, exact) { property -> admitsColor(property, json, exact) }
+  && admitsNullableEnum(value["maybeMood"], json, exact) { property -> admitsPet_MaybeMood(property, json, exact) }
+  && admitsOptionalEnum(value["laterMood"], json, exact) { property -> admitsPet_LaterMood(property, json, exact) }
+  && admitsOptional(value["owner"]) { property -> admitsOwner(property, json, exact) }
+  && admitsOptional(value["toys"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["scores"]) { property -> (property as? JsonObject)?.values?.all { item -> admitsInt(item, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "name", "age", "tag", "nick", "home", "weight", "state", "mood", "maybeMood", "laterMood", "owner", "toys", "scores", "anything" -> true; else -> false } }
 
-internal fun admitsPet_LaterMood(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Pet.LaterMood.serializer().descriptor)
+internal fun admitsPet_LaterMood(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Pet.LaterMood.serializer().descriptor)
 
-internal fun admitsPet_MaybeMood(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Pet.MaybeMood.serializer().descriptor)
+internal fun admitsPet_MaybeMood(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Pet.MaybeMood.serializer().descriptor)

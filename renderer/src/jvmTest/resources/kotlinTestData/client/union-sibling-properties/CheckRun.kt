@@ -164,16 +164,32 @@ public sealed interface CheckRun {
   }
 }
 
-internal fun admitsCheckRun_Completed(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["status"]) { property -> admitsCheckRun_Completed_Status(property, json) }
-  && admitsRequired(value["conclusion"]) { property -> admitsString(property, json) }
+internal fun admitsCheckRun_Completed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["status"]) { property -> admitsCheckRun_Completed_Status(property, json, exact) }
+  && admitsRequired(value["conclusion"]) { property -> admitsString(property, json, exact) }
 
-internal fun admitsCheckRun_Completed_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRun.Completed.Status.serializer().descriptor)
+internal fun admitsCheckRun_Completed_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CheckRun.Completed.Status.serializer().descriptor)
 
-internal fun admitsCheckRun_QueuedOrInProgress(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["status"], json) { property -> admitsCheckRun_QueuedOrInProgress_Status(property, json) }
-  && admitsOptional(value["conclusion"]) { property -> admitsString(property, json) }
+internal fun admitsCheckRun_QueuedOrInProgress(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["status"], json, exact) { property -> admitsCheckRun_QueuedOrInProgress_Status(property, json, exact) }
+  && admitsOptional(value["conclusion"]) { property -> admitsString(property, json, exact) }
 
-internal fun admitsCheckRun_QueuedOrInProgress_Status(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CheckRun.QueuedOrInProgress.Status.serializer().descriptor)
+internal fun admitsCheckRun_QueuedOrInProgress_Status(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CheckRun.QueuedOrInProgress.Status.serializer().descriptor)

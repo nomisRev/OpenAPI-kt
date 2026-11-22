@@ -49,7 +49,7 @@ public sealed interface NamesOrValues {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when {
-        (value as? JsonArray)?.all { item -> admitsString(item, json) } == true -> CaseStrings(json.decodeCase("NamesOrValues", "CaseStrings", ListSerializer(String.serializer()), value))
+        (value as? JsonArray)?.all { item -> admitsString(item, json, false) } == true -> CaseStrings(json.decodeCase("NamesOrValues", "CaseStrings", ListSerializer(String.serializer()), value))
         else -> CaseJsonElements(json.decodeCase("NamesOrValues", "CaseJsonElements", JsonArray.serializer(), value))
       }
     }

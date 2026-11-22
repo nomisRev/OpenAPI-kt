@@ -53,13 +53,17 @@ public sealed interface ReadyToPay {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "amount" in value -> when {
-          admitsReadyToPay_Amount(value, json) -> json.decodeCase("ReadyToPay", "Amount", Amount.serializer(), value)
-          admitsReadyToPay_Items(value, json) -> json.decodeCase("ReadyToPay", "Items", Items.serializer(), value)
+          admitsReadyToPay_Amount(value, json, true) -> json.decodeCase("ReadyToPay", "Amount", Amount.serializer(), value)
+          admitsReadyToPay_Items(value, json, true) -> json.decodeCase("ReadyToPay", "Items", Items.serializer(), value)
+          admitsReadyToPay_Amount(value, json, false) -> json.decodeCase("ReadyToPay", "Amount", Amount.serializer(), value)
+          admitsReadyToPay_Items(value, json, false) -> json.decodeCase("ReadyToPay", "Items", Items.serializer(), value)
           else -> json.decodeCase("ReadyToPay", "Amount", Amount.serializer(), value)
         }
         "items" in value -> when {
-          admitsReadyToPay_Items(value, json) -> json.decodeCase("ReadyToPay", "Items", Items.serializer(), value)
-          admitsReadyToPay_Amount(value, json) -> json.decodeCase("ReadyToPay", "Amount", Amount.serializer(), value)
+          admitsReadyToPay_Items(value, json, true) -> json.decodeCase("ReadyToPay", "Items", Items.serializer(), value)
+          admitsReadyToPay_Amount(value, json, true) -> json.decodeCase("ReadyToPay", "Amount", Amount.serializer(), value)
+          admitsReadyToPay_Items(value, json, false) -> json.decodeCase("ReadyToPay", "Items", Items.serializer(), value)
+          admitsReadyToPay_Amount(value, json, false) -> json.decodeCase("ReadyToPay", "Amount", Amount.serializer(), value)
           else -> json.decodeCase("ReadyToPay", "Items", Items.serializer(), value)
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [amount, items]")
@@ -75,12 +79,20 @@ public sealed interface ReadyToPay {
   }
 }
 
-internal fun admitsReadyToPay_Amount(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["websiteId"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["amount"]) { property -> admitsDouble(property, json) }
+internal fun admitsReadyToPay_Amount(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["websiteId"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["amount"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "websiteId", "amount" -> true; else -> false } }
 
-internal fun admitsReadyToPay_Items(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["websiteId"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["items"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsReadyToPay_Items(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["websiteId"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["items"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "websiteId", "items" -> true; else -> false } }

@@ -12,6 +12,10 @@ public data class Token(
   public val token: String,
 )
 
-internal fun admitsToken(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["token"]) { property -> admitsString(property, json) }
+internal fun admitsToken(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["token"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "token" }

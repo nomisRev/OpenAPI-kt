@@ -48,21 +48,29 @@ public data class ReleaseAsset(
   }
 }
 
-internal fun admitsReleaseAsset(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["browser_download_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["label"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["state"]) { property -> admitsReleaseAsset_State(property, json) }
-  && admitsRequired(value["content_type"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["size"]) { property -> admitsLong(property) }
-  && admitsNullable(value["digest"], json) { property -> admitsString(property, json) }
-  && admitsRequired(value["download_count"]) { property -> admitsLong(property) }
-  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["uploader"], json) { property -> admitsNullableSimpleUser(property, json) }
+internal fun admitsReleaseAsset(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["browser_download_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["label"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["state"]) { property -> admitsReleaseAsset_State(property, json, exact) }
+  && admitsRequired(value["content_type"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["size"]) { property -> admitsLong(property, exact) }
+  && admitsNullable(value["digest"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["download_count"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["uploader"], json, exact) { property -> admitsNullableSimpleUser(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "url", "browser_download_url", "id", "node_id", "name", "label", "state", "content_type", "size", "digest", "download_count", "created_at", "updated_at", "uploader" -> true; else -> false } }
 
-internal fun admitsReleaseAsset_State(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ReleaseAsset.State.serializer().descriptor)
+internal fun admitsReleaseAsset_State(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ReleaseAsset.State.serializer().descriptor)

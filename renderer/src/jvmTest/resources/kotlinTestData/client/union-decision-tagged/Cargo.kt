@@ -64,7 +64,7 @@ public sealed interface Cargo {
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "crate" -> json.decodeCase("Cargo", "Crate", Crate.serializer(), value)
         else -> when {
-          "type" !in value || admitsCargo_CaseElse(value, json) -> json.decodeCase("Cargo", "CaseElse", CaseElse.serializer(), value)
+          "type" !in value || admitsCargo_CaseElse(value, json, false) -> json.decodeCase("Cargo", "CaseElse", CaseElse.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [crate]")
         }
       }
@@ -79,13 +79,25 @@ public sealed interface Cargo {
   }
 }
 
-internal fun admitsCargo_Crate(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsCargo_Crate_Type(property, json) }
-  && admitsOptional(value["label"]) { property -> admitsString(property, json) }
+internal fun admitsCargo_Crate(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsCargo_Crate_Type(property, json, exact) }
+  && admitsOptional(value["label"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "label" -> true; else -> false } }
 
-internal fun admitsCargo_Crate_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Cargo.Crate.Type.serializer().descriptor)
+internal fun admitsCargo_Crate_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Cargo.Crate.Type.serializer().descriptor)
 
-internal fun admitsCargo_CaseElse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["weight"]) { property -> admitsDouble(property, json) }
+internal fun admitsCargo_CaseElse(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["weight"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "weight" }

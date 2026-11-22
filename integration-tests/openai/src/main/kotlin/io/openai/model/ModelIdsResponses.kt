@@ -92,12 +92,20 @@ public sealed interface ModelIdsResponses {
   }
 }
 
-internal fun admitsModelIdsResponses(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsModelIdsResponses(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (!(value is JsonPrimitive && value.isString)) return false
   return when (value.content) {
-    "o1-pro", "o1-pro-2025-03-19", "o3-pro", "o3-pro-2025-06-10", "o3-deep-research", "o3-deep-research-2025-06-26", "o4-mini-deep-research", "o4-mini-deep-research-2025-06-26", "computer-use-preview", "computer-use-preview-2025-03-11", "gpt-5-codex", "gpt-5-pro", "gpt-5-pro-2025-10-06", "gpt-5.1-codex-max" -> admitsModelIdsResponses_ResponsesOnlyModel(value, json)
-    else -> admitsModelIdsShared(value, json)
+    "o1-pro", "o1-pro-2025-03-19", "o3-pro", "o3-pro-2025-06-10", "o3-deep-research", "o3-deep-research-2025-06-26", "o4-mini-deep-research", "o4-mini-deep-research-2025-06-26", "computer-use-preview", "computer-use-preview-2025-03-11", "gpt-5-codex", "gpt-5-pro", "gpt-5-pro-2025-10-06", "gpt-5.1-codex-max" -> admitsModelIdsResponses_ResponsesOnlyModel(value, json, exact)
+    else -> admitsModelIdsShared(value, json, exact)
   }
 }
 
-internal fun admitsModelIdsResponses_ResponsesOnlyModel(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ModelIdsResponses.ResponsesOnlyModel.serializer().descriptor)
+internal fun admitsModelIdsResponses_ResponsesOnlyModel(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ModelIdsResponses.ResponsesOnlyModel.serializer().descriptor)

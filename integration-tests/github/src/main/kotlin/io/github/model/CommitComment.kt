@@ -42,19 +42,23 @@ public data class CommitComment(
   public val reactions: ReactionRollup? = null,
 )
 
-internal fun admitsCommitComment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["html_url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["url"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsRequired(value["node_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["body"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["path"], json) { property -> admitsString(property, json) }
-  && admitsNullable(value["position"], json) { property -> admitsLong(property) }
-  && admitsNullable(value["line"], json) { property -> admitsLong(property) }
-  && admitsRequired(value["commit_id"]) { property -> admitsString(property, json) }
-  && admitsNullable(value["user"], json) { property -> admitsNullableSimpleUser(property, json) }
-  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json) }
-  && admitsRequired(value["author_association"]) { property -> admitsAuthorAssociation(property, json) }
-  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json) }
+internal fun admitsCommitComment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["html_url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["node_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["body"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["path"], json, exact) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["position"], json, exact) { property -> admitsLong(property, exact) }
+  && admitsNullable(value["line"], json, exact) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["commit_id"]) { property -> admitsString(property, json, exact) }
+  && admitsNullable(value["user"], json, exact) { property -> admitsNullableSimpleUser(property, json, exact) }
+  && admitsRequired(value["created_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["updated_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsRequired(value["author_association"]) { property -> admitsAuthorAssociation(property, json, exact) }
+  && admitsOptional(value["reactions"]) { property -> admitsReactionRollup(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "html_url", "url", "id", "node_id", "body", "path", "position", "line", "commit_id", "user", "created_at", "updated_at", "author_association", "reactions" -> true; else -> false } }

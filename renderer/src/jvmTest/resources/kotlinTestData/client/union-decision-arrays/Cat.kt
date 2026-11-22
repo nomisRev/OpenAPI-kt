@@ -12,6 +12,10 @@ public data class Cat(
   public val meow: String,
 )
 
-internal fun admitsCat(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["meow"]) { property -> admitsString(property, json) }
+internal fun admitsCat(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["meow"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "meow" }

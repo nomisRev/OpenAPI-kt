@@ -46,13 +46,17 @@ public sealed interface Shape {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "radius" in value -> when {
-          admitsCircle(value, json) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
-          admitsSquare(value, json) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+          admitsCircle(value, json, true) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+          admitsSquare(value, json, true) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+          admitsCircle(value, json, false) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+          admitsSquare(value, json, false) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
           else -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
         }
         "side" in value -> when {
-          admitsSquare(value, json) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
-          admitsCircle(value, json) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+          admitsSquare(value, json, true) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+          admitsCircle(value, json, true) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+          admitsSquare(value, json, false) -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
+          admitsCircle(value, json, false) -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
           else -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
         }
         else -> throw UnionSerializationException(value, "expected one of the keys [radius, side]")

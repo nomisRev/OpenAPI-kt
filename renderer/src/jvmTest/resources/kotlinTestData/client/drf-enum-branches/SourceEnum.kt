@@ -18,4 +18,8 @@ public enum class SourceEnum(
   ;
 }
 
-internal fun admitsSourceEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, SourceEnum.serializer().descriptor)
+internal fun admitsSourceEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, SourceEnum.serializer().descriptor)

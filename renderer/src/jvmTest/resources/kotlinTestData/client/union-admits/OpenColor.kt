@@ -63,10 +63,14 @@ public sealed interface OpenColor {
   }
 }
 
-internal fun admitsOpenColor(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsOpenColor(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (!(value is JsonPrimitive && value.isString)) return false
   return when (value.content) {
-    "red", "green" -> admitsColor(value, json)
-    else -> admitsString(value, json)
+    "red", "green" -> admitsColor(value, json, exact)
+    else -> admitsString(value, json, exact)
   }
 }

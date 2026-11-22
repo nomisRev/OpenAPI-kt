@@ -66,24 +66,40 @@ public data class AutoCodeInterpreterToolParam(
   }
 }
 
-internal fun admitsAutoCodeInterpreterToolParam(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsAutoCodeInterpreterToolParam_Type(property, json) }
-  && admitsOptional(value["file_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptionalEnum(value["memory_limit"], json) { property -> admitsContainerMemoryLimit(property, json) }
-  && admitsOptional(value["network_policy"]) { property -> admitsAutoCodeInterpreterToolParam_NetworkPolicy(property, json) }
+internal fun admitsAutoCodeInterpreterToolParam(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsAutoCodeInterpreterToolParam_Type(property, json, exact) }
+  && admitsOptional(value["file_ids"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptionalEnum(value["memory_limit"], json, exact) { property -> admitsContainerMemoryLimit(property, json, exact) }
+  && admitsOptional(value["network_policy"]) { property -> admitsAutoCodeInterpreterToolParam_NetworkPolicy(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "file_ids", "memory_limit", "network_policy" -> true; else -> false } }
 
-internal fun admitsAutoCodeInterpreterToolParam_NetworkPolicy(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsAutoCodeInterpreterToolParam_NetworkPolicy(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
     "disabled" -> admitsUnit(body, json)
-    "allowlist" -> admitsAutoCodeInterpreterToolParam_NetworkPolicy_Allowlist(body, json)
+    "allowlist" -> admitsAutoCodeInterpreterToolParam_NetworkPolicy_Allowlist(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsAutoCodeInterpreterToolParam_NetworkPolicy_Allowlist(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["allowed_domains"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["domain_secrets"]) { property -> (property as? JsonArray)?.all { item -> admitsContainerNetworkPolicyDomainSecretParam(item, json) } == true }
+internal fun admitsAutoCodeInterpreterToolParam_NetworkPolicy_Allowlist(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["allowed_domains"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["domain_secrets"]) { property -> (property as? JsonArray)?.all { item -> admitsContainerNetworkPolicyDomainSecretParam(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "allowed_domains", "domain_secrets" -> true; else -> false } }
 
-internal fun admitsAutoCodeInterpreterToolParam_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, AutoCodeInterpreterToolParam.Type.serializer().descriptor)
+internal fun admitsAutoCodeInterpreterToolParam_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, AutoCodeInterpreterToolParam.Type.serializer().descriptor)

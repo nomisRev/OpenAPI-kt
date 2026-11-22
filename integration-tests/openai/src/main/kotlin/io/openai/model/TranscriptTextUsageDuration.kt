@@ -27,9 +27,17 @@ public data class TranscriptTextUsageDuration(
   }
 }
 
-internal fun admitsTranscriptTextUsageDuration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsTranscriptTextUsageDuration_Type(property, json) }
-  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json) }
+internal fun admitsTranscriptTextUsageDuration(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsTranscriptTextUsageDuration_Type(property, json, exact) }
+  && admitsRequired(value["seconds"]) { property -> admitsDouble(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "seconds" -> true; else -> false } }
 
-internal fun admitsTranscriptTextUsageDuration_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, TranscriptTextUsageDuration.Type.serializer().descriptor)
+internal fun admitsTranscriptTextUsageDuration_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, TranscriptTextUsageDuration.Type.serializer().descriptor)

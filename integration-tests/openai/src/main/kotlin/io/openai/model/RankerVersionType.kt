@@ -18,4 +18,8 @@ public enum class RankerVersionType(
   ;
 }
 
-internal fun admitsRankerVersionType(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, RankerVersionType.serializer().descriptor)
+internal fun admitsRankerVersionType(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, RankerVersionType.serializer().descriptor)

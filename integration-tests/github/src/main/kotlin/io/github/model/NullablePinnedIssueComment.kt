@@ -19,7 +19,11 @@ public data class NullablePinnedIssueComment(
   public val pinnedBy: NullableSimpleUser?,
 )
 
-internal fun admitsNullablePinnedIssueComment(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["pinned_at"]) { property -> admitsInstant(property, json) }
-  && admitsNullable(value["pinned_by"], json) { property -> admitsNullableSimpleUser(property, json) }
+internal fun admitsNullablePinnedIssueComment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["pinned_at"]) { property -> admitsInstant(property, json, exact) }
+  && admitsNullable(value["pinned_by"], json, exact) { property -> admitsNullableSimpleUser(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "pinned_at", "pinned_by" -> true; else -> false } }

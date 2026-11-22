@@ -31,12 +31,16 @@ public data class PullRequestEvent(
   public val labels: List<Label>? = null,
 )
 
-internal fun admitsPullRequestEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["number"]) { property -> admitsLong(property) }
-  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestMinimal(property, json) }
-  && admitsOptional(value["assignee"]) { property -> admitsSimpleUser(property, json) }
-  && admitsOptional(value["assignees"]) { property -> (property as? JsonArray)?.all { item -> admitsSimpleUser(item, json) } == true }
-  && admitsOptional(value["label"]) { property -> admitsLabel(property, json) }
-  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsLabel(item, json) } == true }
+internal fun admitsPullRequestEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["number"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["pull_request"]) { property -> admitsPullRequestMinimal(property, json, exact) }
+  && admitsOptional(value["assignee"]) { property -> admitsSimpleUser(property, json, exact) }
+  && admitsOptional(value["assignees"]) { property -> (property as? JsonArray)?.all { item -> admitsSimpleUser(item, json, exact) } == true }
+  && admitsOptional(value["label"]) { property -> admitsLabel(property, json, exact) }
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsLabel(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "action", "number", "pull_request", "assignee", "assignees", "label", "labels" -> true; else -> false } }

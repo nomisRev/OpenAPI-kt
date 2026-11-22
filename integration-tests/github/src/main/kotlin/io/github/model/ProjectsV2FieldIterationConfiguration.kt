@@ -42,14 +42,22 @@ public data class ProjectsV2FieldIterationConfiguration(
   )
 }
 
-internal fun admitsProjectsV2FieldIterationConfiguration(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["start_date"]) { property -> admitsLocalDate(property, json) }
-  && admitsOptional(value["duration"]) { property -> admitsLong(property) }
-  && admitsOptional(value["iterations"]) { property -> (property as? JsonArray)?.all { item -> admitsProjectsV2FieldIterationConfiguration_Iterations(item, json) } == true }
+internal fun admitsProjectsV2FieldIterationConfiguration(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["start_date"]) { property -> admitsLocalDate(property, json, exact) }
+  && admitsOptional(value["duration"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["iterations"]) { property -> (property as? JsonArray)?.all { item -> admitsProjectsV2FieldIterationConfiguration_Iterations(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "start_date", "duration", "iterations" -> true; else -> false } }
 
-internal fun admitsProjectsV2FieldIterationConfiguration_Iterations(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["title"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["start_date"]) { property -> admitsLocalDate(property, json) }
-  && admitsOptional(value["duration"]) { property -> admitsLong(property) }
+internal fun admitsProjectsV2FieldIterationConfiguration_Iterations(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["title"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["start_date"]) { property -> admitsLocalDate(property, json, exact) }
+  && admitsOptional(value["duration"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "title", "start_date", "duration" -> true; else -> false } }

@@ -38,10 +38,18 @@ public data class ComputerScreenshotImage(
   }
 }
 
-internal fun admitsComputerScreenshotImage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsComputerScreenshotImage_Type(property, json) }
-  && admitsOptional(value["image_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
+internal fun admitsComputerScreenshotImage(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsComputerScreenshotImage_Type(property, json, exact) }
+  && admitsOptional(value["image_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "image_url", "file_id" -> true; else -> false } }
 
-internal fun admitsComputerScreenshotImage_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, ComputerScreenshotImage.Type.serializer().descriptor)
+internal fun admitsComputerScreenshotImage_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, ComputerScreenshotImage.Type.serializer().descriptor)

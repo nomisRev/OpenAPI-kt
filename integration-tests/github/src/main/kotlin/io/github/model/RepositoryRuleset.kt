@@ -90,23 +90,31 @@ public data class RepositoryRuleset(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "repository_name" in value -> when {
-            admitsOrgRulesetConditions(value, json) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
-            admitsRepositoryRulesetConditions(value, json) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
+            admitsOrgRulesetConditions(value, json, true) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+            admitsRepositoryRulesetConditions(value, json, true) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
+            admitsOrgRulesetConditions(value, json, false) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+            admitsRepositoryRulesetConditions(value, json, false) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
             else -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
           }
           "repository_id" in value -> when {
-            admitsOrgRulesetConditions(value, json) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
-            admitsRepositoryRulesetConditions(value, json) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
+            admitsOrgRulesetConditions(value, json, true) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+            admitsRepositoryRulesetConditions(value, json, true) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
+            admitsOrgRulesetConditions(value, json, false) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+            admitsRepositoryRulesetConditions(value, json, false) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
             else -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
           }
           "repository_property" in value -> when {
-            admitsOrgRulesetConditions(value, json) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
-            admitsRepositoryRulesetConditions(value, json) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
+            admitsOrgRulesetConditions(value, json, true) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+            admitsRepositoryRulesetConditions(value, json, true) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
+            admitsOrgRulesetConditions(value, json, false) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+            admitsRepositoryRulesetConditions(value, json, false) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
             else -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
           }
           else -> when {
-            admitsRepositoryRulesetConditions(value, json) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
-            admitsOrgRulesetConditions(value, json) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+            admitsRepositoryRulesetConditions(value, json, true) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
+            admitsOrgRulesetConditions(value, json, true) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+            admitsRepositoryRulesetConditions(value, json, false) -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
+            admitsOrgRulesetConditions(value, json, false) -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
             else -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
           }
         }

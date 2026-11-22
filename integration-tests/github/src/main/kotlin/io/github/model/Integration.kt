@@ -87,13 +87,17 @@ public data class Integration(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "login" in value -> when {
-            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("Integration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
-            admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("Integration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("Integration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json, true) -> CaseEnterprise(json.decodeCase("Integration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("Integration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json, false) -> CaseEnterprise(json.decodeCase("Integration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
             else -> CaseSimpleUser(json.decodeCase("Integration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
           }
           "slug" in value -> when {
-            admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("Integration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
-            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("Integration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json, true) -> CaseEnterprise(json.decodeCase("Integration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json, true) -> CaseSimpleUser(json.decodeCase("Integration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json, false) -> CaseEnterprise(json.decodeCase("Integration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json, false) -> CaseSimpleUser(json.decodeCase("Integration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
             else -> CaseEnterprise(json.decodeCase("Integration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")

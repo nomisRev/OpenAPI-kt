@@ -59,6 +59,10 @@ public data class CountBag(
   }
 }
 
-internal fun admitsCountBag(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
-  && value.all { entry -> entry.key == "name" || admitsLong(entry.value) }
+internal fun admitsCountBag(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
+  && value.all { entry -> entry.key == "name" || admitsLong(entry.value, exact) }

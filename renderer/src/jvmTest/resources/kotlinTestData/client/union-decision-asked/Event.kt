@@ -47,8 +47,10 @@ public sealed interface Event {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
-        admitsTimed(value, json) -> CaseTimed(json.decodeCase("Event", "CaseTimed", Timed.serializer(), value))
-        admitsLabeled(value, json) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+        admitsTimed(value, json, true) -> CaseTimed(json.decodeCase("Event", "CaseTimed", Timed.serializer(), value))
+        admitsLabeled(value, json, true) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+        admitsTimed(value, json, false) -> CaseTimed(json.decodeCase("Event", "CaseTimed", Timed.serializer(), value))
+        admitsLabeled(value, json, false) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a value that one of [CaseTimed, CaseLabeled] admits")
       }
     }
@@ -62,11 +64,15 @@ public sealed interface Event {
   }
 }
 
-internal fun admitsEvent(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when {
-    admitsTimed(value, json) -> true
-    admitsLabeled(value, json) -> true
+    admitsTimed(value, json, exact) -> true
+    admitsLabeled(value, json, exact) -> true
     else -> false
   }
 }

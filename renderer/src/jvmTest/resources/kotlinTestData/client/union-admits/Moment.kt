@@ -13,4 +13,8 @@ public value class Moment(
   public val `value`: Instant,
 )
 
-internal fun admitsMoment(`value`: JsonElement, json: Json): Boolean = admitsInstant(value, json)
+internal fun admitsMoment(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsInstant(value, json, exact)

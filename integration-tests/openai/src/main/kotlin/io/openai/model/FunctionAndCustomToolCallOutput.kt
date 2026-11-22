@@ -62,28 +62,44 @@ public sealed interface FunctionAndCustomToolCallOutput {
   ) : FunctionAndCustomToolCallOutput
 }
 
-internal fun admitsFunctionAndCustomToolCallOutput(`value`: JsonElement, json: Json): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
+internal fun admitsFunctionAndCustomToolCallOutput(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject && JsonObject(value - "type").let { body ->
   when (admitsTag(value, "type")) {
-    "input_text" -> admitsFunctionAndCustomToolCallOutput_InputText(body, json)
-    "input_image" -> admitsFunctionAndCustomToolCallOutput_InputImage(body, json)
-    "input_file" -> admitsFunctionAndCustomToolCallOutput_InputFile(body, json)
+    "input_text" -> admitsFunctionAndCustomToolCallOutput_InputText(body, json, exact)
+    "input_image" -> admitsFunctionAndCustomToolCallOutput_InputImage(body, json, exact)
+    "input_file" -> admitsFunctionAndCustomToolCallOutput_InputFile(body, json, exact)
     else -> false
   }
 }
 
-internal fun admitsFunctionAndCustomToolCallOutput_InputText(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsFunctionAndCustomToolCallOutput_InputText(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "text" }
 
-internal fun admitsFunctionAndCustomToolCallOutput_InputImage(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["image_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["detail"]) { property -> admitsImageDetail(property, json) }
+internal fun admitsFunctionAndCustomToolCallOutput_InputImage(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["image_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["detail"]) { property -> admitsImageDetail(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "image_url", "file_id", "detail" -> true; else -> false } }
 
-internal fun admitsFunctionAndCustomToolCallOutput_InputFile(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["file_id"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["filename"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["file_data"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["file_url"]) { property -> admitsString(property, json) }
+internal fun admitsFunctionAndCustomToolCallOutput_InputFile(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["file_id"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["filename"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["file_data"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["file_url"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "file_id", "filename", "file_data", "file_url" -> true; else -> false } }

@@ -52,13 +52,17 @@ public sealed interface PetsOrPuppies {
         else -> when {
           first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
           value.any { it is JsonObject && "tricks" in it } -> when {
-            (value as? JsonArray)?.all { item -> admitsPuppy(item, json) } == true -> CasePuppyList(json.decodeCase("PetsOrPuppies", "CasePuppyList", ListSerializer(Puppy.serializer()), value))
-            (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("PetsOrPuppies", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPuppy(item, json, true) } == true -> CasePuppyList(json.decodeCase("PetsOrPuppies", "CasePuppyList", ListSerializer(Puppy.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json, true) } == true -> CasePetList(json.decodeCase("PetsOrPuppies", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPuppy(item, json, false) } == true -> CasePuppyList(json.decodeCase("PetsOrPuppies", "CasePuppyList", ListSerializer(Puppy.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json, false) } == true -> CasePetList(json.decodeCase("PetsOrPuppies", "CasePetList", ListSerializer(Pet.serializer()), value))
             else -> CasePuppyList(json.decodeCase("PetsOrPuppies", "CasePuppyList", ListSerializer(Puppy.serializer()), value))
           }
           else -> when {
-            (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("PetsOrPuppies", "CasePetList", ListSerializer(Pet.serializer()), value))
-            (value as? JsonArray)?.all { item -> admitsPuppy(item, json) } == true -> CasePuppyList(json.decodeCase("PetsOrPuppies", "CasePuppyList", ListSerializer(Puppy.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json, true) } == true -> CasePetList(json.decodeCase("PetsOrPuppies", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPuppy(item, json, true) } == true -> CasePuppyList(json.decodeCase("PetsOrPuppies", "CasePuppyList", ListSerializer(Puppy.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json, false) } == true -> CasePetList(json.decodeCase("PetsOrPuppies", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPuppy(item, json, false) } == true -> CasePuppyList(json.decodeCase("PetsOrPuppies", "CasePuppyList", ListSerializer(Puppy.serializer()), value))
             else -> CasePetList(json.decodeCase("PetsOrPuppies", "CasePetList", ListSerializer(Pet.serializer()), value))
           }
         }

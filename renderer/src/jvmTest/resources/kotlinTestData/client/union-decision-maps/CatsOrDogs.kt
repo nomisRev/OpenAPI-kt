@@ -53,13 +53,17 @@ public sealed interface CatsOrDogs {
         else -> when {
           first !is JsonObject -> throw UnionSerializationException(value, "expected the first value to be an object")
           "meows" in first -> when {
-            (value as? JsonObject)?.values?.all { item -> admitsCat(item, json) } == true -> CaseCatListMap(json.decodeCase("CatsOrDogs", "CaseCatListMap", MapSerializer(String.serializer(), Cat.serializer()), value))
-            (value as? JsonObject)?.values?.all { item -> admitsDog(item, json) } == true -> CaseDogListMap(json.decodeCase("CatsOrDogs", "CaseDogListMap", MapSerializer(String.serializer(), Dog.serializer()), value))
+            (value as? JsonObject)?.values?.all { item -> admitsCat(item, json, true) } == true -> CaseCatListMap(json.decodeCase("CatsOrDogs", "CaseCatListMap", MapSerializer(String.serializer(), Cat.serializer()), value))
+            (value as? JsonObject)?.values?.all { item -> admitsDog(item, json, true) } == true -> CaseDogListMap(json.decodeCase("CatsOrDogs", "CaseDogListMap", MapSerializer(String.serializer(), Dog.serializer()), value))
+            (value as? JsonObject)?.values?.all { item -> admitsCat(item, json, false) } == true -> CaseCatListMap(json.decodeCase("CatsOrDogs", "CaseCatListMap", MapSerializer(String.serializer(), Cat.serializer()), value))
+            (value as? JsonObject)?.values?.all { item -> admitsDog(item, json, false) } == true -> CaseDogListMap(json.decodeCase("CatsOrDogs", "CaseDogListMap", MapSerializer(String.serializer(), Dog.serializer()), value))
             else -> CaseCatListMap(json.decodeCase("CatsOrDogs", "CaseCatListMap", MapSerializer(String.serializer(), Cat.serializer()), value))
           }
           "barks" in first -> when {
-            (value as? JsonObject)?.values?.all { item -> admitsDog(item, json) } == true -> CaseDogListMap(json.decodeCase("CatsOrDogs", "CaseDogListMap", MapSerializer(String.serializer(), Dog.serializer()), value))
-            (value as? JsonObject)?.values?.all { item -> admitsCat(item, json) } == true -> CaseCatListMap(json.decodeCase("CatsOrDogs", "CaseCatListMap", MapSerializer(String.serializer(), Cat.serializer()), value))
+            (value as? JsonObject)?.values?.all { item -> admitsDog(item, json, true) } == true -> CaseDogListMap(json.decodeCase("CatsOrDogs", "CaseDogListMap", MapSerializer(String.serializer(), Dog.serializer()), value))
+            (value as? JsonObject)?.values?.all { item -> admitsCat(item, json, true) } == true -> CaseCatListMap(json.decodeCase("CatsOrDogs", "CaseCatListMap", MapSerializer(String.serializer(), Cat.serializer()), value))
+            (value as? JsonObject)?.values?.all { item -> admitsDog(item, json, false) } == true -> CaseDogListMap(json.decodeCase("CatsOrDogs", "CaseDogListMap", MapSerializer(String.serializer(), Dog.serializer()), value))
+            (value as? JsonObject)?.values?.all { item -> admitsCat(item, json, false) } == true -> CaseCatListMap(json.decodeCase("CatsOrDogs", "CaseCatListMap", MapSerializer(String.serializer(), Cat.serializer()), value))
             else -> CaseDogListMap(json.decodeCase("CatsOrDogs", "CaseDogListMap", MapSerializer(String.serializer(), Dog.serializer()), value))
           }
           else -> throw UnionSerializationException(value, "expected the first value to have one of the keys [meows, barks]")

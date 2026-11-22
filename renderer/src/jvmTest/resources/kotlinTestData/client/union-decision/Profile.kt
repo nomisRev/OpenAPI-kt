@@ -46,7 +46,7 @@ public sealed interface Profile {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         else -> when {
-          admitsBio(value, json) -> CaseBio(json.decodeCase("Profile", "CaseBio", Bio.serializer(), value))
+          admitsBio(value, json, false) -> CaseBio(json.decodeCase("Profile", "CaseBio", Bio.serializer(), value))
           else -> CaseJsonObject(json.decodeCase("Profile", "CaseJsonObject", JsonObject.serializer(), value))
         }
       }

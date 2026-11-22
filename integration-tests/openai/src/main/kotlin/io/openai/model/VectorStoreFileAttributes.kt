@@ -91,11 +91,19 @@ public value class VectorStoreFileAttributes(
   }
 }
 
-internal fun admitsVectorStoreFileAttributes(`value`: JsonElement, json: Json): Boolean = (value as? JsonObject)?.values?.all { item -> admitsVectorStoreFileAttributes_AdditionalProperties(item, json) } == true
+internal fun admitsVectorStoreFileAttributes(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonObject)?.values?.all { item -> admitsVectorStoreFileAttributes_AdditionalProperties(item, json, exact) } == true
 
-internal fun admitsVectorStoreFileAttributes_AdditionalProperties(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
-  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json)
-  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> admitsBoolean(value)
+internal fun admitsVectorStoreFileAttributes_AdditionalProperties(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsDouble(value, json, exact)
+  value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> admitsBoolean(value, exact)
   else -> false
 }

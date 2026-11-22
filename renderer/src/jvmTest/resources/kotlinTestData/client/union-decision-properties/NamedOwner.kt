@@ -12,6 +12,10 @@ public data class NamedOwner(
   public val id: String,
 )
 
-internal fun admitsNamedOwner(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsString(property, json) }
+internal fun admitsNamedOwner(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "id" }

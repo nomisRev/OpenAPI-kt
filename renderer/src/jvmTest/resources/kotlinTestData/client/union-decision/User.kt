@@ -19,7 +19,11 @@ public data class User(
   public val name: String? = null,
 )
 
-internal fun admitsUser(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["id"]) { property -> admitsLong(property) }
-  && admitsOptional(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsUser(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["id"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "id", "name" -> true; else -> false } }

@@ -12,6 +12,10 @@ public data class Wrapped(
   public val `value`: String,
 )
 
-internal fun admitsWrapped(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["value"]) { property -> admitsString(property, json) }
+internal fun admitsWrapped(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["value"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "value" }

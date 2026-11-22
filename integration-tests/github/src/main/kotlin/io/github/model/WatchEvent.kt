@@ -12,6 +12,10 @@ public data class WatchEvent(
   public val action: String,
 )
 
-internal fun admitsWatchEvent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["action"]) { property -> admitsString(property, json) }
+internal fun admitsWatchEvent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["action"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "action" }

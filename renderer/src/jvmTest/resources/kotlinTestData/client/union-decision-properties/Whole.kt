@@ -17,6 +17,10 @@ public data class Whole(
   public val total: Long? = null,
 )
 
-internal fun admitsWhole(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["total"]) { property -> admitsLong(property) }
+internal fun admitsWhole(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["total"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> key == "total" }

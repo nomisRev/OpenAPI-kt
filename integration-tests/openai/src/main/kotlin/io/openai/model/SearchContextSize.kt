@@ -20,4 +20,8 @@ public enum class SearchContextSize(
   ;
 }
 
-internal fun admitsSearchContextSize(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, SearchContextSize.serializer().descriptor)
+internal fun admitsSearchContextSize(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, SearchContextSize.serializer().descriptor)

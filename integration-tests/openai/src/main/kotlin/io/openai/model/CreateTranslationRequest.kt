@@ -85,4 +85,8 @@ public data class CreateTranslationRequest(
   }
 }
 
-internal fun admitsCreateTranslationRequest_Model_Whisper1(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateTranslationRequest.Model.Whisper1.serializer().descriptor)
+internal fun admitsCreateTranslationRequest_Model_Whisper1(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateTranslationRequest.Model.Whisper1.serializer().descriptor)

@@ -18,4 +18,8 @@ public enum class MessagePhase(
   ;
 }
 
-internal fun admitsMessagePhase(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, MessagePhase.serializer().descriptor)
+internal fun admitsMessagePhase(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, MessagePhase.serializer().descriptor)

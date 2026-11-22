@@ -86,13 +86,17 @@ public class Repos internal constructor(
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                   "limit" in value -> when {
-                    admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(value, json, true) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
+                    admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(value, json, false) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
                     admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
                     else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
                   }
                   else -> when {
                     admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
-                    admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(value, json, true) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
+                    admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(value, json, false) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
                     else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
                   }
                 }
@@ -112,7 +116,11 @@ public class Repos internal constructor(
   }
 }
 
-internal fun admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["limit"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["origin"]) { property -> admitsString(property, json) }
+internal fun admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["limit"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["origin"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "limit", "origin" -> true; else -> false } }

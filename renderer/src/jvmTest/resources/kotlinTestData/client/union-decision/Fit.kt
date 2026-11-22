@@ -46,13 +46,17 @@ public sealed interface Fit {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "b" in value -> when {
-          admitsBoth(value, json) -> CaseBoth(json.decodeCase("Fit", "CaseBoth", Both.serializer(), value))
-          admitsOne(value, json) -> CaseOne(json.decodeCase("Fit", "CaseOne", One.serializer(), value))
+          admitsBoth(value, json, true) -> CaseBoth(json.decodeCase("Fit", "CaseBoth", Both.serializer(), value))
+          admitsOne(value, json, true) -> CaseOne(json.decodeCase("Fit", "CaseOne", One.serializer(), value))
+          admitsBoth(value, json, false) -> CaseBoth(json.decodeCase("Fit", "CaseBoth", Both.serializer(), value))
+          admitsOne(value, json, false) -> CaseOne(json.decodeCase("Fit", "CaseOne", One.serializer(), value))
           else -> CaseBoth(json.decodeCase("Fit", "CaseBoth", Both.serializer(), value))
         }
         else -> when {
-          admitsOne(value, json) -> CaseOne(json.decodeCase("Fit", "CaseOne", One.serializer(), value))
-          admitsBoth(value, json) -> CaseBoth(json.decodeCase("Fit", "CaseBoth", Both.serializer(), value))
+          admitsOne(value, json, true) -> CaseOne(json.decodeCase("Fit", "CaseOne", One.serializer(), value))
+          admitsBoth(value, json, true) -> CaseBoth(json.decodeCase("Fit", "CaseBoth", Both.serializer(), value))
+          admitsOne(value, json, false) -> CaseOne(json.decodeCase("Fit", "CaseOne", One.serializer(), value))
+          admitsBoth(value, json, false) -> CaseBoth(json.decodeCase("Fit", "CaseBoth", Both.serializer(), value))
           else -> CaseOne(json.decodeCase("Fit", "CaseOne", One.serializer(), value))
         }
       }

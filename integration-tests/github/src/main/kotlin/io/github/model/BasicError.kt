@@ -28,9 +28,13 @@ public data class BasicError(
   public val status: String? = null,
 )
 
-internal fun admitsBasicError(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["message"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["documentation_url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["url"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["status"]) { property -> admitsString(property, json) }
+internal fun admitsBasicError(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["message"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["documentation_url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["url"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["status"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "message", "documentation_url", "url", "status" -> true; else -> false } }

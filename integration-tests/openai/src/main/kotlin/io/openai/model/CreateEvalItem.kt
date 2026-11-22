@@ -53,8 +53,10 @@ public sealed interface CreateEvalItem {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "type" in value -> when {
-          admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
-          admitsCreateEvalItem_CaseElse(value, json) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
+          admitsEvalItem(value, json, true) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
+          admitsCreateEvalItem_CaseElse(value, json, true) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
+          admitsEvalItem(value, json, false) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
+          admitsCreateEvalItem_CaseElse(value, json, false) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
           else -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
         }
         else -> when (val role = value["role"]) {
@@ -63,13 +65,17 @@ public sealed interface CreateEvalItem {
             !(role is JsonPrimitive && role.isString) -> throw UnionSerializationException(value, "expected 'role' to be a string")
             else -> when (role.content) {
               "user", "assistant", "system", "developer" -> when {
-                admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
-                admitsCreateEvalItem_CaseElse(value, json) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
+                admitsEvalItem(value, json, true) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
+                admitsCreateEvalItem_CaseElse(value, json, true) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
+                admitsEvalItem(value, json, false) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
+                admitsCreateEvalItem_CaseElse(value, json, false) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
                 else -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
               }
               else -> when {
-                admitsCreateEvalItem_CaseElse(value, json) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
-                admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
+                admitsCreateEvalItem_CaseElse(value, json, true) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
+                admitsEvalItem(value, json, true) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
+                admitsCreateEvalItem_CaseElse(value, json, false) -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
+                admitsEvalItem(value, json, false) -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
                 else -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
               }
             }
@@ -87,7 +93,11 @@ public sealed interface CreateEvalItem {
   }
 }
 
-internal fun admitsCreateEvalItem_CaseElse(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["role"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["content"]) { property -> admitsString(property, json) }
+internal fun admitsCreateEvalItem_CaseElse(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["role"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["content"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "role", "content" -> true; else -> false } }

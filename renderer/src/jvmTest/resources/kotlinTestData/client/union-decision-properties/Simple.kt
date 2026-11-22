@@ -20,7 +20,11 @@ public data class Simple(
   public val errors: List<String>? = null,
 )
 
-internal fun admitsSimple(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["message"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsSimple(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["message"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["errors"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> when (key) { "message", "errors" -> true; else -> false } }

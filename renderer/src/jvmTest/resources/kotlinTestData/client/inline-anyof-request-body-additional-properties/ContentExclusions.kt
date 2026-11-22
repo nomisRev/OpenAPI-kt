@@ -91,13 +91,17 @@ public class ContentExclusions internal constructor(
               value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "CaseString", String.serializer(), value))
               value is JsonObject -> when {
                 "ifAnyMatch" in value -> when {
-                  admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
-                  admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json, true) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json, true) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json, false) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json, false) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
                   else -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
                 }
                 "ifNoneMatch" in value -> when {
-                  admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
-                  admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json, true) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json, true) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json, false) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json, false) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
                   else -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
                 }
                 else -> throw UnionSerializationException(value, "expected one of the keys [ifAnyMatch, ifNoneMatch]")
@@ -149,10 +153,18 @@ public class ContentExclusions internal constructor(
   }
 }
 
-internal fun admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["ifAnyMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["ifAnyMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "ifAnyMatch" }
 
-internal fun admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["ifNoneMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
+internal fun admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["ifNoneMatch"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "ifNoneMatch" }

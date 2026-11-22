@@ -24,4 +24,8 @@ public enum class MCPToolCallStatus(
   ;
 }
 
-internal fun admitsMCPToolCallStatus(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, MCPToolCallStatus.serializer().descriptor)
+internal fun admitsMCPToolCallStatus(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, MCPToolCallStatus.serializer().descriptor)

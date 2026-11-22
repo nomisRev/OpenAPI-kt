@@ -13,4 +13,8 @@ public value class Name(
   public val `value`: String,
 )
 
-internal fun admitsName(`value`: JsonElement, json: Json): Boolean = admitsString(value, json)
+internal fun admitsName(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsString(value, json, exact)

@@ -62,7 +62,11 @@ public sealed interface Precision {
   }
 }
 
-internal fun admitsPrecision(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsPrecision(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) return false
-  return admitsFloat(value, json)
+  return admitsFloat(value, json, exact)
 }

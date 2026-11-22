@@ -39,4 +39,8 @@ public enum class MaybeCode(
   }
 }
 
-internal fun admitsMaybeCode(`value`: JsonElement, json: Json): Boolean = admitsLong(value) && (value as JsonPrimitive).long.let { member -> MaybeCode.entries.any { it.value == member } }
+internal fun admitsMaybeCode(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsLong(value, exact) && (value as JsonPrimitive).long.let { member -> MaybeCode.entries.any { it.value == member } }

@@ -23,9 +23,17 @@ public data class Card(
   }
 }
 
-internal fun admitsCard(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsCard_Type(property, json) }
-  && admitsRequired(value["number"]) { property -> admitsString(property, json) }
+internal fun admitsCard(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsCard_Type(property, json, exact) }
+  && admitsRequired(value["number"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "number" -> true; else -> false } }
 
-internal fun admitsCard_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Card.Type.serializer().descriptor)
+internal fun admitsCard_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Card.Type.serializer().descriptor)

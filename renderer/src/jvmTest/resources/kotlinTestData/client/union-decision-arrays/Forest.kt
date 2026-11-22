@@ -70,13 +70,17 @@ public sealed interface Forest {
   }
 }
 
-internal fun admitsForest(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsForest(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (!(value is JsonArray)) return false
   return when (val first = value.firstOrNull()) {
-    null -> (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
+    null -> (value as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true
     else -> when {
-      first is JsonPrimitive && first.isString -> (value as? JsonArray)?.all { item -> admitsString(item, json) } == true
-      first is JsonArray -> (value as? JsonArray)?.all { item -> admitsForest(item, json) } == true
+      first is JsonPrimitive && first.isString -> (value as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true
+      first is JsonArray -> (value as? JsonArray)?.all { item -> admitsForest(item, json, exact) } == true
       else -> false
     }
   }

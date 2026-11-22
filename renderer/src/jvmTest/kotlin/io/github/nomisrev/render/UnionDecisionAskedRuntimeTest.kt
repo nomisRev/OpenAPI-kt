@@ -28,6 +28,7 @@ import io.github.nomisrev.render.test.client.union.decision.asked.Stamp
 import io.github.nomisrev.render.test.client.union.decision.asked.Text
 import io.github.nomisrev.render.test.client.union.decision.asked.TextBag
 import io.github.nomisrev.render.test.client.union.decision.asked.Timed
+import io.github.nomisrev.render.test.client.union.decision.asked.Trouble
 import io.github.nomisrev.render.test.client.union.decision.asked.UnionSerializationException
 import io.github.nomisrev.render.test.client.union.decision.asked.Words
 import io.github.nomisrev.render.test.client.union.decision.asked.admitsAsked
@@ -140,9 +141,11 @@ class UnionDecisionAskedRuntimeTest {
     fun aPartThatTheCasesReadAlikeDoesNotDecideTheWholeValue(): Unit = runBlocking {
         val detailed = Problem.CaseDetailed(Detailed(emptyList(), note = 5))
         assertDecodes<Problem>("""{"errors":[],"note":5}""", detailed)
-        // Ktor's `json()` is lenient, and a lenient string reads a number: both cases admit it there, so the first
-        // that is asked reads it, as a `String` property reads `5` with that `Json`.
-        assertEquals(Problem.CaseSimple(Simple(emptyList(), note = "5")), api("""{"errors":[],"note":5}""").problems.get())
+        // Ktor's `json()` is lenient, and a lenient string reads a number: both cases admit it there. It is written as
+        // a number, so it is the case that reads a number.
+        assertEquals(detailed, api("""{"errors":[],"note":5}""").problems.get())
+        // A boolean is written as neither: the case that reads it at all, which is the lenient string.
+        assertEquals(Problem.CaseSimple(Simple(emptyList(), note = "true")), api("""{"errors":[],"note":true}""").problems.get())
         assertEquals(Problem.CaseSimple(Simple(emptyList(), note = "n")), api("""{"errors":[],"note":"n"}""").problems.get())
         assertDecodes<Problem>("""{"errors":[],"note":"n"}""", Problem.CaseSimple(Simple(emptyList(), note = "n")))
         // Both admit it: the first declared.
@@ -153,12 +156,26 @@ class UnionDecisionAskedRuntimeTest {
         assertCaseError<Problem>("""{"errors":[],"note":true}""", "note")
     }
 
+    /** A value both cases read is the case it is written as, whatever the order the cases are declared in. */
+    @Test
+    fun aValueTwoCasesReadIsTheCaseItIsWrittenAs(): Unit = runBlocking {
+        // An integer reads a quoted number with every `Json`, and `Detailed` is asked first here.
+        assertDecodes<Trouble>("""{"errors":[],"note":"5"}""", Trouble.CaseSimple(Simple(emptyList(), note = "5")))
+        assertDecodes<Trouble>("""{"errors":[],"note":5}""", Trouble.CaseDetailed(Detailed(emptyList(), note = 5)))
+        assertDecodes<Problem>("""{"errors":[],"note":"5"}""", Problem.CaseSimple(Simple(emptyList(), note = "5")))
+        assertEquals(Trouble.CaseDetailed(Detailed(emptyList(), note = 5)), api("""{"errors":[],"note":5}""").troubles.get())
+        assertEquals(Trouble.CaseSimple(Simple(emptyList(), note = "5")), api("""{"errors":[],"note":"5"}""").troubles.get())
+        // Written as neither: the first case that reads it at all.
+        assertDecodes<Trouble>("""{"errors":[]}""", Trouble.CaseDetailed(Detailed(emptyList())))
+        assertCaseError<Trouble>("""{"errors":[],"note":true}""", "note")
+    }
+
     /** `null` in `p` tells nothing: `q` does, and the other way around. */
     @Test
     fun nullInOnePropertyLeavesTheOtherToDecide(): Unit = runBlocking {
         assertEquals(Reading.CaseText(Text(null, "x")), api("""{"p":null,"q":"x"}""").readings.get())
-        // With the lenient `json()` of Ktor a string reads `5`, so `Text` admits it too, and is asked first.
-        assertEquals(Reading.CaseText(Text(null, "5")), api("""{"p":null,"q":5}""").readings.get())
+        // With the lenient `json()` of Ktor a string reads `5`, so `Text` admits it too: it is written as a number.
+        assertEquals(Reading.CaseCount(Count(null, 5)), api("""{"p":null,"q":5}""").readings.get())
         assertDecodes<Reading>("""{"p":null,"q":5}""", Reading.CaseCount(Count(null, 5)))
         assertDecodes<Reading>("""{"p":null,"q":"x"}""", Reading.CaseText(Text(null, "x")))
         assertDecodes<Reading>("""{"p":1,"q":null}""", Reading.CaseCount(Count(1, null)))

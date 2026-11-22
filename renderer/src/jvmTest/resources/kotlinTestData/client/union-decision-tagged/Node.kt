@@ -90,13 +90,17 @@ public sealed interface Node {
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "node" -> when {
           "remoteId" in value -> when {
-            admitsNode_Remote(value, json) -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
-            admitsNode_Local(value, json) -> json.decodeCase("Node", "Local", Local.serializer(), value)
+            admitsNode_Remote(value, json, true) -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
+            admitsNode_Local(value, json, true) -> json.decodeCase("Node", "Local", Local.serializer(), value)
+            admitsNode_Remote(value, json, false) -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
+            admitsNode_Local(value, json, false) -> json.decodeCase("Node", "Local", Local.serializer(), value)
             else -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
           }
           "path" in value -> when {
-            admitsNode_Local(value, json) -> json.decodeCase("Node", "Local", Local.serializer(), value)
-            admitsNode_Remote(value, json) -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
+            admitsNode_Local(value, json, true) -> json.decodeCase("Node", "Local", Local.serializer(), value)
+            admitsNode_Remote(value, json, true) -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
+            admitsNode_Local(value, json, false) -> json.decodeCase("Node", "Local", Local.serializer(), value)
+            admitsNode_Remote(value, json, false) -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
             else -> json.decodeCase("Node", "Local", Local.serializer(), value)
           }
           else -> throw UnionSerializationException(value, "expected one of the keys [remoteId, path]")
@@ -118,23 +122,47 @@ public sealed interface Node {
   }
 }
 
-internal fun admitsNode_Remote(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsNode_Remote_Type(property, json) }
-  && admitsRequired(value["remoteId"]) { property -> admitsString(property, json) }
+internal fun admitsNode_Remote(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsNode_Remote_Type(property, json, exact) }
+  && admitsRequired(value["remoteId"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "remoteId" -> true; else -> false } }
 
-internal fun admitsNode_Remote_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Node.Remote.Type.serializer().descriptor)
+internal fun admitsNode_Remote_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Node.Remote.Type.serializer().descriptor)
 
-internal fun admitsNode_Local(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsNode_Local_Type(property, json) }
-  && admitsRequired(value["path"]) { property -> admitsString(property, json) }
+internal fun admitsNode_Local(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsNode_Local_Type(property, json, exact) }
+  && admitsRequired(value["path"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "path" -> true; else -> false } }
 
-internal fun admitsNode_Local_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Node.Local.Type.serializer().descriptor)
+internal fun admitsNode_Local_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Node.Local.Type.serializer().descriptor)
 
-internal fun admitsNode_Leaf(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsNode_Leaf_Type(property, json) }
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
+internal fun admitsNode_Leaf(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsNode_Leaf_Type(property, json, exact) }
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "name" -> true; else -> false } }
 
-internal fun admitsNode_Leaf_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Node.Leaf.Type.serializer().descriptor)
+internal fun admitsNode_Leaf_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Node.Leaf.Type.serializer().descriptor)

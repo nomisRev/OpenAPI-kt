@@ -28,7 +28,11 @@ public data class MCPToolFilter(
   public val readOnly: Boolean? = null,
 )
 
-internal fun admitsMCPToolFilter(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["tool_names"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptional(value["read_only"]) { property -> admitsBoolean(property) }
+internal fun admitsMCPToolFilter(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["tool_names"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptional(value["read_only"]) { property -> admitsBoolean(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "tool_names", "read_only" -> true; else -> false } }

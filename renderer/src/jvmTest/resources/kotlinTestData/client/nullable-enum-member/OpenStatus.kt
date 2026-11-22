@@ -53,4 +53,8 @@ public sealed interface OpenStatus {
   }
 }
 
-internal fun admitsOpenStatus_OpenOrClosed(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, OpenStatus.OpenOrClosed.serializer().descriptor)
+internal fun admitsOpenStatus_OpenOrClosed(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, OpenStatus.OpenOrClosed.serializer().descriptor)

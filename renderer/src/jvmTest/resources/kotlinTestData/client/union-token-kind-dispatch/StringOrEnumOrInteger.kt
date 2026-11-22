@@ -82,4 +82,8 @@ public sealed interface StringOrEnumOrInteger {
   }
 }
 
-internal fun admitsStringOrEnumOrInteger_AOrB(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, StringOrEnumOrInteger.AOrB.serializer().descriptor)
+internal fun admitsStringOrEnumOrInteger_AOrB(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, StringOrEnumOrInteger.AOrB.serializer().descriptor)

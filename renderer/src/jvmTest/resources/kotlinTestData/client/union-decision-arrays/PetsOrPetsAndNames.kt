@@ -101,8 +101,10 @@ public sealed interface PetsOrPetsAndNames {
         else -> when {
           first is JsonPrimitive && first.isString -> CasePetOrStringList(json.decodeCase("PetsOrPetsAndNames", "CasePetOrStringList", ListSerializer(PetOrString.serializer()), value))
           first is JsonObject -> when {
-            (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("PetsOrPetsAndNames", "CasePetList", ListSerializer(Pet.serializer()), value))
-            (value as? JsonArray)?.all { item -> admitsPetsOrPetsAndNames_PetOrString(item, json) } == true -> CasePetOrStringList(json.decodeCase("PetsOrPetsAndNames", "CasePetOrStringList", ListSerializer(PetOrString.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json, true) } == true -> CasePetList(json.decodeCase("PetsOrPetsAndNames", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPetsOrPetsAndNames_PetOrString(item, json, true) } == true -> CasePetOrStringList(json.decodeCase("PetsOrPetsAndNames", "CasePetOrStringList", ListSerializer(PetOrString.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json, false) } == true -> CasePetList(json.decodeCase("PetsOrPetsAndNames", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPetsOrPetsAndNames_PetOrString(item, json, false) } == true -> CasePetOrStringList(json.decodeCase("PetsOrPetsAndNames", "CasePetOrStringList", ListSerializer(PetOrString.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a value that one of [CasePetList, CasePetOrStringList] admits")
           }
           else -> throw UnionSerializationException(value, "expected the first element to be a string or an object")
@@ -119,8 +121,12 @@ public sealed interface PetsOrPetsAndNames {
   }
 }
 
-internal fun admitsPetsOrPetsAndNames_PetOrString(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
-  value is JsonObject -> admitsPet(value, json)
+internal fun admitsPetsOrPetsAndNames_PetOrString(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
+  value is JsonObject -> admitsPet(value, json, exact)
   else -> false
 }

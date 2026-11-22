@@ -15,4 +15,8 @@ public value class Texts(
   public val values: Map<String, String>,
 )
 
-internal fun admitsTexts(`value`: JsonElement, json: Json): Boolean = (value as? JsonObject)?.values?.all { item -> admitsString(item, json) } == true
+internal fun admitsTexts(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = (value as? JsonObject)?.values?.all { item -> admitsString(item, json, exact) } == true

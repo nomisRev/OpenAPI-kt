@@ -22,4 +22,8 @@ public enum class DetailEnum(
   ;
 }
 
-internal fun admitsDetailEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, DetailEnum.serializer().descriptor)
+internal fun admitsDetailEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, DetailEnum.serializer().descriptor)

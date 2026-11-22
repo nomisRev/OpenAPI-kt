@@ -18,7 +18,11 @@ public data class Custom(
   public val level: String? = null,
 )
 
-internal fun admitsCustom(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["level"]) { property -> admitsString(property, json) }
+internal fun admitsCustom(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["level"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "level" -> true; else -> false } }

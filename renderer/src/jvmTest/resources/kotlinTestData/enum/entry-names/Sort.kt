@@ -53,4 +53,8 @@ public sealed interface Sort {
   }
 }
 
-internal fun admitsSort_LastActivityOrLastActivity(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Sort.LastActivityOrLastActivity.serializer().descriptor)
+internal fun admitsSort_LastActivityOrLastActivity(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Sort.LastActivityOrLastActivity.serializer().descriptor)

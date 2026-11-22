@@ -167,4 +167,8 @@ public data class CreateEmbeddingRequest(
   }
 }
 
-internal fun admitsCreateEmbeddingRequest_Model_TextEmbeddingAda002OrTextEmbedding3SmallOrTextEmbedding3Large(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEmbeddingRequest.Model.TextEmbeddingAda002OrTextEmbedding3SmallOrTextEmbedding3Large.serializer().descriptor)
+internal fun admitsCreateEmbeddingRequest_Model_TextEmbeddingAda002OrTextEmbedding3SmallOrTextEmbedding3Large(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateEmbeddingRequest.Model.TextEmbeddingAda002OrTextEmbedding3SmallOrTextEmbedding3Large.serializer().descriptor)

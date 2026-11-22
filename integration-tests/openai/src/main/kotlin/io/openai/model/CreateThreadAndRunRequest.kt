@@ -325,4 +325,8 @@ public data class CreateThreadAndRunRequest(
   }
 }
 
-internal fun admitsCreateThreadAndRunRequest_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateThreadAndRunRequest.Model.CaseEnum.serializer().descriptor)
+internal fun admitsCreateThreadAndRunRequest_Model_CaseEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateThreadAndRunRequest.Model.CaseEnum.serializer().descriptor)

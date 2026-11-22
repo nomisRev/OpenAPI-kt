@@ -2660,13 +2660,17 @@ public class User internal constructor(
               return when {
                 value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                 "limit" in value -> when {
-                  admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsInteractionLimitResponse(value, json, true) -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsUnit(value, json) -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
+                  admitsInteractionLimitResponse(value, json, false) -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                   admitsUnit(value, json) -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
                   else -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                 }
                 else -> when {
                   admitsUnit(value, json) -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
-                  admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsInteractionLimitResponse(value, json, true) -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsUnit(value, json) -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
+                  admitsInteractionLimitResponse(value, json, false) -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
                   else -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
                 }
               }
@@ -6847,34 +6851,50 @@ public class User internal constructor(
   }
 }
 
-internal fun admitsUser_Codespaces_Post_One(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
-  && admitsOptional(value["ref"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["location"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["geo"], json) { property -> admitsUser_Codespaces_Post_One_Geo(property, json) }
-  && admitsOptional(value["client_ip"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["machine"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["devcontainer_path"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["multi_repo_permissions_opt_out"]) { property -> admitsBoolean(property) }
-  && admitsOptional(value["working_directory"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["idle_timeout_minutes"]) { property -> admitsLong(property) }
-  && admitsOptional(value["display_name"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["retention_period_minutes"]) { property -> admitsLong(property) }
+internal fun admitsUser_Codespaces_Post_One(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["ref"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["location"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["geo"], json, exact) { property -> admitsUser_Codespaces_Post_One_Geo(property, json, exact) }
+  && admitsOptional(value["client_ip"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["machine"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["devcontainer_path"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["multi_repo_permissions_opt_out"]) { property -> admitsBoolean(property, exact) }
+  && admitsOptional(value["working_directory"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["idle_timeout_minutes"]) { property -> admitsLong(property, exact) }
+  && admitsOptional(value["display_name"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["retention_period_minutes"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "repository_id", "ref", "location", "geo", "client_ip", "machine", "devcontainer_path", "multi_repo_permissions_opt_out", "working_directory", "idle_timeout_minutes", "display_name", "retention_period_minutes" -> true; else -> false } }
 
-internal fun admitsUser_Codespaces_Post_One_Geo(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, User.Codespaces.Post.One.Geo.serializer().descriptor)
+internal fun admitsUser_Codespaces_Post_One_Geo(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, User.Codespaces.Post.One.Geo.serializer().descriptor)
 
-internal fun admitsUser_Codespaces_Post_Two(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["pull_request"]) { property -> admitsUser_Codespaces_Post_Two_PullRequest(property, json) }
-  && admitsOptional(value["location"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["geo"], json) { property -> admitsUser_Codespaces_Post_One_Geo(property, json) }
-  && admitsOptional(value["machine"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["devcontainer_path"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["working_directory"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["idle_timeout_minutes"]) { property -> admitsLong(property) }
+internal fun admitsUser_Codespaces_Post_Two(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request"]) { property -> admitsUser_Codespaces_Post_Two_PullRequest(property, json, exact) }
+  && admitsOptional(value["location"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["geo"], json, exact) { property -> admitsUser_Codespaces_Post_One_Geo(property, json, exact) }
+  && admitsOptional(value["machine"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["devcontainer_path"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["working_directory"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["idle_timeout_minutes"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "pull_request", "location", "geo", "machine", "devcontainer_path", "working_directory", "idle_timeout_minutes" -> true; else -> false } }
 
-internal fun admitsUser_Codespaces_Post_Two_PullRequest(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["pull_request_number"]) { property -> admitsLong(property) }
-  && admitsRequired(value["repository_id"]) { property -> admitsLong(property) }
+internal fun admitsUser_Codespaces_Post_Two_PullRequest(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["pull_request_number"]) { property -> admitsLong(property, exact) }
+  && admitsRequired(value["repository_id"]) { property -> admitsLong(property, exact) }
   && admitsKeys(value, json) { key -> when (key) { "pull_request_number", "repository_id" -> true; else -> false } }

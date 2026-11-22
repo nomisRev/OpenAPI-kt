@@ -89,4 +89,8 @@ public data class CreateImageVariationRequest(
   }
 }
 
-internal fun admitsCreateImageVariationRequest_Model_DallE2(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateImageVariationRequest.Model.DallE2.serializer().descriptor)
+internal fun admitsCreateImageVariationRequest_Model_DallE2(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, CreateImageVariationRequest.Model.DallE2.serializer().descriptor)

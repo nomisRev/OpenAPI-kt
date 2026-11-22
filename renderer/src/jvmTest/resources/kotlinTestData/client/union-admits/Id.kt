@@ -65,8 +65,12 @@ public sealed interface Id {
   }
 }
 
-internal fun admitsId(`value`: JsonElement, json: Json): Boolean = when {
-  value is JsonPrimitive && value.isString -> admitsString(value, json)
-  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsLong(value)
+internal fun admitsId(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = when {
+  value is JsonPrimitive && value.isString -> admitsString(value, json, exact)
+  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> admitsLong(value, exact)
   else -> false
 }

@@ -32,10 +32,18 @@ public data class Metadata2(
   }
 }
 
-internal fun admitsMetadata2(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["kind"]) { property -> admitsString(property, json) }
-  && admitsOptional(value["b"]) { property -> admitsString(property, json) }
-  && admitsOptionalEnum(value["level"], json) { property -> admitsMetadata2_Level(property, json) }
+internal fun admitsMetadata2(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["kind"]) { property -> admitsString(property, json, exact) }
+  && admitsOptional(value["b"]) { property -> admitsString(property, json, exact) }
+  && admitsOptionalEnum(value["level"], json, exact) { property -> admitsMetadata2_Level(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "kind", "b", "level" -> true; else -> false } }
 
-internal fun admitsMetadata2_Level(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Metadata2.Level.serializer().descriptor)
+internal fun admitsMetadata2_Level(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Metadata2.Level.serializer().descriptor)

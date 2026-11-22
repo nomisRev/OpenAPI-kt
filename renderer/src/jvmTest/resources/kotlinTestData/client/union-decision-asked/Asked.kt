@@ -17,6 +17,8 @@ public data class Asked(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val problem: Problem? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val trouble: Trouble? = null,
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val reading: Reading? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val rows: Rows? = null,
@@ -36,16 +38,21 @@ public data class Asked(
   public val stamp: Stamp? = null,
 )
 
-internal fun admitsAsked(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["stage"]) { property -> admitsStage(property, json) }
-  && admitsOptional(value["problem"]) { property -> admitsProblem(property, json) }
-  && admitsOptional(value["reading"]) { property -> admitsReading(property, json) }
-  && admitsOptional(value["rows"]) { property -> admitsRows(property, json) }
-  && admitsOptional(value["lists"]) { property -> admitsLists(property, json) }
-  && admitsOptional(value["event"]) { property -> admitsEvent(property, json) }
-  && admitsOptional(value["chain"]) { property -> admitsChain(property, json) }
-  && admitsOptional(value["deep"]) { property -> admitsDeep(property, json) }
-  && admitsOptional(value["bag"]) { property -> admitsBag(property, json) }
-  && admitsOptional(value["precision"]) { property -> admitsPrecision(property, json) }
-  && admitsOptional(value["stamp"]) { property -> admitsStamp(property, json) }
-  && admitsKeys(value, json) { key -> when (key) { "stage", "problem", "reading", "rows", "lists", "event", "chain", "deep", "bag", "precision", "stamp" -> true; else -> false } }
+internal fun admitsAsked(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["stage"]) { property -> admitsStage(property, json, exact) }
+  && admitsOptional(value["problem"]) { property -> admitsProblem(property, json, exact) }
+  && admitsOptional(value["trouble"]) { property -> admitsTrouble(property, json, exact) }
+  && admitsOptional(value["reading"]) { property -> admitsReading(property, json, exact) }
+  && admitsOptional(value["rows"]) { property -> admitsRows(property, json, exact) }
+  && admitsOptional(value["lists"]) { property -> admitsLists(property, json, exact) }
+  && admitsOptional(value["event"]) { property -> admitsEvent(property, json, exact) }
+  && admitsOptional(value["chain"]) { property -> admitsChain(property, json, exact) }
+  && admitsOptional(value["deep"]) { property -> admitsDeep(property, json, exact) }
+  && admitsOptional(value["bag"]) { property -> admitsBag(property, json, exact) }
+  && admitsOptional(value["precision"]) { property -> admitsPrecision(property, json, exact) }
+  && admitsOptional(value["stamp"]) { property -> admitsStamp(property, json, exact) }
+  && admitsKeys(value, json) { key -> when (key) { "stage", "problem", "trouble", "reading", "rows", "lists", "event", "chain", "deep", "bag", "precision", "stamp" -> true; else -> false } }

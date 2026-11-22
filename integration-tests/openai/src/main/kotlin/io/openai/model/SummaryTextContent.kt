@@ -28,9 +28,17 @@ public data class SummaryTextContent(
   }
 }
 
-internal fun admitsSummaryTextContent(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["type"]) { property -> admitsSummaryTextContent_Type(property, json) }
-  && admitsRequired(value["text"]) { property -> admitsString(property, json) }
+internal fun admitsSummaryTextContent(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["type"]) { property -> admitsSummaryTextContent_Type(property, json, exact) }
+  && admitsRequired(value["text"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "type", "text" -> true; else -> false } }
 
-internal fun admitsSummaryTextContent_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, SummaryTextContent.Type.serializer().descriptor)
+internal fun admitsSummaryTextContent_Type(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, SummaryTextContent.Type.serializer().descriptor)

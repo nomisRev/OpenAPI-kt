@@ -46,7 +46,7 @@ public sealed interface Trigger {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         else -> when {
-          admitsEverything(value, json) -> CaseEverything(json.decodeCase("Trigger", "CaseEverything", Everything.serializer(), value))
+          admitsEverything(value, json, false) -> CaseEverything(json.decodeCase("Trigger", "CaseEverything", Everything.serializer(), value))
           else -> CaseJsonObject(json.decodeCase("Trigger", "CaseJsonObject", JsonObject.serializer(), value))
         }
       }

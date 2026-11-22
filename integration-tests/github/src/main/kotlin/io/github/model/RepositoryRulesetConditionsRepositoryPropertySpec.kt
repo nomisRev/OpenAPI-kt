@@ -37,10 +37,18 @@ public data class RepositoryRulesetConditionsRepositoryPropertySpec(
   }
 }
 
-internal fun admitsRepositoryRulesetConditionsRepositoryPropertySpec(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsRequired(value["name"]) { property -> admitsString(property, json) }
-  && admitsRequired(value["property_values"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json) } == true }
-  && admitsOptionalEnum(value["source"], json) { property -> admitsRepositoryRulesetConditionsRepositoryPropertySpec_Source(property, json) }
+internal fun admitsRepositoryRulesetConditionsRepositoryPropertySpec(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsRequired(value["property_values"]) { property -> (property as? JsonArray)?.all { item -> admitsString(item, json, exact) } == true }
+  && admitsOptionalEnum(value["source"], json, exact) { property -> admitsRepositoryRulesetConditionsRepositoryPropertySpec_Source(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "name", "property_values", "source" -> true; else -> false } }
 
-internal fun admitsRepositoryRulesetConditionsRepositoryPropertySpec_Source(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, RepositoryRulesetConditionsRepositoryPropertySpec.Source.serializer().descriptor)
+internal fun admitsRepositoryRulesetConditionsRepositoryPropertySpec_Source(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, RepositoryRulesetConditionsRepositoryPropertySpec.Source.serializer().descriptor)

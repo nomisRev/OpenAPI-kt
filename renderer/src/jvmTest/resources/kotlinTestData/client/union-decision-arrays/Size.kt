@@ -18,4 +18,8 @@ public enum class Size(
   ;
 }
 
-internal fun admitsSize(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Size.serializer().descriptor)
+internal fun admitsSize(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Size.serializer().descriptor)

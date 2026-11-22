@@ -47,8 +47,10 @@ public sealed interface Stage {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
-        admitsDraft(value, json) -> CaseDraft(json.decodeCase("Stage", "CaseDraft", Draft.serializer(), value))
-        admitsFinal(value, json) -> CaseFinal(json.decodeCase("Stage", "CaseFinal", Final.serializer(), value))
+        admitsDraft(value, json, true) -> CaseDraft(json.decodeCase("Stage", "CaseDraft", Draft.serializer(), value))
+        admitsFinal(value, json, true) -> CaseFinal(json.decodeCase("Stage", "CaseFinal", Final.serializer(), value))
+        admitsDraft(value, json, false) -> CaseDraft(json.decodeCase("Stage", "CaseDraft", Draft.serializer(), value))
+        admitsFinal(value, json, false) -> CaseFinal(json.decodeCase("Stage", "CaseFinal", Final.serializer(), value))
         else -> CaseDraft(json.decodeCase("Stage", "CaseDraft", Draft.serializer(), value))
       }
     }
@@ -62,11 +64,15 @@ public sealed interface Stage {
   }
 }
 
-internal fun admitsStage(`value`: JsonElement, json: Json): Boolean {
+internal fun admitsStage(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean {
   if (value !is JsonObject) return false
   return when {
-    admitsDraft(value, json) -> true
-    admitsFinal(value, json) -> true
+    admitsDraft(value, json, exact) -> true
+    admitsFinal(value, json, exact) -> true
     else -> false
   }
 }

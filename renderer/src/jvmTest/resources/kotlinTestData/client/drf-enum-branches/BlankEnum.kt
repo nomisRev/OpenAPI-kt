@@ -16,4 +16,8 @@ public enum class BlankEnum(
   ;
 }
 
-internal fun admitsBlankEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, BlankEnum.serializer().descriptor)
+internal fun admitsBlankEnum(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, BlankEnum.serializer().descriptor)

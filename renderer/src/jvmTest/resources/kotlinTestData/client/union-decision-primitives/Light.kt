@@ -18,4 +18,8 @@ public enum class Light(
   ;
 }
 
-internal fun admitsLight(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Light.serializer().descriptor)
+internal fun admitsLight(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = admitsEnum(value, json, exact, Light.serializer().descriptor)

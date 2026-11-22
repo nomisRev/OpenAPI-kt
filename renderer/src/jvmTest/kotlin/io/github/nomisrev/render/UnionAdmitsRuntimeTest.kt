@@ -109,7 +109,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * Runtime check for the `client/union-admits` golden: a generated check, `admitsX(value, json)`, accepts exactly the
+ * Runtime check for the `client/union-admits` golden: a generated check, `admitsX(value, json, exact)`, accepts exactly the
  * JSON values that the serializer of `X` reads with that `Json`. A check that is stricter refuses valid values, one
  * that is looser selects a case that then throws, so this is the requirement the checks stand on.
  *
@@ -137,10 +137,10 @@ class UnionAdmitsRuntimeTest {
     fun aString() = assertAgree("String", String.serializer(), "\"a\"", check = ::admitsString)
 
     @Test
-    fun anInt() = assertAgree("Int", Int.serializer(), "5") { value, _ -> admitsInt(value) }
+    fun anInt() = assertAgree("Int", Int.serializer(), "5") { value, _, exact -> admitsInt(value, exact) }
 
     @Test
-    fun aLong() = assertAgree("Long", Long.serializer(), "5") { value, _ -> admitsLong(value) }
+    fun aLong() = assertAgree("Long", Long.serializer(), "5") { value, _, exact -> admitsLong(value, exact) }
 
     @Test
     fun aFloat() = assertAgree("Float", Float.serializer(), "1.5", check = ::admitsFloat)
@@ -149,7 +149,7 @@ class UnionAdmitsRuntimeTest {
     fun aDouble() = assertAgree("Double", Double.serializer(), "1.5", check = ::admitsDouble)
 
     @Test
-    fun aBoolean() = assertAgree("Boolean", Boolean.serializer(), "true") { value, _ -> admitsBoolean(value) }
+    fun aBoolean() = assertAgree("Boolean", Boolean.serializer(), "true") { value, _, exact -> admitsBoolean(value, exact) }
 
     @Test
     fun aDateTime() = assertAgree("Instant", Instant.serializer(), "\"2024-01-02T03:04:05+01:00\"", check = ::admitsInstant)
@@ -161,14 +161,14 @@ class UnionAdmitsRuntimeTest {
     fun aUuid() = assertAgree("Uuid", Uuid.serializer(), "\"123E4567-E89B-12D3-A456-426614174000\"", check = ::admitsUuid)
 
     @Test
-    fun bytes() = assertAgree("ByteArray", ByteArraySerializer(), "[1,-128,127]", "[128]") { value, _ -> admitsByteArray(value) }
+    fun bytes() = assertAgree("ByteArray", ByteArraySerializer(), "[1,-128,127]", "[128]") { value, _, _ -> admitsByteArray(value) }
 
     @Test
-    fun unit() = assertAgree("Unit", Unit.serializer(), "{}", check = ::admitsUnit)
+    fun unit() = assertAgree("Unit", Unit.serializer(), "{}", check = { value, json, _ -> admitsUnit(value, json) })
 
     @Test
-    fun aNullableValue() = assertAgree("String?", String.serializer().nullable, "\"a\"") { value, json ->
-        value is JsonNull || admitsString(value, json)
+    fun aNullableValue() = assertAgree("String?", String.serializer().nullable, "\"a\"") { value, json, exact ->
+        value is JsonNull || admitsString(value, json, exact)
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -198,8 +198,8 @@ class UnionAdmitsRuntimeTest {
         // A member spelled `null` is read from the content of any primitive, also of `null`.
         assertAgree("Nully", Nully.serializer(), "\"null\"", "\"a\"", check = ::admitsNully)
         assertAgree("MaybeColor", MaybeColor.serializer(), "\"red\"", check = ::admitsMaybeColor)
-        assertAgree("MaybeColor?", MaybeColor.serializer().nullable, "\"red\"") { value, json ->
-            value is JsonNull || admitsMaybeColor(value, json)
+        assertAgree("MaybeColor?", MaybeColor.serializer().nullable, "\"red\"") { value, json, exact ->
+            value is JsonNull || admitsMaybeColor(value, json, exact)
         }
     }
 
@@ -233,7 +233,7 @@ class UnionAdmitsRuntimeTest {
             """{"name":"rex","tag":null,"nick":null,"home":"h","state":"green","mood":null,"maybeMood":null,"laterMood":null}""",
             check = ::admitsPet,
         )
-        assertAgree("Pet?", Pet.serializer().nullable, pet) { value, json -> value is JsonNull || admitsPet(value, json) }
+        assertAgree("Pet?", Pet.serializer().nullable, pet) { value, json, exact -> value is JsonNull || admitsPet(value, json, exact) }
     }
 
     @Test
@@ -319,7 +319,7 @@ class UnionAdmitsRuntimeTest {
             .forEach { [configuration, json] ->
                 bodies.forEach { body ->
                     val reads = runCatching { api(body, json).everythings.get() }.isSuccess
-                    assertEquals(admitsEverything(parseJson(body), json), reads, "[$configuration] $body")
+                    assertEquals(admitsEverything(parseJson(body), json, false), reads, "[$configuration] $body")
                 }
             }
         // No union uses a check yet: `Trigger` selects `Everything` by its keys, as before.

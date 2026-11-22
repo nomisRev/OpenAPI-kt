@@ -78,37 +78,41 @@ public data class Everything(
   public val animal: Animal? = null,
 )
 
-internal fun admitsEverything(`value`: JsonElement, json: Json): Boolean = value is JsonObject
-  && admitsOptional(value["pet"]) { property -> admitsPet(property, json) }
-  && admitsOptional(value["owner"]) { property -> admitsOwner(property, json) }
-  && admitsOptional(value["open"]) { property -> admitsOpen(property, json) }
-  && admitsOptional(value["counted"]) { property -> admitsCounted(property, json) }
-  && admitsOptional(value["empty"]) { property -> admitsEmpty(property, json) }
-  && admitsOptional(value["labels"]) { property -> admitsLabels(property, json) }
-  && admitsOptional(value["pets"]) { property -> admitsPets(property, json) }
-  && admitsOptional(value["rows"]) { property -> admitsRows(property, json) }
-  && admitsOptional(value["blob"]) { property -> admitsBlob(property, json) }
-  && admitsOptionalEnum(value["color"], json) { property -> admitsColor(property, json) }
-  && admitsOptionalEnum(value["nully"], json) { property -> admitsNully(property, json) }
-  && admitsOptionalEnum(value["maybeColor"], json) { property -> admitsMaybeColor(property, json) }
-  && admitsOptional(value["level"]) { property -> admitsLevel(property, json) }
-  && admitsOptional(value["big"]) { property -> admitsBig(property, json) }
-  && admitsOptional(value["ratio"]) { property -> admitsRatio(property, json) }
-  && admitsOptional(value["portion"]) { property -> admitsPortion(property, json) }
-  && admitsOptional(value["flag"]) { property -> admitsFlag(property, json) }
-  && admitsOptional(value["loose"]) { property -> admitsLoose(property, json) }
-  && admitsOptional(value["name"]) { property -> admitsName(property, json) }
-  && admitsOptional(value["count"]) { property -> admitsCount(property, json) }
-  && admitsOptional(value["total"]) { property -> admitsTotal(property, json) }
-  && admitsOptional(value["amount"]) { property -> admitsAmount(property, json) }
-  && admitsOptional(value["fraction"]) { property -> admitsFraction(property, json) }
-  && admitsOptional(value["truth"]) { property -> admitsTruth(property, json) }
-  && admitsOptional(value["moment"]) { property -> admitsMoment(property, json) }
-  && admitsOptional(value["day"]) { property -> admitsDay(property, json) }
-  && admitsOptional(value["key"]) { property -> admitsKey(property, json) }
-  && admitsOptional(value["maybeName"]) { property -> admitsMaybeName(property, json) }
-  && admitsOptional(value["id"]) { property -> admitsId(property, json) }
-  && admitsOptional(value["openColor"]) { property -> admitsOpenColor(property, json) }
-  && admitsOptional(value["payment"]) { property -> admitsPayment(property, json) }
-  && admitsOptional(value["animal"]) { property -> admitsAnimal(property, json) }
+internal fun admitsEverything(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsOptional(value["pet"]) { property -> admitsPet(property, json, exact) }
+  && admitsOptional(value["owner"]) { property -> admitsOwner(property, json, exact) }
+  && admitsOptional(value["open"]) { property -> admitsOpen(property, json, exact) }
+  && admitsOptional(value["counted"]) { property -> admitsCounted(property, json, exact) }
+  && admitsOptional(value["empty"]) { property -> admitsEmpty(property, json, exact) }
+  && admitsOptional(value["labels"]) { property -> admitsLabels(property, json, exact) }
+  && admitsOptional(value["pets"]) { property -> admitsPets(property, json, exact) }
+  && admitsOptional(value["rows"]) { property -> admitsRows(property, json, exact) }
+  && admitsOptional(value["blob"]) { property -> admitsBlob(property, json, exact) }
+  && admitsOptionalEnum(value["color"], json, exact) { property -> admitsColor(property, json, exact) }
+  && admitsOptionalEnum(value["nully"], json, exact) { property -> admitsNully(property, json, exact) }
+  && admitsOptionalEnum(value["maybeColor"], json, exact) { property -> admitsMaybeColor(property, json, exact) }
+  && admitsOptional(value["level"]) { property -> admitsLevel(property, json, exact) }
+  && admitsOptional(value["big"]) { property -> admitsBig(property, json, exact) }
+  && admitsOptional(value["ratio"]) { property -> admitsRatio(property, json, exact) }
+  && admitsOptional(value["portion"]) { property -> admitsPortion(property, json, exact) }
+  && admitsOptional(value["flag"]) { property -> admitsFlag(property, json, exact) }
+  && admitsOptional(value["loose"]) { property -> admitsLoose(property, json, exact) }
+  && admitsOptional(value["name"]) { property -> admitsName(property, json, exact) }
+  && admitsOptional(value["count"]) { property -> admitsCount(property, json, exact) }
+  && admitsOptional(value["total"]) { property -> admitsTotal(property, json, exact) }
+  && admitsOptional(value["amount"]) { property -> admitsAmount(property, json, exact) }
+  && admitsOptional(value["fraction"]) { property -> admitsFraction(property, json, exact) }
+  && admitsOptional(value["truth"]) { property -> admitsTruth(property, json, exact) }
+  && admitsOptional(value["moment"]) { property -> admitsMoment(property, json, exact) }
+  && admitsOptional(value["day"]) { property -> admitsDay(property, json, exact) }
+  && admitsOptional(value["key"]) { property -> admitsKey(property, json, exact) }
+  && admitsOptional(value["maybeName"]) { property -> admitsMaybeName(property, json, exact) }
+  && admitsOptional(value["id"]) { property -> admitsId(property, json, exact) }
+  && admitsOptional(value["openColor"]) { property -> admitsOpenColor(property, json, exact) }
+  && admitsOptional(value["payment"]) { property -> admitsPayment(property, json, exact) }
+  && admitsOptional(value["animal"]) { property -> admitsAnimal(property, json, exact) }
   && admitsKeys(value, json) { key -> when (key) { "pet", "owner", "open", "counted", "empty", "labels", "pets", "rows", "blob", "color", "nully", "maybeColor", "level", "big", "ratio", "portion", "flag", "loose", "name", "count", "total", "amount", "fraction", "truth", "moment", "day", "key", "maybeName", "id", "openColor", "payment", "animal" -> true; else -> false } }
