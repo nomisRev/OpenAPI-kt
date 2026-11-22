@@ -137,4 +137,53 @@ val unionAdmitsSpec by testSuite {
         )
         assertEquals(listOf("Branch", "Leaf", "Tree"), tree.checkedNames())
     }
+    test("what a reference that is a JSON Pointer points to is checked: a type inside a schema, a definition, a response body") {
+        val body = "#/paths/~1projects/get/responses/200/content/application~1json/schema"
+        fun pointer(pointer: String): String = $$"""{ "$ref": "$$pointer" }"""
+        val named = obj(listOf("name"), """"name": { "type": "string" }""")
+        val document = """
+            {
+              "openapi": "3.1.0",
+              "info": { "title": "test", "version": "1.0.0" },
+              "paths": {
+                "/projects": { "get": { "responses": { "200": { "description": "ok", "content": { "application/json": {
+                  "schema": ${obj(listOf("title"), """"title": { "type": "string" }, "owner": $named""")} } } } } } },
+                "/pick": { "get": { "responses": { "200": { "description": "ok", "content": { "application/json": {
+                  "schema": ${ref("Pick")} } } } } } }
+              },
+              "components": { "schemas": {
+                "Pick": { "oneOf": [${ref("Holder")}, ${ref("Other")}] },
+                "Holder": ${obj(
+                    listOf("address"),
+                    """"address": ${pointer("#/components/schemas/User/properties/address")},
+                       "home": ${pointer("#/components/schemas/Customer/definitions/address")},
+                       "project": ${pointer(body)},
+                       "owner": ${pointer("$body/properties/owner")}""",
+                )},
+                "Other": ${obj(listOf("other"), """"other": { "type": "string" }""")},
+                "User": ${obj(listOf("id"), """"id": { "type": "string" }, "address": ${obj(listOf("street"), """"street": { "type": "string" }""")}""")},
+                "Customer": { "type": "object", "properties": { "id": { "type": "string" } },
+                  "definitions": { "address": ${obj(listOf("city"), """"city": { "type": "string" }""")} } }
+              } }
+            }
+            """.trimIndent()
+        val checked = OpenAPI.fromJson(document).toApiTree().checkedModels().map { context ->
+            val head = when (val head = context.head) {
+                is NamingContext.Reference -> head.name
+                is NamingContext.Path -> "${head.method.value} /${head.segments.joinToString("/") { it.name }}"
+            }
+            (listOf(head) + context.nested.map { nested ->
+                when (nested) {
+                    is NamingContext.ObjectProperty -> nested.name
+                    is NamingContext.Definition -> nested.name
+                    is NamingContext.ResponseBody -> nested.status
+                    else -> nested.toString()
+                }
+            }).joinToString(".")
+        }.sorted()
+        assertEquals(
+            listOf("Customer.address", "GET /projects.200", "GET /projects.200.owner", "Holder", "Other", "User.address"),
+            checked,
+        )
+    }
 }

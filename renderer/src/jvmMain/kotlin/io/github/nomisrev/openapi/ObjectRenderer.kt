@@ -651,7 +651,8 @@ private fun Model.ContextHolder.serializerClassName(
     className: ClassName?,
     externalTypeNames: Map<ClassName, TypeName>,
 ): TypeName =
-    context.toClassName(config)
+    // A reference into the body of a request is the class its operation declares, as its type is ([toTypeName]).
+    ((this as? Model.Reference)?.let { config.requestBodyClassNames[it.context] } ?: context.toClassName(config))
         .let { typeName ->
             if (originalClassName != null && className != null) {
                 typeName.remapNestedClassName(originalClassName, className)

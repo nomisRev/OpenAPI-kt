@@ -4,6 +4,7 @@ import io.github.nomisrev.openapi.UnionDecision.ByKind
 import io.github.nomisrev.openapi.UnionDecision.ByTag
 import io.github.nomisrev.openapi.UnionDecision.Case
 import io.github.nomisrev.openapi.UnionDecision.MostSpecific
+import io.github.nomisrev.openapi.registry.declaredAt
 
 /**
  * Whether the checks of the decision are exact: the case a value selects is the only case that can admit the value.
@@ -21,7 +22,8 @@ val UnionDecision.isExact: Boolean
  * of every union of the tree whose decision is not exact ([isExact]), and every model the values of such a case
  * contain (the properties of an object, the items of an array, the values of a map, the cases of a union, the
  * subtypes of a discriminated base), so that the check of a model can ask the checks of its parts. A reference is the
- * model it resolves to.
+ * model it resolves to: a named model, or the type another model of the tree declares inside, which a `$ref` that is a
+ * JSON Pointer names (`User.Address`, a definition, a type of the body of a response or of a request of an operation).
  */
 fun ApiTree.checkedModels(): Set<NamingContext> {
     val named = namedModels(models)
@@ -29,9 +31,17 @@ fun ApiTree.checkedModels(): Set<NamingContext> {
     // By model and not by context: two models can have one context (the cases named `One` of two inline unions of the
     // responses of one operation), and what the second contains is collected too.
     val visited = hashSetOf<Model>()
+    // The check of what holds a reference calls the check of the class the reference is, wherever that is declared:
+    // in a schema, or in an operation, whose types are no named models.
+    val declaring by lazy { buildList { forEachModel(::add) } }
+    val declared = hashMapOf<NamingContext, Model?>()
+    fun Model.Reference.target(): Model? =
+        named.resolve(this)
+            ?: context.takeIf { it.nested.isNotEmpty() }
+                ?.let { declared.getOrPut(it) { declaring.firstNotNullOfOrNull { model -> model.declaredAt(it) } } }
     fun Model.collect() {
         when (this) {
-            is Model.Reference -> named.resolve(this)?.collect()
+            is Model.Reference -> target()?.collect()
             is Model.Object -> if (visited.add(this)) {
                 checked += context
                 properties.values.forEach { it.model.collect() }
