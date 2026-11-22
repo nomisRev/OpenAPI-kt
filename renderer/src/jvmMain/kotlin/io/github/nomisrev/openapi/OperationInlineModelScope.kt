@@ -2,6 +2,7 @@ package io.github.nomisrev.openapi
 
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import io.github.nomisrev.openapi.routes.Route
@@ -20,7 +21,7 @@ internal class OperationInlineModelScope(
         when (model) {
             is Model.Collection -> model.responseCollectionItemGroupingKey(config)
                 ?.let(responseCollectionTypeRemaps::get)
-                ?.let { ResponseCollectionListType.parameterizedBy(it).copy(nullable = model.isNullable) }
+                ?.let { item -> model.responseTypeAround(item) }
                 ?: remap(model.toTypeName(config))
 
             is Model.ByteArray,
@@ -82,6 +83,23 @@ private data class OperationInlineModelCandidate(
 }
 
 private val ResponseCollectionListType = ClassName("kotlin.collections", "List")
+private val ResponseCollectionMapType = ClassName("kotlin.collections", "Map")
+
+/**
+ * The type of a response around its inline [item]: every array and map between the response and the item is a level
+ * of the type (`List<List<A>>`, `List<Map<String, A>>`), with its own nullability. The item is found through all of
+ * them ([nestedOrNull]); one `List` around it is not what the response is.
+ */
+private fun Model.responseTypeAround(item: TypeName): TypeName =
+    when (this) {
+        is Model.Collection ->
+            ResponseCollectionListType.parameterizedBy(inner.responseTypeAround(item)).copy(nullable = isNullable)
+
+        is Model.Dictionary ->
+            ResponseCollectionMapType.parameterizedBy(STRING, inner.responseTypeAround(item)).copy(nullable = isNullable)
+
+        else -> item
+    }
 
 internal data class StandaloneInlineType(
     val model: Model,
