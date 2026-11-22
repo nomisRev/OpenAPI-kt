@@ -11,18 +11,30 @@ import io.github.nomisrev.openapi.transformers.nestedOrNull
 
 internal class OperationInlineModelScope(
     private val typeRemaps: Map<ClassName, TypeName>,
+    private val requestCollectionTypeRemaps: Map<Pair<String, String>, TypeName>,
     private val responseCollectionTypeRemaps: Map<Pair<String, String>, TypeName>,
     private val methodStandaloneTypes: List<StandaloneInlineType>,
     private val responseStandaloneTypes: List<StandaloneInlineType>,
 ) {
     fun remap(typeName: TypeName): TypeName = typeName.remapTypeNames(typeRemaps)
 
+    /** The type of a request body: a list or a map of an inline type is one of the element the operation declares. */
+    fun remapRequestType(model: Model, config: RenderConfig): TypeName =
+        remapCollectionType(model, config, requestCollectionTypeRemaps)
+
     fun remapResponseType(model: Model, config: RenderConfig): TypeName =
+        remapCollectionType(model, config, responseCollectionTypeRemaps)
+
+    private fun remapCollectionType(
+        model: Model,
+        config: RenderConfig,
+        collectionTypeRemaps: Map<Pair<String, String>, TypeName>,
+    ): TypeName =
         when (model) {
             is Model.Collection,
-            is Model.Dictionary -> model.responseCollectionElementOrNull()
-                ?.let { element -> responseCollectionTypeRemaps[element.key] }
-                ?.let { element -> model.responseTypeAround(element) }
+            is Model.Dictionary -> model.collectionElementOrNull()
+                ?.let { element -> collectionTypeRemaps[element.key] }
+                ?.let { element -> model.collectionTypeAround(element) }
                 ?: remap(model.toTypeName(config))
 
             is Model.ByteArray,
@@ -50,6 +62,7 @@ internal class OperationInlineModelScope(
     companion object {
         fun empty(): OperationInlineModelScope = OperationInlineModelScope(
             typeRemaps = emptyMap(),
+            requestCollectionTypeRemaps = emptyMap(),
             responseCollectionTypeRemaps = emptyMap(),
             methodStandaloneTypes = emptyList(),
             responseStandaloneTypes = emptyList(),
@@ -59,7 +72,9 @@ internal class OperationInlineModelScope(
 
 private enum class InlineCandidateKind(val priority: Int) {
     OverloadedRoot(priority = 0),
-    OverloadedCollectionItem(priority = 0),
+
+    /** The inline element of a request body that is a collection, or of a case of one that is. */
+    RequestCollectionItem(priority = 0),
 
     /** The inline type of a property the cases share ([Model.Object.inherited]): one type of the operation. */
     OverloadedShared(priority = 0),
@@ -74,8 +89,8 @@ private data class OperationInlineModelCandidate(
     val simpleName: String,
     val targetClassName: ClassName,
     val sourceOrder: Int,
-    /** The key a response finds the type of its element by ([ResponseCollectionElement.key]), for such an element. */
-    val responseElementKey: Pair<String, String>? = null,
+    /** The key a body or a response finds the type of its element by ([CollectionElement.key]), for such an element. */
+    val elementKey: Pair<String, String>? = null,
 ) {
     val structuralKey: String =
         InlineModelSharingJson.encodeToString(model.normalizedForSharingKey())
@@ -84,51 +99,64 @@ private data class OperationInlineModelCandidate(
         get() = simpleName to structuralKey
 }
 
-private val ResponseCollectionListType = ClassName("kotlin.collections", "List")
-private val ResponseCollectionMapType = ClassName("kotlin.collections", "Map")
+private val CollectionListType = ClassName("kotlin.collections", "List")
+private val CollectionMapType = ClassName("kotlin.collections", "Map")
 
 /**
- * The type of a response around its inline [item]: every array and map between the response and the item is a level
- * of the type (`List<List<Item>>`, `List<Map<String, Value>>`), with its own nullability, as the item has its own.
- * The item is found through all of them ([responseCollectionElementOrNull]); one `List` around it is not what the
- * response is.
+ * The type of a request body or a response around its inline [item]: every array and map between it and the item is
+ * a level of the type (`List<List<Item>>`, `List<Map<String, Value>>`), with its own nullability, as the item has its
+ * own. The item is found through all of them ([collectionElementOrNull]); one `List` around it is not what the body
+ * or the response is.
  */
-private fun Model.responseTypeAround(item: TypeName): TypeName =
+private fun Model.collectionTypeAround(item: TypeName): TypeName =
     when (this) {
         is Model.Collection ->
-            ResponseCollectionListType.parameterizedBy(inner.responseTypeAround(item)).copy(nullable = isNullable)
+            CollectionListType.parameterizedBy(inner.collectionTypeAround(item)).copy(nullable = isNullable)
 
         is Model.Dictionary ->
-            ResponseCollectionMapType.parameterizedBy(STRING, inner.responseTypeAround(item)).copy(nullable = isNullable)
+            CollectionMapType.parameterizedBy(STRING, inner.collectionTypeAround(item)).copy(nullable = isNullable)
 
         else -> item.copy(nullable = isNullable)
     }
 
-/** The name of the inline item of a response that is a list, and of the inline value of one that is a map. */
-private const val ResponseListItemName = "Item"
-private const val ResponseMapValueName = "Value"
+/** The name of the inline item of a body or a response that is a list, and of the inline value of one that is a map. */
+private const val ListItemName = "Item"
+private const val MapValueName = "Value"
 
 /**
- * The inline element of a response that is a collection: an object, an enum or a union that only this response
- * declares. [fixedName] is its name, [ResponseListItemName] or [ResponseMapValueName], after the innermost collection
- * that holds it: the context name of the element is `<Method>.Response`, the name of the response, which is not a
- * name for one element of it and is the name of the sealed response itself when the operation has several.
+ * The inline element of a request body or a response that is a collection: an object, an enum or a union that only
+ * this body or response declares. [fixedName] is its name, [ListItemName] or [MapValueName], after the innermost
+ * collection that holds it: the context name of the element is `<Method>.Body` or `<Method>.Response`, the name of the
+ * body or the response, which is not a name for one element of it, is the same for the body of every media type, and
+ * is the name of the sealed response itself when the operation has several.
  */
-private class ResponseCollectionElement(val model: Model, val context: NamingContext, val fixedName: String) {
-    /** Elements with one key are one declared type: equal elements of two responses share it. */
+private class CollectionElement(val model: Model, val context: NamingContext, val fixedName: String) {
+    /** Elements with one key are one declared type: equal elements of two bodies or two responses share it. */
     val key: Pair<String, String> =
         fixedName to InlineModelSharingJson.encodeToString(model.normalizedForSharingKey())
 }
 
-private tailrec fun Model.responseCollectionElementOrNull(fixedName: String? = null): ResponseCollectionElement? =
+private tailrec fun Model.collectionElementOrNull(fixedName: String? = null): CollectionElement? =
     when (this) {
-        is Model.Collection -> inner.responseCollectionElementOrNull(ResponseListItemName)
-        is Model.Dictionary -> inner.responseCollectionElementOrNull(ResponseMapValueName)
+        is Model.Collection -> inner.collectionElementOrNull(ListItemName)
+        is Model.Dictionary -> inner.collectionElementOrNull(MapValueName)
         else -> fixedName?.let { name ->
             val element = nestedOrNull()
-            (element as? Model.ContextHolder)?.let { ResponseCollectionElement(element, it.context, name) }
+            (element as? Model.ContextHolder)?.let { CollectionElement(element, it.context, name) }
         }
     }
+
+/**
+ * The names the elements of the collections of one class have: [taken] are the names of the types the class declares,
+ * which an element is numbered past (`Item2`), and equal elements have one name.
+ */
+private class CollectionElementNames(taken: Set<String>) {
+    private val taken = taken.toMutableSet()
+    private val names = mutableMapOf<Pair<String, String>, String>()
+
+    fun nameOf(element: CollectionElement): String =
+        names.getOrPut(element.key) { element.fixedName.uniqueName(taken).also(taken::add) }
+}
 
 /**
  * The names of the cases of the response of an operation and of their bodies, which the class that declares them
@@ -168,68 +196,77 @@ internal fun Route.operationInlineModelScope(
     val responseOwnerTypeNames = returns.responseCaseTypeNames() +
         if (responseOwnerClassName == methodClassName) methodTypeNames + "Response" else emptySet()
 
-    val overloadedBody = body?.defaultOrNull() as? Route.Body.OverloadedBody ?: return responseInlineModelScopeOnly(
-        config = config,
-        methodClassName = methodClassName,
-        responseOwnerClassName = responseOwnerClassName,
-        responseOwnerTypeNames = responseOwnerTypeNames,
-    )
+    val overloadedBody = body?.defaultOrNull() as? Route.Body.OverloadedBody
+    // Every body that is sent as it is given: the body of each media type, and each case of an overloaded one.
+    val requestModels = body?.types?.values.orEmpty().flatMap { requestBody ->
+        when (requestBody) {
+            is Route.Body.SetBody -> listOf(requestBody.type)
+            is Route.Body.OverloadedBody ->
+                if (requestBody === overloadedBody) requestBody.cases.map { it.model } else emptyList()
+
+            is Route.Body.CallerSet,
+            is Route.Body.FormUrlEncoded,
+            is Route.Body.Multipart -> emptyList()
+        }
+    }
+    val responseModels = (returns.responses.values + returns.responseRanges.values + listOfNotNull(returns.default))
+        .flatMap { returnType -> returnType.types.entries.sortedBy { it.key.toString() }.map { it.value } }
+
     var sourceOrder = 0
     val candidates = buildList {
-        overloadedBody.cases.forEach { case ->
+        overloadedBody?.cases?.forEach { case ->
             case.model.directOverloadedBodyCandidateOrNull(config, methodClassName, sourceOrder++)?.let(::add)
             addAll(case.model.nestedOverloadedBodyCandidates(config, methodClassName, sourceOrder).also {
                 sourceOrder += it.size
             })
-            case.model.collectionItemCandidateOrNull(config, methodClassName, InlineCandidateKind.OverloadedCollectionItem, sourceOrder++)
-                ?.let(::add)
         }
-        val bodyTypeNames = filter { it.targetClassName.enclosingClassName() == responseOwnerClassName }
+        // The class of the operation declares the elements of its bodies, and the elements of its responses when
+        // they are not declared by a sealed `Response`: one set of names then, so that a name is one type.
+        val bodyTypeNames = filter { it.targetClassName.enclosingClassName() == methodClassName }
             .map(OperationInlineModelCandidate::simpleName)
-        addAll(responseCollectionItemCandidates(config, responseOwnerClassName, responseOwnerTypeNames + bodyTypeNames, sourceOrder))
+        val methodOwnerTypeNames =
+            if (responseOwnerClassName == methodClassName) responseOwnerTypeNames else methodTypeNames + "Response"
+        val requestNames = CollectionElementNames(methodOwnerTypeNames + bodyTypeNames)
+        val responseNames =
+            if (responseOwnerClassName == methodClassName) requestNames else CollectionElementNames(responseOwnerTypeNames)
+        addAll(
+            requestModels.collectionElementCandidates(
+                config, InlineCandidateKind.RequestCollectionItem, methodClassName, requestNames, sourceOrder,
+            ).also { sourceOrder += it.size }
+        )
+        addAll(
+            responseModels.collectionElementCandidates(
+                config, InlineCandidateKind.ResponseCollectionItem, responseOwnerClassName, responseNames, sourceOrder,
+            )
+        )
     }
     return candidates.toOperationInlineModelScope(methodClassName, responseOwnerClassName)
 }
 
-private fun Route.responseInlineModelScopeOnly(
-    config: RenderConfig,
-    methodClassName: ClassName,
-    responseOwnerClassName: ClassName,
-    responseOwnerTypeNames: Set<String>,
-): OperationInlineModelScope {
-    val candidates =
-        responseCollectionItemCandidates(config, responseOwnerClassName, responseOwnerTypeNames, sourceOrderStart = 0)
-    if (candidates.isEmpty()) return OperationInlineModelScope.empty()
-    return candidates.toOperationInlineModelScope(methodClassName, responseOwnerClassName)
-}
-
 /**
- * The inline elements of the responses that are collections, each a type [ownerClassName] declares under its fixed
- * name ([ResponseCollectionElement.fixedName]). Equal elements are one type. An element that differs from the one
- * that has the name, or whose name is one of [ownerTypeNames], is numbered (`Item2`) in the order of the responses.
+ * The inline elements of the bodies or the responses that are collections, each a type [ownerClassName] declares
+ * under its fixed name ([CollectionElement.fixedName]). Equal elements are one type. An element that differs from the
+ * one that has the name, or whose name is taken in [names], is numbered (`Item2`) in the order of the models.
  */
-private fun Route.responseCollectionItemCandidates(
+private fun List<Model>.collectionElementCandidates(
     config: RenderConfig,
+    kind: InlineCandidateKind,
     ownerClassName: ClassName,
-    ownerTypeNames: Set<String>,
+    names: CollectionElementNames,
     sourceOrderStart: Int,
 ): List<OperationInlineModelCandidate> {
     var sourceOrder = sourceOrderStart
-    val taken = ownerTypeNames.toMutableSet()
-    val names = mutableMapOf<Pair<String, String>, String>()
-    val models = (returns.responses.values + returns.responseRanges.values + listOfNotNull(returns.default))
-        .flatMap { returnType -> returnType.types.entries.sortedBy { it.key.toString() }.map { it.value } }
-    return models.mapNotNull { model ->
-        val element = model.responseCollectionElementOrNull() ?: return@mapNotNull null
-        val simpleName = names.getOrPut(element.key) { element.fixedName.uniqueName(taken).also(taken::add) }
+    return mapNotNull { model ->
+        val element = model.collectionElementOrNull() ?: return@mapNotNull null
+        val simpleName = names.nameOf(element)
         OperationInlineModelCandidate(
-            kind = InlineCandidateKind.ResponseCollectionItem,
+            kind = kind,
             model = element.model,
             sourceClassName = element.context.toClassName(config),
             simpleName = simpleName,
             targetClassName = ownerClassName.nestedClass(simpleName),
             sourceOrder = sourceOrder++,
-            responseElementKey = element.key,
+            elementKey = element.key,
         )
     }
 }
@@ -249,17 +286,24 @@ private fun List<OperationInlineModelCandidate>.toOperationInlineModelScope(
         }
 
     val typeRemaps = linkedMapOf<ClassName, TypeName>()
+    val requestCollectionTypeRemaps = linkedMapOf<Pair<String, String>, TypeName>()
     val responseCollectionTypeRemaps = linkedMapOf<Pair<String, String>, TypeName>()
     for (candidate in this) {
         val winner = winners.getValue(candidate.groupingKey)
-        when (val responseElementKey = candidate.responseElementKey) {
+        when (val elementKey = candidate.elementKey) {
             null -> if (candidate.sourceClassName != winner.targetClassName) {
                 typeRemaps[candidate.sourceClassName] = winner.targetClassName
             }
 
-            // Every element of every response has the one context name `<Method>.Response`, which says nothing of
-            // which element it is, so a response finds its element by what the element is.
-            else -> responseCollectionTypeRemaps[responseElementKey] = winner.targetClassName
+            // Every element of every body has the one context name `<Method>.Body`, and every element of every
+            // response `<Method>.Response`, which says nothing of which element it is, so a body and a response find
+            // their element by what the element is.
+            else -> when (candidate.kind) {
+                InlineCandidateKind.ResponseCollectionItem ->
+                    responseCollectionTypeRemaps[elementKey] = winner.targetClassName
+
+                else -> requestCollectionTypeRemaps[elementKey] = winner.targetClassName
+            }
         }
     }
 
@@ -267,7 +311,7 @@ private fun List<OperationInlineModelCandidate>.toOperationInlineModelScope(
     val responseStandaloneTypes = linkedMapOf<ClassName, StandaloneInlineType>()
     for (winner in winners.values.sortedBy(OperationInlineModelCandidate::sourceOrder)) {
         val standalone = when (winner.kind) {
-            InlineCandidateKind.OverloadedCollectionItem,
+            InlineCandidateKind.RequestCollectionItem,
             InlineCandidateKind.OverloadedShared ->
                 StandaloneInlineType(winner.model, winner.targetClassName)
 
@@ -289,6 +333,7 @@ private fun List<OperationInlineModelCandidate>.toOperationInlineModelScope(
 
     return OperationInlineModelScope(
         typeRemaps = typeRemaps,
+        requestCollectionTypeRemaps = requestCollectionTypeRemaps,
         responseCollectionTypeRemaps = responseCollectionTypeRemaps,
         methodStandaloneTypes = methodStandaloneTypes.values.toList(),
         responseStandaloneTypes = responseStandaloneTypes.values.toList(),
@@ -378,50 +423,12 @@ private fun Model.nestedOverloadedBodyCandidates(
         .toList()
 }
 
-@Suppress("ReturnCount")
-private fun Model.collectionItemCandidateOrNull(
-    config: RenderConfig,
-    ownerClassName: ClassName,
-    kind: InlineCandidateKind,
-    sourceOrder: Int,
-): OperationInlineModelCandidate? {
-    val collection = this as? Model.Collection ?: return null
-    val nestedModel = collection.inner.nestedOrNull() as? Model.ContextHolder ?: return null
-    val sourceClassName = nestedModel.context.toClassName(config)
-    return when (val model = nestedModel) {
-        is Model.Object -> {
-            val simpleName = model.collectionItemSimpleName(config)
-            OperationInlineModelCandidate(
-                kind = kind,
-                model = model,
-                sourceClassName = sourceClassName,
-                simpleName = simpleName,
-                targetClassName = ownerClassName.nestedClass(simpleName),
-                sourceOrder = sourceOrder,
-            )
-        }
-
-        is Model.Enum -> OperationInlineModelCandidate(
-            kind = kind,
-            model = model,
-            sourceClassName = sourceClassName,
-            simpleName = sourceClassName.simpleName,
-            targetClassName = ownerClassName.nestedClass(sourceClassName.simpleName),
-            sourceOrder = sourceOrder,
-        )
-
-        is Model.DiscriminatedObject,
-        is Model.Reference,
-        is Model.OneOf,
-        is Model.AnyOf -> null
-    }
-}
-
 /** Like `MAX_CODE_LENGTH` of the names of union cases: a longer name is no name to read, and soon no file name. */
 private const val MaxJoinedNameLength = 90
 
 /**
- * The name of the inline object of the items of an array of a request body: its properties (`IdAndName`). The class
+ * The name of the inline object of the items of an array that is a property of a case of a request body: its
+ * properties (`IdAndName`). The class
  * is a class file named after it and every class around it, which a file system limits to 255 bytes, so the joined
  * names of many properties are not used: the object then has the name of its place, as one without properties has.
  */

@@ -275,7 +275,8 @@ internal fun Route.flattenedBodyRendering(
 private fun Route.Bodies.flattenableModelOrNull(): Model.Object? {
     if (types.size != 1) return null
     val body = defaultOrNull() as? Route.Body.SetBody ?: return null
-    val model = body.type.nestedOrNull() as? Model.Object ?: return null
+    // The body itself, not the item of a body that is an array or a map of objects: that one is sent as the array.
+    val model = (body.type as? Model.Object)?.nestedOrNull() as? Model.Object ?: return null
     val isInlineAdditionalProps = !model.isRouteInlineModel() ||
             model.additionalProperties is Model.Object.AdditionalProperties.Schema
     return model.takeUnless { isInlineAdditionalProps }
@@ -319,7 +320,7 @@ internal fun Route.Bodies.exceedsFlattenedBodyOverloadLimit(
     if (types.size != 1) return false
 
     val body = defaultOrNull() as? Route.Body.SetBody ?: return false
-    val model = body.type.nestedOrNull() as? Model.Object ?: return false
+    val model = (body.type as? Model.Object)?.nestedOrNull() as? Model.Object ?: return false
     val supportsFlattening = model.isRouteInlineModel() &&
         model.additionalProperties !is Model.Object.AdditionalProperties.Schema
     if (!supportsFlattening) return false
@@ -691,7 +692,7 @@ internal fun Route.Body.OverloadedBody.distinctCaseSignatures(
     val emittedTypes = mutableSetOf<TypeName>()
     val typeNames = cases.mapNotNull { case ->
         inlineModelScope
-            .remap(case.model.toTypeName(config))
+            .remapRequestType(case.model, config)
             .takeIf { emittedTypes.add(it) }
     }
     val conflictingListTypes = typeNames

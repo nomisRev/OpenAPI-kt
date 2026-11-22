@@ -443,6 +443,7 @@ private fun Route.toInvokeFunSpec(
         config = config,
         methodClassName = methodClassName,
         usesNestedBodyType = usesNestedBodyType,
+        inlineModelScope = inlineModelScope,
         required = body?.required == true,
     )?.plus(listOfNotNull(callerContentType?.parameterSpec))
     val bodyRequired = body?.required == true
@@ -543,6 +544,7 @@ private fun Route.toInvokeFunSpecWithRequestType(
         config = config,
         methodClassName = methodClassName,
         usesNestedBodyType = usesNestedBodyType,
+        inlineModelScope = inlineModelScope,
         required = body?.required == true,
     )
 
@@ -734,7 +736,7 @@ private fun Route.toInvokeFunSpecForOverloadedBodyCase(
     builder.addExperimentalUuidOptInIfNeeded(signatureTypes + returnType)
     val overloadedBody = body?.defaultOrNull() as? Route.Body.OverloadedBody
     val caseModel = overloadedBody?.cases
-        ?.firstOrNull { inlineModelScope.remap(it.model.toTypeName(config)) == bodyTypeName }
+        ?.firstOrNull { inlineModelScope.remapRequestType(it.model, config) == bodyTypeName }
         ?.model
     val bodyExpr = setBodyArgument(caseModel, overloadedBody?.contentType, arguments.body)
     builder.addCode(
@@ -863,6 +865,7 @@ private fun Route.Body.toInvokeParameterSpecs(
     config: RenderConfig,
     methodClassName: ClassName,
     usesNestedBodyType: Boolean,
+    inlineModelScope: OperationInlineModelScope,
     required: Boolean,
 ): List<ParameterSpec>? = when (this) {
     // The caller builds this body in the request builder block, which [toInvokeFunSpec] adds last.
@@ -872,7 +875,7 @@ private fun Route.Body.toInvokeParameterSpecs(
         val bodyType = if (usesNestedBodyType) {
             methodClassName.nestedClass("Body")
         } else {
-            type.toTypeName(config)
+            inlineModelScope.remapRequestType(type, config)
         }
         val typeName = if (!required) bodyType.copy(nullable = true) else bodyType
         listOf(

@@ -104,8 +104,8 @@ public class Repos internal constructor(
                 return response.body()
               }
 
-              @JvmName("NameList")
-              public suspend operator fun invoke(body: List<Name>): List<Item> {
+              @JvmName("ItemList")
+              public suspend operator fun invoke(body: List<Item>): List<Item> {
                 val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
                   contentType(ContentType.Application.Json)
                   setBody(body)
@@ -135,12 +135,12 @@ public class Repos internal constructor(
               public data class LabelsNames(
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
                 public val labels: List<Name>? = null,
-              )
-
-              @Serializable
-              public data class Name(
-                public val name: String,
-              )
+              ) {
+                @Serializable
+                public data class Name(
+                  public val name: String,
+                )
+              }
 
               @Serializable
               public data class Item(
@@ -167,10 +167,18 @@ internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_La
   json: Json,
   exact: Boolean,
 ): Boolean = value is JsonObject
-  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(item, json, exact) } == true }
+  && admitsOptional(value["labels"]) { property -> (property as? JsonArray)?.all { item -> admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsNames_Name(item, json, exact) } == true }
   && admitsKeys(value, json) { key -> key == "labels" }
 
-internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Name(
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_LabelsNames_Name(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["name"]) { property -> admitsString(property, json, exact) }
+  && admitsKeys(value, json) { key -> key == "name" }
+
+internal fun admitsRepos_OwnerPath_RepoPath_Issues_IssueNumberPath_Labels_Put_Item(
   `value`: JsonElement,
   json: Json,
   exact: Boolean,
