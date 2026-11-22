@@ -6,6 +6,7 @@ import io.github.nomisrev.render.test.client.union.admits.pointer.reference.Orde
 import io.github.nomisrev.render.test.client.union.admits.pointer.reference.Pick
 import io.github.nomisrev.render.test.client.union.admits.pointer.reference.Projects
 import io.github.nomisrev.render.test.client.union.admits.pointer.reference.Tags
+import io.github.nomisrev.render.test.client.union.admits.pointer.reference.UnionSerializationException
 import io.github.nomisrev.render.test.client.union.admits.pointer.reference.User
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -14,10 +15,13 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.serialization.JsonConvertException
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /**
  * Runtime check for the `client/union-admits-pointer-reference` golden: each union reads a value of each of its cases,
@@ -103,5 +107,29 @@ class UnionAdmitsPointerReferenceRuntimeTest {
             api(held(json)).pick.copy.get(),
         )
         assertEquals<Any?>(Pick.Copy.Get.Response.Other("x"), api(other).pick.copy.get())
+    }
+
+    /**
+     * A value of no case is refused by the union, with its own error. The case that is a pointer reference was the
+     * fallback of the others: the value was read as that case, and the error was the one of its class. Not `copy`:
+     * every property of its case is optional, so that case reads the objects the others do not.
+     */
+    @Test
+    fun aValueOfNoCaseIsRefusedByTheUnion() {
+        val picks: Map<String, suspend (Api) -> Any?> = mapOf(
+            "component" to { it.pick.component.get() },
+            "definition" to { it.pick.definition.get() },
+            "single" to { it.pick.single.get() },
+            "response" to { it.pick.response.get() },
+            "part" to { it.pick.part.get() },
+            "item" to { it.pick.item.get() },
+            "argument" to { it.pick.argument.get() },
+        )
+        val errors = picks.mapValues { [_, read] ->
+            val error = assertFailsWith<JsonConvertException> { runBlocking { read(api("""{"zzz":1}""")) } }
+            generateSequence<Throwable>(error) { it.cause }.last()
+        }
+        val notTheUnions = errors.filterValues { it !is UnionSerializationException }
+        assertTrue(notTheUnions.isEmpty(), "Expected the error of the union, but was: $notTheUnions")
     }
 }

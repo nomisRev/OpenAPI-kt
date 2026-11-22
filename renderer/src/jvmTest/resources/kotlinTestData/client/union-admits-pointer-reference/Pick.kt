@@ -89,26 +89,36 @@ public class Pick internal constructor(
           override fun deserialize(decoder: Decoder): Response {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+            fun admitted(exact: Boolean): Response? = when {
+              admitsUser_Address(value, json, exact) -> CaseAddress(json.decodeCase("Pick.Component.Get.Response", "CaseAddress", User.Address.serializer(), value))
+              admitsPick_Component_Get_Response_Held(value, json, exact) -> json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
+              admitsPick_Component_Get_Response_Other(value, json, exact) -> json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
+              else -> null
+            }
             return when {
-              value is JsonObject -> when {
-                "held" in value -> when {
-                  admitsPick_Component_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Component_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Component_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Component_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
-                  else -> json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
+              value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+              "street" in value -> when {
+                admitsUser_Address(value, json, true) -> CaseAddress(json.decodeCase("Pick.Component.Get.Response", "CaseAddress", User.Address.serializer(), value))
+                else -> admitted(true) ?: when {
+                  admitsUser_Address(value, json, false) -> CaseAddress(json.decodeCase("Pick.Component.Get.Response", "CaseAddress", User.Address.serializer(), value))
+                  else -> admitted(false) ?: CaseAddress(json.decodeCase("Pick.Component.Get.Response", "CaseAddress", User.Address.serializer(), value))
                 }
-                "other" in value -> when {
-                  admitsPick_Component_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Component_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Component_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Component_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
-                  else -> json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
-                }
-                else -> CaseAddress(json.decodeCase("Pick.Component.Get.Response", "CaseAddress", User.Address.serializer(), value))
               }
-              else -> CaseAddress(json.decodeCase("Pick.Component.Get.Response", "CaseAddress", User.Address.serializer(), value))
+              "held" in value -> when {
+                admitsPick_Component_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Component_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Component.Get.Response", "Held", Held.serializer(), value)
+                }
+              }
+              "other" in value -> when {
+                admitsPick_Component_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Component_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Component.Get.Response", "Other", Other.serializer(), value)
+                }
+              }
+              else -> throw UnionSerializationException(value, "expected one of the keys [street, held, other]")
             }
           }
 
@@ -171,26 +181,36 @@ public class Pick internal constructor(
           override fun deserialize(decoder: Decoder): Response {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+            fun admitted(exact: Boolean): Response? = when {
+              admitsCustomer_Address(value, json, exact) -> CaseAddress(json.decodeCase("Pick.Definition.Get.Response", "CaseAddress", Customer.Address.serializer(), value))
+              admitsPick_Definition_Get_Response_Held(value, json, exact) -> json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
+              admitsPick_Definition_Get_Response_Other(value, json, exact) -> json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
+              else -> null
+            }
             return when {
-              value is JsonObject -> when {
-                "held" in value -> when {
-                  admitsPick_Definition_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Definition_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Definition_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Definition_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
-                  else -> json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
+              value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+              "city" in value -> when {
+                admitsCustomer_Address(value, json, true) -> CaseAddress(json.decodeCase("Pick.Definition.Get.Response", "CaseAddress", Customer.Address.serializer(), value))
+                else -> admitted(true) ?: when {
+                  admitsCustomer_Address(value, json, false) -> CaseAddress(json.decodeCase("Pick.Definition.Get.Response", "CaseAddress", Customer.Address.serializer(), value))
+                  else -> admitted(false) ?: CaseAddress(json.decodeCase("Pick.Definition.Get.Response", "CaseAddress", Customer.Address.serializer(), value))
                 }
-                "other" in value -> when {
-                  admitsPick_Definition_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Definition_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Definition_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Definition_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
-                  else -> json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
-                }
-                else -> CaseAddress(json.decodeCase("Pick.Definition.Get.Response", "CaseAddress", Customer.Address.serializer(), value))
               }
-              else -> CaseAddress(json.decodeCase("Pick.Definition.Get.Response", "CaseAddress", Customer.Address.serializer(), value))
+              "held" in value -> when {
+                admitsPick_Definition_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Definition_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Definition.Get.Response", "Held", Held.serializer(), value)
+                }
+              }
+              "other" in value -> when {
+                admitsPick_Definition_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Definition_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Definition.Get.Response", "Other", Other.serializer(), value)
+                }
+              }
+              else -> throw UnionSerializationException(value, "expected one of the keys [city, held, other]")
             }
           }
 
@@ -253,26 +273,36 @@ public class Pick internal constructor(
           override fun deserialize(decoder: Decoder): Response {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+            fun admitted(exact: Boolean): Response? = when {
+              admitsProjects_Get_Response(value, json, exact) -> CaseResponse(json.decodeCase("Pick.Single.Get.Response", "CaseResponse", Projects.Get.Response.serializer(), value))
+              admitsPick_Single_Get_Response_Held(value, json, exact) -> json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
+              admitsPick_Single_Get_Response_Other(value, json, exact) -> json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
+              else -> null
+            }
             return when {
-              value is JsonObject -> when {
-                "held" in value -> when {
-                  admitsPick_Single_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Single_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Single_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Single_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
-                  else -> json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
+              value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+              "title" in value -> when {
+                admitsProjects_Get_Response(value, json, true) -> CaseResponse(json.decodeCase("Pick.Single.Get.Response", "CaseResponse", Projects.Get.Response.serializer(), value))
+                else -> admitted(true) ?: when {
+                  admitsProjects_Get_Response(value, json, false) -> CaseResponse(json.decodeCase("Pick.Single.Get.Response", "CaseResponse", Projects.Get.Response.serializer(), value))
+                  else -> admitted(false) ?: CaseResponse(json.decodeCase("Pick.Single.Get.Response", "CaseResponse", Projects.Get.Response.serializer(), value))
                 }
-                "other" in value -> when {
-                  admitsPick_Single_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Single_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Single_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Single_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
-                  else -> json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
-                }
-                else -> CaseResponse(json.decodeCase("Pick.Single.Get.Response", "CaseResponse", Projects.Get.Response.serializer(), value))
               }
-              else -> CaseResponse(json.decodeCase("Pick.Single.Get.Response", "CaseResponse", Projects.Get.Response.serializer(), value))
+              "held" in value -> when {
+                admitsPick_Single_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Single_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Single.Get.Response", "Held", Held.serializer(), value)
+                }
+              }
+              "other" in value -> when {
+                admitsPick_Single_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Single_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Single.Get.Response", "Other", Other.serializer(), value)
+                }
+              }
+              else -> throw UnionSerializationException(value, "expected one of the keys [title, held, other]")
             }
           }
 
@@ -335,26 +365,36 @@ public class Pick internal constructor(
           override fun deserialize(decoder: Decoder): Response {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+            fun admitted(exact: Boolean): Response? = when {
+              admitsOrders_Post_Response_CreatedBody(value, json, exact) -> CaseCreatedBody(json.decodeCase("Pick.Response.Get.Response", "CaseCreatedBody", Orders.Post.Response.CreatedBody.serializer(), value))
+              admitsPick_Response_Get_Response_Held(value, json, exact) -> json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
+              admitsPick_Response_Get_Response_Other(value, json, exact) -> json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
+              else -> null
+            }
             return when {
-              value is JsonObject -> when {
-                "held" in value -> when {
-                  admitsPick_Response_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Response_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Response_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Response_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
-                  else -> json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
+              value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+              "id" in value -> when {
+                admitsOrders_Post_Response_CreatedBody(value, json, true) -> CaseCreatedBody(json.decodeCase("Pick.Response.Get.Response", "CaseCreatedBody", Orders.Post.Response.CreatedBody.serializer(), value))
+                else -> admitted(true) ?: when {
+                  admitsOrders_Post_Response_CreatedBody(value, json, false) -> CaseCreatedBody(json.decodeCase("Pick.Response.Get.Response", "CaseCreatedBody", Orders.Post.Response.CreatedBody.serializer(), value))
+                  else -> admitted(false) ?: CaseCreatedBody(json.decodeCase("Pick.Response.Get.Response", "CaseCreatedBody", Orders.Post.Response.CreatedBody.serializer(), value))
                 }
-                "other" in value -> when {
-                  admitsPick_Response_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Response_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Response_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Response_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
-                  else -> json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
-                }
-                else -> CaseCreatedBody(json.decodeCase("Pick.Response.Get.Response", "CaseCreatedBody", Orders.Post.Response.CreatedBody.serializer(), value))
               }
-              else -> CaseCreatedBody(json.decodeCase("Pick.Response.Get.Response", "CaseCreatedBody", Orders.Post.Response.CreatedBody.serializer(), value))
+              "held" in value -> when {
+                admitsPick_Response_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Response_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Response.Get.Response", "Held", Held.serializer(), value)
+                }
+              }
+              "other" in value -> when {
+                admitsPick_Response_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Response_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Response.Get.Response", "Other", Other.serializer(), value)
+                }
+              }
+              else -> throw UnionSerializationException(value, "expected one of the keys [id, held, other]")
             }
           }
 
@@ -417,26 +457,36 @@ public class Pick internal constructor(
           override fun deserialize(decoder: Decoder): Response {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
-            if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
+            fun admitted(exact: Boolean): Response? = when {
+              admitsOrders_Post_Response_CreatedBody_Consignee(value, json, exact) -> CaseConsignee(json.decodeCase("Pick.Part.Get.Response", "CaseConsignee", Orders.Post.Response.CreatedBody.Consignee.serializer(), value))
+              admitsPick_Part_Get_Response_Held(value, json, exact) -> json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
+              admitsPick_Part_Get_Response_Other(value, json, exact) -> json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
+              else -> null
+            }
             return when {
-              value is JsonObject -> when {
-                "held" in value -> when {
-                  admitsPick_Part_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Part_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Part_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Part_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
-                  else -> json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
+              value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+              "name" in value -> when {
+                admitsOrders_Post_Response_CreatedBody_Consignee(value, json, true) -> CaseConsignee(json.decodeCase("Pick.Part.Get.Response", "CaseConsignee", Orders.Post.Response.CreatedBody.Consignee.serializer(), value))
+                else -> admitted(true) ?: when {
+                  admitsOrders_Post_Response_CreatedBody_Consignee(value, json, false) -> CaseConsignee(json.decodeCase("Pick.Part.Get.Response", "CaseConsignee", Orders.Post.Response.CreatedBody.Consignee.serializer(), value))
+                  else -> admitted(false) ?: CaseConsignee(json.decodeCase("Pick.Part.Get.Response", "CaseConsignee", Orders.Post.Response.CreatedBody.Consignee.serializer(), value))
                 }
-                "other" in value -> when {
-                  admitsPick_Part_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Part_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
-                  admitsPick_Part_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
-                  admitsPick_Part_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
-                  else -> json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
-                }
-                else -> CaseConsignee(json.decodeCase("Pick.Part.Get.Response", "CaseConsignee", Orders.Post.Response.CreatedBody.Consignee.serializer(), value))
               }
-              else -> CaseConsignee(json.decodeCase("Pick.Part.Get.Response", "CaseConsignee", Orders.Post.Response.CreatedBody.Consignee.serializer(), value))
+              "held" in value -> when {
+                admitsPick_Part_Get_Response_Held(value, json, true) -> json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Part_Get_Response_Held(value, json, false) -> json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Part.Get.Response", "Held", Held.serializer(), value)
+                }
+              }
+              "other" in value -> when {
+                admitsPick_Part_Get_Response_Other(value, json, true) -> json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
+                else -> admitted(true) ?: when {
+                  admitsPick_Part_Get_Response_Other(value, json, false) -> json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
+                  else -> admitted(false) ?: json.decodeCase("Pick.Part.Get.Response", "Other", Other.serializer(), value)
+                }
+              }
+              else -> throw UnionSerializationException(value, "expected one of the keys [name, held, other]")
             }
           }
 

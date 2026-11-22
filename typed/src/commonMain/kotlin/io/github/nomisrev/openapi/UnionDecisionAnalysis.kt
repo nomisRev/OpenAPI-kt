@@ -18,6 +18,7 @@ import io.github.nomisrev.openapi.UnionDecision.IntegerRange
 import io.github.nomisrev.openapi.UnionDecision.JsonKind
 import io.github.nomisrev.openapi.UnionDecision.MostSpecific
 import io.github.nomisrev.openapi.UnionDecision.StringFormat
+import io.github.nomisrev.openapi.registry.declaredAt
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.transformers.isTopLevel
 
@@ -30,7 +31,8 @@ const val UnionDecisionMaxDepth: Int = 3
 /**
  * The tree with a [Model.Union.decision] on every union it contains: the models, and the models of every operation
  * (parameters, path segments, request bodies, responses and their streams). Runs on the finished tree, where every
- * [Model.Reference] resolves to a model of [ApiTree.models], so the decision sees what the generated serializers accept.
+ * [Model.Reference] resolves to a model of [ApiTree.models] or to a type a model of the tree declares inside
+ * ([ModelReferences]), so the decision sees what the generated serializers accept.
  * Each [UnionDecision.Ambiguous] of a decision is reported to [warn], with the category [AmbiguousUnionCategory].
  */
 fun ApiTree.withUnionDecisions(warn: (message: String, category: String?) -> Unit): ApiTree =
@@ -48,18 +50,19 @@ private fun ApiTree.withUnionDecisions(
     reportUnresolved: Boolean,
     warn: (message: String, category: String?) -> Unit,
 ): ApiTree {
-    val analysis = UnionAnalysis(namedModels(models), reportUnresolved)
+    val analysis = UnionAnalysis(references(), reportUnresolved)
     val decided = mapModels { it.withDecisions(analysis) }
     analysis.warnings.distinct().forEach { warn(it, AmbiguousUnionCategory) }
     return decided
 }
 
 /**
- * The decision of this union alone, computed from [named], the models a [Model.Reference] resolves to: for a union
- * that is rendered without the tree it belongs to. Its warnings are not reported.
+ * The decision of this union alone, computed from [named], the models a [Model.Reference] resolves to, by itself or as
+ * a type one of them declares inside: for a union that is rendered without the tree it belongs to. Its warnings are
+ * not reported.
  */
 fun Model.Union.computedDecision(named: Map<NamingContext, Model>): UnionDecision =
-    decision ?: UnionAnalysis(named, reportUnresolved = false).decide(this)
+    decision ?: UnionAnalysis(ModelReferences(named) { named.values.toList() }, reportUnresolved = false).decide(this)
 
 /** Every union of the tree once, as [withUnionDecisions] sees them: in the models and in the operations. */
 fun ApiTree.unions(): List<Model.Union> {
@@ -207,6 +210,30 @@ internal fun Map<NamingContext, Model>.resolve(reference: Model.Reference): Mode
                 (context.head as? NamingContext.Reference)?.name == name && context.nested == reference.context.nested
             }?.value
         }
+
+/**
+ * What a [Model.Reference] is: the model of [named] it points at, or the type a model declares inside, which a `$ref`
+ * that is a JSON Pointer names by a nested context (`User.Address`, a definition, a type of the body of a response or
+ * of a request of an operation, `issues/ref-json-pointer-not-resolved.md`). That type is looked for in [declaring],
+ * the models that can declare one: those of the schemas and those of the operations, which are no named models.
+ */
+internal class ModelReferences(private val named: Map<NamingContext, Model>, declaring: () -> List<Model>) {
+    private val declaring by lazy(declaring)
+    private val declared = hashMapOf<NamingContext, Model?>()
+
+    /** The named models: what a reference without a nested context can be. */
+    val models: Collection<Model> get() = named.values
+
+    /** The model [reference] is, or `null` when the tree declares none at its context. */
+    fun resolve(reference: Model.Reference): Model? =
+        named.resolve(reference) ?: reference.context.takeIf { it.nested.isNotEmpty() }?.let { context ->
+            if (context !in declared) declared[context] = declaring.firstNotNullOfOrNull { it.declaredAt(context) }
+            declared[context]
+        }
+}
+
+/** What each [Model.Reference] of this tree is: a model of the tree, or a type one of its models or operations declares inside. */
+internal fun ApiTree.references(): ModelReferences = ModelReferences(namedModels(models)) { buildList { forEachModel(::add) } }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The tree, with every model mapped.
@@ -366,8 +393,8 @@ private val AnyKind = JsonKind.entries.toSet()
 private const val IdenticalShapes = "identical shapes"
 
 private class UnionAnalysis(
-    private val named: Map<NamingContext, Model>,
-    /** Whether a reference that resolves to no model of [named] is a warning: it is, when the tree may be incomplete. */
+    private val references: ModelReferences,
+    /** Whether a reference that resolves to no model of [references] is a warning: it is, when the tree may be incomplete. */
     private val reportUnresolved: Boolean = false,
 ) {
     val warnings: MutableList<String> = mutableListOf()
@@ -378,7 +405,7 @@ private class UnionAnalysis(
      * subtype of a base without a mapping whose tag the schema does not confirm, nor the base's own case.
      */
     private val subtypeTags: Map<NamingContext, Pair<String, Set<String>>> = buildMap {
-        named.values.filterIsInstance<Model.DiscriminatedObject>().distinct().forEach { base ->
+        references.models.filterIsInstance<Model.DiscriminatedObject>().distinct().forEach { base ->
             val implicit = base.implicitMapping
             base.subtypes.forEach { subtype ->
                 val name = (subtype.context.nested.lastOrNull() as? NamingContext.DiscriminatedObjectCase)?.discriminator
@@ -456,7 +483,7 @@ private class UnionAnalysis(
         val seen = mutableSetOf<NamingContext>()
         while (resolved is Model.Reference) {
             if (!seen.add(resolved.context)) return true
-            resolved = named[resolved.context] ?: return true
+            resolved = resolve(resolved) ?: return true
         }
         return (resolved as? Model.Object)?.properties?.get(property)?.isRequired ?: true
     }
@@ -622,7 +649,7 @@ private class UnionAnalysis(
         }.flatMap { resolveAndFlatten(it, top) }
     }
 
-    private fun resolve(reference: Model.Reference): Model? = named.resolve(reference)
+    private fun resolve(reference: Model.Reference): Model? = references.resolve(reference)
 
     // -----------------------------------------------------------------------------------------------------------------
     // By the JSON kind.

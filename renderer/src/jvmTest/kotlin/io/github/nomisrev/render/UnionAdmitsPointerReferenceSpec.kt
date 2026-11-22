@@ -63,6 +63,16 @@ val unionAdmitsPointerReferenceSpec by testSuite {
         assertFalse("Post.Body" in code, "A case is read by the serializer of a class that is not declared, or not public")
     }
 
+    test("no case that is a pointer reference is the fallback of its union: it is asked like the others") {
+        val code = generated("$Owners,\n${Picks.values.joinToString(",\n")}")
+        // A fallback is read without a check, after every other: `else -> Case...(json.decodeCase(`.
+        val fallbacks = Regex("""else -> (\w+)\(json\.decodeCase""").findAll(code).map { it.groupValues[1] }.toSet()
+        assertEquals(emptySet(), fallbacks)
+        listOf("street", "city", "title", "id", "name", "label").forEach { key ->
+            assertContains(code, "\"$key\" in value", message = "Expected the key of the target to decide")
+        }
+    }
+
     test("every check that is called is generated: all of them in one document") {
         assertEquals(emptySet(), missingChecks(generated("$Owners,\n${Picks.values.joinToString(",\n")}")))
     }
