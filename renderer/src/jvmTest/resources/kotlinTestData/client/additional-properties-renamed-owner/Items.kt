@@ -29,7 +29,7 @@ public class Items internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(): List<X> {
+    public suspend operator fun invoke(): List<Item> {
       val response = __client.post("items")
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
@@ -37,8 +37,8 @@ public class Items internal constructor(
 
     @OptIn(ExperimentalSerializationApi::class)
     @KeepGeneratedSerializer
-    @Serializable(with = X.Serializer::class)
-    public data class X(
+    @Serializable(with = Item.Serializer::class)
+    public data class Item(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val x: String? = null,
       public val additional: Map<String, AdditionalProperties>? = null,
@@ -50,10 +50,10 @@ public class Items internal constructor(
         public val a: String? = null,
       )
 
-      public object Serializer : KSerializer<X> {
+      public object Serializer : KSerializer<Item> {
         override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
-        override fun serialize(encoder: Encoder, `value`: X) {
+        override fun serialize(encoder: Encoder, `value`: Item) {
           val json = (encoder as JsonEncoder).json
           val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
           val content = mutableMapOf<String, JsonElement>()
@@ -68,7 +68,7 @@ public class Items internal constructor(
           encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
         }
 
-        override fun deserialize(decoder: Decoder): X {
+        override fun deserialize(decoder: Decoder): Item {
           val json = (decoder as JsonDecoder).json
           val element = decoder.decodeSerializableValue(JsonObject.serializer())
           val knownNames = setOf("x")

@@ -27,21 +27,21 @@ public class Items internal constructor(
 
     public sealed interface Response {
       @Serializable
-      public data class Id(
+      public data class Item(
         public val id: String,
       )
 
       @Serializable
-      public data class Name(
+      public data class Item2(
         public val name: String,
       )
 
       public data class Ok(
-        public val `value`: List<Id>,
+        public val `value`: List<Item>,
       ) : Response
 
       public data class Created(
-        public val `value`: List<Name>,
+        public val `value`: List<Item2>,
       ) : Response
     }
   }

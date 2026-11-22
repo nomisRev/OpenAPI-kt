@@ -19,7 +19,7 @@ public class Arrays internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(): List<List<A>> {
+    public suspend operator fun invoke(): List<List<Item>> {
       val response = __client.get("arrays")
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
@@ -27,7 +27,7 @@ public class Arrays internal constructor(
 
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
-    public data class A(
+    public data class Item(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val a: String? = null,
     )

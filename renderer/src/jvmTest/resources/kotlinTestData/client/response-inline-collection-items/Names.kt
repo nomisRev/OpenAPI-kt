@@ -16,14 +16,14 @@ public class Names internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(): List<Name> {
+    public suspend operator fun invoke(): List<Item> {
       val response = __client.get("names")
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }
 
     @Serializable
-    public data class Name(
+    public data class Item(
       public val name: String,
     )
   }

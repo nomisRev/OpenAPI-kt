@@ -366,7 +366,7 @@ private fun String.ensureValidLeadingCharacter(): String =
         else -> this
     }
 
-private fun String.uniqueName(existingNames: Set<String>): String {
+internal fun String.uniqueName(existingNames: Set<String>): String {
     if (this !in existingNames) return this
     var index = 2
     while (true) {

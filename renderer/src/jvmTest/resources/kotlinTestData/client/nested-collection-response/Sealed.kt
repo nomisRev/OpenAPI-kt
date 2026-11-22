@@ -30,13 +30,13 @@ public class Sealed internal constructor(
     public sealed interface Response {
       @OptIn(ExperimentalSerializationApi::class)
       @Serializable
-      public data class A(
+      public data class Item(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         public val a: String? = null,
       )
 
       public data class Ok(
-        public val `value`: List<List<A>>,
+        public val `value`: List<List<Item>>,
       ) : Response
 
       public data class Default(

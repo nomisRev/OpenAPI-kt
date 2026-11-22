@@ -70,13 +70,13 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _issueNumber: Long,
             ) {
-              public suspend operator fun invoke(): List<Name> {
+              public suspend operator fun invoke(): List<Item> {
                 val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels")
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
 
-              public suspend operator fun invoke(body: LabelsStrings): List<Name> {
+              public suspend operator fun invoke(body: LabelsStrings): List<Item> {
                 val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
                   contentType(ContentType.Application.Json)
                   setBody(body)
@@ -86,7 +86,7 @@ public class Repos internal constructor(
               }
 
               @JvmName("StringList")
-              public suspend operator fun invoke(body: List<String>): List<Name> {
+              public suspend operator fun invoke(body: List<String>): List<Item> {
                 val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
                   contentType(ContentType.Application.Json)
                   setBody(body)
@@ -95,7 +95,7 @@ public class Repos internal constructor(
                 return response.body()
               }
 
-              public suspend operator fun invoke(body: LabelsNames): List<Name> {
+              public suspend operator fun invoke(body: LabelsNames): List<Item> {
                 val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
                   contentType(ContentType.Application.Json)
                   setBody(body)
@@ -105,7 +105,7 @@ public class Repos internal constructor(
               }
 
               @JvmName("NameList")
-              public suspend operator fun invoke(body: List<Name>): List<Name> {
+              public suspend operator fun invoke(body: List<Name>): List<Item> {
                 val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
                   contentType(ContentType.Application.Json)
                   setBody(body)
@@ -114,7 +114,7 @@ public class Repos internal constructor(
                 return response.body()
               }
 
-              public suspend operator fun invoke(body: String): List<Name> {
+              public suspend operator fun invoke(body: String): List<Item> {
                 val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
                   contentType(ContentType.Application.Json)
                   setBody(JsonPrimitive(body))
@@ -139,6 +139,11 @@ public class Repos internal constructor(
 
               @Serializable
               public data class Name(
+                public val name: String,
+              )
+
+              @Serializable
+              public data class Item(
                 public val name: String,
               )
             }

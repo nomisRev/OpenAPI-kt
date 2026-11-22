@@ -11,7 +11,7 @@ import kotlin.test.assertContains
 
 /**
  * A response that is an array of arrays, or of maps, of an inline object or enum keeps every level between the array
- * and the item: `[[{"a":"x"}]]` is a `List<List<A>>`. The item was found through every level and the type was rebuilt
+ * and the item: `[[{"a":"x"}]]` is a `List<List<Item>>`. The item was found through every level and the type was rebuilt
  * as one `List` around it, so the response did not decode. `NestedCollectionResponseRuntimeTest` decodes the responses.
  *
  * - `/arrays`: an array of arrays of an inline object.
@@ -29,10 +29,10 @@ val nestedCollectionResponseSpec by testSuite {
             RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM)),
         )
         val code = result.files.joinToString("\n") { it.toString() }
-        assertContains(code, "invoke(): List<List<A>>")
-        assertContains(code, "invoke(): List<Map<String, A>>")
-        assertContains(code, "invoke(): List<List<List<Response>>>")
-        assertContains(code, "val `value`: List<List<A>>")
+        assertContains(code, "invoke(): List<List<Item>>")
+        assertContains(code, "invoke(): List<Map<String, Value>>")
+        assertContains(code, "invoke(): List<List<List<Item>>>")
+        assertContains(code, "val `value`: List<List<Item>>")
     }
 }
 

@@ -17,14 +17,14 @@ public class Enums internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(): List<List<List<Response>>> {
+    public suspend operator fun invoke(): List<List<List<Item>>> {
       val response = __client.get("enums")
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }
 
     @Serializable
-    public enum class Response(
+    public enum class Item(
       public val `value`: String,
     ) {
       @SerialName("x")

@@ -68,7 +68,6 @@ internal fun Route.toOperationTypeSpec(
 ): TypeSpec {
     val methodClassName = pathClassName.nestedClass(methodTypeName(method))
     val overloadedBody = body?.defaultOrNull() as? Route.Body.OverloadedBody
-    val inlineModelScope = operationInlineModelScope(config, methodClassName)
     val flattenedBody = flattenedBodyRendering(config, methodClassName)
     val inlineBodyTypeSpec = body?.inlineBodyTypeSpec(
         config = config,
@@ -77,6 +76,14 @@ internal fun Route.toOperationTypeSpec(
         internal = flattenedBody != null,
     )
     val routeInlineParameterModels = routeSpecificInlineParameterModels(sharedInlineParameterKeys)
+    val inlineModelScope = operationInlineModelScope(
+        config = config,
+        methodClassName = methodClassName,
+        // A type of a parameter the operations of the path share is declared around this class, and is named in it.
+        methodTypeNames = inlineParameterModels().mapTo(mutableSetOf()) { it.simpleName } +
+            flattenedBody?.publicTypeSpecs.orEmpty().mapNotNull { it.name } +
+            listOfNotNull(inlineBodyTypeSpec?.name),
+    )
 
     return TypeSpec.classBuilder(methodTypeName(method))
         .addDeprecatedIfNeeded()

@@ -11,13 +11,14 @@ import io.github.nomisrev.openapi.toApiTree
 import kotlin.test.assertEquals
 
 /**
- * The inline object of the items of an array in an operation is named from its properties (`IdAndName`). Joined, the
- * names of many properties are longer than the name of a file can be (255 bytes), and the class is a class file:
- * discourse.local and formapi.io did not compile. Such a name is the name of the schema's place instead, as the name
- * of a union case is. `LongArrayItemNameRuntimeTest` decodes the response.
+ * The inline object of the items of a response array was named from its properties (`IdAndName`). Joined, the names
+ * of many properties are longer than the name of a file can be (255 bytes), and the class is a class file:
+ * discourse.local and formapi.io did not compile. The item of a response array has the fixed name `Item` now
+ * (`ResponseCollectionElementSpec`), however many properties it has. `LongArrayItemNameRuntimeTest` decodes the
+ * response.
  *
- * - `/few`: two properties, named from them.
- * - `/many`: thirty properties, named from its place.
+ * - `/few`: two properties.
+ * - `/many`: thirty properties.
  */
 val longArrayItemNameSpec by testSuite {
     renderSpec(longArrayItemNameDocument, "client/long-array-item-name") { apiTree, config -> apiTree.render(config) }
@@ -29,7 +30,8 @@ val longArrayItemNameSpec by testSuite {
         fun TypeSpec.names(): List<String> = listOfNotNull(name) + typeSpecs.flatMap { it.names() }
         val names = result.files.flatMap { file -> file.members.filterIsInstance<TypeSpec>().flatMap { it.names() } }
         assertEquals(emptyList(), names.filter { it.length >= 90 })
-        assertEquals(listOf("IdAndName"), names.filter { "And" in it })
+        assertEquals(emptyList(), names.filter { "And" in it })
+        assertEquals(listOf("Item", "Item"), names.filter { it.startsWith("Item") })
     }
 }
 

@@ -20,7 +20,7 @@ public class Few internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(): List<IdAndName> {
+    public suspend operator fun invoke(): List<Item> {
       val response = __client.get("few")
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
@@ -28,7 +28,7 @@ public class Few internal constructor(
 
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
-    public data class IdAndName(
+    public data class Item(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val id: Long? = null,
       @EncodeDefault(EncodeDefault.Mode.NEVER)

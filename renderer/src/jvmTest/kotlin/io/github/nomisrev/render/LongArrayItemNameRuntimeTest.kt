@@ -13,8 +13,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Runtime check for the `client/long-array-item-name` golden: the items of an array are decoded whether their class
- * is named from its properties or, with too many of them for a file name, from its place.
+ * Runtime check for the `client/long-array-item-name` golden: the items of an array are decoded, with few properties and
+ * with more of them than a file name can hold.
  */
 class LongArrayItemNameRuntimeTest {
     private fun api(body: String) =
@@ -25,12 +25,12 @@ class LongArrayItemNameRuntimeTest {
         })
 
     @Test
-    fun itemsNamedFromTheirPropertiesAreDecoded(): Unit = runBlocking {
+    fun itemsWithFewPropertiesAreDecoded(): Unit = runBlocking {
         assertEquals(listOf("a", "b"), api("""[{"id":1,"name":"a"},{"id":2,"name":"b"}]""").few.get().map { it.name })
     }
 
     @Test
-    fun itemsNamedFromTheirPlaceAreDecoded(): Unit = runBlocking {
+    fun itemsWithManyPropertiesAreDecoded(): Unit = runBlocking {
         val items = api("""[{"property_number_1":1,"property_number_30":30},{}]""").many.get()
         assertEquals(listOf<Long?>(1, null), items.map { it.propertyNumber1 })
         assertEquals(listOf<Long?>(30, null), items.map { it.propertyNumber30 })

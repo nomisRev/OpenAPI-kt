@@ -20,7 +20,7 @@ public class Maps internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(): List<Map<String, A>> {
+    public suspend operator fun invoke(): List<Map<String, Value>> {
       val response = __client.get("maps")
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
@@ -28,7 +28,7 @@ public class Maps internal constructor(
 
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
-    public data class A(
+    public data class Value(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val a: String? = null,
     )

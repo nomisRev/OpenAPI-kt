@@ -19,7 +19,7 @@ public class Items internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun json(): List<Id> {
+    public suspend fun json(): List<Item> {
       val response = __client.get("items") {
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
       }
@@ -27,7 +27,7 @@ public class Items internal constructor(
       return response.body()
     }
 
-    public suspend fun xml(): List<Name> {
+    public suspend fun xml(): List<Item2> {
       val response = __client.get("items") {
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
       }
@@ -36,12 +36,12 @@ public class Items internal constructor(
     }
 
     @Serializable
-    public data class Id(
+    public data class Item(
       public val id: String,
     )
 
     @Serializable
-    public data class Name(
+    public data class Item2(
       public val name: String,
     )
   }

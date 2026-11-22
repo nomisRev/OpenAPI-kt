@@ -20,7 +20,7 @@ public class Many internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(): List<Response> {
+    public suspend operator fun invoke(): List<Item> {
       val response = __client.get("many")
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
@@ -28,7 +28,7 @@ public class Many internal constructor(
 
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
-    public data class Response(
+    public data class Item(
       @SerialName("property_number_1")
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val propertyNumber1: Long? = null,

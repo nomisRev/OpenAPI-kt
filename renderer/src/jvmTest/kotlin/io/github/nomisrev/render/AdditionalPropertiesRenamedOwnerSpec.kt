@@ -17,7 +17,7 @@ import kotlin.test.assertFalse
  * They named it under the context name (`Post.Response.AdditionalProperties`), which is declared nowhere, so the
  * client did not compile. `AdditionalPropertiesRenamedOwnerRuntimeTest` decodes and encodes each.
  *
- * - `/items`: the owner is the item of a response array, named after its property (`X`).
+ * - `/items`: the owner is the item of a response array (`Item`).
  * - `/cases`: the owner is a response case (`Response.Ok`), next to a `default`.
  * - `/bodies`: the owner is a case of an overloaded body (`Post.Open`).
  */
@@ -32,7 +32,7 @@ val additionalPropertiesRenamedOwnerSpec by testSuite {
                 RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM)),
             )
         val code = result.files.joinToString("\n") { it.toString() }
-        assertContains(code, "public data class X(")
+        assertContains(code, "public data class Item(")
         assertContains(code, "public data class Ok(")
         assertContains(code, "public data class Open(")
         assertFalse(

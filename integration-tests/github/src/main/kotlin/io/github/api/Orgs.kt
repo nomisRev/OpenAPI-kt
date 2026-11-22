@@ -4087,7 +4087,7 @@ public class Orgs internal constructor(
             before: String? = null,
             after: String? = null,
             predicateType: String? = null,
-          ): List<IdAndName> {
+          ): List<Item> {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/attestations/repositories") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -4108,7 +4108,7 @@ public class Orgs internal constructor(
 
           @OptIn(ExperimentalSerializationApi::class)
           @Serializable
-          public data class IdAndName(
+          public data class Item(
             @EncodeDefault(EncodeDefault.Mode.NEVER)
             public val id: Long? = null,
             @EncodeDefault(EncodeDefault.Mode.NEVER)

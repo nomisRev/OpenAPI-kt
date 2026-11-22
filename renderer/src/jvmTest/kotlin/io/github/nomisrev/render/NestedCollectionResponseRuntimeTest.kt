@@ -32,7 +32,7 @@ class NestedCollectionResponseRuntimeTest {
     @Test
     fun anArrayOfArraysOfAnInlineObjectIsDecoded(): Unit = runBlocking {
         assertEquals<Any?>(
-            listOf(listOf(Arrays.Get.A("x")), listOf(Arrays.Get.A("y"))),
+            listOf(listOf(Arrays.Get.Item("x")), listOf(Arrays.Get.Item("y"))),
             api("""[[{"a":"x"}],[{"a":"y"}]]""").arrays.get(),
         )
     }
@@ -40,7 +40,7 @@ class NestedCollectionResponseRuntimeTest {
     @Test
     fun anArrayOfMapsOfAnInlineObjectIsDecoded(): Unit = runBlocking {
         assertEquals<Any?>(
-            listOf(mapOf("k" to Maps.Get.A("x")), emptyMap()),
+            listOf(mapOf("k" to Maps.Get.Value("x")), emptyMap()),
             api("""[{"k":{"a":"x"}},{}]""").maps.get(),
         )
     }
@@ -48,7 +48,7 @@ class NestedCollectionResponseRuntimeTest {
     @Test
     fun anArrayOfArraysOfArraysOfAnInlineEnumIsDecoded(): Unit = runBlocking {
         assertEquals<Any?>(
-            listOf(listOf(listOf(Enums.Get.Response.X, Enums.Get.Response.Y), emptyList())),
+            listOf(listOf(listOf(Enums.Get.Item.X, Enums.Get.Item.Y), emptyList())),
             api("""[[["x","y"],[]]]""").enums.get(),
         )
     }
@@ -56,6 +56,6 @@ class NestedCollectionResponseRuntimeTest {
     @Test
     fun anArrayOfArraysInACaseOfASealedResponseIsDecoded(): Unit = runBlocking {
         val ok = assertIs<Sealed.Get.Response.Ok>(api("""[[{"a":"x"}],[{"a":"y"}]]""").sealed.get())
-        assertEquals<Any?>(listOf(listOf(Sealed.Get.Response.A("x")), listOf(Sealed.Get.Response.A("y"))), ok.value)
+        assertEquals<Any?>(listOf(listOf(Sealed.Get.Response.Item("x")), listOf(Sealed.Get.Response.Item("y"))), ok.value)
     }
 }

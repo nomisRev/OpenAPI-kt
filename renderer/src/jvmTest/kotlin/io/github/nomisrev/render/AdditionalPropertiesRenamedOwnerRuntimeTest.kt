@@ -41,20 +41,20 @@ class AdditionalPropertiesRenamedOwnerRuntimeTest {
     @Test
     fun theItemOfAResponseArrayReadsItsAdditionalProperties(): Unit = runBlocking {
         val wire = """[{"x":"1","k":{"a":"v"}}]"""
-        val items: List<Items.Post.X> = api(HttpStatusCode.OK, wire).items.post()
+        val items: List<Items.Post.Item> = api(HttpStatusCode.OK, wire).items.post()
         assertEquals(
-            listOf(Items.Post.X(x = "1", additional = mapOf("k" to Items.Post.X.AdditionalProperties(a = "v")))),
+            listOf(Items.Post.Item(x = "1", additional = mapOf("k" to Items.Post.Item.AdditionalProperties(a = "v")))),
             items,
         )
-        assertEquals(wire, Json.encodeToString(ListSerializer(Items.Post.X.serializer()), items))
+        assertEquals(wire, Json.encodeToString(ListSerializer(Items.Post.Item.serializer()), items))
     }
 
     @Test
     fun theItemOfAResponseArrayWithoutAdditionalProperties(): Unit = runBlocking {
         val wire = """[{"x":"1"}]"""
         val items = api(HttpStatusCode.OK, wire).items.post()
-        assertEquals(listOf(Items.Post.X(x = "1")), items)
-        assertEquals(wire, Json.encodeToString(ListSerializer(Items.Post.X.serializer()), items))
+        assertEquals(listOf(Items.Post.Item(x = "1")), items)
+        assertEquals(wire, Json.encodeToString(ListSerializer(Items.Post.Item.serializer()), items))
     }
 
     @Test
