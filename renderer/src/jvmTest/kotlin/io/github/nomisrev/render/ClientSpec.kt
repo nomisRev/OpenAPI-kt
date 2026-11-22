@@ -4095,7 +4095,7 @@ val clientSpec by testSuite {
                 "application/x-www-form-urlencoded" to schema,
             )
         ).toApiTree().generateClient(wildcardConfig).joinToString("\n") { it.toString() }
-        assertTrue("RequestType" in code, code)
+        assertTrue("suspend fun multipartFormData(title: String)" in code, code)
         assertTrue("spec-boundary" !in code, code)
     }
 

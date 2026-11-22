@@ -217,7 +217,7 @@ internal fun Route.overloadArguments(config: RenderConfig): List<OperationArgume
     return when {
         strategy is RequestBodyStrategy.ClashingWithEnum ->
             listOf(overload(strategy.clashing.first().body, requestType = true)) +
-                strategy.unique.map { overload(it.body) }
+                (strategy.unique + strategy.namedAfterMediaType).map { overload(it.body) }
 
         strategy is RequestBodyStrategy.SeparateOverloads -> strategy.variants.map { overload(it.body) }
         strategy is RequestBodyStrategy.Single -> listOf(overload(strategy.variant.body))

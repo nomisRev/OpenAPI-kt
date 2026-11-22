@@ -70,13 +70,25 @@ internal sealed interface RequestBodyStrategy {
         val variant: Route.Bodies.Variant,
     ) : RequestBodyStrategy
 
+    /**
+     * A function for each of [variants]. Those in [namedAfterMediaType] have the Kotlin signature of another body that
+     * is sent differently: each is a method named after its media type.
+     */
     data class SeparateOverloads(
         val variants: List<Route.Bodies.Variant>,
+        val namedAfterMediaType: List<Route.Bodies.Variant> = emptyList(),
     ) : RequestBodyStrategy
 
+    /**
+     * [clashing] have one Kotlin signature and are sent the same way: one overload that chooses among them with
+     * `requestType`. [unique] have a signature of their own. [namedAfterMediaType] have the signature of another body
+     * and are not sent as it is, or are a second group that would need a `requestType` of its own: each is a method
+     * named after its media type.
+     */
     data class ClashingWithEnum(
         val clashing: List<Route.Bodies.Variant>,
         val unique: List<Route.Bodies.Variant>,
+        val namedAfterMediaType: List<Route.Bodies.Variant> = emptyList(),
     ) : RequestBodyStrategy
 }
 
@@ -214,10 +226,15 @@ internal fun classifyErrorStatus(
 }
 
 /**
- * How the request bodies of an operation become `invoke` overloads. Bodies with the same Kotlin signature clash and
- * are chosen through a `RequestType` argument, except bodies whose media type the caller supplies
- * ([Route.Body.SetBody.callerContentTypeRange]): those with the same signature are one overload, whose `contentType`
- * argument may be in any of their ranges ([callerContentTypeArgumentOrNull]).
+ * How the request bodies of an operation become `invoke` overloads. Bodies with the same Kotlin signature clash.
+ * Those that are also sent the same way ([Route.Body.sentAs]) are chosen through a `RequestType` argument, which
+ * sets their `Content-Type`. Those that are sent differently, such as a form and a multipart form of the same fields
+ * or a string and a form of one string field, are never one overload: each is a method named after its media type.
+ * One operation has one `RequestType`: the first such group gets it, the bodies of any other are named methods too.
+ *
+ * Bodies whose media type the caller supplies ([Route.Body.SetBody.callerContentTypeRange]) and have the same
+ * signature are one overload, whose `contentType` argument may be in any of their ranges
+ * ([callerContentTypeArgumentOrNull]).
  *
  * The Kotlin signature ([toKotlinSignature]) tells bodies apart that the JVM does not, such as bytes and a form of one
  * optional binary field: the overloads of such bodies are named after their media type when they are rendered
@@ -235,14 +252,34 @@ internal fun Bodies.detectSignatureClashes(config: RenderConfig): RequestBodyStr
             val signatures = variants.associateWith { variant -> variant.body.toKotlinSignature(config) }
             val signatureCounts = signatures.values.groupingBy { it }.eachCount()
             val clashing = variants.filter { variant -> signatureCounts.getValue(signatures.getValue(variant)) > 1 }
-            if (clashing.isEmpty()) {
-                RequestBodyStrategy.SeparateOverloads(variants)
+            val merged = clashing
+                .groupBy { variant -> signatures.getValue(variant) to variant.body.sentAs() }
+                .values
+                .firstOrNull { group -> group.size > 1 }
+                .orEmpty()
+            val named = clashing - merged.toSet()
+            if (merged.isEmpty()) {
+                RequestBodyStrategy.SeparateOverloads(variants, namedAfterMediaType = named)
             } else {
                 val unique = variants.filter { variant -> signatureCounts.getValue(signatures.getValue(variant)) == 1 }
-                RequestBodyStrategy.ClashingWithEnum(clashing = clashing, unique = unique)
+                RequestBodyStrategy.ClashingWithEnum(clashing = merged, unique = unique, namedAfterMediaType = named)
             }
         }
     }
+}
+
+/**
+ * How a body is sent, by its kind in the typed model: `setBody` with a value, a form of pairs, a multipart form of
+ * parts, the caller's block. Two bodies of one Kotlin signature can only be one overload when this is equal: the
+ * overload then sends its arguments one way, and `requestType` chooses the `Content-Type`.
+ */
+private fun Route.Body.sentAs(): String = when (this) {
+    is Route.Body.SetBody -> "SetBody"
+    is Route.Body.OverloadedBody -> "OverloadedBody"
+    is Route.Body.CallerSet -> "CallerSet"
+    is Route.Body.FormUrlEncoded -> "FormUrlEncoded"
+    is Route.Body.Multipart.Value -> "Multipart.Value"
+    is Route.Body.Multipart.Ref -> "Multipart.Ref"
 }
 
 /**

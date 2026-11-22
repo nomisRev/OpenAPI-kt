@@ -261,12 +261,16 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
                     contentType = contentType,
                 )
             )
-            addBodyVariantFunctions(context, requestBodyStrategy.unique, contentType, functionName, operator)
+            val named = requestBodyStrategy.namedAfterMediaType
+            val separate = bodyVariants.filter { it in requestBodyStrategy.unique || it in named }
+            addBodyVariantFunctions(context, separate, named, contentType, functionName, operator)
         }
 
         bodyVariants.size > 1 -> when (val strategy = requestBodyStrategy) {
             is RequestBodyStrategy.SeparateOverloads ->
-                addBodyVariantFunctions(context, strategy.variants, contentType, functionName, operator)
+                addBodyVariantFunctions(
+                    context, strategy.variants, strategy.namedAfterMediaType, contentType, functionName, operator,
+                )
 
             is RequestBodyStrategy.Single -> addFunction(
                 context.route.toInvokeFunSpec(
@@ -345,11 +349,14 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
  * One function for each of [variants], the request bodies of an operation that are told apart by their arguments:
  * an overload of [functionName], unless its parameters have the JVM signature of another's
  * ([jvmParameterSignature]), which does not compile. Those are a method named after the media type of their body
- * each ([requestBodyMethodName]).
+ * each ([requestBodyMethodName]), and so are [namedAfterMediaType], the bodies with the Kotlin signature of a body
+ * that is sent differently ([detectSignatureClashes]).
  */
+@Suppress("LongParameterList")
 private fun TypeSpec.Builder.addBodyVariantFunctions(
     context: OperationTypeSpecContext,
     variants: List<Route.Bodies.Variant>,
+    namedAfterMediaType: List<Route.Bodies.Variant>,
     contentType: ContentType?,
     functionName: String,
     operator: Boolean,
@@ -373,7 +380,7 @@ private fun TypeSpec.Builder.addBodyVariantFunctions(
     val signatureCounts = signatures.groupingBy { it }.eachCount()
     val methodNames = mutableSetOf<String>()
     variants.forEachIndexed { index, variant ->
-        if (signatureCounts.getValue(signatures[index]) == 1) {
+        if (signatureCounts.getValue(signatures[index]) == 1 && variant !in namedAfterMediaType) {
             addFunction(overloads[index])
         } else {
             val name = requestBodyMethodName(functionName, operator, variant.contentType, methodNames)
