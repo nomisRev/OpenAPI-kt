@@ -140,7 +140,7 @@ class UnionDecisionFreeFormRuntimeTest {
         // No case admits it (the default `Json` refuses the key of the other case): the selected case's own error.
         val error = assertFailsWith<SerializationException> { Json.decodeFromString(Shape.serializer(), both) }
         assertFalse(error is UnionSerializationException, error.toString())
-        assertTrue(error.message.orEmpty().startsWith("Shape: its case CaseCircle does not read the value: "), error.message)
+        assertTrue("Shape was read as its case CaseCircle" in error.suppressedExceptions.single().message.orEmpty(), error.stackTraceToString())
         val none = assertFailsWith<UnionSerializationException> { Json.decodeFromString(Shape.serializer(), "{}") }
         assertTrue(none.message.orEmpty().endsWith("expected one of the keys [radius, side, base]"), none.message)
     }

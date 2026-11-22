@@ -45,6 +45,7 @@ fun generateSerializationUtils(
 
     return FileSpec.builder(packageName, SerializationUtilsFileName)
         .addType(buildUnionSerializationException())
+        .addType(buildUnionCaseFailure())
         .addFunction(buildDecodeCase())
         .addFunction(buildPutAll())
         .addFunction(buildValueClassSerializer())
@@ -256,18 +257,41 @@ private fun buildUnionSerializationException(): TypeSpec =
         .addProperty(PropertySpec.builder("payload", JsonElementType).initializer("payload").build())
         .build()
 
+/** The exception [buildDecodeCase] suppresses in the error of a case: which union read the value as which case. */
+internal const val UnionCaseFailureName = "UnionCaseFailure"
+
+private fun buildUnionCaseFailure(): TypeSpec =
+    TypeSpec.classBuilder(UnionCaseFailureName)
+        .addKdoc(
+            "Says that [union] read a value as its [case]. It is never thrown: it is suppressed in the error with which " +
+                "the serializer of the case failed (`suppressedExceptions`), so that the error keeps its type and its " +
+                "message, and its stack trace says which union selected the case.\n",
+        )
+        .primaryConstructor(
+            FunSpec.constructorBuilder()
+                .addParameter("union", String::class)
+                .addParameter("case", String::class)
+                .build()
+        )
+        .superclass(SerializationExceptionType)
+        .addSuperclassConstructorParameter("union + %S + case", " was read as its case ")
+        .addProperty(PropertySpec.builder("union", String::class).initializer("union").build())
+        .addProperty(PropertySpec.builder("case", String::class).initializer("case").build())
+        .build()
+
 /**
- * `decodeCase`: decodes the case a union selected, once. An error of the case's serializer is thrown again with the
- * union and the case in front of its message, and the error as its cause, so that a failure deep in a response says
- * which union read the value as which case.
+ * `decodeCase`: decodes the case a union selected, once. An error of the case's serializer is thrown as it is, with
+ * its type and its message; the union and the case are added to it as a suppressed [UnionCaseFailureName], since the
+ * case is decoded from the value of the union alone and its error has no path to it.
  */
 private fun buildDecodeCase(): FunSpec {
     val t = TypeVariableName("T")
     return FunSpec.builder("decodeCase")
         .addModifiers(KModifier.INTERNAL)
         .addKdoc(
-            "Decodes [value] as the [case] that [union] selected for it. An error of the case is thrown with the union " +
-                "and the case in its message, and the error as its cause; a missing field as it is.\n",
+            "Decodes [value] as the [case] that [union] selected for it. An error of the case is thrown as it is, with a " +
+                "suppressed [%L] that says the union and the case.\n",
+            UnionCaseFailureName,
         )
         .addTypeVariable(t)
         .receiver(JsonType)
@@ -278,15 +302,9 @@ private fun buildDecodeCase(): FunSpec {
         .returns(t)
         .beginControlFlow("try")
         .addStatement("return decodeFromJsonElement(serializer, value)")
-        // As it is: the decoder of the enclosing value adds the path of the value to a `MissingFieldException`, and
-        // it has no constructor that takes a message.
-        .nextControlFlow("catch (e: %T)", ClassName("kotlinx.serialization", "MissingFieldException"))
-        .addStatement("throw e")
         .nextControlFlow("catch (e: %T)", SerializationExceptionType)
-        .addStatement(
-            "throw %T(union + %S + case + %S + e.message, e)",
-            SerializationExceptionType, ": its case ", " does not read the value: ",
-        )
+        .addStatement("e.addSuppressed(%L(union, case))", UnionCaseFailureName)
+        .addStatement("throw e")
         .endControlFlow()
         .build()
 }

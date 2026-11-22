@@ -29,6 +29,7 @@ import io.github.nomisrev.render.test.client.union.decision.asked.Text
 import io.github.nomisrev.render.test.client.union.decision.asked.TextBag
 import io.github.nomisrev.render.test.client.union.decision.asked.Timed
 import io.github.nomisrev.render.test.client.union.decision.asked.Trouble
+import io.github.nomisrev.render.test.client.union.decision.asked.UnionCaseFailure
 import io.github.nomisrev.render.test.client.union.decision.asked.UnionSerializationException
 import io.github.nomisrev.render.test.client.union.decision.asked.Words
 import io.github.nomisrev.render.test.client.union.decision.asked.admitsAsked
@@ -59,6 +60,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -118,21 +120,37 @@ class UnionDecisionAskedRuntimeTest {
         assertCaseError<Stage>("""{"status":"z"}""", "z")
     }
 
-    /** A failure inside the selected case says which union and which case it was, and keeps the case's error. */
+    /** The union and the case a failing value was read as, from the exceptions suppressed in [error] and its causes. */
+    private fun readAs(error: Throwable): List<Pair<String, String>> =
+        generateSequence(error) { it.cause }
+            .flatMap { it.suppressedExceptions }
+            .filterIsInstance<UnionCaseFailure>()
+            .map { it.union to it.case }
+            .toList()
+
+    /**
+     * A failure inside the selected case is the error of the case's serializer itself, with its type and its message:
+     * which union read the value as which case is an exception suppressed in it, so a stack trace shows it.
+     */
     @Test
-    fun aFailureInsideTheSelectedCaseNamesTheUnionAndTheCase(): Unit = runBlocking {
+    fun aFailureInsideTheSelectedCaseIsTheCasesOwnErrorAndSaysTheUnionAndTheCase(): Unit = runBlocking {
+        val own = assertFailsWith<SerializationException> {
+            Json.decodeFromJsonElement(Draft.serializer(), Json.parseToJsonElement("""{"status":"z"}"""))
+        }
         val error = assertFailsWith<SerializationException> { decode<Stage>("""{"status":"z"}""") }
-        assertFalse(error is UnionSerializationException, error.toString())
-        val message = error.message.orEmpty()
-        assertTrue(message.startsWith("Stage: its case CaseDraft does not read the value: "), message)
-        assertTrue("z" in message, message)
-        assertTrue(error.cause is SerializationException, error.cause.toString())
-        // Through a union that is a property of a case of another union: each says its own.
+        assertEquals(own::class, error::class)
+        assertEquals(own.message, error.message)
+        assertNull(error.cause)
+        assertEquals(listOf("Stage" to "CaseDraft"), readAs(error))
+        assertTrue("Stage was read as its case CaseDraft" in error.stackTraceToString(), error.stackTraceToString())
+        // Through a union that is a property of an object: the same error, which says the union.
         val nested = assertFailsWith<SerializationException> { decode<Asked>("""{"stage":{"status":"z"}}""") }
-        assertTrue("Stage: its case CaseDraft does not read the value: " in nested.message.orEmpty(), nested.message)
+        assertEquals(own::class, nested::class)
+        assertEquals(listOf("Stage" to "CaseDraft"), readAs(nested))
         // A missing field stays a `MissingFieldException`, to which the enclosing decoder adds the path of the value.
         val missing = assertFailsWith<MissingFieldException> { decode<Asked>("""{"chain":{"word":"w"}}""") }
         assertTrue("name" in missing.missingFields && "\$.chain" in missing.message.orEmpty(), missing.message)
+        assertTrue(readAs(missing).isNotEmpty(), missing.stackTraceToString())
     }
 
     /** R4: an empty `errors` tells nothing: `note` does. It was read as `Simple`, which then refused the number. */

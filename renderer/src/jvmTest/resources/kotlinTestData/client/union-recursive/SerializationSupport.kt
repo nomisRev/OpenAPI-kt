@@ -9,7 +9,6 @@ import kotlin.collections.List
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.SealedSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -30,7 +29,15 @@ public class UnionSerializationException(
 ) : SerializationException("Failed to deserialize Json: " + payload + ": " + expected)
 
 /**
- * Decodes [value] as the [case] that [union] selected for it. An error of the case is thrown with the union and the case in its message, and the error as its cause; a missing field as it is.
+ * Says that [union] read a value as its [case]. It is never thrown: it is suppressed in the error with which the serializer of the case failed (`suppressedExceptions`), so that the error keeps its type and its message, and its stack trace says which union selected the case.
+ */
+public class UnionCaseFailure(
+  public val union: String,
+  public val case: String,
+) : SerializationException(union + " was read as its case " + case)
+
+/**
+ * Decodes [value] as the [case] that [union] selected for it. An error of the case is thrown as it is, with a suppressed [UnionCaseFailure] that says the union and the case.
  */
 internal fun <T> Json.decodeCase(
   union: String,
@@ -40,10 +47,9 @@ internal fun <T> Json.decodeCase(
 ): T {
   try {
     return decodeFromJsonElement(serializer, value)
-  } catch (e: MissingFieldException) {
-    throw e
   } catch (e: SerializationException) {
-    throw SerializationException(union + ": its case " + case + " does not read the value: " + e.message, e)
+    e.addSuppressed(UnionCaseFailure(union, case))
+    throw e
   }
 }
 
