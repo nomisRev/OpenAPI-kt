@@ -1,6 +1,10 @@
 @file:Suppress("TooManyFunctions")
 package io.github.nomisrev.openapi
 
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.LambdaTypeName
+import com.squareup.kotlinpoet.ParameterizedTypeName
+import com.squareup.kotlinpoet.TypeName
 import io.github.nomisrev.openapi.parser.StatusCodeOrRange
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.Route.Bodies
@@ -91,6 +95,20 @@ internal fun contentTypeToIdentifier(ct: ContentType, existingNames: Set<String>
 
 internal fun contentTypeToMethodName(ct: ContentType, existingNames: Set<String> = emptySet()): String =
     contentTypeMethodNameBase(ct).uniqueName(existingNames)
+
+/**
+ * The name of the method that sends a request body of the media type [ct], for a body whose overload would have the
+ * JVM signature of another ([jvmParameterSignature]): `octetStream` in place of `invoke`, and `jsonOctetStream` in
+ * place of `json`, the method of a response media type ([operator] is `false`).
+ */
+internal fun requestBodyMethodName(
+    functionName: String,
+    operator: Boolean,
+    ct: ContentType,
+    existingNames: Set<String>,
+): String =
+    (if (operator) contentTypeMethodNameBase(ct) else functionName + contentTypeIdentifierBase(ct))
+        .uniqueName(existingNames)
 
 internal fun contentTypeResponseTypeName(ct: ContentType, existingNames: Set<String> = emptySet()): String =
     "${contentTypeToIdentifier(ct, existingNames)}Response"
@@ -200,6 +218,10 @@ internal fun classifyErrorStatus(
  * are chosen through a `RequestType` argument, except bodies whose media type the caller supplies
  * ([Route.Body.SetBody.callerContentTypeRange]): those with the same signature are one overload, whose `contentType`
  * argument may be in any of their ranges ([callerContentTypeArgumentOrNull]).
+ *
+ * The Kotlin signature ([toKotlinSignature]) tells bodies apart that the JVM does not, such as bytes and a form of one
+ * optional binary field: the overloads of such bodies are named after their media type when they are rendered
+ * ([jvmParameterSignature], [requestBodyMethodName]).
  */
 internal fun Bodies.detectSignatureClashes(config: RenderConfig): RequestBodyStrategy {
     val variants = variants().distinctBy { variant ->
@@ -222,6 +244,55 @@ internal fun Bodies.detectSignatureClashes(config: RenderConfig): RequestBodyStr
         }
     }
 }
+
+/**
+ * What the JVM compares of the parameters of two overloads: their types by position, erased. The names of the
+ * parameters, their defaults and their type arguments are not part of it, and neither is nullability where the
+ * nullable type is the same JVM type: `ByteArray` and `ByteArray?` are both `[B`. Nullability is kept where it is
+ * another JVM type or keeps the overloads apart:
+ * - `Int` is `I` and `Int?` is `Ljava/lang/Integer;`, and so for the other [JVM_PRIMITIVES];
+ * - a function that takes a value class has a JVM name derived from its Kotlin parameter types, so `V` and `V?` do
+ *   not clash. Whether a generated type is a value class is not known here, so its nullability is kept as well: only
+ *   the types of Kotlin, kotlinx and Ktor that are no value class lose it.
+ *
+ * Two overloads with one signature here do not compile (`platform declaration clash`, or `conflicting overloads`).
+ */
+internal fun List<TypeName>.jvmParameterSignature(): List<String> = map { it.jvmErasure() }
+
+private fun TypeName.jvmErasure(): String = when (this) {
+    is ClassName -> jvmErasure(isNullable)
+    is ParameterizedTypeName ->
+        // An array is the one type whose element type is part of its JVM type.
+        if (rawType.canonicalName == "kotlin.Array") copy(nullable = false).toString()
+        else rawType.jvmErasure(isNullable)
+
+    is LambdaTypeName -> {
+        val arity = parameters.size + (if (receiver != null) 1 else 0) + (if (isSuspending) 1 else 0)
+        "kotlin.Function$arity"
+    }
+
+    else -> toString()
+}
+
+private fun ClassName.jvmErasure(nullable: Boolean): String {
+    val losesNullability = JVM_REFERENCE_PACKAGES.any { packageName == it || packageName.startsWith("$it.") } &&
+        canonicalName !in JVM_PRIMITIVES &&
+        canonicalName !in VALUE_CLASSES
+    return if (nullable && !losesNullability) "$canonicalName?" else canonicalName
+}
+
+private val JVM_REFERENCE_PACKAGES = listOf("kotlin", "kotlinx", "io.ktor")
+
+/** The types that are a JVM primitive, and boxed when nullable. */
+private val JVM_PRIMITIVES = setOf(
+    "kotlin.Boolean", "kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.Float",
+    "kotlin.Double",
+)
+
+/** The value classes of the standard library. */
+private val VALUE_CLASSES = setOf(
+    "kotlin.UByte", "kotlin.UShort", "kotlin.UInt", "kotlin.ULong", "kotlin.Result", "kotlin.time.Duration",
+)
 
 /**
  * Whether the caller supplies the media type of this body, or builds the whole body: bytes under a media type range

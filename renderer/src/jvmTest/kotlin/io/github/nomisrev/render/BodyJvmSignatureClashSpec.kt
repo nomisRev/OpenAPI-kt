@@ -1,0 +1,85 @@
+package io.github.nomisrev.render
+
+import de.infix.testBalloon.framework.core.testSuite
+import io.github.nomisrev.openapi.KmpTarget
+import io.github.nomisrev.openapi.RenderConfig
+import io.github.nomisrev.openapi.generateClientWithDiagnostics
+import io.github.nomisrev.openapi.parser.OpenAPI
+import io.github.nomisrev.openapi.render
+import io.github.nomisrev.openapi.toApiTree
+import kotlin.test.assertContains
+import kotlin.test.assertFalse
+
+/**
+ * Request bodies of several media types are one `invoke` overload each, unless two of them have the same JVM
+ * signature: the JVM compares the types of the arguments by position, without their names, and without nullability
+ * where the nullable type is the same JVM type. Such bodies are a method named after their media type each. The
+ * overloads were both `invoke`, a `platform declaration clash`, so the client did not compile.
+ * `BodyJvmSignatureClashRuntimeTest` sends each of them.
+ *
+ * - `/sharefile`: bytes, and a multipart form of one binary field: `invoke(body: ByteArray)` and
+ *   `invoke(media: ByteArray? = null)` are both `invoke([B)`.
+ * - `/sharefile-optional`: the same, the body not required: both `invoke(ByteArray? = null)`.
+ * - `/note`: text, and a form of one optional string field: `invoke(body: String)` and `invoke(text: String? = null)`
+ *   are both `invoke(Ljava/lang/String;)`.
+ * - `/count`: a JSON integer, and a form of one optional integer field: `invoke(body: Int)` is `invoke(I)` and
+ *   `invoke(count: Int? = null)` is `invoke(Ljava/lang/Integer;)`, no clash, so both stay `invoke`.
+ */
+val bodyJvmSignatureClashSpec by testSuite {
+    renderSpec(bodyJvmSignatureClashDocument, "client/body-jvm-signature-clash") { apiTree, config ->
+        apiTree.render(config)
+    }
+
+    test("bodies with the same JVM signature are a method per media type, the others stay invoke") {
+        val result = OpenAPI.fromJson(bodyJvmSignatureClashDocument).toApiTree().generateClientWithDiagnostics(
+            RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM)),
+        )
+        val code = result.files.joinToString("\n") { it.toString() }
+        assertContains(code, "suspend fun octetStream(body: ByteArray)")
+        assertContains(code, "suspend fun multipartFormData(media: ByteArray? = null)")
+        assertContains(code, "suspend fun octetStream(body: ByteArray? = null)")
+        assertContains(code, "suspend fun textPlain(body: String)")
+        assertContains(code, "suspend fun xWwwFormUrlencoded(text: String? = null)")
+        assertFalse("invoke(body: ByteArray" in code, "Clashes with the multipart overload:\n$code")
+        assertFalse("invoke(media: ByteArray" in code, "Clashes with the overload of the bytes:\n$code")
+        assertContains(code, "suspend operator fun invoke(body: Int)")
+        assertContains(code, "suspend operator fun invoke(count: Int? = null)")
+    }
+}
+
+private val bodyJvmSignatureClashDocument = """
+    {
+      "openapi": "3.0.3",
+      "info": { "title": "Api", "version": "0.0.1" },
+      "paths": {
+        "/sharefile": { "post": {
+          "requestBody": { "required": true, "content": {
+            "application/octet-stream": { "schema": { "type": "string", "format": "binary" } },
+            "multipart/form-data": { "schema": { "type": "object", "properties": {
+              "media": { "type": "string", "format": "binary" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/sharefile-optional": { "post": {
+          "requestBody": { "content": {
+            "application/octet-stream": { "schema": { "type": "string", "format": "binary" } },
+            "multipart/form-data": { "schema": { "type": "object", "properties": {
+              "media": { "type": "string", "format": "binary" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/note": { "post": {
+          "requestBody": { "required": true, "content": {
+            "text/plain": { "schema": { "type": "string" } },
+            "application/x-www-form-urlencoded": { "schema": { "type": "object", "properties": {
+              "text": { "type": "string" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/count": { "post": {
+          "requestBody": { "required": true, "content": {
+            "application/json": { "schema": { "type": "integer", "format": "int32" } },
+            "application/x-www-form-urlencoded": { "schema": { "type": "object", "properties": {
+              "count": { "type": "integer", "format": "int32" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } }
+      }
+    }
+    """.trimIndent()

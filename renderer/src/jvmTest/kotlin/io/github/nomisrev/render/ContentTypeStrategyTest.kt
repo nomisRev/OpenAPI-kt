@@ -1,5 +1,12 @@
 package io.github.nomisrev.render
 
+import com.squareup.kotlinpoet.BYTE_ARRAY
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.INT
+import com.squareup.kotlinpoet.LIST
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import com.squareup.kotlinpoet.STRING
+import com.squareup.kotlinpoet.TypeName
 import io.github.nomisrev.openapi.KmpTarget
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
@@ -11,6 +18,7 @@ import io.github.nomisrev.openapi.contentTypeToIdentifier
 import io.github.nomisrev.openapi.contentTypeToMethodName
 import io.github.nomisrev.openapi.contentTypeStrategy
 import io.github.nomisrev.openapi.detectSignatureClashes
+import io.github.nomisrev.openapi.jvmParameterSignature
 import io.github.nomisrev.openapi.preferredContentType
 import io.github.nomisrev.openapi.preferredModel
 import io.github.nomisrev.openapi.toKotlinSignature
@@ -236,6 +244,30 @@ class ContentTypeStrategyTest {
             RequestBodyStrategy.SeparateOverloads(bodies.variants()),
             bodies.detectSignatureClashes(config),
         )
+    }
+
+    @Test
+    fun `the JVM signature of parameters drops nullability and type arguments only where the JVM does`() {
+        fun signature(vararg types: TypeName) = types.toList().jvmParameterSignature()
+        val bytes = BYTE_ARRAY
+        val string = STRING
+        val int = INT
+        val generated = ClassName(config.modelPackage, "User")
+
+        // `[B` and `Ljava/lang/String;` whether nullable or not.
+        assertEquals(signature(bytes), signature(bytes.copy(nullable = true)))
+        assertEquals(signature(string), signature(string.copy(nullable = true)))
+        // `I` and `Ljava/lang/Integer;`.
+        assertNotEquals(signature(int), signature(int.copy(nullable = true)))
+        // `Ljava/util/List;` whatever the element.
+        assertEquals(
+            signature(LIST.parameterizedBy(string)),
+            signature(LIST.parameterizedBy(int).copy(nullable = true)),
+        )
+        // A generated type may be a value class, whose nullability is part of the mangled name of the function.
+        assertNotEquals(signature(generated), signature(generated.copy(nullable = true)))
+        // By position.
+        assertNotEquals(signature(string, int), signature(int, string))
     }
 
     private fun stringModel(): Model.Primitive.String =

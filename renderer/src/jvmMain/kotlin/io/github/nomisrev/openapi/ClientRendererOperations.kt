@@ -254,41 +254,12 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
                     contentType = contentType,
                 )
             )
-            requestBodyStrategy.unique.forEach { variant ->
-                addFunction(
-                    context.route.toInvokeFunSpec(
-                        config = context.config,
-                        pathClassName = context.pathClassName,
-                        methodClassName = context.methodClassName,
-                        sharedInlineParameterKeys = context.sharedInlineParameterKeys,
-                        usesNestedBodyType = false,
-                        inlineModelScope = context.inlineModelScope,
-                        selectedBody = variant.body,
-                        functionName = functionName,
-                        operator = operator,
-                        contentType = contentType,
-                    )
-                )
-            }
+            addBodyVariantFunctions(context, requestBodyStrategy.unique, contentType, functionName, operator)
         }
 
         bodyVariants.size > 1 -> when (val strategy = requestBodyStrategy) {
-            is RequestBodyStrategy.SeparateOverloads -> strategy.variants.forEach { variant ->
-                addFunction(
-                    context.route.toInvokeFunSpec(
-                        config = context.config,
-                        pathClassName = context.pathClassName,
-                        methodClassName = context.methodClassName,
-                        sharedInlineParameterKeys = context.sharedInlineParameterKeys,
-                        usesNestedBodyType = false,
-                        inlineModelScope = context.inlineModelScope,
-                        selectedBody = variant.body,
-                        functionName = functionName,
-                        operator = operator,
-                        contentType = contentType,
-                    )
-                )
-            }
+            is RequestBodyStrategy.SeparateOverloads ->
+                addBodyVariantFunctions(context, strategy.variants, contentType, functionName, operator)
 
             is RequestBodyStrategy.Single -> addFunction(
                 context.route.toInvokeFunSpec(
@@ -360,6 +331,48 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
                 contentType = contentType,
             )
         )
+    }
+}
+
+/**
+ * One function for each of [variants], the request bodies of an operation that are told apart by their arguments:
+ * an overload of [functionName], unless its parameters have the JVM signature of another's
+ * ([jvmParameterSignature]), which does not compile. Those are a method named after the media type of their body
+ * each ([requestBodyMethodName]).
+ */
+private fun TypeSpec.Builder.addBodyVariantFunctions(
+    context: OperationTypeSpecContext,
+    variants: List<Route.Bodies.Variant>,
+    contentType: ContentType?,
+    functionName: String,
+    operator: Boolean,
+) {
+    fun function(variant: Route.Bodies.Variant, name: String, isOperator: Boolean): FunSpec =
+        context.route.toInvokeFunSpec(
+            config = context.config,
+            pathClassName = context.pathClassName,
+            methodClassName = context.methodClassName,
+            sharedInlineParameterKeys = context.sharedInlineParameterKeys,
+            usesNestedBodyType = false,
+            inlineModelScope = context.inlineModelScope,
+            selectedBody = variant.body,
+            functionName = name,
+            operator = isOperator,
+            contentType = contentType,
+        )
+
+    val overloads = variants.map { variant -> function(variant, functionName, operator) }
+    val signatures = overloads.map { overload -> overload.parameters.map { it.type }.jvmParameterSignature() }
+    val signatureCounts = signatures.groupingBy { it }.eachCount()
+    val methodNames = mutableSetOf<String>()
+    variants.forEachIndexed { index, variant ->
+        if (signatureCounts.getValue(signatures[index]) == 1) {
+            addFunction(overloads[index])
+        } else {
+            val name = requestBodyMethodName(functionName, operator, variant.contentType, methodNames)
+            methodNames += name
+            addFunction(function(variant, name, isOperator = false))
+        }
     }
 }
 
