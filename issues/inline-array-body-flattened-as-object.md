@@ -6,6 +6,12 @@
 **Impact:** 5 of 1,547 documents (interactivebrokers.com, vtex.local:Pricing-API, vtex.local:Marketplace-APIs, tvmaze.com, meilisearch.com). tvmaze also has 2 excluded errors.
 **Source spec valid:** yes — `type: array` with inline `items` is a plain Schema Object (OAS 3.0.3 §4.7.24). (interactivebrokers declares it on a GET, which 3.0.3 §4.7.10 calls undefined semantics, but the failure does not depend on the method.)
 
+## Fixed on 2026-11-22 (`1bed842a`)
+
+Decided 2026-11-22: the inline element of a collection has a fixed name, `Item` for a list and `Value` for a map, numbered when the name is taken. A body is flattened only when it is an object itself; an array body is `invoke(body: List<Item>)`, the element declared once in the operation class for all media types, with one allocation of names for request and response (equal elements are one class). Proved by `RequestCollectionElementSpec` (golden `client/request-collection-element`, 16 paths) and `RequestCollectionElementRuntimeTest`. interactivebrokers.com, meilisearch.com, tvmaze.com, vtex.local:Marketplace-APIs, vtex.local:Pricing-API, vtex.local:Logistics-API, sendgrid.com, appcenter.ms and docker.com:engine compile (re-checked with `--filter`).
+
+Left open: a root map body of an inline object is an object with `additionalProperties` in the typed model and does not reach this code; an overloaded body that is not the default media type is untouched; with `RequestType.Xml` a `List<Item>` is passed to `setBody` and needs an XML converter the client does not install; two media types with different item schemas still share the first one's type (`issues/two-inline-bodies-of-different-media-types-share-one-class.md`).
+
 ## Status on 2026-11-22
 
 Still reproduces, on the reduced spec and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted.

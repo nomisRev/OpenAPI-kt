@@ -253,7 +253,7 @@ are documents that show the cause; a document can show several.
 
 | Report | Cause | Docs |
 | --- | --- | ---: |
-| [inline-array-body-flattened-as-object](inline-array-body-flattened-as-object.md) | A body that is an array of inline objects is flattened as one object | 8 |
+| [inline-array-body-flattened-as-object](inline-array-body-flattened-as-object.md) | A body that is an array of inline objects was flattened as one object. Fixed in `1bed842a`: `invoke(body: List<Item>)`; all 8 compile | 0 (was 8) |
 | [route-inline-type-owner-class-mismatch](route-inline-type-owner-class-mismatch.md) | A type is declared under one class and referred to under another: a path with a trailing slash (magento.com), an expanded enum path parameter (openbankingproject.ch, nexmo.com:sms, nexmo.com:verify), a segment that starts with a digit (twilio.com:api, twitter.com:current; new variant) | 6 |
 | [property-name-equals-nested-class-name](property-name-equals-nested-class-name.md) | A property named `"0"` or `@context` and its inline type get one name | 6 |
 | [property-kotlin-name-collisions](property-kotlin-name-collisions.md) | `@id` and `id`, `caller-name` and `caller_name` become one property | 5 |
@@ -262,7 +262,7 @@ are documents that show the cause; a document can show several.
 | [enum-default-not-in-enum](enum-default-not-in-enum.md) | A default that is not a member became an invented entry name. Fixed in `a9f9fe6b`; contract-p.fit, ticketmaster.com:discovery and nexmo.com:reports compile. A list default is open | 0 (was 3) |
 | [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md) | Parameter names `""`, `...` (valid, must be sent) and a path parameter with `:` | 3 |
 | [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md) (new) | The inline type of a flattened body property is moved into the operation class under a name already used there (`Response`, a parameter's type, `Body`) | 2 |
-| [request-body-array-item-with-several-media-types-not-declared](request-body-array-item-with-several-media-types-not-declared.md) (new) | `List<Post.Body>` with no `Body` declared | 2 |
+| [request-body-array-item-with-several-media-types-not-declared](request-body-array-item-with-several-media-types-not-declared.md) (new) | `List<Post.Body>` with no `Body` declared. Fixed in `1bed842a`; docker.com:engine compiles | 0 (was 2) |
 | [several-media-types-inline-body-not-declared](several-media-types-inline-body-not-declared.md) (new) | With several media types, an inline or union body that is not the default one is not declared | 2 |
 | [response-collection-inline-element-not-declared](response-collection-inline-element-not-declared.md) (new) | A response that is a map of an inline type or a list of an inline union referred to an undeclared `Response`. Fixed in `8a0b8a95`; tisane.ai compiles, mist.com fails on other causes | 0 (was 2) |
 | [overloaded-body-union-case-not-remapped](overloaded-body-union-case-not-remapped.md) (new) | A union case of an overloaded body was declared as `Post.MMS` and referred to as `Post.Body.MMS`. Fixed in `4a435e0a`; nexmo.com:messages-olympus compiles | 0 (was 1) |

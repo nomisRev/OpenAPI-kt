@@ -2,7 +2,7 @@
 
 Found 2026-11-22 (census `exploration/build/census-2026-11-22-exact`, at `5e51e36d`).
 
-**Status:** open
+**Status:** fixed in `1bed842a` with `issues/inline-array-body-flattened-as-object.md`: the element is declared once as `Item` for all media types; docker.com:engine compiles, mist.com fails on other causes.
 
 Stage: compile. 2 of 1,547 documents (docker.com:engine, mist.com). A request body that is an array of an inline object is typed `List<Post.Body>`, and no code declares `Post.Body`. With a single media type the defect is hidden behind the wrong flattening of `issues/inline-array-body-flattened-as-object.md` (open); with two or more media types the operation is not flattened and the missing class shows. The second bullet of that report's fix slice anticipates it ("make sure the non-flattened path emits the inline element type"). The source documents are valid.
 
