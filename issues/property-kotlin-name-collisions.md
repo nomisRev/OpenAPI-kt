@@ -6,6 +6,20 @@
 **Impact:** 3 of 1,547 documents fail to compile (trello.com, nexmo.com:number-insight, alertersystem.com). 6 documents have the construct: meshery.local and mist.com fail before compilation, and zeit.co has it in a schema but shows no such error (not investigated).
 **Source spec valid:** yes — property names are arbitrary, case-sensitive JSON object keys.
 
+## Decided and fixed on 2026-11-22 (`73efacb2`)
+
+Decided by the project owner, replacing the open decision below. The names of a class are allocated together (`PropertyNames.kt`); a class without a collision is generated as before. On a collision: a property whose JSON name is a Kotlin identifier keeps it as written; another keeps its camelCase name when free; a name that starts with `@` and is still taken spells it `at` (`atId`); anything left is numbered in document order. One warning per class names the JSON names and the Kotlin names, because some pairs are a mistake in the document (trello.com's `prefs/background` next to `prefs_background`) and nothing says which.
+
+Results: (`@id`, `id`) is `atId`, `id`; (`caller-name`, `caller_name`) is `callerName`, `caller_name`; (`_version`, `version`) keeps both; (`x-axis`, `xAxis`) is `xAxis2`, `xAxis`; (`prefs/background`, `prefs_background`) is `prefsBackground`, `prefs_background`. Inline types of a colliding pair are named after their properties (`CallerType`, `Caller_type`).
+
+Proved by `PropertyNameCollisionsSpec` (golden `client/property-name-collisions`) and `PropertyNameCollisionsRuntimeTest`, which decodes both members of each pair with different values and encodes them back. trello.com, nexmo.com:number-insight and meshery.local compile. alertersystem.com (186 errors) and mist.com (16) have none of this cause left; they fail on `issues/property-name-equals-nested-class-name.md`, and mist.com on an undeclared `Post.Body` of an optional XML body.
+
+Left open:
+
+- A discriminated base whose case names a base property differently (the base has `x-axis`, a case adds `xAxis`): the property is then a member of each case only, not of the sealed interface. Not tested. The alternative is to reserve the base's names in every case.
+- The same for the sibling properties of a union: `Model.Union.inheritedMembers` matches by Kotlin name with `checkNotNull` and would throw. Not seen in the corpus.
+- A property named `additional` next to the holder of additional properties; local variable names in `UnionDecisionRenderer` derived from property names.
+
 ## Status on 2026-11-22
 
 Still reproduces, on the reduced spec and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted; the report is not under "Fixed since the census".
