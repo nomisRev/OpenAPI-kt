@@ -318,7 +318,7 @@ Counts are documents affected; see each report for how they were counted.
   [review-allof-oneof-anyof-2026-11-21](review-allof-oneof-anyof-2026-11-21.md) (19 findings, all fixed but one
   minor; among them [anyof-of-objects-read-as-oneof](anyof-of-objects-read-as-oneof.md)).
 - Completing the union deserializers (decided 2026-11-22; with the findings of an independent review; slice 1, the
-  checks, is in `9de4a448`, slice 2, asking the cases where the decision does not tell them apart, in `68468a17`, slice 3, a free-form case only when no other case admits the value and a key as no proof of its case, in `b26ee5ec`): [design-union-admits-predicates](design-union-admits-predicates.md).
+  checks, is in `9de4a448`, slice 2, asking the cases where the decision does not tell them apart, in `68468a17`, slice 3, a free-form case only when no other case admits the value and a key as no proof of its case, in `b26ee5ec`, slice 4, without `attemptDeserialize`, in `f55bc285`, and a value two cases admit as the case it is written as in `5e51e36d`; `errors` and `deserializationPriority` are not deleted yet): [design-union-admits-predicates](design-union-admits-predicates.md).
 - Unions:
   [allof-next-to-oneof-drops-the-branches](allof-next-to-oneof-drops-the-branches.md) (1, fixed in `6d1f6a1d`).
 - Gradle plugin:

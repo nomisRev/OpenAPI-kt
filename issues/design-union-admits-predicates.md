@@ -106,6 +106,8 @@ return when {
    next to one, and `{}` is the typed case whose properties are all optional.
 6. A missing field is not wrapped with the union and the case: the exceptions of kotlinx.serialization and Ktor are
    preferred over our own.
+7. Asked, not decided (2026-11-22, about the lenient `Json` of slice 2: "can we do anything to fix this?"): done as
+   "Exact first" below, in a commit of its own that can be dropped.
 
 ## Slice 1 results (2026-11-22, `9de4a448`)
 
@@ -317,6 +319,56 @@ Census at `b26ee5ec` (2,529 entries, 1,548 documents of a supported dialect; 1,3
 not run), compared with the run of slice 2: no document changes its outcome, and the warnings and the counts of
 unions are the same.
 
+## Slice 4 results (2026-11-22, `f55bc285`)
+
+`attemptDeserialize` is no longer generated, and `buildAttemptDeserializeCall` and `sortedByDeserializationOrder` are
+removed from the renderer. The comments that described nodes as `attemptDeserialize` (the KDoc of
+`UnionDecisionRenderer`, `UnionDecisionDeserializerSpec`) say that their cases are asked. A test scans every golden:
+none mentions the helper, and none decodes in a `try`.
+
+Left as they are (decision 3): `UnionSerializationException.errors`, which is always empty now, the constructor that
+fills it, and `deserializationPriority`, which nothing calls. The helper file is still named `AttemptDeserialize.kt`:
+renaming it renames a file in every generated client, and is not decided. `SerializerSpec` in `typed` has a helper
+of the same name of its own, which is no generated code.
+
+## Exact first (2026-11-22, `5e51e36d`)
+
+Slice 2 left one behaviour that depends on the `Json`: where the decision selects no case and two cases admit the
+value, the first asked took it. A lenient string reads `5`, so `{"errors": [], "note": 5}` was `Simple` (`note` a
+string) under Ktor's `json()` and `Detailed` (`note` an integer) under the default `Json`. The decoder of a JSON tree
+also reads the quoted `"5"` as an integer with every `Json`, so with the cases declared the other way around
+`{"errors": [], "note": "5"}` was `Detailed`.
+
+Every check takes a third parameter, `exact`. With it a value is admitted only as it is written: a string in quotes,
+a number or a boolean without them, the name of an enum in its own case, a required key that is there, and nothing
+that `coerceInputValues` would replace. Unknown keys follow the `Json` as before: a schema allows them unless it says
+otherwise. A union that asks more than one case asks them for an exact reading first and then for any reading, the
+selected case first in both:
+
+```kotlin
+null -> when {
+  admitsDetailed(value, json, true) -> CaseDetailed(...)
+  admitsSimple(value, json, true) -> CaseSimple(...)
+  admitsDetailed(value, json, false) -> CaseDetailed(...)
+  admitsSimple(value, json, false) -> CaseSimple(...)
+  else -> CaseDetailed(...)
+}
+```
+
+- `5` is the integer and `"5"` the string, with every `Json` and whatever the order of the cases. `true`, which is
+  written as neither, is the first case that reads it at all (the lenient string).
+- One typed case next to a free-form case is asked once, without `exact`: decision 1 stands, `[1]` for
+  `string[] | any[]` is the strings under a lenient `Json`.
+- The check of a union passes `exact` on to its cases, so a union in a property of a case is exact when its case is.
+
+Proof: `Trouble` (the cases of `Problem` the other way around) and the lenient assertions of `Problem` and `Reading`
+in `UnionDecisionAskedRuntimeTest`, which failed first; the agreement test also checks, for every value and
+configuration, that what a check admits exactly it admits.
+
+Census at `5e51e36d` (slice 4 and exact first; 2,529 entries, 1,378 compile, 48 fail, 2 time out, 119 not run),
+compared with the run of slice 3: no document changes its outcome, and the warnings and the counts are the same. The
+directory of the run is `exploration/build/census-2026-11-22-exact`.
+
 ## Measurements
 
 `exploration/src/main/kotlin/DecodeBench.kt` (`cea28d1b`) writes one JSON value per component schema of a document
@@ -335,9 +387,12 @@ Of graph's 1,403 schemas, 996 have a sample that decodes.
 | Compiled classes before | 93.1 MB | 294.6 MB (models) |
 | after slice 2 | 93.9 MB (+0.9%) | 309.6 MB (+5.1%) |
 | after slice 3 (with the smaller fixes) | 3.73 MB (+6.4%) | 61.41 MB (+10.7%; models 16.52 MB) |
+| after exact first | 3.78 MB (+7.8%) | 61.75 MB (+11.4%; models 16.84 MB) |
+| Compiled classes after exact first | 94.0 MB (+0.9%) | 309.8 MB (+5.2%) |
 | One pass of decoding before | 3.0 to 3.3 ms (524 payloads, 538 kB) | 1.6 ms (996 payloads, 125 kB) |
 | after slice 2 | 3.0 to 3.3 ms | 1.6 ms |
 | after slice 3 | 3.2 to 3.3 ms (about +7%) | 1.9 to 2.0 ms (about +20%) |
+| after exact first | 3.2 to 3.4 ms (as slice 3) | 1.9 to 2.0 ms (as slice 3) |
 
 After slice 2 the time does not change: the unions of these two documents are decided by a key or next to a free-form
 case, which slice 3 changes.
