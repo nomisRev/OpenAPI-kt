@@ -259,3 +259,20 @@ Of graph's 1,403 schemas, 996 have a sample that decodes.
 
 After slice 2 the time does not change: the unions of these two documents are decided by a key or next to a free-form
 case, which slice 3 changes. That is where the cost of the checks shows, and where the fast path can end.
+
+## The smaller findings of the review (2026-11-22)
+
+Each with a failing runtime test first, in its own commit; the integration clients' round-trip baselines do not change.
+
+- **`{"type": null}` is not the tag spelled `null`** (`0cbc3771`). The tag was the content of the primitive, and the
+  content of the JSON `null` is `null` too. Golden `client/union-decision-tagged`, `Slot`.
+- **A failure inside the selected case says which union and case it was** (`d701597e`). A union decodes its case with
+  `json.decodeCase("Stage", "CaseDraft", serializer, value)`, which throws the case's error again as
+  `Stage: its case CaseDraft does not read the value: <the case's message>`, with the error as its cause. It is a
+  `SerializationException`, not a `UnionSerializationException`. A `MissingFieldException` is thrown as it is: the
+  decoder of the enclosing value adds the path of the value to it (`... at path: $.assigning_team`), which a new
+  exception would lose, and it has no public constructor that takes a message.
+- **A tag no case has, next to one case without a tag, is no case** (`a925805f`). It selected the case without a tag,
+  which refused the object with kotlinx.serialization's error (an unknown key). That case is asked whether it admits
+  the object; when it does not, the union says `expected 'type' to be one of [crate]`. An object without the property
+  is still the case without a tag, and its errors are its own. Golden `client/union-decision-tagged`, `Cargo`.
