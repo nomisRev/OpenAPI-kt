@@ -269,7 +269,8 @@ are documents that show the cause; a document can show several.
 | [additional-properties-type-under-renamed-owner](additional-properties-type-under-renamed-owner.md) (new) | The inline type of `additionalProperties` kept its owner's raw name. Fixed in `ee92aadd`; appcenter.ms still fails on its array body | 0 (was 1) |
 | [server-variable-enum-names](server-variable-enum-names.md) | A server variable default outside its enum | 1 |
 | [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md) | Fixed in `4503a795`: bodies with one JVM signature are a method per media type; sakari.io compiles | 0 (was 1) |
-| [multipart-field-required-nullable](multipart-field-required-nullable.md), [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) | Unchanged | 1 each |
+| [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) | Fixed in `fadda8e8`: sent through `request` with `HttpMethod.Trace`; httpbin.org compiles | 0 (was 1) |
+| [multipart-field-required-nullable](multipart-field-required-nullable.md) | Unchanged | 1 |
 | microsoft.com:graph | A class-file name of 258 bytes; moving operation classes by `operationId` was discussed and parked on 2026-11-22 | 1 |
 
 ### Fails in typed (67)

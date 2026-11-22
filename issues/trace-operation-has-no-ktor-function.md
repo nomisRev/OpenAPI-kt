@@ -6,6 +6,12 @@
 **Impact:** 1 of 1,547 documents (httpbin.org, 5 TRACE operations)
 **Source spec valid:** yes — `trace` is a fixed field of the Path Item Object (OAS 3.0.3 §4.7.9.1)
 
+## Fixed on 2026-11-22 (`fadda8e8`)
+
+`api.anything.trace()` generates `__client.request("anything") { this.method = HttpMethod.Trace }` and sends `TRACE anything`. The typed route was wrong too: `Route.kt` built it as `HttpMethod("Trace")`, now `HttpMethod.Trace`. Proved by `TraceOperationSpec` in typed, `TraceOperationSpec` in the renderer (golden `client/trace-operation`, with a query parameter named `method`) and `TraceOperationRuntimeTest`; httpbin.org compiles.
+
+Left open: the parser's `PathItem` has no `query` and no `additionalOperations` (OpenAPI 3.2), so no such operation reaches a route. The branch that would send them, `HttpMethod("<TOKEN>")` through `request`, cannot be reached from a document and is untested.
+
 ## Status on 2026-11-22
 
 Still reproduces, on the reduced spec and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted.
