@@ -853,7 +853,7 @@ private fun buildRangeResponseCaseExpression(
     }
 
     val body = if (model.isRouteInlineModel() && model !is Model.Collection) {
-        CodeBlock.of("response.%M<%T>()", BodyMember, caseClassName.nestedClass("${caseName}Body"))
+        CodeBlock.of("response.%M<%T>()", BodyMember, caseClassName.nestedClass(RangeBodyTypeName))
     } else {
         responseBody(model, contentType)
     }

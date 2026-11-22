@@ -472,6 +472,12 @@ private fun buildSealedResponseCaseTypeSpec(
     }
 }
 
+/**
+ * The inline body of the case of a range of statuses, nested in that case: `Status2XX.Body`. The case says the range,
+ * and every name is a part of the name of the class file, which is limited (microsoft.com:graph).
+ */
+internal const val RangeBodyTypeName = "Body"
+
 private fun buildRangeResponseCaseTypeSpec(
     config: RenderConfig,
     ownerClassName: ClassName,
@@ -481,7 +487,7 @@ private fun buildRangeResponseCaseTypeSpec(
     inlineModelScope: OperationInlineModelScope,
 ): TypeSpec {
     val caseClassName = ownerClassName.nestedClass(caseName)
-    val bodyTypeName = "${caseName}Body"
+    val bodyTypeName = RangeBodyTypeName
     val inlineTypeSpec = if (model != null && model.isRouteInlineModel() && model !is Model.Primitive.Unit) {
         buildInlineResponseBodyTypeSpec(
             model = model,

@@ -31,9 +31,9 @@ public class Widgets internal constructor(
       }
       return when (response.status.value) {
         200 -> JsonResponse.Ok(response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })
-        in 200..299 -> if (response.status.value == 204) JsonResponse.Status2XX(response.status, null) else JsonResponse.Status2XX(response.status, response.body<JsonResponse.Status2XX.Status2XXBody>())
+        in 200..299 -> if (response.status.value == 204) JsonResponse.Status2XX(response.status, null) else JsonResponse.Status2XX(response.status, response.body<JsonResponse.Status2XX.Body>())
         in 400..499 -> Status4XX(response.status)
-        in 500..599 -> Status5XX(response.status, response.body<Status5XX.Status5XXBody>())
+        in 500..599 -> Status5XX(response.status, response.body<Status5XX.Body>())
         else -> Default(response.status, response.body())
       }
     }
@@ -46,7 +46,7 @@ public class Widgets internal constructor(
         200 -> throw ResponseException(response, "")
         in 200..299 -> if (response.status.value == 204) XmlResponse.Status2XX(response.status, null) else XmlResponse.Status2XX(response.status, response.body())
         in 400..499 -> Status4XX(response.status)
-        in 500..599 -> Status5XX(response.status, response.body<Status5XX.Status5XXBody>())
+        in 500..599 -> Status5XX(response.status, response.body<Status5XX.Body>())
         else -> Default(response.status, response.body())
       }
     }
@@ -58,11 +58,11 @@ public class Widgets internal constructor(
 
       public data class Status2XX(
         public val status: HttpStatusCode,
-        public val `value`: Status2XXBody?,
+        public val `value`: Body?,
       ) : JsonResponse {
         @OptIn(ExperimentalSerializationApi::class)
         @Serializable
-        public data class Status2XXBody(
+        public data class Body(
           public val id: String,
           @EncodeDefault(EncodeDefault.Mode.NEVER)
           public val version: Int? = null,
@@ -84,12 +84,12 @@ public class Widgets internal constructor(
 
     public data class Status5XX(
       public val status: HttpStatusCode,
-      public val `value`: Status5XXBody?,
+      public val `value`: Body?,
     ) : JsonResponse,
         XmlResponse {
       @OptIn(ExperimentalSerializationApi::class)
       @Serializable
-      public data class Status5XXBody(
+      public data class Body(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         public val message: String? = null,
       )
