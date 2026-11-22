@@ -335,6 +335,15 @@ none mentions the helper, and none decodes in a `try`.
   rule for arrays and for objects, and the schema admits the value.
 - The error of a failing case is the case's own, with the union suppressed in it (see "the smaller fixes").
 
+## A check that was called and not generated (2026-11-22, `dce29818`)
+
+nexmo.com:reports had two compile errors of the checks behind an older error of its own, so its outcome in the census
+never changed: `admits…UnprocessableEntity_One_InvalidParameters` was called and not generated. Two inline unions of
+the responses of one operation each have a case named `One`, the two cases have one context, and `checkedModels`
+collected by context, so what the second case contains was skipped. It collects by model. Proof: the golden
+`client/union-admits-inline-items`, a test that every check that is called is generated, and
+`UnionAdmitsInlineItemsRuntimeTest`. No other document of the census calls a check that is not generated.
+
 ## The leftovers (2026-11-22, `851fc673`)
 
 Decided after slice 4: `UnionSerializationException.errors`, which was always empty, and the constructor that filled
