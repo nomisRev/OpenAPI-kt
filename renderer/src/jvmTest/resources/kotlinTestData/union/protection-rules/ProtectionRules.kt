@@ -73,11 +73,26 @@ public sealed interface ProtectionRules {
     override fun deserialize(decoder: Decoder): ProtectionRules {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      fun admitted(): ProtectionRules? = when {
+        admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+        admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+        admitsProtectionRules_IdAndNodeIdAndType(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+        else -> null
+      }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "wait_timer" in value -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
-        "prevent_self_review" in value || "reviewers" in value -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
-        else -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+        "wait_timer" in value -> when {
+          admitsProtectionRules_IdAndNodeIdAndTypeAndWaitTimer(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+          else -> admitted() ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+        }
+        "prevent_self_review" in value || "reviewers" in value -> when {
+          admitsProtectionRules_IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+          else -> admitted() ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+        }
+        else -> when {
+          admitsProtectionRules_IdAndNodeIdAndType(value, json) -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+          else -> admitted() ?: json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
+        }
       }
     }
 

@@ -210,15 +210,20 @@ import io.github.model.WorkflowDispatchResponse
 import io.github.model.WorkflowRun
 import io.github.model.WorkflowRunUsage
 import io.github.model.WorkflowUsage
+import io.github.model.admitsBasicError
 import io.github.model.admitsEnum
 import io.github.model.admitsInstant
+import io.github.model.admitsInteractionLimitResponse
 import io.github.model.admitsKeys
 import io.github.model.admitsLong
 import io.github.model.admitsOptional
 import io.github.model.admitsOptionalEnum
 import io.github.model.admitsRepositoryRuleViolationError
 import io.github.model.admitsRequired
+import io.github.model.admitsSimpleUser
+import io.github.model.admitsStargazer
 import io.github.model.admitsString
+import io.github.model.admitsUnit
 import io.github.model.admitsValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -6175,7 +6180,11 @@ public class Repos internal constructor(
                     "queued", "in_progress" -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
                     else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
                   }
-                  else -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
+                  else -> when {
+                    admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_QueuedOrInProgress(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "Completed", Completed.serializer(), value)
+                    else -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
+                  }
                 }
               }
 
@@ -10354,9 +10363,21 @@ public class Repos internal constructor(
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
                       value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                      "url" in value -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
-                      "metadata" in value -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
-                      else -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                      "url" in value -> when {
+                        admitsBasicError(value, json) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        else -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                      }
+                      "metadata" in value -> when {
+                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsBasicError(value, json) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        else -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                      }
+                      else -> when {
+                        admitsBasicError(value, json) -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        else -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                      }
                     }
                   }
 
@@ -12472,11 +12493,27 @@ public class Repos internal constructor(
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
                       value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                      "errors" in value -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
-                      "status" in value || "metadata" in value -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                      "errors" in value -> when {
+                        admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        else -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                      }
+                      "status" in value || "metadata" in value -> when {
+                        admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                        else -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                      }
                       else -> when {
-                        value["message"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
-                        value["documentation_url"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        value["message"] is JsonNull -> when {
+                          admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          else -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        }
+                        value["documentation_url"] is JsonNull -> when {
+                          admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          else -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        }
                         else -> when {
                           admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                           admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
@@ -14344,8 +14381,16 @@ public class Repos internal constructor(
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                  "limit" in value -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
-                  else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                  "limit" in value -> when {
+                    admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                    admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                    else -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  }
+                  else -> when {
+                    admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                    admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                    else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                  }
                 }
               }
 
@@ -22997,8 +23042,16 @@ public class Repos internal constructor(
                     null -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
                     else -> when {
                       first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
-                      "login" in first -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
-                      "user" in first -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
+                      "login" in first -> when {
+                        (value as? JsonArray)?.all { item -> admitsSimpleUser(item, json) } == true -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsStargazer(item, json) } == true -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
+                        else -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
+                      }
+                      "user" in first -> when {
+                        (value as? JsonArray)?.all { item -> admitsStargazer(item, json) } == true -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
+                        (value as? JsonArray)?.all { item -> admitsSimpleUser(item, json) } == true -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
+                        else -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
+                      }
                       else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [login, user]")
                     }
                   }

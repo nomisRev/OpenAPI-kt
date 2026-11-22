@@ -16,7 +16,6 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 
 @Serializable(with = PetsOrObjects.Serializer::class)
 public sealed interface PetsOrObjects {
@@ -48,7 +47,7 @@ public sealed interface PetsOrObjects {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when {
-        value.all { it is JsonObject && "name" in it } -> CasePetList(json.decodeCase("PetsOrObjects", "CasePetList", ListSerializer(Pet.serializer()), value))
+        (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("PetsOrObjects", "CasePetList", ListSerializer(Pet.serializer()), value))
         else -> CaseJsonElements(json.decodeCase("PetsOrObjects", "CaseJsonElements", JsonArray.serializer(), value))
       }
     }

@@ -50,7 +50,11 @@ public sealed interface Coord {
           admitsHalf(value, json) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
           else -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
         }
-        else -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
+        else -> when {
+          admitsHalf(value, json) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
+          admitsFull(value, json) -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
+          else -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
+        }
       }
     }
 

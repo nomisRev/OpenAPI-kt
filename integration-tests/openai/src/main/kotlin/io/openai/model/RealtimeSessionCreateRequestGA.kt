@@ -372,8 +372,16 @@ public data class RealtimeSessionCreateRequestGA(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "server_label" in value -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
-          else -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+          "server_label" in value -> when {
+            admitsMCPTool(value, json) -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+            admitsRealtimeFunctionTool(value, json) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+            else -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+          }
+          else -> when {
+            admitsRealtimeFunctionTool(value, json) -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+            admitsMCPTool(value, json) -> CaseMCPTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+            else -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeSessionCreateRequestGA.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
+          }
         }
       }
 

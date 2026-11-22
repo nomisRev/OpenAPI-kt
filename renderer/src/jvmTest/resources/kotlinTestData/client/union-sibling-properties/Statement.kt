@@ -53,9 +53,21 @@ public sealed interface Statement {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "balance" in value -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
-        "author" in value -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
-        else -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+        "balance" in value -> when {
+          admitsStatement_Balance(value, json) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          admitsStatement_Authored(value, json) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          else -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+        }
+        "author" in value -> when {
+          admitsStatement_Authored(value, json) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          admitsStatement_Balance(value, json) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          else -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+        }
+        else -> when {
+          admitsStatement_Balance(value, json) -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+          admitsStatement_Authored(value, json) -> json.decodeCase("Statement", "Authored", Authored.serializer(), value)
+          else -> json.decodeCase("Statement", "Balance", Balance.serializer(), value)
+        }
       }
     }
 

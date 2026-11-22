@@ -51,8 +51,16 @@ public sealed interface CatsOrDogs {
         null -> CaseCatList(json.decodeCase("CatsOrDogs", "CaseCatList", ListSerializer(Cat.serializer()), value))
         else -> when {
           first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
-          "meow" in first -> CaseCatList(json.decodeCase("CatsOrDogs", "CaseCatList", ListSerializer(Cat.serializer()), value))
-          "bark" in first -> CaseDogList(json.decodeCase("CatsOrDogs", "CaseDogList", ListSerializer(Dog.serializer()), value))
+          "meow" in first -> when {
+            (value as? JsonArray)?.all { item -> admitsCat(item, json) } == true -> CaseCatList(json.decodeCase("CatsOrDogs", "CaseCatList", ListSerializer(Cat.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsDog(item, json) } == true -> CaseDogList(json.decodeCase("CatsOrDogs", "CaseDogList", ListSerializer(Dog.serializer()), value))
+            else -> CaseCatList(json.decodeCase("CatsOrDogs", "CaseCatList", ListSerializer(Cat.serializer()), value))
+          }
+          "bark" in first -> when {
+            (value as? JsonArray)?.all { item -> admitsDog(item, json) } == true -> CaseDogList(json.decodeCase("CatsOrDogs", "CaseDogList", ListSerializer(Dog.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsCat(item, json) } == true -> CaseCatList(json.decodeCase("CatsOrDogs", "CaseCatList", ListSerializer(Cat.serializer()), value))
+            else -> CaseDogList(json.decodeCase("CatsOrDogs", "CaseDogList", ListSerializer(Dog.serializer()), value))
+          }
           else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [meow, bark]")
         }
       }

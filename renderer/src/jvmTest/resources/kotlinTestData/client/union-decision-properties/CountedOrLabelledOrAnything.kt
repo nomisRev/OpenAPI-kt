@@ -54,14 +54,32 @@ public sealed interface CountedOrLabelledOrAnything {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonObject -> when (val amount = value["amount"]) {
-          null -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
-          else -> when {
-            amount is JsonPrimitive && amount.isString -> CaseLabelled(json.decodeCase("CountedOrLabelledOrAnything", "CaseLabelled", Labelled.serializer(), value))
-            amount is JsonPrimitive && !amount.isString && amount.doubleOrNull != null -> CaseCounted(json.decodeCase("CountedOrLabelledOrAnything", "CaseCounted", Counted.serializer(), value))
+          null -> when {
+            admitsLabelled(value, json) -> CaseLabelled(json.decodeCase("CountedOrLabelledOrAnything", "CaseLabelled", Labelled.serializer(), value))
+            admitsCounted(value, json) -> CaseCounted(json.decodeCase("CountedOrLabelledOrAnything", "CaseCounted", Counted.serializer(), value))
             else -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
           }
+          else -> when {
+            amount is JsonPrimitive && amount.isString -> when {
+              admitsLabelled(value, json) -> CaseLabelled(json.decodeCase("CountedOrLabelledOrAnything", "CaseLabelled", Labelled.serializer(), value))
+              else -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
+            }
+            amount is JsonPrimitive && !amount.isString && amount.doubleOrNull != null -> when {
+              admitsCounted(value, json) -> CaseCounted(json.decodeCase("CountedOrLabelledOrAnything", "CaseCounted", Counted.serializer(), value))
+              else -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
+            }
+            else -> when {
+              admitsLabelled(value, json) -> CaseLabelled(json.decodeCase("CountedOrLabelledOrAnything", "CaseLabelled", Labelled.serializer(), value))
+              admitsCounted(value, json) -> CaseCounted(json.decodeCase("CountedOrLabelledOrAnything", "CaseCounted", Counted.serializer(), value))
+              else -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
+            }
+          }
         }
-        else -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
+        else -> when {
+          admitsLabelled(value, json) -> CaseLabelled(json.decodeCase("CountedOrLabelledOrAnything", "CaseLabelled", Labelled.serializer(), value))
+          admitsCounted(value, json) -> CaseCounted(json.decodeCase("CountedOrLabelledOrAnything", "CaseCounted", Counted.serializer(), value))
+          else -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
+        }
       }
     }
 

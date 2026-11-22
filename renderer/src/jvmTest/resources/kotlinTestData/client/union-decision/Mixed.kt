@@ -66,8 +66,16 @@ public sealed interface Mixed {
           else -> CaseString(json.decodeCase("Mixed", "CaseString", String.serializer(), value))
         }
         value is JsonObject -> when {
-          "radius" in value -> CaseCircle(json.decodeCase("Mixed", "CaseCircle", Circle.serializer(), value))
-          "side" in value -> CaseSquare(json.decodeCase("Mixed", "CaseSquare", Square.serializer(), value))
+          "radius" in value -> when {
+            admitsCircle(value, json) -> CaseCircle(json.decodeCase("Mixed", "CaseCircle", Circle.serializer(), value))
+            admitsSquare(value, json) -> CaseSquare(json.decodeCase("Mixed", "CaseSquare", Square.serializer(), value))
+            else -> CaseCircle(json.decodeCase("Mixed", "CaseCircle", Circle.serializer(), value))
+          }
+          "side" in value -> when {
+            admitsSquare(value, json) -> CaseSquare(json.decodeCase("Mixed", "CaseSquare", Square.serializer(), value))
+            admitsCircle(value, json) -> CaseCircle(json.decodeCase("Mixed", "CaseCircle", Circle.serializer(), value))
+            else -> CaseSquare(json.decodeCase("Mixed", "CaseSquare", Square.serializer(), value))
+          }
           else -> throw UnionSerializationException(value, "expected one of the keys [radius, side]")
         }
         else -> throw UnionSerializationException(value, "expected a string or an object")

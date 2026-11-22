@@ -45,8 +45,10 @@ public sealed interface Owner {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "id" in value -> CaseUser(json.decodeCase("Owner", "CaseUser", User.serializer(), value))
-        else -> CaseJsonObject(json.decodeCase("Owner", "CaseJsonObject", JsonObject.serializer(), value))
+        else -> when {
+          admitsUser(value, json) -> CaseUser(json.decodeCase("Owner", "CaseUser", User.serializer(), value))
+          else -> CaseJsonObject(json.decodeCase("Owner", "CaseJsonObject", JsonObject.serializer(), value))
+        }
       }
     }
 

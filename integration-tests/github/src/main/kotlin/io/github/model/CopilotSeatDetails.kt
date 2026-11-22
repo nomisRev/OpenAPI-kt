@@ -87,8 +87,16 @@ public data class CopilotSeatDetails(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "node_id" in value -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
-          "group_id" in value -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
+          "node_id" in value -> when {
+            admitsTeam(value, json) -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
+            admitsEnterpriseTeam(value, json) -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
+            else -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
+          }
+          "group_id" in value -> when {
+            admitsEnterpriseTeam(value, json) -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
+            admitsTeam(value, json) -> CaseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseTeam", Team.serializer(), value))
+            else -> CaseEnterpriseTeam(json.decodeCase("CopilotSeatDetails.AssigningTeam", "CaseEnterpriseTeam", EnterpriseTeam.serializer(), value))
+          }
           else -> throw UnionSerializationException(value, "expected one of the keys [node_id, group_id]")
         }
       }

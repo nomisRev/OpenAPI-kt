@@ -1,0 +1,62 @@
+package io.github.nomisrev.render.test.client.union.decision.free.form
+
+import kotlin.OptIn
+import kotlin.jvm.JvmInline
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.InternalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PolymorphicKind
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+
+@Serializable(with = Holder.Serializer::class)
+public sealed interface Holder {
+  @Serializable
+  @JvmInline
+  public value class CaseAll(
+    public val `value`: All,
+  ) : Holder
+
+  @Serializable
+  @JvmInline
+  public value class CaseJsonObject(
+    public val `value`: JsonObject,
+  ) : Holder
+
+  public object Serializer : KSerializer<Holder> {
+    @OptIn(
+      InternalSerializationApi::class,
+      ExperimentalSerializationApi::class,
+    )
+    override val descriptor: SerialDescriptor =
+        buildSerialDescriptor("io.github.nomisrev.render.test.client.union.decision.free.form.Holder", PolymorphicKind.SEALED) {
+      element("CaseAll", All.serializer().descriptor)
+      element("CaseJsonObject", JsonObject.serializer().descriptor)
+    }
+
+    override fun deserialize(decoder: Decoder): Holder {
+      val value = decoder.decodeSerializableValue(JsonElement.serializer())
+      val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      return when {
+        value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
+        else -> when {
+          admitsAll(value, json) -> CaseAll(json.decodeCase("Holder", "CaseAll", All.serializer(), value))
+          else -> CaseJsonObject(json.decodeCase("Holder", "CaseJsonObject", JsonObject.serializer(), value))
+        }
+      }
+    }
+
+    override fun serialize(encoder: Encoder, `value`: Holder) {
+      when(value) {
+        is CaseAll -> encoder.encodeSerializableValue(All.serializer(), value.value)
+        is CaseJsonObject -> encoder.encodeSerializableValue(JsonObject.serializer(), value.value)
+      }
+    }
+  }
+}

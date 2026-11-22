@@ -28,7 +28,9 @@ import io.github.model.StarredRepository
 import io.github.model.ValidationError
 import io.github.model.admitsKeys
 import io.github.model.admitsLong
+import io.github.model.admitsRepository
 import io.github.model.admitsRequired
+import io.github.model.admitsStarredRepository
 import io.github.model.admitsString
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -4312,8 +4314,16 @@ public class Users internal constructor(
                 null -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
                 else -> when {
                   first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
-                  "repo" in first -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
-                  "id" in first -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
+                  "repo" in first -> when {
+                    (value as? JsonArray)?.all { item -> admitsStarredRepository(item, json) } == true -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsRepository(item, json) } == true -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
+                    else -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
+                  }
+                  "id" in first -> when {
+                    (value as? JsonArray)?.all { item -> admitsRepository(item, json) } == true -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
+                    (value as? JsonArray)?.all { item -> admitsStarredRepository(item, json) } == true -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
+                    else -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
+                  }
                   else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [repo, id]")
                 }
               }

@@ -50,9 +50,15 @@ public sealed interface IdOrAnything {
       return when {
         value is JsonPrimitive && value.isString -> when {
           admitsUuid(value, json) -> CaseUuid(json.decodeCase("IdOrAnything", "CaseUuid", Uuid.serializer(), value))
+          else -> when {
+            admitsUuid(value, json) -> CaseUuid(json.decodeCase("IdOrAnything", "CaseUuid", Uuid.serializer(), value))
+            else -> CaseJsonElement(json.decodeCase("IdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
+          }
+        }
+        else -> when {
+          admitsUuid(value, json) -> CaseUuid(json.decodeCase("IdOrAnything", "CaseUuid", Uuid.serializer(), value))
           else -> CaseJsonElement(json.decodeCase("IdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
         }
-        else -> CaseJsonElement(json.decodeCase("IdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
       }
     }
 

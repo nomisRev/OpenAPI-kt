@@ -126,12 +126,14 @@ import io.github.model.WebhookConfigInsecureSsl
 import io.github.model.WebhookConfigSecret
 import io.github.model.WebhookConfigUrl
 import io.github.model.admitsEnum
+import io.github.model.admitsInteractionLimitResponse
 import io.github.model.admitsKeys
 import io.github.model.admitsLong
 import io.github.model.admitsProjectsV2FieldIterationConfiguration
 import io.github.model.admitsProjectsV2FieldSingleSelectOption
 import io.github.model.admitsRequired
 import io.github.model.admitsString
+import io.github.model.admitsUnit
 import io.github.model.admitsValidationError
 import io.github.model.admitsValidationErrorSimple
 import io.ktor.client.HttpClient
@@ -7163,8 +7165,16 @@ public class Orgs internal constructor(
                   return when {
                     value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "CaseString", String.serializer(), value))
                     value is JsonObject -> when {
-                      "ifAnyMatch" in value -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
-                      "ifNoneMatch" in value -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                      "ifAnyMatch" in value -> when {
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                        else -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                      }
+                      "ifNoneMatch" in value -> when {
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                        admitsOrgs_OrgPath_Copilot_ContentExclusion_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json) -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                        else -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                      }
                       else -> throw UnionSerializationException(value, "expected one of the keys [ifAnyMatch, ifNoneMatch]")
                     }
                     else -> throw UnionSerializationException(value, "expected a string or an object")
@@ -9628,8 +9638,16 @@ public class Orgs internal constructor(
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               return when {
                 value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                "limit" in value -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
-                else -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                "limit" in value -> when {
+                  admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsUnit(value, json) -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                  else -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                }
+                else -> when {
+                  admitsUnit(value, json) -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                  admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  else -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                }
               }
             }
 

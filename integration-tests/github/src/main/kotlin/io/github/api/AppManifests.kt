@@ -4,6 +4,8 @@ import io.github.model.BasicError
 import io.github.model.Enterprise
 import io.github.model.SimpleUser
 import io.github.model.ValidationErrorSimple
+import io.github.model.admitsEnterprise
+import io.github.model.admitsSimpleUser
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -133,8 +135,16 @@ public class AppManifests internal constructor(
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
                     value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                    "login" in value -> CaseSimpleUser(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
-                    "slug" in value -> CaseEnterprise(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+                    "login" in value -> when {
+                      admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+                      admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+                      else -> CaseSimpleUser(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+                    }
+                    "slug" in value -> when {
+                      admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+                      admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+                      else -> CaseEnterprise(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+                    }
                     else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
                   }
                 }

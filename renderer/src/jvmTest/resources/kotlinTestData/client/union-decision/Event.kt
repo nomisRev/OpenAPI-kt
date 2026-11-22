@@ -50,14 +50,29 @@ public sealed interface Event {
     override fun deserialize(decoder: Decoder): Event {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      fun admitted(): Event? = when {
+        admitsLabeled(value, json) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+        admitsUnlabeled(value, json) -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+        admitsAssigned(value, json) -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+        else -> null
+      }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "label" in value -> when {
-          "color" in value -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
-          "by" in value -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+          "color" in value -> when {
+            admitsLabeled(value, json) -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+            else -> admitted() ?: CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+          }
+          "by" in value -> when {
+            admitsUnlabeled(value, json) -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+            else -> admitted() ?: CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
+          }
           else -> throw UnionSerializationException(value, "expected one of the keys [color, by]")
         }
-        "assignee" in value -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+        "assignee" in value -> when {
+          admitsAssigned(value, json) -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+          else -> admitted() ?: CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
+        }
         else -> throw UnionSerializationException(value, "expected one of the keys [label, assignee]")
       }
     }

@@ -265,8 +265,16 @@ public data class CreateEvalRunRequest(
                 if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
                 return when ((value["role"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
                   "user", "assistant", "system", "developer" -> when {
-                    "phase" in value -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
-                    else -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
+                    "phase" in value -> when {
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
+                      else -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
+                    }
+                    else -> when {
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EvalItem(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
+                      admitsCreateEvalRunRequest_DataSource_Completions_InputMessages_Template_Template_EasyInputMessage(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
+                      else -> json.decodeCase("CreateEvalRunRequest.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
+                    }
                   }
                   else -> throw UnionSerializationException(value, "expected 'role' to be one of [user, assistant, system, developer]")
                 }
@@ -468,14 +476,26 @@ public data class CreateEvalRunRequest(
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                  "type" in value -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                  "type" in value -> when {
+                    admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                    admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                    else -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                  }
                   else -> when (val role = value["role"]) {
                     null -> throw UnionSerializationException(value, "expected the key 'role'")
                     else -> when {
                       !(role is JsonPrimitive && role.isString) -> throw UnionSerializationException(value, "expected 'role' to be a string")
                       else -> when (role.content) {
-                        "user", "assistant", "system", "developer" -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
-                        else -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                        "user", "assistant", "system", "developer" -> when {
+                          admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                          admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                          else -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                        }
+                        else -> when {
+                          admitsCreateEvalRunRequest_DataSource_Responses_InputMessages_Template_Template_CaseElse(value, json) -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                          admitsEvalItem(value, json) -> CaseEvalItem(json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                          else -> json.decodeCase("CreateEvalRunRequest.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
+                        }
                       }
                     }
                   }

@@ -18,7 +18,6 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable(with = NamesOrValues.Serializer::class)
 public sealed interface NamesOrValues {
@@ -50,7 +49,7 @@ public sealed interface NamesOrValues {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when {
-        value.all { it is JsonPrimitive && it.isString } -> CaseStrings(json.decodeCase("NamesOrValues", "CaseStrings", ListSerializer(String.serializer()), value))
+        (value as? JsonArray)?.all { item -> admitsString(item, json) } == true -> CaseStrings(json.decodeCase("NamesOrValues", "CaseStrings", ListSerializer(String.serializer()), value))
         else -> CaseJsonElements(json.decodeCase("NamesOrValues", "CaseJsonElements", JsonArray.serializer(), value))
       }
     }

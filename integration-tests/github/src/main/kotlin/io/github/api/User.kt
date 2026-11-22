@@ -35,12 +35,14 @@ import io.github.model.UserMarketplacePurchase
 import io.github.model.ValidationError
 import io.github.model.admitsBoolean
 import io.github.model.admitsEnum
+import io.github.model.admitsInteractionLimitResponse
 import io.github.model.admitsKeys
 import io.github.model.admitsLong
 import io.github.model.admitsOptional
 import io.github.model.admitsOptionalEnum
 import io.github.model.admitsRequired
 import io.github.model.admitsString
+import io.github.model.admitsUnit
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -2657,8 +2659,16 @@ public class User internal constructor(
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               return when {
                 value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                "limit" in value -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
-                else -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
+                "limit" in value -> when {
+                  admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  admitsUnit(value, json) -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
+                  else -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                }
+                else -> when {
+                  admitsUnit(value, json) -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
+                  admitsInteractionLimitResponse(value, json) -> CaseInteractionLimitResponse(json.decodeCase("User.InteractionLimits.Get.Response.Ok", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  else -> json.decodeCase("User.InteractionLimits.Get.Response.Ok", "Empty", Empty.serializer(), value)
+                }
               }
             }
 

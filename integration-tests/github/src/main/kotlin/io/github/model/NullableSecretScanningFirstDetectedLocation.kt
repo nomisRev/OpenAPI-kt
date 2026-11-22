@@ -124,24 +124,79 @@ public sealed interface NullableSecretScanningFirstDetectedLocation {
     override fun deserialize(decoder: Decoder): NullableSecretScanningFirstDetectedLocation {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      fun admitted(): NullableSecretScanningFirstDetectedLocation? = when {
+        admitsSecretScanningLocationCommit(value, json) -> CaseSecretScanningLocationCommit(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
+        admitsSecretScanningLocationWikiCommit(value, json) -> CaseSecretScanningLocationWikiCommit(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+        admitsSecretScanningLocationIssueTitle(value, json) -> CaseSecretScanningLocationIssueTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
+        admitsSecretScanningLocationIssueBody(value, json) -> CaseSecretScanningLocationIssueBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
+        admitsSecretScanningLocationIssueComment(value, json) -> CaseSecretScanningLocationIssueComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
+        admitsSecretScanningLocationDiscussionTitle(value, json) -> CaseSecretScanningLocationDiscussionTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
+        admitsSecretScanningLocationDiscussionBody(value, json) -> CaseSecretScanningLocationDiscussionBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
+        admitsSecretScanningLocationDiscussionComment(value, json) -> CaseSecretScanningLocationDiscussionComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
+        admitsSecretScanningLocationPullRequestTitle(value, json) -> CaseSecretScanningLocationPullRequestTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
+        admitsSecretScanningLocationPullRequestBody(value, json) -> CaseSecretScanningLocationPullRequestBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
+        admitsSecretScanningLocationPullRequestComment(value, json) -> CaseSecretScanningLocationPullRequestComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
+        admitsSecretScanningLocationPullRequestReview(value, json) -> CaseSecretScanningLocationPullRequestReview(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
+        admitsSecretScanningLocationPullRequestReviewComment(value, json) -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+        else -> null
+      }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "path" in value -> when {
-          "blob_url" in value -> CaseSecretScanningLocationCommit(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
-          "page_url" in value -> CaseSecretScanningLocationWikiCommit(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+          "blob_url" in value -> when {
+            admitsSecretScanningLocationCommit(value, json) -> CaseSecretScanningLocationCommit(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
+            else -> admitted() ?: CaseSecretScanningLocationCommit(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationCommit", SecretScanningLocationCommit.serializer(), value))
+          }
+          "page_url" in value -> when {
+            admitsSecretScanningLocationWikiCommit(value, json) -> CaseSecretScanningLocationWikiCommit(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+            else -> admitted() ?: CaseSecretScanningLocationWikiCommit(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationWikiCommit", SecretScanningLocationWikiCommit.serializer(), value))
+          }
           else -> throw UnionSerializationException(value, "expected one of the keys [blob_url, page_url]")
         }
-        "issue_title_url" in value -> CaseSecretScanningLocationIssueTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
-        "issue_body_url" in value -> CaseSecretScanningLocationIssueBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
-        "issue_comment_url" in value -> CaseSecretScanningLocationIssueComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
-        "discussion_title_url" in value -> CaseSecretScanningLocationDiscussionTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
-        "discussion_body_url" in value -> CaseSecretScanningLocationDiscussionBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
-        "discussion_comment_url" in value -> CaseSecretScanningLocationDiscussionComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
-        "pull_request_title_url" in value -> CaseSecretScanningLocationPullRequestTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
-        "pull_request_body_url" in value -> CaseSecretScanningLocationPullRequestBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
-        "pull_request_comment_url" in value -> CaseSecretScanningLocationPullRequestComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
-        "pull_request_review_url" in value -> CaseSecretScanningLocationPullRequestReview(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
-        "pull_request_review_comment_url" in value -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+        "issue_title_url" in value -> when {
+          admitsSecretScanningLocationIssueTitle(value, json) -> CaseSecretScanningLocationIssueTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationIssueTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueTitle", SecretScanningLocationIssueTitle.serializer(), value))
+        }
+        "issue_body_url" in value -> when {
+          admitsSecretScanningLocationIssueBody(value, json) -> CaseSecretScanningLocationIssueBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationIssueBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueBody", SecretScanningLocationIssueBody.serializer(), value))
+        }
+        "issue_comment_url" in value -> when {
+          admitsSecretScanningLocationIssueComment(value, json) -> CaseSecretScanningLocationIssueComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationIssueComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationIssueComment", SecretScanningLocationIssueComment.serializer(), value))
+        }
+        "discussion_title_url" in value -> when {
+          admitsSecretScanningLocationDiscussionTitle(value, json) -> CaseSecretScanningLocationDiscussionTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationDiscussionTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionTitle", SecretScanningLocationDiscussionTitle.serializer(), value))
+        }
+        "discussion_body_url" in value -> when {
+          admitsSecretScanningLocationDiscussionBody(value, json) -> CaseSecretScanningLocationDiscussionBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationDiscussionBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionBody", SecretScanningLocationDiscussionBody.serializer(), value))
+        }
+        "discussion_comment_url" in value -> when {
+          admitsSecretScanningLocationDiscussionComment(value, json) -> CaseSecretScanningLocationDiscussionComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationDiscussionComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationDiscussionComment", SecretScanningLocationDiscussionComment.serializer(), value))
+        }
+        "pull_request_title_url" in value -> when {
+          admitsSecretScanningLocationPullRequestTitle(value, json) -> CaseSecretScanningLocationPullRequestTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationPullRequestTitle(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestTitle", SecretScanningLocationPullRequestTitle.serializer(), value))
+        }
+        "pull_request_body_url" in value -> when {
+          admitsSecretScanningLocationPullRequestBody(value, json) -> CaseSecretScanningLocationPullRequestBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationPullRequestBody(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestBody", SecretScanningLocationPullRequestBody.serializer(), value))
+        }
+        "pull_request_comment_url" in value -> when {
+          admitsSecretScanningLocationPullRequestComment(value, json) -> CaseSecretScanningLocationPullRequestComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationPullRequestComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestComment", SecretScanningLocationPullRequestComment.serializer(), value))
+        }
+        "pull_request_review_url" in value -> when {
+          admitsSecretScanningLocationPullRequestReview(value, json) -> CaseSecretScanningLocationPullRequestReview(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationPullRequestReview(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestReview", SecretScanningLocationPullRequestReview.serializer(), value))
+        }
+        "pull_request_review_comment_url" in value -> when {
+          admitsSecretScanningLocationPullRequestReviewComment(value, json) -> CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+          else -> admitted() ?: CaseSecretScanningLocationPullRequestReviewComment(json.decodeCase("NullableSecretScanningFirstDetectedLocation", "CaseSecretScanningLocationPullRequestReviewComment", SecretScanningLocationPullRequestReviewComment.serializer(), value))
+        }
         else -> throw UnionSerializationException(value, "expected one of the keys [path, issue_title_url, issue_body_url, issue_comment_url, discussion_title_url, discussion_body_url, discussion_comment_url, pull_request_title_url, pull_request_body_url, pull_request_comment_url, pull_request_review_url, pull_request_review_comment_url]")
       }
     }

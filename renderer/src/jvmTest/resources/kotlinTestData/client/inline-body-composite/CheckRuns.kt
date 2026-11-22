@@ -245,7 +245,11 @@ public class CheckRuns internal constructor(
               "queued", "in_progress" -> json.decodeCase("CheckRuns.Put.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
               else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
             }
-            else -> json.decodeCase("CheckRuns.Put.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
+            else -> when {
+              admitsCheckRuns_Put_Body_QueuedOrInProgress(value, json) -> json.decodeCase("CheckRuns.Put.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
+              admitsCheckRuns_Put_Body_Completed(value, json) -> json.decodeCase("CheckRuns.Put.Body", "Completed", Completed.serializer(), value)
+              else -> json.decodeCase("CheckRuns.Put.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
+            }
           }
         }
 

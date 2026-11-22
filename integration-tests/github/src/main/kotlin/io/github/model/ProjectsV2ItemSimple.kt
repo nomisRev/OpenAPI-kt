@@ -87,14 +87,29 @@ public data class ProjectsV2ItemSimple(
       override fun deserialize(decoder: Decoder): Content {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+        fun admitted(): Content? = when {
+          admitsIssue(value, json) -> CaseIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseIssue", Issue.serializer(), value))
+          admitsPullRequestSimple(value, json) -> CasePullRequestSimple(json.decodeCase("ProjectsV2ItemSimple.Content", "CasePullRequestSimple", PullRequestSimple.serializer(), value))
+          admitsProjectsV2DraftIssue(value, json) -> CaseProjectsV2DraftIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseProjectsV2DraftIssue", ProjectsV2DraftIssue.serializer(), value))
+          else -> null
+        }
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "url" in value -> when {
-            "repository_url" in value -> CaseIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseIssue", Issue.serializer(), value))
-            "diff_url" in value -> CasePullRequestSimple(json.decodeCase("ProjectsV2ItemSimple.Content", "CasePullRequestSimple", PullRequestSimple.serializer(), value))
+            "repository_url" in value -> when {
+              admitsIssue(value, json) -> CaseIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseIssue", Issue.serializer(), value))
+              else -> admitted() ?: CaseIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseIssue", Issue.serializer(), value))
+            }
+            "diff_url" in value -> when {
+              admitsPullRequestSimple(value, json) -> CasePullRequestSimple(json.decodeCase("ProjectsV2ItemSimple.Content", "CasePullRequestSimple", PullRequestSimple.serializer(), value))
+              else -> admitted() ?: CasePullRequestSimple(json.decodeCase("ProjectsV2ItemSimple.Content", "CasePullRequestSimple", PullRequestSimple.serializer(), value))
+            }
             else -> throw UnionSerializationException(value, "expected one of the keys [repository_url, diff_url]")
           }
-          else -> CaseProjectsV2DraftIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseProjectsV2DraftIssue", ProjectsV2DraftIssue.serializer(), value))
+          else -> when {
+            admitsProjectsV2DraftIssue(value, json) -> CaseProjectsV2DraftIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseProjectsV2DraftIssue", ProjectsV2DraftIssue.serializer(), value))
+            else -> admitted() ?: CaseProjectsV2DraftIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseProjectsV2DraftIssue", ProjectsV2DraftIssue.serializer(), value))
+          }
         }
       }
 

@@ -45,10 +45,15 @@ public sealed interface FreeFormOrCat {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonObject -> when {
-          "meow" in value -> CaseCat(json.decodeCase("FreeFormOrCat", "CaseCat", Cat.serializer(), value))
+          else -> when {
+            admitsCat(value, json) -> CaseCat(json.decodeCase("FreeFormOrCat", "CaseCat", Cat.serializer(), value))
+            else -> CaseJsonElement(json.decodeCase("FreeFormOrCat", "CaseJsonElement", JsonElement.serializer(), value))
+          }
+        }
+        else -> when {
+          admitsCat(value, json) -> CaseCat(json.decodeCase("FreeFormOrCat", "CaseCat", Cat.serializer(), value))
           else -> CaseJsonElement(json.decodeCase("FreeFormOrCat", "CaseJsonElement", JsonElement.serializer(), value))
         }
-        else -> CaseJsonElement(json.decodeCase("FreeFormOrCat", "CaseJsonElement", JsonElement.serializer(), value))
       }
     }
 

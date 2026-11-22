@@ -156,8 +156,16 @@ public data class IssueEventForIssue(
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
             value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-            "login" in value -> CaseSimpleUser(json.decodeCase("IssueEventForIssue.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
-            "slug" in value -> CaseEnterprise(json.decodeCase("IssueEventForIssue.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            "login" in value -> when {
+              admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("IssueEventForIssue.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+              admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("IssueEventForIssue.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+              else -> CaseSimpleUser(json.decodeCase("IssueEventForIssue.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            }
+            "slug" in value -> when {
+              admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("IssueEventForIssue.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+              admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("IssueEventForIssue.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+              else -> CaseEnterprise(json.decodeCase("IssueEventForIssue.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            }
             else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
           }
         }

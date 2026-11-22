@@ -1304,6 +1304,35 @@ public sealed interface InputItem {
       override fun deserialize(decoder: Decoder): Item {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+        fun admitted(): Item? = when {
+          admitsInputItem_Item_InputMessage(value, json) -> json.decodeCase("InputItem.Item", "InputMessage", InputMessage.serializer(), value)
+          admitsInputItem_Item_OutputMessage(value, json) -> json.decodeCase("InputItem.Item", "OutputMessage", OutputMessage.serializer(), value)
+          admitsInputItem_Item_FileSearchCall(value, json) -> json.decodeCase("InputItem.Item", "FileSearchCall", FileSearchCall.serializer(), value)
+          admitsInputItem_Item_ComputerCall(value, json) -> json.decodeCase("InputItem.Item", "ComputerCall", ComputerCall.serializer(), value)
+          admitsInputItem_Item_ComputerCallOutput(value, json) -> json.decodeCase("InputItem.Item", "ComputerCallOutput", ComputerCallOutput.serializer(), value)
+          admitsInputItem_Item_WebSearchCall(value, json) -> json.decodeCase("InputItem.Item", "WebSearchCall", WebSearchCall.serializer(), value)
+          admitsInputItem_Item_FunctionCall(value, json) -> json.decodeCase("InputItem.Item", "FunctionCall", FunctionCall.serializer(), value)
+          admitsInputItem_Item_FunctionCallOutput(value, json) -> json.decodeCase("InputItem.Item", "FunctionCallOutput", FunctionCallOutput.serializer(), value)
+          admitsInputItem_Item_ToolSearchCall(value, json) -> json.decodeCase("InputItem.Item", "ToolSearchCall", ToolSearchCall.serializer(), value)
+          admitsInputItem_Item_ToolSearchOutput(value, json) -> json.decodeCase("InputItem.Item", "ToolSearchOutput", ToolSearchOutput.serializer(), value)
+          admitsInputItem_Item_Reasoning(value, json) -> json.decodeCase("InputItem.Item", "Reasoning", Reasoning.serializer(), value)
+          admitsInputItem_Item_Compaction(value, json) -> json.decodeCase("InputItem.Item", "Compaction", Compaction.serializer(), value)
+          admitsInputItem_Item_ImageGenerationCall(value, json) -> json.decodeCase("InputItem.Item", "ImageGenerationCall", ImageGenerationCall.serializer(), value)
+          admitsInputItem_Item_CodeInterpreterCall(value, json) -> json.decodeCase("InputItem.Item", "CodeInterpreterCall", CodeInterpreterCall.serializer(), value)
+          admitsInputItem_Item_LocalShellCall(value, json) -> json.decodeCase("InputItem.Item", "LocalShellCall", LocalShellCall.serializer(), value)
+          admitsInputItem_Item_LocalShellCallOutput(value, json) -> json.decodeCase("InputItem.Item", "LocalShellCallOutput", LocalShellCallOutput.serializer(), value)
+          admitsInputItem_Item_ShellCall(value, json) -> json.decodeCase("InputItem.Item", "ShellCall", ShellCall.serializer(), value)
+          admitsInputItem_Item_ShellCallOutput(value, json) -> json.decodeCase("InputItem.Item", "ShellCallOutput", ShellCallOutput.serializer(), value)
+          admitsInputItem_Item_ApplyPatchCall(value, json) -> json.decodeCase("InputItem.Item", "ApplyPatchCall", ApplyPatchCall.serializer(), value)
+          admitsInputItem_Item_ApplyPatchCallOutput(value, json) -> json.decodeCase("InputItem.Item", "ApplyPatchCallOutput", ApplyPatchCallOutput.serializer(), value)
+          admitsInputItem_Item_McpListTools(value, json) -> json.decodeCase("InputItem.Item", "McpListTools", McpListTools.serializer(), value)
+          admitsInputItem_Item_McpApprovalRequest(value, json) -> json.decodeCase("InputItem.Item", "McpApprovalRequest", McpApprovalRequest.serializer(), value)
+          admitsInputItem_Item_McpApprovalResponse(value, json) -> json.decodeCase("InputItem.Item", "McpApprovalResponse", McpApprovalResponse.serializer(), value)
+          admitsInputItem_Item_McpCall(value, json) -> json.decodeCase("InputItem.Item", "McpCall", McpCall.serializer(), value)
+          admitsInputItem_Item_CustomToolCallOutput(value, json) -> json.decodeCase("InputItem.Item", "CustomToolCallOutput", CustomToolCallOutput.serializer(), value)
+          admitsInputItem_Item_CustomToolCall(value, json) -> json.decodeCase("InputItem.Item", "CustomToolCall", CustomToolCall.serializer(), value)
+          else -> null
+        }
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
@@ -1338,7 +1367,10 @@ public sealed interface InputItem {
             "custom_tool_call" -> json.decodeCase("InputItem.Item", "CustomToolCall", CustomToolCall.serializer(), value)
             else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, reasoning, compaction, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call, custom_tool_call_output, custom_tool_call]")
           }
-          else -> json.decodeCase("InputItem.Item", "InputMessage", InputMessage.serializer(), value)
+          else -> when {
+            admitsInputItem_Item_InputMessage(value, json) -> json.decodeCase("InputItem.Item", "InputMessage", InputMessage.serializer(), value)
+            else -> admitted() ?: json.decodeCase("InputItem.Item", "InputMessage", InputMessage.serializer(), value)
+          }
         }
       }
 
@@ -1410,24 +1442,56 @@ public sealed interface InputItem {
     override fun deserialize(decoder: Decoder): InputItem {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      fun admitted(): InputItem? = when {
+        admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+        admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+        admitsInputItem_ItemReference(value, json) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+        else -> null
+      }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "message" -> when {
             "role" in value -> when {
-              "id" in value -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
-              "phase" in value -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
-              "status" in value -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
-              else -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              "id" in value -> when {
+                admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+                admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+                else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              }
+              "phase" in value -> when {
+                admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+                admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+                else -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              }
+              "status" in value -> when {
+                admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+                admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+                else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              }
+              else -> when {
+                admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+                admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+                else -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              }
             }
-            else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+            else -> when {
+              admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+            }
           }
           "file_search_call", "computer_call", "computer_call_output", "web_search_call", "function_call", "function_call_output", "tool_search_call", "tool_search_output", "reasoning", "compaction", "image_generation_call", "code_interpreter_call", "local_shell_call", "local_shell_call_output", "shell_call", "shell_call_output", "apply_patch_call", "apply_patch_call_output", "mcp_list_tools", "mcp_approval_request", "mcp_approval_response", "mcp_call", "custom_tool_call_output", "custom_tool_call" -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
           "item_reference" -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, reasoning, compaction, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call, custom_tool_call_output, custom_tool_call, item_reference]")
         }
-        "role" in value -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
-        "id" in value -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+        "role" in value -> when {
+          admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+          else -> admitted() ?: json.decodeCase("InputItem", "Message", Message.serializer(), value)
+        }
+        "id" in value -> when {
+          admitsInputItem_ItemReference(value, json) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+          else -> admitted() ?: json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+        }
         else -> throw UnionSerializationException(value, "expected one of the keys [type, role, id]")
       }
     }
@@ -1459,41 +1523,125 @@ internal fun admitsInputItem_Message_Role(`value`: JsonElement, json: Json): Boo
 
 internal fun admitsInputItem_Message_Type(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, InputItem.Message.Type.serializer().descriptor)
 
-internal fun admitsInputItem_Item(`value`: JsonElement, json: Json): Boolean = when {
-  value !is JsonObject -> false
-  "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-    "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-      "user", "system", "developer" -> admitsInputItem_Item_InputMessage(value, json)
-      "assistant" -> admitsInputItem_Item_OutputMessage(value, json)
+internal fun admitsInputItem_Item(`value`: JsonElement, json: Json): Boolean {
+  fun anyAdmits(): Boolean = admitsInputItem_Item_InputMessage(value, json) || admitsInputItem_Item_OutputMessage(value, json) || admitsInputItem_Item_FileSearchCall(value, json) || admitsInputItem_Item_ComputerCall(value, json) || admitsInputItem_Item_ComputerCallOutput(value, json) || admitsInputItem_Item_WebSearchCall(value, json) || admitsInputItem_Item_FunctionCall(value, json) || admitsInputItem_Item_FunctionCallOutput(value, json) || admitsInputItem_Item_ToolSearchCall(value, json) || admitsInputItem_Item_ToolSearchOutput(value, json) || admitsInputItem_Item_Reasoning(value, json) || admitsInputItem_Item_Compaction(value, json) || admitsInputItem_Item_ImageGenerationCall(value, json) || admitsInputItem_Item_CodeInterpreterCall(value, json) || admitsInputItem_Item_LocalShellCall(value, json) || admitsInputItem_Item_LocalShellCallOutput(value, json) || admitsInputItem_Item_ShellCall(value, json) || admitsInputItem_Item_ShellCallOutput(value, json) || admitsInputItem_Item_ApplyPatchCall(value, json) || admitsInputItem_Item_ApplyPatchCallOutput(value, json) || admitsInputItem_Item_McpListTools(value, json) || admitsInputItem_Item_McpApprovalRequest(value, json) || admitsInputItem_Item_McpApprovalResponse(value, json) || admitsInputItem_Item_McpCall(value, json) || admitsInputItem_Item_CustomToolCallOutput(value, json) || admitsInputItem_Item_CustomToolCall(value, json)
+  return when {
+    value !is JsonObject -> false
+    "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
+      "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+        "user", "system", "developer" -> when {
+          admitsInputItem_Item_InputMessage(value, json) -> true
+          else -> false
+        }
+        "assistant" -> when {
+          admitsInputItem_Item_OutputMessage(value, json) -> true
+          else -> false
+        }
+        else -> false
+      }
+      "file_search_call" -> when {
+        admitsInputItem_Item_FileSearchCall(value, json) -> true
+        else -> false
+      }
+      "computer_call" -> when {
+        admitsInputItem_Item_ComputerCall(value, json) -> true
+        else -> false
+      }
+      "computer_call_output" -> when {
+        admitsInputItem_Item_ComputerCallOutput(value, json) -> true
+        else -> false
+      }
+      "web_search_call" -> when {
+        admitsInputItem_Item_WebSearchCall(value, json) -> true
+        else -> false
+      }
+      "function_call" -> when {
+        admitsInputItem_Item_FunctionCall(value, json) -> true
+        else -> false
+      }
+      "function_call_output" -> when {
+        admitsInputItem_Item_FunctionCallOutput(value, json) -> true
+        else -> false
+      }
+      "tool_search_call" -> when {
+        admitsInputItem_Item_ToolSearchCall(value, json) -> true
+        else -> false
+      }
+      "tool_search_output" -> when {
+        admitsInputItem_Item_ToolSearchOutput(value, json) -> true
+        else -> false
+      }
+      "reasoning" -> when {
+        admitsInputItem_Item_Reasoning(value, json) -> true
+        else -> false
+      }
+      "compaction" -> when {
+        admitsInputItem_Item_Compaction(value, json) -> true
+        else -> false
+      }
+      "image_generation_call" -> when {
+        admitsInputItem_Item_ImageGenerationCall(value, json) -> true
+        else -> false
+      }
+      "code_interpreter_call" -> when {
+        admitsInputItem_Item_CodeInterpreterCall(value, json) -> true
+        else -> false
+      }
+      "local_shell_call" -> when {
+        admitsInputItem_Item_LocalShellCall(value, json) -> true
+        else -> false
+      }
+      "local_shell_call_output" -> when {
+        admitsInputItem_Item_LocalShellCallOutput(value, json) -> true
+        else -> false
+      }
+      "shell_call" -> when {
+        admitsInputItem_Item_ShellCall(value, json) -> true
+        else -> false
+      }
+      "shell_call_output" -> when {
+        admitsInputItem_Item_ShellCallOutput(value, json) -> true
+        else -> false
+      }
+      "apply_patch_call" -> when {
+        admitsInputItem_Item_ApplyPatchCall(value, json) -> true
+        else -> false
+      }
+      "apply_patch_call_output" -> when {
+        admitsInputItem_Item_ApplyPatchCallOutput(value, json) -> true
+        else -> false
+      }
+      "mcp_list_tools" -> when {
+        admitsInputItem_Item_McpListTools(value, json) -> true
+        else -> false
+      }
+      "mcp_approval_request" -> when {
+        admitsInputItem_Item_McpApprovalRequest(value, json) -> true
+        else -> false
+      }
+      "mcp_approval_response" -> when {
+        admitsInputItem_Item_McpApprovalResponse(value, json) -> true
+        else -> false
+      }
+      "mcp_call" -> when {
+        admitsInputItem_Item_McpCall(value, json) -> true
+        else -> false
+      }
+      "custom_tool_call_output" -> when {
+        admitsInputItem_Item_CustomToolCallOutput(value, json) -> true
+        else -> false
+      }
+      "custom_tool_call" -> when {
+        admitsInputItem_Item_CustomToolCall(value, json) -> true
+        else -> false
+      }
       else -> false
     }
-    "file_search_call" -> admitsInputItem_Item_FileSearchCall(value, json)
-    "computer_call" -> admitsInputItem_Item_ComputerCall(value, json)
-    "computer_call_output" -> admitsInputItem_Item_ComputerCallOutput(value, json)
-    "web_search_call" -> admitsInputItem_Item_WebSearchCall(value, json)
-    "function_call" -> admitsInputItem_Item_FunctionCall(value, json)
-    "function_call_output" -> admitsInputItem_Item_FunctionCallOutput(value, json)
-    "tool_search_call" -> admitsInputItem_Item_ToolSearchCall(value, json)
-    "tool_search_output" -> admitsInputItem_Item_ToolSearchOutput(value, json)
-    "reasoning" -> admitsInputItem_Item_Reasoning(value, json)
-    "compaction" -> admitsInputItem_Item_Compaction(value, json)
-    "image_generation_call" -> admitsInputItem_Item_ImageGenerationCall(value, json)
-    "code_interpreter_call" -> admitsInputItem_Item_CodeInterpreterCall(value, json)
-    "local_shell_call" -> admitsInputItem_Item_LocalShellCall(value, json)
-    "local_shell_call_output" -> admitsInputItem_Item_LocalShellCallOutput(value, json)
-    "shell_call" -> admitsInputItem_Item_ShellCall(value, json)
-    "shell_call_output" -> admitsInputItem_Item_ShellCallOutput(value, json)
-    "apply_patch_call" -> admitsInputItem_Item_ApplyPatchCall(value, json)
-    "apply_patch_call_output" -> admitsInputItem_Item_ApplyPatchCallOutput(value, json)
-    "mcp_list_tools" -> admitsInputItem_Item_McpListTools(value, json)
-    "mcp_approval_request" -> admitsInputItem_Item_McpApprovalRequest(value, json)
-    "mcp_approval_response" -> admitsInputItem_Item_McpApprovalResponse(value, json)
-    "mcp_call" -> admitsInputItem_Item_McpCall(value, json)
-    "custom_tool_call_output" -> admitsInputItem_Item_CustomToolCallOutput(value, json)
-    "custom_tool_call" -> admitsInputItem_Item_CustomToolCall(value, json)
-    else -> false
+    else -> when {
+      admitsInputItem_Item_InputMessage(value, json) -> true
+      else -> anyAdmits()
+    }
   }
-  else -> admitsInputItem_Item_InputMessage(value, json)
 }
 
 internal fun admitsInputItem_Item_InputMessage(`value`: JsonElement, json: Json): Boolean = value is JsonObject

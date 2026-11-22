@@ -45,8 +45,16 @@ public sealed interface CredentialWrite {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "secret" in value -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
-        "token" in value -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
+        "secret" in value -> when {
+          admitsPasswordWrite(value, json) -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
+          admitsToken(value, json) -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
+          else -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
+        }
+        "token" in value -> when {
+          admitsToken(value, json) -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
+          admitsPasswordWrite(value, json) -> CasePasswordWrite(json.decodeCase("CredentialWrite", "CasePasswordWrite", PasswordWrite.serializer(), value))
+          else -> CaseToken(json.decodeCase("CredentialWrite", "CaseToken", Token.serializer(), value))
+        }
         else -> throw UnionSerializationException(value, "expected one of the keys [secret, token]")
       }
     }

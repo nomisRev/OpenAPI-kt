@@ -89,8 +89,16 @@ public sealed interface Node {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "node" -> when {
-          "remoteId" in value -> json.decodeCase("Node", "TypeAndRemoteId", TypeAndRemoteId.serializer(), value)
-          "path" in value -> json.decodeCase("Node", "TypeAndPath", TypeAndPath.serializer(), value)
+          "remoteId" in value -> when {
+            admitsNode_TypeAndRemoteId(value, json) -> json.decodeCase("Node", "TypeAndRemoteId", TypeAndRemoteId.serializer(), value)
+            admitsNode_TypeAndPath(value, json) -> json.decodeCase("Node", "TypeAndPath", TypeAndPath.serializer(), value)
+            else -> json.decodeCase("Node", "TypeAndRemoteId", TypeAndRemoteId.serializer(), value)
+          }
+          "path" in value -> when {
+            admitsNode_TypeAndPath(value, json) -> json.decodeCase("Node", "TypeAndPath", TypeAndPath.serializer(), value)
+            admitsNode_TypeAndRemoteId(value, json) -> json.decodeCase("Node", "TypeAndRemoteId", TypeAndRemoteId.serializer(), value)
+            else -> json.decodeCase("Node", "TypeAndPath", TypeAndPath.serializer(), value)
+          }
           else -> throw UnionSerializationException(value, "expected one of the keys [remoteId, path]")
         }
         "remote" -> json.decodeCase("Node", "TypeAndRemoteId", TypeAndRemoteId.serializer(), value)

@@ -64,7 +64,11 @@ public sealed interface Variable {
         else -> when {
           values is JsonArray -> CaseConstantVariable(json.decodeCase("Variable", "CaseConstantVariable", ConstantVariable.serializer(), value))
           values is JsonObject -> when {
-            "query" in values || "language" in values -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
+            "query" in values || "language" in values -> when {
+              admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
+              admitsMapVariable(value, json) -> CaseMapVariable(json.decodeCase("Variable", "CaseMapVariable", MapVariable.serializer(), value))
+              else -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
+            }
             else -> when (val firstOfValues = values.values.firstOrNull()) {
               null -> when {
                 admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
@@ -73,7 +77,11 @@ public sealed interface Variable {
               }
               else -> when {
                 !(firstOfValues is JsonPrimitive && firstOfValues.isString) -> throw UnionSerializationException(value, "expected the first value of 'values' to be a string")
-                else -> CaseMapVariable(json.decodeCase("Variable", "CaseMapVariable", MapVariable.serializer(), value))
+                else -> when {
+                  admitsMapVariable(value, json) -> CaseMapVariable(json.decodeCase("Variable", "CaseMapVariable", MapVariable.serializer(), value))
+                  admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
+                  else -> CaseMapVariable(json.decodeCase("Variable", "CaseMapVariable", MapVariable.serializer(), value))
+                }
               }
             }
           }

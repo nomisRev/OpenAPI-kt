@@ -61,8 +61,16 @@ public data class Thing(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "radius" in value -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
-          "side" in value -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
+          "radius" in value -> when {
+            admitsThing_Shape_RadiusAndColor(value, json) -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
+            admitsThing_Shape_SideAndColor(value, json) -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
+            else -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
+          }
+          "side" in value -> when {
+            admitsThing_Shape_SideAndColor(value, json) -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
+            admitsThing_Shape_RadiusAndColor(value, json) -> json.decodeCase("Thing.Shape", "RadiusAndColor", RadiusAndColor.serializer(), value)
+            else -> json.decodeCase("Thing.Shape", "SideAndColor", SideAndColor.serializer(), value)
+          }
           else -> throw UnionSerializationException(value, "expected one of the keys [radius, side]")
         }
       }

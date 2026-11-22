@@ -90,18 +90,35 @@ public sealed interface InputItem {
     override fun deserialize(decoder: Decoder): InputItem {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      fun admitted(): InputItem? = when {
+        admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+        admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+        admitsInputItem_ItemReference(value, json) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+        else -> null
+      }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "message" -> when {
-            "role" in value -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
-            else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+            "role" in value -> when {
+              admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              else -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+            }
+            else -> when {
+              admitsInputItem_Item(value, json) -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              admitsInputItem_Message(value, json) -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+            }
           }
           "function_call" -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
           "item_reference" -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, function_call, item_reference]")
         }
-        else -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+        else -> when {
+          admitsInputItem_ItemReference(value, json) -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+          else -> admitted() ?: json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
+        }
       }
     }
 

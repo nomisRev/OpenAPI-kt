@@ -48,8 +48,16 @@ public sealed interface Union {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "c" in value -> json.decodeCase("Union", "AAndBAndC", AAndBAndC.serializer(), value)
-        else -> json.decodeCase("Union", "AAndB", AAndB.serializer(), value)
+        "c" in value -> when {
+          admitsUnion_AAndBAndC(value, json) -> json.decodeCase("Union", "AAndBAndC", AAndBAndC.serializer(), value)
+          admitsUnion_AAndB(value, json) -> json.decodeCase("Union", "AAndB", AAndB.serializer(), value)
+          else -> json.decodeCase("Union", "AAndBAndC", AAndBAndC.serializer(), value)
+        }
+        else -> when {
+          admitsUnion_AAndB(value, json) -> json.decodeCase("Union", "AAndB", AAndB.serializer(), value)
+          admitsUnion_AAndBAndC(value, json) -> json.decodeCase("Union", "AAndBAndC", AAndBAndC.serializer(), value)
+          else -> json.decodeCase("Union", "AAndB", AAndB.serializer(), value)
+        }
       }
     }
 

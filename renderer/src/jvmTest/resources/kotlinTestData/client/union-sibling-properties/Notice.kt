@@ -63,8 +63,16 @@ public sealed interface Notice {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "address" in value -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
-        "number" in value -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
+        "address" in value -> when {
+          admitsEmail(value, json) -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
+          admitsSms(value, json) -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
+          else -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
+        }
+        "number" in value -> when {
+          admitsSms(value, json) -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
+          admitsEmail(value, json) -> CaseEmail(json.decodeCase("Notice", "CaseEmail", Email.serializer(), value))
+          else -> CaseSms(json.decodeCase("Notice", "CaseSms", Sms.serializer(), value))
+        }
         else -> throw UnionSerializationException(value, "expected one of the keys [address, number]")
       }
     }

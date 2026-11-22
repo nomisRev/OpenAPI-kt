@@ -274,25 +274,36 @@ class UnionDecisionArraysRuntimeTest {
         assertDecodes<NamesOrPetsOrAnything>("[1]", NamesOrPetsOrAnything.CaseJsonElement(JsonArray(listOf(JsonPrimitive(1)))))
         assertDecodes<NamesOrPetsOrAnything>("{}", NamesOrPetsOrAnything.CaseJsonElement(JsonObject(emptyMap())))
         assertDecodes<NamesOrPetsOrAnything>("[]", NamesOrPetsOrAnything.CaseStrings(emptyList()))
-        // The first element selects the strings: a malformed later one is their error, as for an object since slice 2.
-        assertCaseError<NamesOrPetsOrAnything>("[\"a\",1]", "1")
+        // The first element selects the strings, which do not admit the array: no other case does, so it is any JSON.
+        assertDecodes<NamesOrPetsOrAnything>(
+            "[\"a\",1]", NamesOrPetsOrAnything.CaseJsonElement(JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive(1)))),
+        )
+        // Ktor's lenient `json()` reads `1` as a string: the strings admit it there.
+        assertEquals(NamesOrPetsOrAnything.CaseStrings(listOf("a", "1")), api("[\"a\",1]").namesOrPetsOrAnythings.get())
     }
 
-    /** One array case next to a free-form case is decided by the kind alone, since slice 2. */
+    /** One array case next to a free-form case: the array case when it admits the array, any JSON otherwise. */
     @Test
     fun oneArrayCaseNextToAFreeFormCaseIsEveryArray(): Unit = runBlocking {
         assertEquals(NamesOrAnything.CaseStrings(listOf("a")), api("[\"a\"]").namesOrAnythings.get())
         assertDecodes<NamesOrAnything>("1", NamesOrAnything.CaseJsonElement(JsonPrimitive(1)))
-        assertCaseError<NamesOrAnything>("[1]", "1")
-        assertCaseError<NamesOrAnything>("[\"a\",1]", "1")
+        assertDecodes<NamesOrAnything>("[1]", NamesOrAnything.CaseJsonElement(JsonArray(listOf(JsonPrimitive(1)))))
+        assertDecodes<NamesOrAnything>(
+            "[\"a\",1]", NamesOrAnything.CaseJsonElement(JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive(1)))),
+        )
+        assertEquals(NamesOrAnything.CaseStrings(listOf("1")), api("[1]").namesOrAnythings.get())
     }
 
-    /** Any JSON value is also a string: the strings only when every element is a string. */
+    /** Any JSON value is also a string: the strings only when they admit every element, as their serializer reads it. */
     @Test
     fun theStringItemsWhenEveryElementIsAStringElseAnyItems(): Unit = runBlocking {
         assertEquals(NamesOrValues.CaseStrings(listOf("a")), api("[\"a\"]").namesOrValuess.get())
-        // Ktor's lenient `json()` reads `1` as a string: the kind of each element is checked.
-        assertEquals(NamesOrValues.CaseJsonElements(JsonArray(listOf(JsonPrimitive(1)))), api("[1]").namesOrValuess.get())
+        // Ktor's lenient `json()` reads `1` as a string: the strings admit it there, and are taken before any JSON.
+        assertEquals(NamesOrValues.CaseStrings(listOf("1")), api("[1]").namesOrValuess.get())
+        assertEquals(
+            NamesOrValues.CaseJsonElements(JsonArray(listOf(JsonPrimitive("a"), JsonArray(emptyList())))),
+            api("[\"a\",[]]").namesOrValuess.get(),
+        )
         assertDecodes<NamesOrValues>("[\"a\",1]", NamesOrValues.CaseJsonElements(JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive(1)))))
         assertDecodes<NamesOrValues>("[1]", NamesOrValues.CaseJsonElements(JsonArray(listOf(JsonPrimitive(1)))))
         assertDecodes<NamesOrValues>("[]", NamesOrValues.CaseStrings(emptyList()))
@@ -330,13 +341,17 @@ class UnionDecisionArraysRuntimeTest {
     }
 
     /**
-     * optimade: an array of pets or of any object. The pets when every element has the key a pet requires, so that
-     * a malformed pet is its own error; before, it was silently an array of any object.
+     * optimade: an array of pets or of any object. The pets when they admit every element; an array with an element
+     * that is no pet is an array of any object, which is taken when no other case admits the value.
      */
     @Test
     fun aDeclaredObjectNextToAnyObjectIsDecidedByItsKeyOnEveryElement(): Unit = runBlocking {
         assertEquals(PetsOrObjects.CasePetList(listOf(Pet("x"))), api("[{\"name\":\"x\"}]").petsOrObjectss.get())
-        assertCaseError<PetsOrObjects>("[{\"name\":\"x\"},{\"name\":5}]", "name")
+        assertTrue(decode<PetsOrObjects>("[{\"name\":\"x\"},{\"name\":5}]") is PetsOrObjects.CaseJsonElements)
+        assertEquals(
+            PetsOrObjects.CasePetList(listOf(Pet("x"), Pet("5"))),
+            api("[{\"name\":\"x\"},{\"name\":5}]").petsOrObjectss.get(),
+        )
         assertTrue(decode<PetsOrObjects>("[{\"name\":\"x\"},{\"other\":1}]") is PetsOrObjects.CaseJsonElements)
         assertEquals(PetsOrObjects.CasePetList(emptyList()), decode<PetsOrObjects>("[]"))
     }

@@ -65,8 +65,16 @@ public sealed interface Rates {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "shipment_id" in value -> json.decodeCase("Rates", "ShipmentIdRequest", ShipmentIdRequest.serializer(), value)
-        "shipment" in value -> json.decodeCase("Rates", "ShipmentRequest", ShipmentRequest.serializer(), value)
+        "shipment_id" in value -> when {
+          admitsRates_ShipmentIdRequest(value, json) -> json.decodeCase("Rates", "ShipmentIdRequest", ShipmentIdRequest.serializer(), value)
+          admitsRates_ShipmentRequest(value, json) -> json.decodeCase("Rates", "ShipmentRequest", ShipmentRequest.serializer(), value)
+          else -> json.decodeCase("Rates", "ShipmentIdRequest", ShipmentIdRequest.serializer(), value)
+        }
+        "shipment" in value -> when {
+          admitsRates_ShipmentRequest(value, json) -> json.decodeCase("Rates", "ShipmentRequest", ShipmentRequest.serializer(), value)
+          admitsRates_ShipmentIdRequest(value, json) -> json.decodeCase("Rates", "ShipmentIdRequest", ShipmentIdRequest.serializer(), value)
+          else -> json.decodeCase("Rates", "ShipmentRequest", ShipmentRequest.serializer(), value)
+        }
         else -> throw UnionSerializationException(value, "expected one of the keys [shipment_id, shipment]")
       }
     }

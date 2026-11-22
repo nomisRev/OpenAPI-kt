@@ -61,8 +61,8 @@ class FreeFormObjectUnionBranchRuntimeTest {
         val notAUser = """{"name":"x"}"""
         assertEquals(Owner.CaseJsonObject(JsonObject(mapOf("name" to JsonPrimitive("x")))), api(notAUser).account.get())
         assertEquals(notAUser, Json.encodeToString(Json.decodeFromString<Owner>(notAUser)))
-        // `id` selects `User`: a wrong `id` is `User`'s error, not any object.
-        assertFailsWith<JsonConvertException> { api("""{"id":"x"}""").account.get() }
+        // `User` does not admit a wrong `id`: any object, which is taken when no other case admits the value.
+        assertEquals(Owner.CaseJsonObject(JsonObject(mapOf("id" to JsonPrimitive("x")))), api("""{"id":"x"}""").account.get())
     }
 
     @Test

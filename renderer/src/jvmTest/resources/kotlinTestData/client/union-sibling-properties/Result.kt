@@ -73,8 +73,16 @@ public sealed interface Result {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "projects" in value -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
-        "project" in value -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
+        "projects" in value -> when {
+          admitsResult_ForProjects(value, json) -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
+          admitsResult_ForProject(value, json) -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
+          else -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
+        }
+        "project" in value -> when {
+          admitsResult_ForProject(value, json) -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
+          admitsResult_ForProjects(value, json) -> json.decodeCase("Result", "ForProjects", ForProjects.serializer(), value)
+          else -> json.decodeCase("Result", "ForProject", ForProject.serializer(), value)
+        }
         else -> throw UnionSerializationException(value, "expected one of the keys [projects, project]")
       }
     }

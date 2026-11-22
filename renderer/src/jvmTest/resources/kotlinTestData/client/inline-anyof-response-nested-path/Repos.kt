@@ -85,8 +85,16 @@ public class Repos internal constructor(
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                  "limit" in value -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
-                  else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                  "limit" in value -> when {
+                    admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
+                    admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                    else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
+                  }
+                  else -> when {
+                    admitsUnit(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                    admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(value, json) -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
+                    else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
+                  }
                 }
               }
 

@@ -54,8 +54,11 @@ class InlineNullableBodyRuntimeTest {
             AnyOf.Get.Response.CaseJsonObject(JsonObject(mapOf("other" to JsonPrimitive("x")))),
             api("""{"other":"x"}""").anyOf.get(),
         )
-        // `id` selects `User`: a wrong `id` is `User`'s error, not any object.
-        assertFailsWith<JsonConvertException> { api("""{"id":"x"}""").anyOf.get() }
+        // `User` does not admit a wrong `id`: any object, which is taken when no other case admits the value.
+        assertEquals(
+            AnyOf.Get.Response.CaseJsonObject(JsonObject(mapOf("id" to JsonPrimitive("x")))),
+            api("""{"id":"x"}""").anyOf.get(),
+        )
     }
 
     @Test

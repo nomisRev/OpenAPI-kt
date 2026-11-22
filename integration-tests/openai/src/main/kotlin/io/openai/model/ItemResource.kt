@@ -1044,6 +1044,31 @@ public sealed interface ItemResource {
     override fun deserialize(decoder: Decoder): ItemResource {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
+      fun admitted(): ItemResource? = when {
+        admitsItemResource_InputMessageResource(value, json) -> json.decodeCase("ItemResource", "InputMessageResource", InputMessageResource.serializer(), value)
+        admitsItemResource_OutputMessage(value, json) -> json.decodeCase("ItemResource", "OutputMessage", OutputMessage.serializer(), value)
+        admitsItemResource_FileSearchCall(value, json) -> json.decodeCase("ItemResource", "FileSearchCall", FileSearchCall.serializer(), value)
+        admitsItemResource_ComputerCall(value, json) -> json.decodeCase("ItemResource", "ComputerCall", ComputerCall.serializer(), value)
+        admitsItemResource_ComputerCallOutput(value, json) -> json.decodeCase("ItemResource", "ComputerCallOutput", ComputerCallOutput.serializer(), value)
+        admitsItemResource_WebSearchCall(value, json) -> json.decodeCase("ItemResource", "WebSearchCall", WebSearchCall.serializer(), value)
+        admitsItemResource_FunctionCall(value, json) -> json.decodeCase("ItemResource", "FunctionCall", FunctionCall.serializer(), value)
+        admitsItemResource_FunctionCallOutput(value, json) -> json.decodeCase("ItemResource", "FunctionCallOutput", FunctionCallOutput.serializer(), value)
+        admitsItemResource_ToolSearchCall(value, json) -> json.decodeCase("ItemResource", "ToolSearchCall", ToolSearchCall.serializer(), value)
+        admitsItemResource_ToolSearchOutput(value, json) -> json.decodeCase("ItemResource", "ToolSearchOutput", ToolSearchOutput.serializer(), value)
+        admitsItemResource_ImageGenerationCall(value, json) -> json.decodeCase("ItemResource", "ImageGenerationCall", ImageGenerationCall.serializer(), value)
+        admitsItemResource_CodeInterpreterCall(value, json) -> json.decodeCase("ItemResource", "CodeInterpreterCall", CodeInterpreterCall.serializer(), value)
+        admitsItemResource_LocalShellCall(value, json) -> json.decodeCase("ItemResource", "LocalShellCall", LocalShellCall.serializer(), value)
+        admitsItemResource_LocalShellCallOutput(value, json) -> json.decodeCase("ItemResource", "LocalShellCallOutput", LocalShellCallOutput.serializer(), value)
+        admitsItemResource_ShellCall(value, json) -> json.decodeCase("ItemResource", "ShellCall", ShellCall.serializer(), value)
+        admitsItemResource_ShellCallOutput(value, json) -> json.decodeCase("ItemResource", "ShellCallOutput", ShellCallOutput.serializer(), value)
+        admitsItemResource_ApplyPatchCall(value, json) -> json.decodeCase("ItemResource", "ApplyPatchCall", ApplyPatchCall.serializer(), value)
+        admitsItemResource_ApplyPatchCallOutput(value, json) -> json.decodeCase("ItemResource", "ApplyPatchCallOutput", ApplyPatchCallOutput.serializer(), value)
+        admitsItemResource_McpListTools(value, json) -> json.decodeCase("ItemResource", "McpListTools", McpListTools.serializer(), value)
+        admitsItemResource_McpApprovalRequest(value, json) -> json.decodeCase("ItemResource", "McpApprovalRequest", McpApprovalRequest.serializer(), value)
+        admitsItemResource_McpApprovalResponse(value, json) -> json.decodeCase("ItemResource", "McpApprovalResponse", McpApprovalResponse.serializer(), value)
+        admitsItemResource_McpCall(value, json) -> json.decodeCase("ItemResource", "McpCall", McpCall.serializer(), value)
+        else -> null
+      }
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
@@ -1074,7 +1099,10 @@ public sealed interface ItemResource {
           "mcp_call" -> json.decodeCase("ItemResource", "McpCall", McpCall.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call]")
         }
-        else -> json.decodeCase("ItemResource", "InputMessageResource", InputMessageResource.serializer(), value)
+        else -> when {
+          admitsItemResource_InputMessageResource(value, json) -> json.decodeCase("ItemResource", "InputMessageResource", InputMessageResource.serializer(), value)
+          else -> admitted() ?: json.decodeCase("ItemResource", "InputMessageResource", InputMessageResource.serializer(), value)
+        }
       }
     }
 

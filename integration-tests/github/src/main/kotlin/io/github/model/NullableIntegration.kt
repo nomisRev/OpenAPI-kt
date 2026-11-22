@@ -89,8 +89,16 @@ public data class NullableIntegration(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "login" in value -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
-          "slug" in value -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+          "login" in value -> when {
+            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            else -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+          }
+          "slug" in value -> when {
+            admitsEnterprise(value, json) -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+            admitsSimpleUser(value, json) -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            else -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
+          }
           else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
         }
       }
@@ -174,8 +182,16 @@ internal fun admitsNullableIntegration(`value`: JsonElement, json: Json): Boolea
 
 internal fun admitsNullableIntegration_Owner(`value`: JsonElement, json: Json): Boolean = when {
   value !is JsonObject -> false
-  "login" in value -> admitsSimpleUser(value, json)
-  "slug" in value -> admitsEnterprise(value, json)
+  "login" in value -> when {
+    admitsSimpleUser(value, json) -> true
+    admitsEnterprise(value, json) -> true
+    else -> false
+  }
+  "slug" in value -> when {
+    admitsEnterprise(value, json) -> true
+    admitsSimpleUser(value, json) -> true
+    else -> false
+  }
   else -> false
 }
 

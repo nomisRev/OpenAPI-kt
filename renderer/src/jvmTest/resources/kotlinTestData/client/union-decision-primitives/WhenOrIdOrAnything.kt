@@ -63,9 +63,17 @@ public sealed interface WhenOrIdOrAnything {
         value is JsonPrimitive && value.isString -> when {
           admitsInstant(value, json) -> CaseDateTime(json.decodeCase("WhenOrIdOrAnything", "CaseDateTime", Instant.serializer(), value))
           admitsUuid(value, json) -> CaseUuid(json.decodeCase("WhenOrIdOrAnything", "CaseUuid", Uuid.serializer(), value))
+          else -> when {
+            admitsInstant(value, json) -> CaseDateTime(json.decodeCase("WhenOrIdOrAnything", "CaseDateTime", Instant.serializer(), value))
+            admitsUuid(value, json) -> CaseUuid(json.decodeCase("WhenOrIdOrAnything", "CaseUuid", Uuid.serializer(), value))
+            else -> CaseJsonElement(json.decodeCase("WhenOrIdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
+          }
+        }
+        else -> when {
+          admitsInstant(value, json) -> CaseDateTime(json.decodeCase("WhenOrIdOrAnything", "CaseDateTime", Instant.serializer(), value))
+          admitsUuid(value, json) -> CaseUuid(json.decodeCase("WhenOrIdOrAnything", "CaseUuid", Uuid.serializer(), value))
           else -> CaseJsonElement(json.decodeCase("WhenOrIdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
         }
-        else -> CaseJsonElement(json.decodeCase("WhenOrIdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
       }
     }
 

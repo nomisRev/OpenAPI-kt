@@ -90,8 +90,16 @@ public class ContentExclusions internal constructor(
             return when {
               value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "CaseString", String.serializer(), value))
               value is JsonObject -> when {
-                "ifAnyMatch" in value -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
-                "ifNoneMatch" in value -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                "ifAnyMatch" in value -> when {
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                  else -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                }
+                "ifNoneMatch" in value -> when {
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfNoneMatchStrings(value, json) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                  admitsContentExclusions_Put_Body_AdditionalProperties_IfAnyMatchStrings(value, json) -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                  else -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
+                }
                 else -> throw UnionSerializationException(value, "expected one of the keys [ifAnyMatch, ifNoneMatch]")
               }
               else -> throw UnionSerializationException(value, "expected a string or an object")

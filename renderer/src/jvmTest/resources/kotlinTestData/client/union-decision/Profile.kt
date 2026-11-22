@@ -45,8 +45,10 @@ public sealed interface Profile {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "nick" in value || "about" in value -> CaseBio(json.decodeCase("Profile", "CaseBio", Bio.serializer(), value))
-        else -> CaseJsonObject(json.decodeCase("Profile", "CaseJsonObject", JsonObject.serializer(), value))
+        else -> when {
+          admitsBio(value, json) -> CaseBio(json.decodeCase("Profile", "CaseBio", Bio.serializer(), value))
+          else -> CaseJsonObject(json.decodeCase("Profile", "CaseJsonObject", JsonObject.serializer(), value))
+        }
       }
     }
 

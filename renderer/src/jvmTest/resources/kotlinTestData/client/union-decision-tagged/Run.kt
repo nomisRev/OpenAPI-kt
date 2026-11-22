@@ -79,7 +79,11 @@ public sealed interface Run {
           "queued", "in_progress" -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
         }
-        else -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
+        else -> when {
+          admitsRun_Pending(value, json) -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
+          admitsRun_Completed(value, json) -> json.decodeCase("Run", "Completed", Completed.serializer(), value)
+          else -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
+        }
       }
     }
 

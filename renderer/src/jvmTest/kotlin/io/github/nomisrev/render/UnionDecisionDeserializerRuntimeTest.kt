@@ -182,8 +182,8 @@ class UnionDecisionDeserializerRuntimeTest {
         assertEquals(Owner.CaseUser(User(id = 1, name = "n")), api("""{"id":1,"name":"n"}""").owners.get())
         assertEquals(Owner.CaseJsonObject(JsonObject(emptyMap())), decode<Owner>("{}"))
         assertEquals(Owner.CaseJsonObject(JsonObject(mapOf("name" to JsonPrimitive("n")))), decode<Owner>("""{"name":"n"}"""))
-        // `id` selects `User`: a wrong `id` is `User`'s error, not any object.
-        assertCaseError<Owner>("""{"id":"x"}""", "id")
+        // `User` does not admit a wrong `id`: any object, which is taken when no other case admits the value.
+        assertEquals(Owner.CaseJsonObject(JsonObject(mapOf("id" to JsonPrimitive("x")))), decode<Owner>("""{"id":"x"}"""))
         assertNoCase<Owner>("42", "expected an object")
         assertRoundTrips<Owner>(Owner.CaseUser(User(id = 1)))
         assertRoundTrips<Owner>(Owner.CaseJsonObject(JsonObject(mapOf("other" to JsonPrimitive(true)))))
@@ -193,9 +193,10 @@ class UnionDecisionDeserializerRuntimeTest {
     fun aTypedObjectWithoutRequiredKeysNextToAnyObjectIsSelectedByAnyKeyItDeclares(): Unit = runBlocking {
         assertEquals(Profile.CaseBio(Bio(nick = "n")), api("""{"nick":"n"}""").profiles.get())
         assertEquals(Profile.CaseBio(Bio(about = "a")), decode<Profile>("""{"about":"a"}"""))
-        assertEquals(Profile.CaseJsonObject(JsonObject(emptyMap())), decode<Profile>("{}"))
+        // `Bio` admits an object without any of its optional properties: any object only when `Bio` does not admit it.
+        assertEquals(Profile.CaseBio(Bio()), decode<Profile>("{}"))
         assertEquals(Profile.CaseJsonObject(JsonObject(mapOf("other" to JsonPrimitive(1)))), decode<Profile>("""{"other":1}"""))
-        assertCaseError<Profile>("""{"nick":["n"]}""", "nick")
+        assertTrue(decode<Profile>("""{"nick":["n"]}""") is Profile.CaseJsonObject)
         assertNoCase<Profile>("[1]", "expected an object")
         assertRoundTrips<Profile>(Profile.CaseBio(Bio(nick = "n", about = "a")))
         assertRoundTrips<Profile>(Profile.CaseJsonObject(JsonObject(mapOf("other" to JsonPrimitive(1)))))

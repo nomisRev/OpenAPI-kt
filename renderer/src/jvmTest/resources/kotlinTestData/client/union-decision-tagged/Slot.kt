@@ -73,8 +73,16 @@ public sealed interface Slot {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "null" -> when {
-          "since" in value -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
-          "reason" in value -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
+          "since" in value -> when {
+            admitsSlot_Vacant(value, json) -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
+            admitsSlot_Unset(value, json) -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
+            else -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
+          }
+          "reason" in value -> when {
+            admitsSlot_Unset(value, json) -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
+            admitsSlot_Vacant(value, json) -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)
+            else -> json.decodeCase("Slot", "Unset", Unset.serializer(), value)
+          }
           else -> throw UnionSerializationException(value, "expected one of the keys [since, reason]")
         }
         "vacant" -> json.decodeCase("Slot", "Vacant", Vacant.serializer(), value)

@@ -204,8 +204,11 @@ class UnionDecisionPropertiesRuntimeTest {
         assertDecodes<CountedOrLabelledOrAnything>("{\"amount\":true}", CountedOrLabelledOrAnything.CaseJsonElement(flagged))
         assertDecodes<CountedOrLabelledOrAnything>("{\"x\":1}", CountedOrLabelledOrAnything.CaseJsonElement(buildJsonObject { put("x", 1) }))
         assertDecodes<CountedOrLabelledOrAnything>("[1]", CountedOrLabelledOrAnything.CaseJsonElement(buildJsonArray { add(JsonPrimitive(1)) }))
-        // A typed case that is selected and malformed is its own error, not the free-form case.
-        assertCaseError<CountedOrLabelledOrAnything>("{\"amount\":1,\"note\":5}", "note")
+        // A typed case that is selected and does not admit the object: no other case does, so it is any JSON.
+        assertDecodes<CountedOrLabelledOrAnything>(
+            "{\"amount\":1,\"note\":5}",
+            CountedOrLabelledOrAnything.CaseJsonElement(buildJsonObject { put("amount", 1); put("note", 5) }),
+        )
     }
 
     /** Only `Unassigned` admits `null` for `app`: `null` selects it, and its error is then its own. */

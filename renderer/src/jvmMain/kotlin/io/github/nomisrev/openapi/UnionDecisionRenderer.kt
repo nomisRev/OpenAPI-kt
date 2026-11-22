@@ -359,6 +359,11 @@ private class Otherwise(
      * case without a tag, see the rendering of a [Fallback].
      */
     val unknownTag: ((expected: String) -> CodeBlock)? = null,
+    /**
+     * The free-form case of an enclosing [Fallback], decoded: what a value is that no other case admits, also where
+     * a check selected a case for it. `null` without one: such a value is then the selected case's own error.
+     */
+    val freeForm: (() -> CodeBlock)? = null,
     /** The code for such a value, given what the node expected. Ends with a newline. */
     val code: (expected: String) -> CodeBlock,
 )
@@ -437,7 +442,7 @@ private class Subject private constructor(
         val Value: Subject = Subject(emptyList(), "value", null, null)
 
         /** The names of the generated `deserialize` that a property's variable may not shadow. */
-        private val ReservedNames = setOf("value", "json", "decoder", "first", "it", "e")
+        private val ReservedNames = setOf("value", "json", "decoder", "first", "it", "e", "admitted", "anyAdmits")
     }
 }
 
@@ -483,8 +488,74 @@ private class DecisionRenderer(
         if (guard != null && keys == null) {
             builder.add("if (%L) ", guard.condition).add(if (admits) CodeBlock.of("return false\n") else guard.code)
         }
-        return builder.add("return ").add(expression(decision, known, reject, Subject.Value, guard.takeIf { keys != null })).build()
+        val expression = expression(decision, known, reject, Subject.Value, guard.takeIf { keys != null })
+        scopes.forEach { [scope, name] -> builder.add(scopeFunction(name, scope)) }
+        return builder.add("return ").add(expression).build()
     }
+
+    /**
+     * The cases that are asked whether they admit the value where a check selects one of them, after the selected one:
+     * below the presence of a key, which is no proof of its case, and next to a free-form case, which is taken only
+     * when no other case admits the value. `null` where the checks are exact, and the selected case is decoded as it
+     * is. A check that is exact narrows them to the cases it can select (a kind, a tag).
+     */
+    private var asked: List<Int>? = null
+
+    private inline fun <T> asking(cases: List<Int>?, block: () -> T): T {
+        val before = asked
+        asked = cases
+        try {
+            return block()
+        } finally {
+            asked = before
+        }
+    }
+
+    /** [block] with the cases that are asked narrowed to those [node] can select. */
+    private inline fun <T> narrowed(node: UnionDecision, block: () -> T): T {
+        val scope = asked ?: return block()
+        val selectable = node.candidates().toSet()
+        return asking(scope.filter { it in selectable }, block)
+    }
+
+    /** The local functions that ask more than [InlineScope] cases, by the cases they ask: one for all that ask them. */
+    private val scopes = linkedMapOf<List<Int>, String>()
+
+    private fun scopeName(scope: List<Int>): String = scopes.getOrPut(scope) {
+        (if (admits) "anyAdmits" else "admitted") + if (scopes.isEmpty()) "" else "${scopes.size + 1}"
+    }
+
+    /**
+     * `fun admitted(): Union? = when { admitsA(value, json) -> A; ...; else -> null }`: the first of [scope] that
+     * admits the value, decoded; for the check of the union, whether any does.
+     */
+    private fun scopeFunction(name: String, scope: List<Int>): CodeBlock =
+        if (admits) {
+            CodeBlock.builder()
+                .add("fun %L(): %T = ", name, com.squareup.kotlinpoet.BOOLEAN)
+                .add(scope.map { caseAdmits(it) }.joinToCode(" || "))
+                .add("\n")
+                .build()
+        } else {
+            CodeBlock.builder()
+                .add("fun %L(): %T = ", name, className.copy(nullable = true))
+                .add(whenOf(scope.map { Branch(caseAdmits(it), decode(it)) }, CodeBlock.of("null\n")))
+                .build()
+        }
+
+    /** A case that admits any JSON value, any object, or any array: the fallback of the cases that say more. */
+    private fun Model.isFreeFormCase(): Boolean = when (this) {
+        is Model.FreeFormJson -> true
+        is Model.Reference -> config.resolve(this)?.isFreeFormCase() ?: true
+        is Model.Object -> properties.isEmpty() && additionalProperties == Model.Object.AdditionalProperties.Allowed(true)
+        is Model.Dictionary -> inner.isFreeFormCase()
+        is Model.Collection -> inner.isFreeFormCase()
+        else -> false
+    }
+
+    /** [case], which a check selected: decoded as it is, or where the check is no proof ([asked]) asked first. */
+    private fun chosen(case: Int, otherwise: Otherwise): CodeBlock =
+        if (asked != null) ask(listOf(case), pick = case, otherwise) else decode(case)
 
     /** The branch that rejects a value at [at] of another kind than [kinds]. */
     private fun kindsGuard(kinds: Set<JsonTokenKind>, at: Subject, otherwise: Otherwise): Branch {
@@ -516,15 +587,20 @@ private class DecisionRenderer(
     ): CodeBlock {
         if (!at.isValue && !rendersCheck(node, kind, at)) return ask(node.candidates(), pick = null, otherwise)
         return when (node) {
-            is Case -> decode(node.case)
+            is Case -> chosen(node.case, otherwise)
             is MostSpecific -> select(node.case.case, node.among, otherwise)
             // Cases that read such a value alike: the selected one. Any other cases that admit the same values are
             // asked, the selected one first: they may not admit every value the analysis takes them to share.
             is Ambiguous if rendersCheck(node, kind, at) ->
-                if (node.alike) decode(node.selected) else ask(node.candidates(), pick = node.selected, otherwise)
+                if (node.alike) chosen(node.selected, otherwise) else ask(node.candidates(), pick = node.selected, otherwise)
             is ByKind -> byKind(node, otherwise, at)
             is ByTag -> objectOnly(kind, otherwise, at) { byTag(node, otherwise, at) }
-            is ByKey -> byKey(node, kind, otherwise, at, guard)
+            // The presence of a key is no proof of its case: the case is asked first, and then the others.
+            is ByKey -> asking(asked ?: node.candidates().filterNot { cases[it].first.model.isFreeFormCase() }) {
+                byKey(node, kind, otherwise, at, guard)
+            }
+            is Fallback if node.fallback.candidates().all { cases[it].first.model.isFreeFormCase() } ->
+                freeFormFallback(node, kind, otherwise, at, guard)
             is Fallback -> {
                 val fallback = expression(node.fallback, kind, otherwise, at)
                 val tags = node.decision as? ByTag
@@ -543,7 +619,7 @@ private class DecisionRenderer(
                         otherwise.code(expected),
                     )
                 }
-                val inner = Otherwise(node.fallback.selectableCases() + otherwise.fallbackCases, unknownTag) { fallback }
+                val inner = Otherwise(node.fallback.selectableCases() + otherwise.fallbackCases, unknownTag, otherwise.freeForm) { fallback }
                 expression(node.decision, kind, inner, at, guard)
             }
             is ByEnum -> enumCheckOrNull(node, kind, at)?.let {
@@ -582,7 +658,39 @@ private class DecisionRenderer(
      * whole value was looked at; below a check of a part of the value, each of them is asked, [case] first.
      */
     private fun select(case: Int, among: List<Int>, otherwise: Otherwise): CodeBlock =
-        if (parts > 0 && among.any { it != case }) ask(listOf(case) + among, pick = case, otherwise) else decode(case)
+        when {
+            parts > 0 && among.any { it != case } -> ask(listOf(case) + among, pick = case, otherwise)
+            else -> chosen(case, otherwise)
+        }
+
+    /**
+     * [node], whose fallback is free-form: it is taken exactly when no other case admits the value. A case that a
+     * check of the decision selects is asked first, then the others the decision can select; a value the decision
+     * selects no case for is asked of them all the same. A tag no case has is the fallback as it is: a tag selects
+     * only its own cases.
+     */
+    private fun freeFormFallback(node: Fallback, kind: JsonTokenKind?, otherwise: Otherwise, at: Subject, guard: Branch?): CodeBlock {
+        val fallback = asking(null) { expression(node.fallback, kind, otherwise, at) }
+        if (admits && fallback.toString() == "true\n") return fallback
+        val fallbackCases = node.fallback.selectableCases() + otherwise.fallbackCases
+        val typed = node.decision.candidates().filterNot { cases[it].first.model.isFreeFormCase() }
+        val scope = asked?.let { outer -> outer + typed.filter { it !in outer } } ?: typed
+        return asking(scope) { freeFormDecision(node.decision, fallback, fallbackCases, kind, at, guard) }
+    }
+
+    private fun freeFormDecision(
+        decision: UnionDecision,
+        fallback: CodeBlock,
+        fallbackCases: List<Int>,
+        kind: JsonTokenKind?,
+        at: Subject,
+        guard: Branch?,
+    ): CodeBlock {
+        val taken = Otherwise(fallbackCases, freeForm = { fallback }) { fallback }
+        val unknownTag: ((String) -> CodeBlock)? = if (decision is ByTag) { _ -> fallback } else null
+        val inner = Otherwise(fallbackCases, unknownTag, freeForm = { fallback }) { narrowed(decision) { ask(emptyList(), pick = null, taken) } }
+        return expression(decision, kind, inner, at, guard)
+    }
 
     /**
      * Asks each of [candidates] in turn whether it admits the whole value (its generated check, `admitsX`), and decodes
@@ -591,18 +699,33 @@ private class DecisionRenderer(
      * does with it.
      */
     private fun ask(candidates: List<Int>, pick: Int?, otherwise: Otherwise): CodeBlock {
-        val asked = candidates.distinct()
-        val checks = asked.map { it to caseAdmits(it) }
+        val first = candidates.distinct()
+        val scope = asked.orEmpty()
+        val rest = scope.filter { it !in first }
+        val checks = first.map { it to caseAdmits(it) }
         // A case that admits every value is the last one asked.
         val always = checks.indexOfFirst { it.second.toString() == "true" }
-        val branches = (if (always < 0) checks else checks.take(always)).map { [case, check] ->
-            Branch(check, if (admits) CodeBlock.of("true\n") else decode(case))
-        }
-        val orElse = when {
+        val last = when {
             always >= 0 -> if (admits) CodeBlock.of("true\n") else decode(checks[always].first)
-            pick != null -> if (admits) CodeBlock.of("false\n") else decode(pick)
-            else -> otherwise.code("expected a value that one of ${asked.joinToString(", ", "[", "]") { cases[it].second.caseSimpleName }} admits")
+            pick != null -> otherwise.freeForm?.invoke() ?: if (admits) CodeBlock.of("false\n") else decode(pick)
+            else -> otherwise.code("expected a value that one of ${(first + rest).joinToString(", ", "[", "]") { cases[it].second.caseSimpleName }} admits")
         }
+        val inline = (if (always < 0) checks else checks.take(always)).toMutableList()
+        var orElse = last
+        if (always < 0 && rest.isNotEmpty()) {
+            if (scope.size <= InlineScope) inline += rest.map { it to caseAdmits(it) }
+            else {
+                val call = CodeBlock.of("%L()", scopeName(scope))
+                orElse = when {
+                    !admits -> CodeBlock.builder().add("%L ?: ", call).add(last).build()
+                    last.toString() == "false\n" -> CodeBlock.of("%L\n", call)
+                    else -> CodeBlock.builder().add("%L || ", call).add(last).build()
+                }
+            }
+        }
+        // Asking a case and then decoding it all the same says nothing: its own error is what is reported.
+        val branches = inline.map { [case, check] -> Branch(check, if (admits) CodeBlock.of("true\n") else decode(case)) }
+            .dropLastWhile { it.code.toString() == orElse.toString() }
         return if (branches.isEmpty()) orElse else whenOf(branches, orElse)
     }
 
@@ -898,6 +1021,26 @@ private class DecisionRenderer(
      * every element is of their kinds, the most specific of those that admit it, any other array the [Fallback.fallback].
      */
     private fun everyElementOrFallback(node: Fallback, emptyCase: Int?, otherwise: Otherwise, element: Subject): CodeBlock {
+        val fallback = asking(null) { expression(node.fallback, null, otherwise, element) }
+        if (!node.fallback.candidates().all { cases[it].first.model.isFreeFormCase() }) {
+            return everyElementBranches(node, emptyCase, otherwise, element, fallback)
+        }
+        // Items of any JSON value are free-form: taken when no other case admits the array, whatever its elements.
+        if (admits && fallback.toString() == "true\n") return fallback
+        val typed = node.decision.candidates().filterNot { cases[it].first.model.isFreeFormCase() }
+        return asking(asked?.let { outer -> outer + typed.filter { it !in outer } } ?: typed) {
+            val taken = Otherwise(otherwise.fallbackCases, freeForm = { fallback }) { fallback }
+            everyElementBranches(node, emptyCase, taken, element, ask(emptyList(), pick = null, taken))
+        }
+    }
+
+    private fun everyElementBranches(
+        node: Fallback,
+        emptyCase: Int?,
+        otherwise: Otherwise,
+        element: Subject,
+        fallback: CodeBlock,
+    ): CodeBlock {
         // Items of a declared object next to items of any object: the declared ones when every element has their key.
         node.objectKeysOrNull()?.let { [case, keys] ->
             val has = keys.map { CodeBlock.of("%S in it", it) }.joinToCode(" || ")
@@ -907,17 +1050,23 @@ private class DecisionRenderer(
                 DecisionJsonObjectType,
                 if (keys.size == 1) has else CodeBlock.of("(%L)", has),
             )
-            return whenOf(listOf(Branch(all, decode(case))), expression(node.fallback, null, otherwise, element))
+            return whenOfDistinct(listOf(Branch(all, chosen(case, otherwise))), fallback)
         }
         val groups = checkNotNull(node.primitiveKindsOrNull())
         val branches = mutableListOf<Branch>()
         if (emptyCase != null && emptyCase != groups.keys.first()) {
-            branches += Branch(CodeBlock.of("%L.isEmpty()", elementsOf(element)), decode(emptyCase))
+            branches += Branch(CodeBlock.of("%L.isEmpty()", elementsOf(element)), chosen(emptyCase, otherwise))
         }
         groups.forEach { [case, kinds] ->
-            branches += Branch(CodeBlock.of("%L.all { %L }", elementsOf(element), kindsCondition(kinds, "it")), decode(case))
+            branches += Branch(CodeBlock.of("%L.all { %L }", elementsOf(element), kindsCondition(kinds, "it")), chosen(case, otherwise))
         }
-        return whenOf(branches, expression(node.fallback, null, otherwise, element))
+        return whenOfDistinct(branches, fallback)
+    }
+
+    /** [whenOf] without the last branches that do what [orElse] does. */
+    private fun whenOfDistinct(branches: List<Branch>, orElse: CodeBlock): CodeBlock {
+        val distinct = branches.dropLastWhile { it.code.toString() == orElse.toString() }
+        return if (distinct.isEmpty()) orElse else whenOf(distinct, orElse)
     }
 
     /** [condition] on the element `it`, or `null` when case [case]'s items at [at] read `null`. */
@@ -1062,7 +1211,7 @@ private class DecisionRenderer(
         }
         val branches = groups.map { [case, literals] ->
             val member = CodeBlock.of("%L && %L in setOf(%L)", check.kind.condition("it"), check.subject("it"), literals.joinToCode(", "))
-            Branch(CodeBlock.of("%L.all { %L }", elementsOf(at), elementCondition(case, at, member)), decode(case))
+            Branch(CodeBlock.of("%L.all { %L }", elementsOf(at), elementCondition(case, at, member)), chosen(case, otherwise))
         }
         return whenOf(branches, expression(checkNotNull(node.otherwise), check.kind, otherwise, at))
     }
@@ -1104,7 +1253,7 @@ private class DecisionRenderer(
             }
             val case = (decision as Case).case
             val integral = CodeBlock.of("it is %T && !it.isString && it.%M != null", DecisionJsonPrimitiveType, member)
-            Branch(CodeBlock.of("%L.all { %L }", elementsOf(at), elementCondition(case, at, integral)), decode(case))
+            Branch(CodeBlock.of("%L.all { %L }", elementsOf(at), elementCondition(case, at, integral)), chosen(case, otherwise))
         }
         return whenOf(branches, expression(checkNotNull(last), JsonTokenKind.Number, otherwise, at))
     }
@@ -1158,7 +1307,7 @@ private class DecisionRenderer(
             else groups[index] = (groups[index].first + kind) to decision
         }
         val branches = groups.map { [kinds, decision] ->
-            Branch(kindsCondition(kinds, at), expression(decision, kinds.singleOrNull(), otherwise, at))
+            Branch(kindsCondition(kinds, at), narrowed(decision) { expression(decision, kinds.singleOrNull(), otherwise, at) })
         }
         return whenOf(branches, otherwise.code(at.expected(kindNames(decisions.map { it.first }))))
     }
@@ -1189,7 +1338,7 @@ private class DecisionRenderer(
             .apply {
                 groups.forEach { [decision, tags] ->
                     add("%L -> ", tags.map { CodeBlock.of("%S", it) }.joinToCode(", "))
-                    add(expression(decision, JsonTokenKind.Object, otherwise, at))
+                    add(narrowed(decision) { expression(decision, JsonTokenKind.Object, otherwise, at) })
                 }
                 add("else -> ").add((otherwise.unknownTag ?: otherwise.code)(expected))
             }
@@ -1244,7 +1393,7 @@ private class DecisionRenderer(
         }
         val orElse = when {
             // No element has a key of a case that reads the others alike: the most specific of those reads them.
-            last is MostSpecific && anyElement.isNotEmpty() -> decode(last.case.case)
+            last is MostSpecific && anyElement.isNotEmpty() -> chosen(last.case.case, otherwise)
             last != null -> expression(last, JsonTokenKind.Object, otherwise, at)
             else -> otherwise.code(at.expectedKeys(expectedKeys.distinct().joinToString(", ", "[", "]")))
         }
@@ -1293,6 +1442,9 @@ private enum class EnumCheck(val kind: JsonTokenKind) {
 private fun <T : Any> mutableListOfNotNull(element: T?): MutableList<T> = listOfNotNull(element).toMutableList()
 
 private const val AnObject = "an object"
+
+/** How many cases are asked in place, at each case a check selects; more are asked by one local function. */
+private const val InlineScope = 2
 
 /** The array whose elements are checked one by one, for the element [element] of it. */
 private fun elementsOf(element: Subject): String {
