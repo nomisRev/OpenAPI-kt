@@ -15,6 +15,15 @@ reports.
 **Impact:** 57 of 1,547 documents are rejected by the Gradle task for an `Error` diagnostic; the census shows only 43 of them as failures. The other 14 (12 `twilio.com:*`, digitallocker.gov.in:authpartner, mineskin.org) are counted as emitted — 12 of them as `compile: pass`.
 **Source spec valid:** n/a — this is about our API and the harness, not a spec construct
 
+
+## Decided and done on 2026-11-22 (`347f754e`)
+
+Decided by the project owner, closing the open decision below: generate the rest and report the operation. An operation with a parameter, form field or only request body that has no supported serialization is left out whole and reported as one `Warning` (`<METHOD> <path> is not generated: <reasons>`, category `operation-not-generated`); the Gradle task succeeds; the KDoc of the client class lists the operations that are not generated. `render` / `generate` no longer throw for these. Proved by `OperationsNotGeneratedSpec` (golden `client/operations-not-generated`), `OperationsNotGeneratedRuntimeTest` and `GenerateOpenApiTaskTest`, the first test of the Gradle plugin (TestKit).
+
+Still an `Error` that fails the task: more than 32 overloads of a flattened body, two models generated under one name, an invalid `clientName`.
+
+Left open: a document whose every operation is refused gives a green build with warnings and no files; a component used only by a refused operation is presumably still generated (not verified); for a document with hundreds of refused operations the KDoc of the client class has hundreds of lines.
+
 ## Symptom
 
 Two documents with the same kind of problem ("something has no supported serialization, generation must stop")

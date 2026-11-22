@@ -304,8 +304,8 @@ Nothing new: every one is a shape the generator refuses on purpose.
 - Parameters with `content: application/json`, 4 ([parameter-content-json-refused](parameter-content-json-refused.md)).
 - An object or nested array in a path or header, 3 (jellyfin.local, gambitcomm.local:mimic, cloudmersive.com:ocr).
 
-Open decision: one such parameter stops the whole document in the census. Generating every other operation and
-reporting the refused one would move most of these 46 to "compiles".
+Decided and done on 2026-11-22 (`347f754e`): such an operation is left out whole and reported as a warning and in the KDoc of
+the client class; the Gradle task succeeds and writes the other operations. These documents no longer stop here.
 
 ## Suggested order
 
