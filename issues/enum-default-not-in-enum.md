@@ -1,10 +1,22 @@
 # An enum default that is not one of the enum values renders a reference to a missing entry
 
-**Status:** open
+**Status:** fixed in `a9f9fe6b` for an enum as a parameter and as a property; a list default and a server variable default are open
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile, and one silent wrong value (see "Status on 2026-11-22")
 **Impact:** 1 of 1,547 documents (contract-p.fit); no excluded errors
 **Source spec valid:** no — `default: "predicted"` with `enum: ["FULL", "SOURCE_FILES"]`. OAS 3.0.3 §4.7.24: the default "MUST conform to the defined type"; JSON Schema Validation (`default` keyword) recommends it validate against the schema. The question is the diagnostic.
+
+## Fixed on 2026-11-22 (`a9f9fe6b`)
+
+The default of an enum is the member with its value, decided in the typed layer by JSON type and value (`enumDefault`, `typed/.../transformers/Enum.kt`). A default that is no member is ignored with a warning: `Default value "no" at … is not a member of the enum ["yes", " no", " only"] and is ignored.` Proved by `EnumJsonTypesSpec`, `EnumDefaultNotInEnumSpec` (golden `client/enum-default-no-member`) and `EnumDefaultNotInEnumRuntimeTest`: calling without the argument no longer sends `test=%20no`. contract-p.fit, ticketmaster.com:discovery and nexmo.com:reports compile (re-checked with `--filter`).
+
+Left open:
+
+- A list default with an entry that is no member: it is built in `collectionDefault()` (`typed/.../transformers/Collection.kt`) and does not pass through `enumDefault`. Open decision: ignore the whole default, or only the entries that are no member.
+- A server variable default (`FactoryRenderer.kt:295`): see `issues/server-variable-enum-names.md`.
+- `EnumEntryNames.nameOf` still invents a name for a value that is no member; those two sites depend on it.
+- The warning names a parameter as `DELETE /documents.RouteParam(name=how)` (`NamingContext.describe()`), not as the sentence proposed below.
+- An enum default that cannot be read as the declared type still stops the document (`issues/default-or-enum-value-not-of-declared-type.md`).
 
 ## Status on 2026-11-22
 
