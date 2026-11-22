@@ -253,6 +253,18 @@ class Registry(
         return NamingContext.ResponseBody(status, mediaType, isTarget)
     }
 
+    private val requestBodyUses: MutableMap<NamingContext, NamingContext> = linkedMapOf()
+
+    /**
+     * The schemas that are modelled where a `$ref` stands and are the schema of a request body of an operation of
+     * `paths`, or a schema inside one: the name each is modelled under, with the name its target has in the operation
+     * that declares the body. Such a reference declares its types again, under its own name: the operation takes a
+     * body that is one JSON object as arguments, and declares no type for it that a reference can have. What is read
+     * from here is that the two are one schema of the document, so that a renderer whose operation does declare a
+     * type for the target can use that type and leave the second one out.
+     */
+    fun requestBodyUses(): Map<NamingContext, NamingContext> = requestBodyUses.toMap()
+
     /** The segments the operations that are pointed into are named by, by their path and method. */
     private val segmentsByOperation: MutableMap<Pair<String, HttpMethod>, List<PathSegment>?> = mutableMapOf()
 
@@ -267,24 +279,47 @@ class Registry(
     @Suppress("MagicNumber")
     private suspend fun responseBodyNames(body: List<String>): List<Pair<Schema, NamingContext>>? {
         responseBodyNames[body]?.let { return it }
+        val method = HttpMethod.parse(body[2].uppercase())
+        val names = bodyNames(body, SchemaContext.Read) { responseBodyName(body[1], method, body[4], body[6]) } ?: return null
+        responseBodyNames[body] = names
+        return names
+    }
+
+    /** As [responseBodyNames], for the schema of the request body of an operation ([isInRequestBody]). */
+    private val requestBodyNames: MutableMap<List<String>, List<Pair<Schema, NamingContext>>> = mutableMapOf()
+
+    private suspend fun requestBodyNames(body: List<String>): List<Pair<Schema, NamingContext>>? {
+        requestBodyNames[body]?.let { return it }
+        val names = bodyNames(body, SchemaContext.Write) { NamingContext.RouteBody } ?: return null
+        requestBodyNames[body] = names
+        return names
+    }
+
+    /**
+     * The names the inline schemas of the schema of a body of an operation are modelled under: [body] are its
+     * reference tokens, of which the path and the method are the first, and [name] is what the operation names it.
+     */
+    private suspend fun bodyNames(
+        body: List<String>,
+        context: SchemaContext,
+        name: () -> NamingContext.Nested,
+    ): List<Pair<Schema, NamingContext>>? {
         val schema = (openAPI.at(body) as? PointerTarget.Found)?.node as? ReferenceOr.Value<*> ?: return null
         val method = HttpMethod.parse(body[2].uppercase())
         val operation = Pair(body[1], method)
         val segments = if (operation in segmentsByOperation) segmentsByOperation[operation] else {
-            // Until they are known: a parameter of the operation that points into its own response has no name.
+            // Until they are known: a parameter of the operation that points into its own body has no name.
             segmentsByOperation[operation] = null
             with(this) { openAPI.operationSegments(body[1], method) }.also { segmentsByOperation[operation] = it }
         } ?: return null
-        val name = NamingContext.path(segments, method).nest(responseBodyName(body[1], method, body[4], body[6]))
         val recorded = mutableListOf<Pair<Schema, NamingContext>>()
         val scope = ScopeImpl(null, emptySet(), recorder = recorded, discovering = true)
         @Suppress("RETURN_VALUE_NOT_USED", "UNCHECKED_CAST")
         with(scope) {
-            (schema as ReferenceOr<Schema>).resolve(name, SchemaContext.Read) { inner, resolved ->
-                engine.transform(inner, this@Registry, resolved, SchemaContext.Read, true)
+            (schema as ReferenceOr<Schema>).resolve(NamingContext.path(segments, method).nest(name()), context) { inner, resolved ->
+                engine.transform(inner, this@Registry, resolved, context, true)
             }
         }
-        responseBodyNames[body] = recorded
         return recorded
     }
 
@@ -305,7 +340,7 @@ class Registry(
         }
         if (tokens.firstOrNull() != "components") {
             return null to "points to a schema inside `${tokens.firstOrNull()}` that generates a type, and not inside " +
-                "the body of a response. Sharing that type of an operation is not supported yet."
+                "the body of a request or of a response. Sharing that type of an operation is not supported yet."
         }
         if (section != "#/components/schemas") {
             return null to "points to a schema inside $component that generates a type. That type is declared by every " +
@@ -452,6 +487,9 @@ class Registry(
          * is declared ([declaredName]), marked as a use ([PointerUse]): the types it generates are the ones its
          * component declares. A target without such a name is modelled where it is used, which only a schema that
          * generates no type can be. A pointer to a schema that is being expanded through it is recursive.
+         *
+         * A target in the body of a request of an operation is modelled where it is used, whatever it generates, and
+         * recorded as a use of that target ([requestBodyUses]).
          */
         private suspend fun <A> ReferenceOr.Reference.resolvePointer(
             peeked: Schema,
@@ -478,10 +516,19 @@ class Registry(
             expandingPointers[pointer]?.let { return block(this@ScopeImpl, ResolvedSchema.Recursive(it, peeked)) }
             // While the names are found, the use is a reference too, to no declared type: what holds it is modelled as
             // it is when the names are known, with no inline type for this use.
-            val resolved = if (discovering) ResolvedSchema.Value(name, peeked, PointerUse(ref)) else {
-                val schema = (target as ReferenceOr.Value<Schema>).value
-                val [declared, unshared] = declaredName(tokens, schema, context)
-                ResolvedSchema.Value(declared ?: name, peeked, PointerUse(ref, unshared))
+            val schema = (target as ReferenceOr.Value<Schema>).value
+            val resolved = when {
+                discovering -> ResolvedSchema.Value(name, peeked, PointerUse(ref))
+                tokens.isInRequestBody() -> {
+                    requestBodyNames(tokens.take(RequestBodyPointerSize))?.firstOrNull { it.first === schema }?.second
+                        ?.let { declared -> requestBodyUses[name] = declared }
+                    ResolvedSchema.Value(name, peeked)
+                }
+
+                else -> {
+                    val [declared, unshared] = declaredName(tokens, schema, context)
+                    ResolvedSchema.Value(declared ?: name, peeked, PointerUse(ref, unshared))
+                }
             }
             val nextAnchor = if (peeked.recursiveAnchor == true) Pair(resolved.name, peeked) else currentAnchor
             val scope = ScopeImpl(nextAnchor, expanding, merging, expandingPointers + (pointer to resolved.name), null, discovering)

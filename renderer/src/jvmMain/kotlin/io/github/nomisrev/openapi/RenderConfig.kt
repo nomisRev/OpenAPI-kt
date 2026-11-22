@@ -67,6 +67,15 @@ data class RenderConfig(
      */
     val responseBodyClassNames: Map<NamingContext, ClassName> = emptyMap(),
     /**
+     * The public class an operation of the rendered [ApiTree] declares for a schema of its request body that a `$ref`
+     * that is a JSON Pointer refers to, by the context of that schema: a [Model.Reference] to it is that class. Only
+     * the targets that have such a class: any other reference into a request body is the type its own place declares.
+     * [generateModels] and [generateClient] fill it ([sharingRequestBodyTypes]).
+     */
+    val requestBodyClassNames: Map<NamingContext, ClassName> = emptyMap(),
+    /** The model each class of [requestBodyClassNames] is declared for, by the same context. Filled with it. */
+    val requestBodyModels: Map<NamingContext, Model> = emptyMap(),
+    /**
      * The simple names of the inline types of properties that are not named after the JSON name of their property,
      * by the context of the object and that JSON name: two properties of one object with one Kotlin name (`caller-type`
      * and `caller_type`) would declare two types of one name ([propertyNames]). [generateModels] and [generateClient]
@@ -85,7 +94,8 @@ enum class KmpTarget {
  * them), its named models and its path classes. Each is filled once.
  */
 internal fun RenderConfig.withResolvedNames(tree: ApiTree): RenderConfig =
-    withPropertyTypeNames(tree).withModelClassNames(tree.models).withOptionalTypeName(tree).withNamedModels(tree.models).withPathClassNames(tree)
+    withPropertyTypeNames(tree).withModelClassNames(tree.models).withOptionalTypeName(tree).withNamedModels(tree.models)
+        .withRequestBodyModels().withPathClassNames(tree)
         .withResponseBodyClassNames(tree).withCheckedModels(tree)
 
 internal fun RenderConfig.withPropertyTypeNames(tree: ApiTree): RenderConfig =

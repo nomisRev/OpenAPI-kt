@@ -41,31 +41,19 @@ private sealed interface ResponseSlot {
 internal fun RenderConfig.withResponseBodyClassNames(tree: ApiTree): RenderConfig {
     if (responseBodyClassNames.isNotEmpty()) return this
     val pointed = linkedMapOf<NamingContext, Triple<Route, ClassName, PointedResponseBody>>()
-    val packageName = apiPackage.toPackageName()
-    fun visit(operations: Map<HttpMethod, Route>, pathClassName: () -> ClassName) {
-        operations.forEach { [method, route] ->
-            val bodies = route.pointedResponseBodies().ifEmpty { return@forEach }
-            val methodClassName = pathClassName().nestedClass(methodTypeName(method))
-            bodies.forEach { body ->
-                val context = body.context
-                // An operation that is rendered once per value of a path parameter declares the body once per value.
-                check(context !in pointed) {
-                    "The body of the response ${context.nested.single()} of ${method.value} ${route.path} is the " +
-                        "target of a reference, and is declared by several operations: there is no one type to share."
-                }
-                pointed[context] = Triple(route, methodClassName, body)
+    tree.forEachOperation(this) { method, route, pathClassName ->
+        val bodies = route.pointedResponseBodies().ifEmpty { return@forEachOperation }
+        val methodClassName = pathClassName().nestedClass(methodTypeName(method))
+        bodies.forEach { body ->
+            val context = body.context
+            // An operation that is rendered once per value of a path parameter declares the body once per value.
+            check(context !in pointed) {
+                "The body of the response ${context.nested.single()} of ${method.value} ${route.path} is the " +
+                    "target of a reference, and is declared by several operations: there is no one type to share."
             }
+            pointed[context] = Triple(route, methodClassName, body)
         }
     }
-    fun visit(nodes: List<PathNode>, operations: Set<HttpMethod>, parent: ClassName?) {
-        nodes.zip(nodes.uniqueNames(operations)).forEach { [node, name] ->
-            val className = parent?.nestedClass(name.simpleName) ?: ClassName(packageName, name.simpleName)
-            visit(node.operations) { className }
-            visit(node.children, node.operations.keys, className)
-        }
-    }
-    visit(tree.operations) { ClassName(packageName, tree.rootClassName(this).simpleName) }
-    visit(tree.children, tree.operations.keys, null)
     if (pointed.isEmpty()) return this
     val named = copy(namedModels = namedModels + pointed.mapValues { [_, body] -> body.third.type })
     // Finding the class of one body renders types of its operation, which may refer to another body: every body has
@@ -79,6 +67,26 @@ internal fun RenderConfig.withResponseBodyClassNames(tree: ApiTree): RenderConfi
             }
         }
     )
+}
+
+/**
+ * [visit] with each operation of this tree and the class of its path, which declares the class of the operation
+ * ([methodTypeName]) and is only found when it is asked for.
+ */
+internal fun ApiTree.forEachOperation(
+    config: RenderConfig,
+    visit: (method: HttpMethod, route: Route, pathClassName: () -> ClassName) -> Unit,
+) {
+    val packageName = config.apiPackage.toPackageName()
+    fun visit(nodes: List<PathNode>, operations: Set<HttpMethod>, parent: ClassName?) {
+        nodes.zip(nodes.uniqueNames(operations)).forEach { [node, name] ->
+            val className = parent?.nestedClass(name.simpleName) ?: ClassName(packageName, name.simpleName)
+            node.operations.forEach { [method, route] -> visit(method, route) { className } }
+            visit(node.children, node.operations.keys, className)
+        }
+    }
+    operations.forEach { [method, route] -> visit(method, route) { ClassName(packageName, rootClassName(config).simpleName) } }
+    visit(children, operations.keys, null)
 }
 
 /**

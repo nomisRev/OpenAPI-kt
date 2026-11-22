@@ -58,8 +58,9 @@ fun Model.toTypeName(config: RenderConfig): TypeName = when (this) {
         is Model.Primitive.Long -> LONG
         is Model.Primitive.String -> STRING
         is Model.Primitive.Unit -> UNIT
-        // A reference into the body of a response of an operation has the type that operation declares, or none.
-        is Model.Reference -> context.responseBodyClassName(config) ?: context.toClassName(config)
+        // A reference into the body of a request or of a response of an operation has the type that operation declares.
+        is Model.Reference ->
+            config.requestBodyClassNames[context] ?: context.responseBodyClassName(config) ?: context.toClassName(config)
         is Model.Union -> context.toClassName(config)
         is Model.Uuid -> UuidType
     }.copy(nullable = isNullable)

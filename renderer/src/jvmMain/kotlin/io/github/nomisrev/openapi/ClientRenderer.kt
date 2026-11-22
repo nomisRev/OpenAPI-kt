@@ -16,9 +16,9 @@ fun ApiTree.generateClient(config: RenderConfig): List<FileSpec> =
  * warning ([OperationNotGeneratedCategory]), and neither is an operation with an `Error` ([renderableTree]).
  */
 fun ApiTree.generateClientWithDiagnostics(config: RenderConfig): GenerationResult = with(withComputedUnionDecisions()) {
-    val rendered = renderableTree()
+    val [rendered, sharing] = renderableTree().sharingRequestBodyTypes(config)
     GenerationResult(
-        files = rendered.generateClientFiles(config.withResolvedNames(rendered), operationsNotGenerated()),
+        files = rendered.generateClientFiles(sharing.withResolvedNames(rendered), operationsNotGenerated()),
         diagnostics = generationDiagnostics(config),
     )
 }

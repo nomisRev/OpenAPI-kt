@@ -191,6 +191,18 @@ internal fun List<String>.isInResponseBody(): Boolean =
     size >= ResponseBodyPointerSize && this[0] == "paths" && this[2] in OperationKeys && this[3] == "responses" &&
         this[5] == "content" && this[7] == "schema"
 
+/** The number of tokens of a pointer to the schema of a request body: [isInRequestBody]. */
+internal const val RequestBodyPointerSize = 7
+
+/**
+ * Whether these reference tokens lead to the schema of the request body of an operation of `paths`, or into it:
+ * `paths`, the path, the method, `requestBody`, `content`, the media type, `schema`.
+ */
+@Suppress("MagicNumber")
+internal fun List<String>.isInRequestBody(): Boolean =
+    size >= RequestBodyPointerSize && this[0] == "paths" && this[2] in OperationKeys && this[3] == "requestBody" &&
+        this[4] == "content" && this[6] == "schema"
+
 private val OperationKeys = setOf("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
 private fun Any.unwrapped(): Any = if (this is ReferenceOr.Value<*>) (value ?: this) else this

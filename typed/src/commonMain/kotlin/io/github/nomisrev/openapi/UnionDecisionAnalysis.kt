@@ -211,7 +211,8 @@ internal fun Map<NamingContext, Model>.resolve(reference: Model.Reference): Mode
 // ---------------------------------------------------------------------------------------------------------------------
 // The tree, with every model mapped.
 
-private fun ApiTree.mapModels(transform: (Model) -> Model): ApiTree = copy(
+/** The tree with each model it declares replaced by what [transform] gives for it: its models, and those of every operation. */
+fun ApiTree.mapModels(transform: (Model) -> Model): ApiTree = copy(
     models = models.map(transform),
     operations = operations.mapValues { [_, route] -> route.mapModels(transform) },
     children = children.map { it.mapModels(transform) },

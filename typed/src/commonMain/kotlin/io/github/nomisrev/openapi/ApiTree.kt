@@ -23,6 +23,12 @@ data class ApiTree(
     val warnings: List<String> = emptyList(),
     /** The category of each of [warnings] that has one, by its message (see [Registry.warn]). */
     val warningCategories: Map<String, String> = emptyMap(),
+    /**
+     * The inline types of this tree that are a schema of the request body of an operation, used through a `$ref` that
+     * is a JSON Pointer: the name of each, with the name its target has in the operation that declares the body
+     * ([Registry.requestBodyUses]). Each is declared where the reference stands, as if the schema was written there.
+     */
+    val requestBodyUses: Map<NamingContext, NamingContext> = emptyMap(),
 )
 
 /**
@@ -94,7 +100,11 @@ suspend fun OpenAPI.toApiTree(
         preprocessed.unreferencedSchemasWarning()?.let(registry::warn)
         routes.buildTree(name = name, models = models, servers = globalServers)
             .withUnionDecisions(registry::warn)
-            .copy(warnings = registry.warnings(), warningCategories = registry.warningCategories())
+            .copy(
+                warnings = registry.warnings(),
+                warningCategories = registry.warningCategories(),
+                requestBodyUses = registry.requestBodyUses(),
+            )
     }
 }
 

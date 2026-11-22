@@ -28,12 +28,20 @@ import kotlin.test.assertIs
  *   [Model.Reference] to that name. An operation no reference leads into is modelled as before.
  * - A target under `definitions` or `$defs` is a type of the object that holds it ([Model.Object.definitions]), named
  *   after its key ([NamingContext.Definition]); a definition nothing refers to is not modelled.
+ * - A target inside the body of a request of an operation (`paths`) is modelled where the reference stands, as if it
+ *   was written there: a body that is one JSON object is taken as arguments and declares no type to refer to. The
+ *   registry records that the model is a use of that target ([Registry.requestBodyUses]), so that a renderer whose
+ *   operation does declare a type for it uses that type.
  * - A parameter, a response or a request body inside `paths` or a component is used as if it was written in place.
  * - A pointer that does not resolve, or resolves to another kind of object, fails naming the reference, where the
  *   `$ref` stands and what is there.
  */
 val JsonPointerReferenceSpec by testSuite {
-    class Resolved(val routes: List<Route>, private val models: Map<String, Model>) {
+    class Resolved(
+        val routes: List<Route>,
+        private val models: Map<String, Model>,
+        val requestBodyUses: Map<NamingContext, NamingContext>,
+    ) {
         fun route(path: String): Route = routes.single { it.path == path }
         fun component(name: String): Model.Object = assertIs<Model.Object>(models.getValue(name))
     }
@@ -42,10 +50,9 @@ val JsonPointerReferenceSpec by testSuite {
         val api = OpenAPI.fromJson(pointerDocument(paths, components))
         return Registry(api).use { registry ->
             with(registry) {
-                Resolved(
-                    api.toRoutes(),
-                    generated.associateWith { NamingContext.Reference(it, SchemaContext.Null).toModel() },
-                )
+                val routes = api.toRoutes()
+                val models = generated.associateWith { NamingContext.Reference(it, SchemaContext.Null).toModel() }
+                Resolved(routes, models, registry.requestBodyUses())
             }
         }
     }
@@ -336,6 +343,103 @@ val JsonPointerReferenceSpec by testSuite {
         assertEquals(route.unsharedContext(), assertIs<Model.Object>(route.response(HttpStatusCode.NotFound)).context)
     }
 
+    // Slice 4, the other side: a schema inside the body of a request of an operation (`paths`).
+
+    test("B5: a request body that points to the body of another operation is that schema in place, a use of that body") {
+        val resolved = resolve("${post("/orders", Order)}, ${post("/orders/draft", ref(OrdersPostSchema))}")
+        val orders = resolved.route("/orders")
+        val draft = resolved.route("/orders/draft")
+        val target = assertIs<Model.Object>(orders.requestBody())
+        val use = assertIs<Model.Object>(draft.requestBody())
+        assertEquals(orders.requestBodyContext(), target.context)
+        // The body of the operation that refers is its own: its name, and the names of the types inside it.
+        assertEquals(draft.requestBodyContext(), use.context)
+        assertEquals(listOf("item", "quantity", "recipient"), use.properties.keys.toList())
+        assertEquals(target.property("quantity"), use.property("quantity"))
+        assertEquals(
+            draft.requestBodyContext().nest(NamingContext.ObjectProperty("recipient")),
+            assertIs<Model.Object>(use.property("recipient")).context,
+        )
+        assertEquals(resolve("${post("/orders", Order)}, ${post("/orders/draft", Order)}").route("/orders/draft"), draft)
+        assertEquals(mapOf(use.context to target.context), resolved.requestBodyUses)
+    }
+
+    test("B5: a response and a property that point into the body of a request are modelled where they stand") {
+        val recipient = "$OrdersPostSchema/properties/recipient"
+        val last = """"/orders/last": { "get": { "responses": { "200": ${json(ref(OrdersPostSchema))} } } }"""
+        val resolved = resolve(
+            "${post("/orders", Order)}, $last",
+            schemas(holderOf(recipient), """"Counted": { "type": "object", "properties": { "quantity": ${ref("$OrdersPostSchema/properties/quantity")} } }"""),
+            "Holder", "Counted",
+        )
+        val orders = resolved.route("/orders")
+        val body = assertIs<Model.Object>(orders.requestBody())
+        val response = assertIs<Model.Object>(resolved.route("/orders/last").response(HttpStatusCode.OK))
+        assertEquals(resolved.route("/orders/last").unsharedContext(), response.context)
+        assertEquals(body.properties.keys, response.properties.keys)
+        val inPlace = resolve(
+            """${post("/orders", Order)}, "/orders/last": { "get": { "responses": { "200": ${json(Order)} } } }""",
+            schemas(""""Holder": { "type": "object", "properties": { "use": $Recipient } }"""),
+            "Holder",
+        )
+        assertEquals(inPlace.route("/orders/last"), resolved.route("/orders/last"))
+        // The property declares the type under its own name, as it does for a schema written there.
+        val use = assertIs<Model.Object>(resolved.use())
+        assertEquals(NamingContext(NamingContext.Reference("Holder", SchemaContext.Null), listOf(NamingContext.ObjectProperty("use"))), use.context)
+        assertEquals(inPlace.component("Holder"), resolved.component("Holder"))
+        // A target that generates no type is that type, as everywhere.
+        assertEquals(body.property("quantity"), resolved.component("Counted").property("quantity"))
+        assertEquals(
+            orders.requestBodyContext().nest(NamingContext.ObjectProperty("recipient")),
+            resolved.requestBodyUses[use.context],
+        )
+        assertEquals(orders.requestBodyContext(), resolved.requestBodyUses[response.context])
+    }
+
+    test("B5: a response that points to the body of a request has the shape of a response: its read-only properties") {
+        val account = """{ "type": "object", "properties": {
+          "id": { "type": "string", "readOnly": true },
+          "secret": { "type": "string", "writeOnly": true },
+          "name": { "type": "string" }
+        } }"""
+        val schema = "#/paths/~1accounts/post/requestBody/content/application~1json/schema"
+        val resolved = resolve(
+            """${post("/accounts", account)}, "/accounts/last": { "get": { "responses": { "200": ${json(ref(schema))} } } }"""
+        )
+        assertEquals(setOf("secret", "name"), assertIs<Model.Object>(resolved.route("/accounts").requestBody()).properties.keys)
+        assertEquals(
+            setOf("id", "name"),
+            assertIs<Model.Object>(resolved.route("/accounts/last").response(HttpStatusCode.OK)).properties.keys,
+        )
+    }
+
+    test("B5: a pointer to a body that is a list of objects, and to its items, is a use of the type of the item") {
+        val schema = "#/paths/~1tags/post/requestBody/content/application~1json/schema"
+        val tagList = """{ "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" } } } }"""
+        val resolved = resolve(
+            """${post("/tags", tagList)}, ${post("/tags/bulk", ref(schema))}, ${post("/tags/one", ref("$schema/items"))}"""
+        )
+        val tags = resolved.route("/tags")
+        val item = assertIs<Model.Object>(assertIs<Model.Collection>(tags.requestBody()).inner)
+        assertEquals(tags.requestBodyContext(), item.context)
+        val bulk = resolved.route("/tags/bulk")
+        val bulkItem = assertIs<Model.Object>(assertIs<Model.Collection>(bulk.requestBody()).inner)
+        assertEquals(bulk.requestBodyContext(), bulkItem.context)
+        val one = resolved.route("/tags/one")
+        assertEquals(one.requestBodyContext(), assertIs<Model.Object>(one.requestBody()).context)
+        assertEquals(
+            mapOf(bulk.requestBodyContext() to item.context, one.requestBodyContext() to item.context),
+            resolved.requestBodyUses,
+        )
+    }
+
+    test("B5: the operation whose body a reference points into is modelled as it is without the reference") {
+        val orders = post("/orders", Order)
+        val referenced = resolve("$orders, ${post("/orders/draft", ref(OrdersPostSchema))}")
+        assertEquals(resolve(orders).route("/orders"), referenced.route("/orders"))
+        assertEquals(emptyMap(), resolve(orders).requestBodyUses)
+    }
+
     // Slice 5: a target under `definitions` or `$defs`.
 
     test("A2: a pointer to a definition is a reference to a class of the schema that holds it, named after its key") {
@@ -587,19 +691,19 @@ val JsonPointerReferenceSpec by testSuite {
 
     // Not supported yet: each fails with the reference, where it stands and why.
 
-    test("B1: a pointer to a schema inside the request body of an operation that generates a type fails saying so") {
-        val body = """{ "content": { "application/json": { "schema": $Person } } }"""
+    test("a pointer to the schema of a parameter inside paths that generates a type fails saying so") {
+        val sort = """{ "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"] } }"""
         val failure = assertFailsWith<IllegalStateException> {
             resolve(
-                """"/users": { "post": { "requestBody": $body, "responses": { "204": { "description": "ok" } } } },
-                "/me": { "get": { "responses": { "200": ${json(ref("#/paths/~1users/post/requestBody/content/application~1json/schema"))} } } }"""
+                """"/users": { "get": { "parameters": [ $sort ], "responses": { "204": { "description": "ok" } } } },
+                "/me": { "get": { "responses": { "200": ${json(ref("#/paths/~1users/get/parameters/0/schema"))} } } }"""
             )
         }
         assertEquals(
-            "Schema reference #/paths/~1users/post/requestBody/content/application~1json/schema at " +
+            "Schema reference #/paths/~1users/get/parameters/0/schema at " +
                 "#/paths/~1me/get/responses/200/content/application~1json/schema points to a schema inside `paths` that " +
-                "generates a type, and not inside the body of a response. Sharing that type of an operation is not " +
-                "supported yet.",
+                "generates a type, and not inside the body of a request or of a response. Sharing that type of an " +
+                "operation is not supported yet.",
             failure.message,
         )
     }
@@ -636,6 +740,28 @@ private fun Model.property(name: String): Model = (this as Model.Object).propert
 /** What a reference to the type this model declares is: the same naming context, description, nullability and title. */
 private fun Model.asReference(): Model.Reference =
     Model.Reference((this as Model.ContextHolder).context, description, isNullable, title)
+
+private fun Route.requestBody(): Model =
+    assertIs<Route.Body.SetBody>(requireNotNull(body).types.getValue(ContentType.Application.Json)).type
+
+/** The name of the body of a request of this operation. */
+private fun Route.requestBodyContext(): NamingContext = NamingContext.path(segments, method).nest(NamingContext.RouteBody)
+
+private fun post(path: String, schema: String): String =
+    """"$path": { "post": {
+      "requestBody": { "required": true, "content": { "application/json": { "schema": $schema } } },
+      "responses": { "204": { "description": "ok" } }
+    } }"""
+
+private const val OrdersPostSchema = "#/paths/~1orders/post/requestBody/content/application~1json/schema"
+
+private const val Recipient = """{ "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }"""
+
+private const val Order = """{ "type": "object", "properties": {
+  "item": { "type": "string" },
+  "quantity": { "type": "integer", "format": "int64" },
+  "recipient": $Recipient
+} }"""
 
 private fun Route.response(status: HttpStatusCode): Model =
     returns.responses.getValue(status).types.getValue(ContentType.Application.Json)

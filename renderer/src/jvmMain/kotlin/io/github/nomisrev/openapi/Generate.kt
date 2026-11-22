@@ -36,8 +36,8 @@ fun ApiTree.renderWithDiagnostics(config: RenderConfig): GenerationResult =
 private fun ApiTree.renderDecidedWithDiagnostics(config: RenderConfig): GenerationResult {
     val enrichedConfig = config.copy(contextSpecificNames = models.contextSpecificNames())
     val diagnostics = generationDiagnostics(enrichedConfig)
-    val rendered = renderableTree()
-    val files = rendered.generateModels(enrichedConfig) + rendered.generateClientFiles(enrichedConfig.withResolvedNames(rendered), operationsNotGenerated())
+    val [rendered, sharing] = renderableTree().sharingRequestBodyTypes(enrichedConfig)
+    val files = rendered.generateModels(sharing) + rendered.generateClientFiles(sharing.withResolvedNames(rendered), operationsNotGenerated())
     val declaresNothing = operations.isEmpty() && children.isEmpty()
     return GenerationResult(
         files = files,
@@ -54,9 +54,12 @@ private val NoFilesDiagnostic = GenerationDiagnostic(
     "The document has no operations, and no webhooks or schemas they refer to: no files are generated.",
 )
 
-fun ApiTree.generateModels(config: RenderConfig): List<FileSpec> = with(withComputedUnionDecisions()) {
-    val modelsConfig = config.withResolvedNames(this)
-    modelFiles(modelsConfig).map { it.file.withAdmitsFunctions() } + additionalFiles(modelsConfig)
+fun ApiTree.generateModels(config: RenderConfig): List<FileSpec> {
+    val [tree, sharing] = withComputedUnionDecisions().sharingRequestBodyTypes(config)
+    return with(tree) {
+        val modelsConfig = sharing.withResolvedNames(this)
+        modelFiles(modelsConfig).map { it.file.withAdmitsFunctions() } + additionalFiles(modelsConfig)
+    }
 }
 
 /** A file of a model, with the shape of the model, which tells whether another model with the same file name is equal. */

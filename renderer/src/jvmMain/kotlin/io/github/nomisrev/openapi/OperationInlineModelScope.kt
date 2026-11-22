@@ -55,6 +55,12 @@ internal class OperationInlineModelScope(
     fun responseElementClassName(model: Model): ClassName? =
         model.collectionElementOrNull()?.let { element -> responseCollectionTypeRemaps[element.key] } as? ClassName
 
+    /** The inline element of a request body that is a list or a map, and the class the operation declares for it. */
+    fun requestElement(model: Model): Pair<Model, ClassName>? =
+        model.collectionElementOrNull()?.let { element ->
+            (requestCollectionTypeRemaps[element.key] as? ClassName)?.let { Pair(element.model, it) }
+        }
+
     fun externalTypeNames(): Map<ClassName, TypeName> = typeRemaps
 
     fun methodTypeSpecs(config: RenderConfig): List<TypeSpec> =
