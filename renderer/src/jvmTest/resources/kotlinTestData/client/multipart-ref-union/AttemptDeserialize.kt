@@ -1,7 +1,6 @@
 package io.github.nomisrev.render.test.client.multipart.ref.union
 
 import java.lang.IllegalArgumentException
-import kotlin.Pair
 import kotlin.String
 import kotlin.collections.Map
 import kotlin.reflect.KClass
@@ -36,18 +35,6 @@ public class UnionSerializationException private constructor(
    * No case admits [payload]: it is not what the union [expected], such as `expected an object`.
    */
   public constructor(payload: JsonElement, expected: String) : this(payload, emptyMap(), "Failed to deserialize Json: " + payload + ": " + expected)
-}
-
-public fun <A> Json.attemptDeserialize(json: JsonElement, vararg block: Pair<KClass<*>, Json.(JsonElement) -> A>): A {
-  val errors = linkedMapOf<KClass<*>, IllegalArgumentException>()
-  block.forEach {
-    try {
-      return it.second.invoke(this@attemptDeserialize, json)
-    } catch (e: IllegalArgumentException) {
-      errors[it.first] = e
-    }
-  }
-  throw UnionSerializationException(json, errors)
 }
 
 /**

@@ -47,7 +47,6 @@ fun generateSerializationUtils(
 
     return FileSpec.builder(packageName, SerializationUtilsFileName)
         .addType(buildUnionSerializationException())
-        .addFunction(buildAttemptDeserialize())
         .addFunction(buildDecodeCase())
         .addFunction(buildPutAll())
         .addFunction(buildValueClassSerializer())
@@ -340,47 +339,6 @@ private fun buildDecodeCase(): FunSpec {
             SerializationExceptionType, ": its case ", " does not read the value: ",
         )
         .endControlFlow()
-        .build()
-}
-
-private fun buildAttemptDeserialize(): FunSpec {
-    val typeA = TypeVariableName("A")
-    val blockType = PairType.parameterizedBy(
-        KClassType.parameterizedBy(STAR),
-        LambdaTypeName.get(
-            receiver = JsonType,
-            parameters = listOf(ParameterSpec.unnamed(JsonElementType)),
-            returnType = typeA
-        )
-    )
-
-    return FunSpec.builder("attemptDeserialize")
-        .addTypeVariable(typeA)
-        .receiver(JsonType)
-        .addParameter("json", JsonElementType)
-        .addParameter(
-            ParameterSpec.builder("block", blockType)
-                .addModifiers(KModifier.VARARG)
-                .build()
-        )
-        .returns(typeA)
-        .addCode(
-            CodeBlock.builder()
-                .addStatement(
-                    "val errors = linkedMapOf<%T, %T>()",
-                    KClassType.parameterizedBy(STAR),
-                    IllegalArgumentException::class.asClassName()
-                )
-                .beginControlFlow("block.forEach")
-                .beginControlFlow("try")
-                .addStatement("return it.second.invoke(this@attemptDeserialize, json)")
-                .nextControlFlow("catch (e: %T)", IllegalArgumentException::class)
-                .addStatement("errors[it.first] = e")
-                .endControlFlow()
-                .endControlFlow()
-                .addStatement("throw UnionSerializationException(json, errors)")
-                .build()
-        )
         .build()
 }
 

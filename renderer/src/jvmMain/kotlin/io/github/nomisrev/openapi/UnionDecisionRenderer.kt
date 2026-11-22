@@ -41,17 +41,28 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
  * The nodes are checks in a `when`: [ByKind] the kind of the value, [ByTag] the string value of the tag, [ByKey] the
  * presence of keys, [ByEnum] the value itself (the string, or the number or boolean as the enum's serializer reads it),
  * [ByNumberShape] whether the number is an `Int` or a `Long`, [Fallback] the fallback for every value its decision
- * selects nothing for, [Case] and [MostSpecific] the decoding of their case. [ByFormat] decodes the string with the
- * serializer of each format case in turn, and takes the first that parses it (decision 4 of the design). A [ByEnum]
- * whose enum cases do not read exactly the values it lists (see [DecisionRenderer.enumCheckOrNull]), a [ByFormat] that
- * selects more than one case per format or that is not about the value itself, and an [Ambiguous] whose analysis
- * stopped at a limit are today's `attemptDeserialize`, narrowed to the cases they can select. Any other [Ambiguous]
- * decodes its [Ambiguous.selected] case: the cases admit the same values, and the warning says which one is read. A value that the decision selects nothing for is a
- * `UnionSerializationException` that says what was expected.
+ * selects nothing for, [Case] and [MostSpecific] the decoding of their case. [ByFormat] asks the check of each format
+ * case in turn (the parser of its type), and takes the first that admits the string. A value that the decision
+ * selects nothing for is a `UnionSerializationException` that says what was expected.
+ *
+ * No case is decoded to see whether it throws. Where a node does not tell its cases apart, they are asked whether
+ * they admit the whole value (their `admitsX` checks, see `AdmitsRenderer.kt`, which accept exactly what their
+ * serializers read), in a fixed order, and the first that does is decoded, once ([DecisionRenderer.ask]): a [ByEnum]
+ * whose enum cases do not read exactly the values it lists (see [DecisionRenderer.enumCheckOrNull]), a [ByFormat]
+ * that selects more than one case per format or that is not about the value itself, and an [Ambiguous] whose cases
+ * do not read the value alike. An [Ambiguous] whose cases read it alike decodes its [Ambiguous.selected] case, and
+ * the warning says which one is read. A value none of the asked cases admits is decoded as the case the decision
+ * selects, so that the error is that case's own, or is a `UnionSerializationException` where it selects none.
+ *
+ * A check that is no proof of its case is followed by asking too. The presence of a key ([ByKey]) selects the case
+ * that is asked first, and then the other cases of those keys are. A [Fallback] to a free-form case (any JSON, any
+ * object, an array or a map of any JSON) is taken exactly when no other case admits the value: the case a check
+ * selects is asked first, then the others the decision can select there. A kind and a tag are exact, and narrow the
+ * cases that are asked to the ones they select. More than [InlineScope] cases are asked by one local function.
  *
  * [ByProperty] is a `when` over the property of the object (`when (val errors = value["errors"])`): an object without
  * it is its [ByProperty.absent], any other is decided by the checks of [ByProperty.value] on the property's value,
- * whose messages name the property. The selected case decodes the whole object. Not rendered (`attemptDeserialize`)
+ * whose messages name the property. The selected case decodes the whole object. Not rendered (its cases are asked)
  * when a case does not declare the property as an object's property ([DecisionRenderer.rendersProperty]).
  * [ByNullProperty] is the check that the property is `null` (`value["app"] is JsonNull`), for the value only.
  *
@@ -69,12 +80,12 @@ private val BooleanOrNullMember = MemberName("kotlinx.serialization.json", "bool
  *   in), a [ByKey] whose key one case declares as optional (that case when `value.any { "key" in it }`), and a
  *   [Fallback] to items of any JSON value next to items of primitive kinds (those items when every element is of their
  *   kinds). An element of a nullable item may be `null`. Deeper elements, a [ByFormat], a [ByKey] that shares a case
- *   with a decision that is not one case, the [MostSpecific] of an object, a [ByProperty] and an [Ambiguous] are
- *   `attemptDeserialize` over their cases.
+ *   with a decision that is not one case, the [MostSpecific] of an object, a [ByProperty] and an [Ambiguous] ask
+ *   their cases.
  * A [ByFirstElement] of a map ([ByFirstElement.ofMap]) is the same over the values of the object (`value.values`).
- * A [ByFirstElement] whose element is `attemptDeserialize` at its root, or whose cases are not arrays (a nested union),
- * or whose element would not let a case read a kind of element its items read ([DecisionRenderer.rendersFirstElement]),
- * is `attemptDeserialize` as a whole.
+ * A [ByFirstElement] whose element asks its cases at its root, or whose cases are not arrays (a nested union), or
+ * whose element would not let a case read a kind of element its items read ([DecisionRenderer.rendersFirstElement]),
+ * asks its cases as a whole.
  */
 @Suppress("LongParameterList")
 internal fun Model.Union.decisionDeserializeCode(
@@ -178,7 +189,7 @@ private fun UnionDecision.candidates(): List<Int> =
         }
     }.distinct().toList()
 
-/** The cases `attemptDeserialize` tries for [this] when it is not rendered as its check at [at]. */
+/** The cases that are asked for [this] when it is not rendered as its check at [at]. */
 private fun UnionDecision.attemptedCases(at: Subject): List<Int> = if (at.isValue) selectableCases() else leafCases()
 
 /**
@@ -278,7 +289,7 @@ private class Selection(val cases: Set<Int>, val nothing: Boolean)
 
 /**
  * The selection of a value of [kind] at [at] (the value, or a first element). A node that [DecisionRenderer.rendersCheck]
- * does not render as its check is `attemptDeserialize`.
+ * does not render as its check asks its cases.
  */
 private fun UnionDecision.selection(
     kind: JsonTokenKind,
@@ -286,7 +297,7 @@ private fun UnionDecision.selection(
     at: Subject,
     renderer: DecisionRenderer,
 ): Selection {
-    // `attemptDeserialize` tries each of them, and the cases of the enclosing fallbacks after them.
+    // Each of them is asked, and the cases of the enclosing fallbacks after them.
     if (!renderer.rendersCheck(this, kind, at)) return Selection((attemptedCases(at) + fallbackCases).toSet(), nothing = false)
     return when (this) {
         is Case -> Selection(setOf(case), nothing = false)
@@ -352,7 +363,7 @@ private fun branchesSelection(
 
 /** What a node does for a value it selects nothing for: throw, or the fallback of an enclosing [Fallback]. */
 private class Otherwise(
-    /** The cases of the enclosing fallbacks, tried after its own by a node rendered as `attemptDeserialize`. */
+    /** The cases of the enclosing fallbacks, which a node that asks its cases can select after its own. */
     val fallbackCases: List<Int>,
     /**
      * The code for an object whose tag no case has, given the tags expected, where that is not [code]: next to one
@@ -730,16 +741,16 @@ private class DecisionRenderer(
     }
 
     /**
-     * Whether [node] is rendered as its check for a value at [at] of [kind] (`null`: not known), not as
-     * `attemptDeserialize`. For the value: every node but a [ByEnum] whose enum cases do not read exactly the values it
+     * Whether [node] is rendered as its check for a value at [at] of [kind] (`null`: not known), not by asking its
+     * cases ([ask]). For the value: every node but a [ByEnum] whose enum cases do not read exactly the values it
      * lists ([enumCheckOrNull]), a [ByNumberShape] of another kind than a number, a [ByFormat] of another kind than a
      * string or that selects several cases per format, a [ByFirstElement] that [rendersFirstElement] does not render, a
      * [ByProperty] that [rendersProperty] does not render, and an [Ambiguous]. A [ByFormat] only for the value itself:
-     * its check decodes the case. Below an element also not a check whose branches can select one case among
+     * its check is the check of the case. Below an element also not a check whose branches can select one case among
      * several that admit the element, where the first element then does not decide the array (`["red", "blue"]` next
      * to `Color` items), unless it is made on every element of the value (depth 1): a [ByEnum] or [ByNumberShape] with
      * an `otherwise` whose decisions are cases, a [ByKey] whose shared keys select one case, a [Fallback] to items of
-     * any JSON value ([Fallback.primitiveKindsOrNull]). Never a [ByFormat] (whose check would decode the whole array)
+     * any JSON value ([Fallback.primitiveKindsOrNull]). Never a [ByFormat] (whose check would be of the whole array)
      * or a [MostSpecific] (a skipped element, [skipOrNull]).
      */
     fun rendersCheck(node: UnionDecision, kind: JsonTokenKind?, at: Subject): Boolean = when (node) {
@@ -928,7 +939,7 @@ private class DecisionRenderer(
      */
     private fun byFirstElement(node: ByFirstElement, otherwise: Otherwise, at: Subject): CodeBlock {
         val emptyCase = (node.empty as? MostSpecific)?.case?.case
-        // Below the value, a [Fallback] element is `attemptDeserialize` ([rendersCheck]).
+        // Below the value, a [Fallback] element asks its cases ([rendersCheck]).
         (node.element as? Fallback)?.let {
             return everyElementOrFallback(it, emptyCase, otherwise, at.next(ofMap = node.ofMap))
         }

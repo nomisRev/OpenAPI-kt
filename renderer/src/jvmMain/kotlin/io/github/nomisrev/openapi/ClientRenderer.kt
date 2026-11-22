@@ -20,7 +20,7 @@ fun ApiTree.generateClientWithDiagnostics(config: RenderConfig): GenerationResul
     )
 }
 
-/** Whether the client package has a copy of the union helpers (`AttemptDeserialize.kt`), for its inline unions. */
+/** Whether the client package has a copy of the union helpers ([SerializationUtilsFileName]), for its inline unions. */
 internal fun ApiTree.clientNeedsSerializationUtils(): Boolean =
     hasInlineNonDiscriminatedParameterUnion() ||
             hasInlineNonDiscriminatedBodyUnion() ||

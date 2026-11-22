@@ -144,40 +144,6 @@ private fun buildDeserializeFunction(
         .build()
 }
 
-internal fun buildAttemptDeserializeCall(
-    config: RenderConfig,
-    originalClassName: ClassName,
-    className: ClassName,
-    orderedCases: List<Pair<Model.Union.Case, RenderedUnionCase>>,
-    externalTypeNames: Map<ClassName, TypeName>,
-): CodeBlock = CodeBlock.builder()
-    .add("json.attemptDeserialize(\n")
-    .indent()
-    .addStatement("value,")
-    .apply {
-        orderedCases.forEach { [case, rendered] ->
-            val caseClassName = className.nestedClass(rendered.caseSimpleName)
-            val serializerCode = caseSerializerCode(case, rendered, config, originalClassName, className, externalTypeNames)
-            if (rendered.isInlined || rendered.isNestedUnion) {
-                addStatement(
-                    "%T::class to { decodeFromJsonElement(%L, it) },",
-                    caseClassName,
-                    serializerCode,
-                )
-            } else {
-                addStatement(
-                    "%T::class to { %T(decodeFromJsonElement(%L, it)) },",
-                    caseClassName,
-                    caseClassName,
-                    serializerCode,
-                )
-            }
-        }
-    }
-    .unindent()
-    .addStatement(")")
-    .build()
-
 @Suppress("LongParameterList")
 internal fun decodeCaseExpression(
     case: Model.Union.Case,
@@ -242,13 +208,8 @@ private fun buildSerializeFunction(
         .build()
 }
 
-internal fun List<Pair<Model.Union.Case, RenderedUnionCase>>.sortedByDeserializationOrder(config: RenderConfig):
-    List<Pair<Model.Union.Case, RenderedUnionCase>> = sortedBy { [case, _] ->
-    case.model.deserializationPriority(config)
-}
-
 /**
- * The order in which [buildAttemptDeserializeBody] tries the cases that accept the same JSON kind: most specific
+ * The order of the cases that accept the same JSON kind: most specific
  * first, so an integer comes before a number, and an enum, `uuid`, `date` or `date-time` before a plain string.
  */
 internal fun Model.deserializationPriority(config: RenderConfig): Int = when (this) {

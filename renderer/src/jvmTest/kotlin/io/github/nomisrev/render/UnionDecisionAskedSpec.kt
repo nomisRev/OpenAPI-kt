@@ -30,14 +30,12 @@ import kotlin.test.assertEquals
 val unionDecisionAskedSpec by testSuite {
     renderSpec(unionDecisionAskedDocument, "client/union-decision-asked") { apiTree, config -> apiTree.render(config) }
 
-    test("no generated deserializer decodes a case to see whether it throws") {
+    test("no generated code decodes a case to see whether it throws, and the helper that did is gone") {
         val root = Path.of("src/jvmTest/resources/kotlinTestData")
         val trying = Files.walk(root).use { files ->
             files.filter { it.extension == "kt" }
-                .filter { file -> file.readText().lineSequence().any { ".attemptDeserialize(" in it || "catch (e: IllegalArgumentException)" in it && "errors[" !in it } }
+                .filter { file -> file.readText().lineSequence().any { "attemptDeserialize" in it || "catch (e: IllegalArgumentException)" in it } }
                 .map { root.relativize(it).toString() }
-                // The helper itself, until it is removed.
-                .filter { !it.endsWith("AttemptDeserialize.kt") }
                 .sorted().toList()
         }
         assertEquals(emptyList(), trying)

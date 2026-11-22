@@ -6,18 +6,20 @@ import io.github.nomisrev.openapi.render
 /**
  * A structural union's deserializer is its decision ([io.github.nomisrev.openapi.Model.Union.decision]): checks on the
  * JSON value select one case, which is decoded once. Slice 2 of `issues/design-deterministic-union-deserializers.md`:
- * the JSON kind, a tag, a required key, a declared key and a free-form fallback; the nodes of later slices keep
- * `attemptDeserialize` over the cases they can select. `UnionDecisionDeserializerRuntimeTest` decodes and encodes them.
+ * the JSON kind, a tag, a required key, a declared key and a free-form fallback. Where these do not tell the cases
+ * apart, or are no proof of the case (a key, a check next to a free-form case), the cases are asked whether they admit
+ * the value (`issues/design-union-admits-predicates.md`). `UnionDecisionDeserializerRuntimeTest` decodes and encodes
+ * them.
  *
  * - `Shape`: a required key only one case has.
  * - `Pet`: a key only one case declares, optional; an object with neither is the first case.
  * - `Event`: a key a group of cases requires (`label`), decided further by a key of each.
- * - `Coord`: a key only some cases require (`x`); an object with it keeps `attemptDeserialize`.
+ * - `Coord`: a key only some cases require (`x`); the cases that require it are asked for an object with it.
  * - `Payment`: an inferred tag (`method`), with a second enum property so that no discriminator is inferred.
  * - `Fit`: `Both` requires `b`, `One` does not declare it.
  * - `Owner` and `Profile`: a typed object next to any object, with and without a required key.
- * - `Mixed`: an enum and a plain string (a later slice, `attemptDeserialize`), objects decided by a key.
- * - `Twin`: objects of identical shape (ambiguous, `attemptDeserialize`) next to an integer.
+ * - `Mixed`: an enum and a plain string (by the members of the enum), objects decided by a key.
+ * - `Twin`: objects of identical shape (ambiguous: the first is read) next to an integer.
  * - `Maybe`: a nullable union, whose `null` is the union's own.
  */
 val unionDecisionDeserializerSpec by testSuite {
