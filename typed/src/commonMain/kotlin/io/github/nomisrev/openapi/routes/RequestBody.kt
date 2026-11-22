@@ -13,6 +13,7 @@ import io.github.nomisrev.openapi.parser.RequestBody
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.parser.Style
 import io.github.nomisrev.openapi.registry.Registry
+import io.github.nomisrev.openapi.registry.declaredAt
 import io.github.nomisrev.openapi.registry.resolveComponent
 import io.github.nomisrev.openapi.registry.toModel
 import io.ktor.http.BadContentTypeFormatException
@@ -113,13 +114,21 @@ private suspend fun RequestBody.formDataToBody(
     mediaType: MediaType,
     schema: ReferenceOr<Schema>,
 ): Route.Body {
-    val name = when (schema) {
-        is ReferenceOr.Reference ->
-            NamingContext.reference(schema.ref.drop("#/components/schemas/".length), SchemaContext.Write)
-        is ReferenceOr.Value -> NamingContext.path(segments, method).nest(NamingContext.RouteBody)
+    val component = (schema as? ReferenceOr.Reference)?.let { scope.componentSchemaNameOrNull(it.ref) }
+    val name = when {
+        component != null -> NamingContext.reference(component, SchemaContext.Write)
+        else -> NamingContext.path(segments, method).nest(NamingContext.RouteBody)
     }
     val resolvedSchema = schema.resolveSchema()
-    return with(scope) { when (val model = ReferenceOr.value(resolvedSchema).toModel(name, SchemaContext.Write)) {
+    val formModel = when {
+        // A `$ref` that is a JSON Pointer is transparent: the form is the type its target declares, or the model the
+        // target has in place when it declares none.
+        schema is ReferenceOr.Reference && component == null ->
+            with(scope) { schema.toModel(name, SchemaContext.Write) }.let { it.formModel() ?: it }
+
+        else -> with(scope) { ReferenceOr.value(resolvedSchema).toModel(name, SchemaContext.Write) }
+    }
+    return with(scope) { when (val model = formModel) {
         is Model.Object -> {
             val params = model.properties.map { [baseName, prop] ->
                 val contentType = mediaType.encoding[baseName]?.contentType?.let(ContentType::parse)
@@ -239,7 +248,7 @@ private suspend fun ReferenceOr<Schema>.toRequestBodyModel(
 
 context(ctx: Registry)
 private fun ReferenceOr<RequestBody>.resolve(): RequestBody =
-    resolveComponent("requestBodies", ctx.openAPI.components.requestBodies)
+    resolveComponent("requestBodies", ctx.openAPI.components.requestBodies, ctx.openAPI) { it as? RequestBody }
 
 /**
  * The schema of a request body, following local aliases (`Alias: {$ref: X}`) and failing on cyclic ones,
@@ -297,7 +306,7 @@ internal suspend fun Model.formModel(visited: Set<NamingContext.Reference> = emp
     is Model.Reference -> {
         val reference = context.head as? NamingContext.Reference
         if (reference == null || reference in visited) null
-        else with(scope) { reference.toModel() }.formModel(visited + reference)
+        else with(scope) { reference.toModel() }.named(context)?.formModel(visited + reference)
     }
 
     else -> this
@@ -342,6 +351,13 @@ internal suspend fun Model.isFormScalar(visited: Set<NamingContext.Reference> = 
     is Model.Reference -> {
         val reference = context.head as? NamingContext.Reference
         if (reference == null || reference in visited) false
-        else with(scope) { reference.toModel() }.isFormScalar(visited + reference)
+        else with(scope) { reference.toModel() }.named(context)?.isFormScalar(visited + reference) == true
     }
 }
+
+/**
+ * The model a reference with [context] names in this model of its component: the component, or a type it declares
+ * inside (`User.Role`, which a `$ref` that is a JSON Pointer into the component refers to).
+ */
+private fun Model.named(context: NamingContext): Model? =
+    if (context.nested.isEmpty()) this else declaredAt(context)

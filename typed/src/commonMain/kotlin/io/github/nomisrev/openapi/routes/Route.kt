@@ -35,7 +35,7 @@ import kotlin.collections.orEmpty
 context(ctx: Registry)
 suspend fun OpenAPI.toRoutes(): List<Route> =
     paths.paths.entries.flatMap { [path, declared] ->
-        val pathItem = declared.resolve(path, components.pathItems)
+        val pathItem = declared.resolve(path, this)
         val pathParams = pathItem.parameters
         listOfNotNull(
             pathItem.get?.let { toRoute(path, HttpMethod.Get, it.withParams(pathParams)) },
@@ -60,9 +60,9 @@ suspend fun OpenAPI.toRoutes(): List<Route> =
  * path-level one (see [resolveParameters]). Operations are combined, and an operation declared on both fails rather
  * than one of them being dropped.
  */
-private fun PathItem.resolve(path: String, components: Map<String, ReferenceOr<PathItem>>): PathItem {
+private fun PathItem.resolve(path: String, document: OpenAPI): PathItem {
     val ref = ref ?: return this
-    val target = ReferenceOr.Reference(ref).resolveComponent("pathItems", components)
+    val target = ReferenceOr.Reference(ref).resolveComponent("pathItems", document.components.pathItems, document) { it as? PathItem }
     fun Operation?.merge(method: String, referenced: Operation?): Operation? {
         require(this == null || referenced == null) {
             "Path $path declares $method both inline and in its referenced path item $ref."

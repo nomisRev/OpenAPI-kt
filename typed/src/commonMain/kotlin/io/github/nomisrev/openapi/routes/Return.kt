@@ -72,4 +72,4 @@ private suspend fun Response.toReturnType(
 
 context(ctx: Registry)
 private fun ReferenceOr<Response>.resolve(): Response =
-    resolveComponent("responses", ctx.openAPI.components.responses)
+    resolveComponent("responses", ctx.openAPI.components.responses, ctx.openAPI) { it as? Response }

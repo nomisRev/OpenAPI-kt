@@ -132,6 +132,10 @@ private fun Model.isUnionParameterCase(): Boolean = when (this) {
 context(scope: Registry)
 internal suspend fun Model.asParameterValue(schema: ReferenceOr<Schema>?): Model {
     if (schema == null) return this
+    // A `$ref` that is a JSON Pointer is transparent: the parameter is what it is with the target written in place.
+    if (schema is ReferenceOr.Reference && schema.ref != "#" && scope.componentSchemaNameOrNull(schema.ref) == null) {
+        return asParameterValue(ReferenceOr.value(schema.resolveSchema()))
+    }
     if (schema is ReferenceOr.Reference) {
         // A reference to an untyped schema is a value class around a `JsonElement`: the parameter is the primitive.
         val wrapper = formModel() as? Model.Object ?: return this

@@ -86,7 +86,9 @@ private fun ReferenceOr<Schema>.collectComponentNames(
     names: MutableSet<NamingContext.Reference>,
 ) {
     when (this) {
-        is ReferenceOr.Reference -> if (ref.startsWith(SCHEMAS)) names += registry.componentReference(ref.removePrefix(SCHEMAS), context)
+        // A JSON Pointer into a component (`#/components/schemas/Pet/properties/tag`) uses a type of that component.
+        is ReferenceOr.Reference -> (registry.componentSchemaNameOrNull(ref) ?: registry.pointerRootOrNull(ref))
+            ?.let { names += registry.componentReference(it, context) }
         is ReferenceOr.Value -> with(value) {
             (listOfNotNull(items, (additionalProperties as? AdditionalProperties.PSchema)?.value) +
                 properties.orEmpty().values + allOf.orEmpty() + oneOf.orEmpty() + anyOf.orEmpty())

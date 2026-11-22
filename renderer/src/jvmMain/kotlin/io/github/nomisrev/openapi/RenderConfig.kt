@@ -1,6 +1,7 @@
 package io.github.nomisrev.openapi
 
 import io.github.nomisrev.openapi.registry.DefaultDiscriminatorValueExtensions
+import io.github.nomisrev.openapi.registry.declaredAt
 import io.ktor.http.HttpMethod
 
 data class RenderConfig(
@@ -89,7 +90,11 @@ internal fun RenderConfig.withNamedModels(models: List<Model>): RenderConfig =
         }
     )
 
-/** The named model [reference] points at, or `null` when it is not part of the rendered tree. */
+/**
+ * The named model [reference] points at, or `null` when it is not part of the rendered tree. A reference to a type a
+ * schema declares inside (`User.Address`, the target of a `$ref` that is a JSON Pointer into `User`) is that type, as
+ * the model of its schema holds it.
+ */
 internal fun RenderConfig.resolve(reference: Model.Reference): Model? =
     namedModels[reference.context]
         ?: (reference.context.head as? NamingContext.Reference)?.name?.let { name ->
@@ -97,6 +102,8 @@ internal fun RenderConfig.resolve(reference: Model.Reference): Model? =
                 (context.head as? NamingContext.Reference)?.name == name && context.nested == reference.context.nested
             }?.value
         }
+        ?: reference.context.takeIf { it.nested.isNotEmpty() }
+            ?.let { context -> namedModels[NamingContext(context.head, emptyList())]?.declaredAt(context) }
 
 internal fun RenderConfig.withPathClassNames(tree: ApiTree): RenderConfig =
     if (pathClassNames.isNotEmpty()) this

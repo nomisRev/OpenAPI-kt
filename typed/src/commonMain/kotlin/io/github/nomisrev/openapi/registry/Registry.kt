@@ -9,6 +9,7 @@ import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.pipeline.SchemaTransformerEngine
 import io.github.nomisrev.openapi.transformers.describe
+import io.github.nomisrev.openapi.transformers.isTopLevel
 import io.github.nomisrev.openapi.transformers.merge
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.yield
@@ -106,7 +107,8 @@ class Registry(
         schemas.forEach { [name, declared] ->
             val scan = ContextScan().apply { scan(declared) }
             if (scan.direct) direct += name
-            scan.refs.forEach { if (it.startsWith(prefix)) use(it.schemaName(), name) }
+            // A pointer into a component (`#/components/schemas/User/properties/address`) uses a type of that component.
+            scan.refs.forEach { ref -> (componentSchemaNameOrNull(ref) ?: pointerRootOrNull(ref))?.let { use(it, name) } }
             (declared as? ReferenceOr.Value<Schema>)?.value?.discriminator?.mapping?.values
                 ?.filter { it.startsWith(prefix) }?.forEach { use(it.schemaName(), name) }
             parents.getValue(name).filter { it in discriminated }.forEach { parent -> use(name, parent) }
@@ -161,6 +163,79 @@ class Registry(
         return scan.direct || scan.refs.any { it.startsWith("#/components/schemas/") && it.schemaName() in contextSpecificComponents }
     }
 
+    /**
+     * The name of the component schema that [ref] is a plain reference to (`#/components/schemas/<name>`), or `null`
+     * when it is any other reference: a JSON Pointer to something else in the document, which has no name
+     * (`#/components/schemas/User/properties/id`, `#/paths/~1users/get/parameters/0/schema`). A name that is no
+     * component is still a plain reference, to a component that is missing.
+     */
+    internal fun componentSchemaNameOrNull(ref: String): String? {
+        if (!ref.startsWith(SchemasPrefix)) return null
+        val name = ref.schemaName()
+        val schemas = openAPI.components.schemas
+        return name.takeIf { it in schemas || ('/' !in it && it.decodePointerToken() !in schemas) }
+    }
+
+    /** The component schema a pointer leads into: `User` for `#/components/schemas/User/properties/id`. */
+    internal fun pointerRootOrNull(ref: String): String? {
+        val tokens = ref.localPointerTokens() ?: return null
+        return tokens.getOrNull(2)?.takeIf { tokens[0] == "components" && tokens[1] == "schemas" }
+    }
+
+    /** The schema, or the `$ref`, that a local reference points to: a component, or anything a JSON Pointer reaches. */
+    private fun schemaAt(ref: String): ReferenceOr<Schema> {
+        val name = componentSchemaNameOrNull(ref)
+            ?: return openAPI.pointerTarget(ref, "Schema", "a schema", ::IllegalStateException) { it as? Schema }
+        return openAPI.components.schemas[name] ?: error("Schema $name not found in ${openAPI.components.schemas.keys}.")
+    }
+
+    /**
+     * The names the inline schemas of a component schema are modelled under, by the component as it is named in a
+     * context: found by modelling the component once and recording every inline schema it resolves
+     * ([ScopeImpl.recorder]). The target of a pointer into the component is looked up in it by identity, so a use of
+     * it has the name, and with it the type, the component declares for it.
+     */
+    private val declaredNames: MutableMap<NamingContext.Reference, List<Pair<Schema, NamingContext>>> = mutableMapOf()
+
+    private suspend fun declaredNames(component: String, context: SchemaContext): List<Pair<Schema, NamingContext>> {
+        val reference = componentReference(component, context)
+        declaredNames[reference]?.let { return it }
+        val recorded = mutableListOf<Pair<Schema, NamingContext>>()
+        val scope = ScopeImpl(null, emptySet(), recorder = recorded, discovering = true)
+        @Suppress("RETURN_VALUE_NOT_USED")
+        with(scope) {
+            ReferenceOr.schema(component).resolve(NamingContext(reference, emptyList()), reference.context) { inner, resolved ->
+                engine.transform(inner, this@Registry, resolved, reference.context, true)
+            }
+        }
+        declaredNames[reference] = recorded
+        return recorded
+    }
+
+    /**
+     * The name the schema [target], at the end of the pointer [tokens], is modelled under where it is declared, or
+     * why it has none that a use of it can refer to ([PointerUse.unshared]).
+     */
+    private suspend fun declaredName(tokens: List<String>, target: Schema, context: SchemaContext): Pair<NamingContext?, String?> {
+        val section = tokens.take(2).toLocalPointer()
+        val component = tokens.take(3).toLocalPointer()
+        if (tokens.firstOrNull() != "components") {
+            return null to "points to a schema inside `${tokens.firstOrNull()}` that generates a type. Sharing the " +
+                "type of an operation is not supported yet."
+        }
+        if (section != "#/components/schemas") {
+            return null to "points to a schema inside $component that generates a type. That type is declared by every " +
+                "operation that uses the component, so there is no one type to share: not supported yet."
+        }
+        // The item of a component that is a list is renamed after it is modelled ([collection]).
+        val name = if (tokens.getOrNull(3) == "items") null
+        else declaredNames(tokens[2], context).firstOrNull { it.first === target }?.second?.takeUnless { it.isTopLevel() }
+        return name to (
+            "points to a schema that generates a type, but not one of its own inside $component (it is merged into " +
+                "another type, or it is the item of a component that is a list): not supported yet."
+            ).takeIf { name == null }
+    }
+
     suspend fun NamingContext.Reference.toModel(): Model =
         ReferenceOr.schema(name).toModel(NamingContext(this, emptyList()), context)
 
@@ -206,10 +281,23 @@ class Registry(
         private val currentAnchor: Pair<NamingContext, Schema>?,
         private val expanding: Set<NamingContext>,
         private val merging: Map<Schema, NamingContext> = emptyMap(),
+        /** The targets of the pointers that are being expanded, by their pointer, with the name they are modelled under. */
+        private val expandingPointers: Map<String, NamingContext> = emptyMap(),
+        /** Records every inline schema that is resolved, with its name ([declaredNames]); `null` beneath a pointer. */
+        private val recorder: MutableList<Pair<Schema, NamingContext>>? = null,
+        /** Whether this is the pass that finds the names a component declares: a pointer is not looked up in it. */
+        private val discovering: Boolean = false,
     ) : Scope {
         override fun registry(): Registry = this@Registry
         override fun expandingMerge(source: Schema, name: NamingContext): Scope =
-            ScopeImpl(currentAnchor, expanding, merging + (source to name))
+            next(currentAnchor, expanding, merging + (source to name))
+
+        /** A scope beneath this one: what is not passed is kept. */
+        private fun next(
+            anchor: Pair<NamingContext, Schema>?,
+            expanding: Set<NamingContext>,
+            merging: Map<Schema, NamingContext>,
+        ): ScopeImpl = ScopeImpl(anchor, expanding, merging, expandingPointers, recorder, discovering)
         override suspend fun ReferenceOr<Schema>.peek(): Schema = when (this) {
             is ReferenceOr.Value<Schema> -> value
             is ReferenceOr.Reference if ref == "#" -> currentAnchor?.second
@@ -261,12 +349,51 @@ class Registry(
             if (ref == "#") return currentAnchor?.second
                 ?: error("Cannot resolve top-level schema without anchor.")
             if (!ref.startsWith("#")) return remoteSchema(ref)
-            val name = ref.schemaName()
-            return when (val nested = openAPI.components.schemas[name]) {
+            return when (val nested = schemaAt(ref)) {
                 is ReferenceOr.Reference -> peek(nested.ref, visited + ref)
                 is ReferenceOr.Value<Schema> -> nested.value
-                null -> error("Schema $name not found in ${openAPI.components.schemas.keys}.")
             }
+        }
+
+        /**
+         * Resolves a `$ref` that is a JSON Pointer to a schema that is no component: the reference is transparent.
+         * A target that is a `$ref` itself is followed, so a pointer to a property that is a component is that
+         * component. Otherwise [peeked], this use of the target, is modelled under the name the target has where it
+         * is declared ([declaredName]), marked as a use ([PointerUse]): the types it generates are the ones its
+         * component declares. A target without such a name is modelled where it is used, which only a schema that
+         * generates no type can be. A pointer to a schema that is being expanded through it is recursive.
+         */
+        private suspend fun <A> ReferenceOr.Reference.resolvePointer(
+            peeked: Schema,
+            name: NamingContext,
+            context: SchemaContext,
+            block: suspend (Scope, ResolvedSchema) -> A,
+        ): A {
+            var targetRef = ref
+            var target = schemaAt(targetRef)
+            // Cycles of aliases failed in [peek] already.
+            while (target is ReferenceOr.Reference) {
+                targetRef = target.ref
+                if (targetRef == "#" || !targetRef.startsWith("#") || componentSchemaNameOrNull(targetRef) != null) {
+                    return copy(ref = targetRef).resolve(name, context, block)
+                }
+                target = schemaAt(targetRef)
+            }
+            val tokens = targetRef.localPointerTokens() ?: error("Schema reference $targetRef is not a JSON Pointer.")
+            // `#/components/schemas/a~1b` is the component `a/b`.
+            if (tokens.size == SchemaPointerSize && tokens.take(2) == listOf("components", "schemas")) {
+                return copy(ref = SchemasPrefix + tokens.last()).resolve(name, context, block)
+            }
+            val pointer = tokens.toLocalPointer()
+            expandingPointers[pointer]?.let { return block(this@ScopeImpl, ResolvedSchema.Recursive(it, peeked)) }
+            val resolved = if (discovering) ResolvedSchema.Value(name, peeked) else {
+                val schema = (target as ReferenceOr.Value<Schema>).value
+                val [declared, unshared] = declaredName(tokens, schema, context)
+                ResolvedSchema.Value(declared ?: name, peeked, PointerUse(ref, unshared))
+            }
+            val nextAnchor = if (peeked.recursiveAnchor == true) Pair(resolved.name, peeked) else currentAnchor
+            val scope = ScopeImpl(nextAnchor, expanding, merging, expandingPointers + (pointer to resolved.name), null, discovering)
+            return block(scope, resolved)
         }
 
         /**
@@ -291,16 +418,17 @@ class Registry(
                     val nextAnchor = if (use.schema.recursiveAnchor == true) Pair(name, use.schema) else currentAnchor
                     merging[use.schema]?.let { return block(this@ScopeImpl, ResolvedSchema.Recursive(it, use.schema)) }
                     val nextMerging = if (use.schema.properties != null) merging + (use.schema to name) else merging
-                    return block(ScopeImpl(nextAnchor, expanding, nextMerging), ResolvedSchema.Value(name, use.schema))
+                    return block(next(nextAnchor, expanding, nextMerging), ResolvedSchema.Value(name, use.schema))
                 }
                 val peeked = use.schema
+                val component = componentSchemaNameOrNull(ref) ?: return resolvePointer(peeked, name, context, block)
                 // `readOnly` or `writeOnly` next to this `$ref` is about the property that holds it: it is left out of
                 // one shape of its parent. Whether the schema referred to has two shapes depends on its own content
                 // (and what it refers to) only, so that a use and the definition of one schema agree on its name.
                 // The context of the use flows on to what is beneath, which has one shape when this has.
                 val contextSpecific = isContextSpecific(ref, peeked)
                 val resolvedRef = if (contextSpecific) context else SchemaContext.Null
-                val reference = NamingContext.Reference(ref.schemaName(), resolvedRef)
+                val reference = NamingContext.Reference(component, resolvedRef)
                 val namingContext = NamingContext(reference, emptyList())
                 val resolved = if (expanding.contains(namingContext)) {
                     ResolvedSchema.Recursive(namingContext, peeked)
@@ -308,14 +436,15 @@ class Registry(
                     ResolvedSchema.Reference(reference, peeked)
                 }
                 val nextAnchor = if (peeked.recursiveAnchor == true) Pair(namingContext, peeked) else currentAnchor
-                block(ScopeImpl(nextAnchor, expanding + namingContext, merging), resolved)
+                block(next(nextAnchor, expanding + namingContext, merging), resolved)
             }
             is ReferenceOr.Value<Schema> -> {
                 // An inline schema is part of the schema that holds it: the context flows through it.
                 val nextAnchor = if (value.recursiveAnchor == true) Pair(name, value) else currentAnchor
                 val merged = merging[value]
                 if (merged != null) return block(this@ScopeImpl, ResolvedSchema.Recursive(merged, value))
-                block(ScopeImpl(nextAnchor, expanding, merging), ResolvedSchema.Value(name, value))
+                recorder?.let { it += value to name }
+                block(next(nextAnchor, expanding, merging), ResolvedSchema.Value(name, value))
             }
         }
 
@@ -354,7 +483,16 @@ class Registry(
     }
 }
 
-fun String.schemaName() = drop("#/components/schemas/".length)
+private const val SchemasPrefix = "#/components/schemas/"
+
+/** The number of tokens of a pointer to a component schema: `components`, `schemas` and its name. */
+private const val SchemaPointerSize = 3
+
+/**
+ * The name of the component schema of a reference `#/components/schemas/<name>`. Any other reference has no name: it
+ * is returned as it is, so a message never shows a reference with its first characters cut off.
+ */
+fun String.schemaName() = if (startsWith(SchemasPrefix)) drop(SchemasPrefix.length) else this
 
 /**
  * Resolve a `ReferenceOr<Schema>` **this will register** the `Schema` according to the `context` as a consumed schema.

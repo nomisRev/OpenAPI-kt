@@ -152,7 +152,7 @@ private fun withMissingPathParameters(
 
 context(ctx: Registry)
 private fun ReferenceOr<Parameter>.resolve(): Parameter =
-    resolveComponent("parameters", ctx.openAPI.components.parameters)
+    resolveComponent("parameters", ctx.openAPI.components.parameters, ctx.openAPI) { it as? Parameter }
 
 
 

@@ -181,7 +181,9 @@ suspend fun ReferenceOr<Schema>.isObjectWithDiscriminator(): Boolean {
         returns(true) implies (this@isObjectWithDiscriminator is ReferenceOr.Reference)
     }
     return when (this) {
-        is ReferenceOr.Reference if peek().isObjectWithDiscriminator(ref.schemaName()) -> true
+        // Only a component is the base of a hierarchy: a JSON Pointer to a schema inside one has no name.
+        is ReferenceOr.Reference if ctx.registry().componentSchemaNameOrNull(ref) != null &&
+            peek().isObjectWithDiscriminator(ref.schemaName()) -> true
         is ReferenceOr.Reference, is ReferenceOr.Value<*> -> false
     }
 }

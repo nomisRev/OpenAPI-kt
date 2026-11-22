@@ -31,6 +31,7 @@ import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.ResolvedSchema
 import io.github.nomisrev.openapi.registry.description
 import io.github.nomisrev.openapi.registry.isNullableModel
+import io.github.nomisrev.openapi.registry.usedThrough
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.transformers.discriminatedSubtypeOrNull
 import io.github.nomisrev.openapi.transformers.nullType
@@ -46,9 +47,13 @@ class SchemaTransformerEngine internal constructor(
         schema: ResolvedSchema,
         context: SchemaContext,
         resolveReference: Boolean = true
-    ): Model =
+    ): Model {
         // `type: [X, "null"]` is `type: X, nullable: true`: normalise it before any pre-check or plugin reads `type`.
-        transformNormalized(ctx, registry, schema.flattenSingleTypeArray(), context, resolveReference)
+        val model = transformNormalized(ctx, registry, schema.flattenSingleTypeArray(), context, resolveReference)
+        // The target of a `$ref` that is a JSON Pointer: the use refers to the types the target declares.
+        val pointer = (schema as? ResolvedSchema.Value)?.pointer ?: return model
+        return model.usedThrough(pointer, registry.openAPI)
+    }
 
     /**
      * `not` excludes values, which no generated type does: reported, for the schema itself and for a member of its

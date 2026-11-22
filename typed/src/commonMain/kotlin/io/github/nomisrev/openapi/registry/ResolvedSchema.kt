@@ -19,12 +19,32 @@ sealed interface ResolvedSchema {
     val isNullable: Boolean
         get() = schema.nullable ?: false
 
-    data class Value(override val name: NamingContext, override val schema: Schema) : ResolvedSchema
+    /**
+     * @property pointer set when the schema is the target of a `$ref` that is a JSON Pointer rather than a component
+     * ([Registry.Scope.resolve]): what is modelled is a use of the target, see [PointerUse].
+     */
+    data class Value(
+        override val name: NamingContext,
+        override val schema: Schema,
+        val pointer: PointerUse? = null,
+    ) : ResolvedSchema
     data class Reference(val reference: NamingContext.Reference, override val schema: Schema) : ResolvedSchema {
         override val name: NamingContext = NamingContext(reference, emptyList())
     }
     data class Recursive(override val name: NamingContext, override val schema: Schema) : ResolvedSchema
 }
+
+/**
+ * A use of a schema through a `$ref` that is a JSON Pointer to it (`#/components/schemas/User/properties/address`),
+ * not a component. The reference is transparent: the use is what the target generates at its own place
+ * ([usedThrough]).
+ *
+ * @property ref the reference, for messages.
+ * @property unshared `null` when the schema is modelled under the name it has where it is declared, so the types it
+ * generates are the ones its component declares, and the use refers to them. Otherwise why there is no such name:
+ * the use can only be a model that generates no type.
+ */
+data class PointerUse(val ref: String, val unshared: String? = null)
 
 /**
  * Type to peek at a schema, and now its origin, without
