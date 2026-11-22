@@ -293,7 +293,8 @@ internal fun Route.flattenedBodyArgumentsOrNull(): List<BodyArgument>? {
 }
 
 private fun flattenedBodyArguments(model: Model.Object): List<BodyArgument> =
-    model.properties.keys.map { BodyArgument.Field(it) } +
+    // An argument is named as the property of `Body` it sets, so two properties of one Kotlin name are told apart alike.
+    model.propertyNames().let { names -> model.properties.keys.map { BodyArgument.Field(it, names[it].unescapeBackticks()) } } +
         listOfNotNull(BodyArgument.Additional.takeIf { model.additionalProperties is Model.Object.AdditionalProperties.Schema })
 
 internal fun countFlattenedBodyOverloadsOrNull(
@@ -394,6 +395,7 @@ private fun buildFlattenedBodyOverload(
     // The `Body` class is rendered in the package of its own naming context, which has the `Optional` its properties use.
     val bodyPackage = context.bodyModel.context.toClassName(context.config).packageName
 
+    val propertyNames = context.bodyModel.propertyNames()
     context.bodyModel.properties.entries.forEach { [propertyName, property] ->
         val paramName = context.arguments.field(propertyName)
         val selectedCase = if (property.isRequired && property.model.isFlattenablePrimitiveUnion()) {
@@ -418,12 +420,12 @@ private fun buildFlattenedBodyOverload(
             }
         }.build()
         parameters += parameter
-        // The property of `Body`, which is named as it always was, takes the argument.
+        // The property of `Body`, which is named as the class names it, takes the argument.
         constructorArgPieces += CodeBlock.of(
             "%L = %L",
-            propertyName.toParamName(),
+            propertyNames[propertyName],
             flattenedBodyValueExpression(
-                propertyName = propertyName,
+                unionSimpleName = propertyNames.typeName(propertyName) ?: propertyName.toPascalCase(),
                 selectedCase = selectedCase,
                 paramName = paramName,
                 methodClassName = context.methodClassName,
@@ -529,14 +531,14 @@ internal fun Route.buildFlattenedBodyOperationBody(
 }
 
 private fun flattenedBodyValueExpression(
-    propertyName: String,
+    unionSimpleName: String,
     selectedCase: Model?,
     paramName: String,
     methodClassName: ClassName,
 ): CodeBlock {
     if (selectedCase == null) return CodeBlock.of(paramName)
     val caseClassName = methodClassName.nestedClass("Body")
-        .nestedClass(propertyName.toPascalCase())
+        .nestedClass(unionSimpleName)
         .nestedClass(selectedCase.flattenedPrimitiveUnionCaseName())
     return CodeBlock.of("%T(%L)", caseClassName, paramName)
 }

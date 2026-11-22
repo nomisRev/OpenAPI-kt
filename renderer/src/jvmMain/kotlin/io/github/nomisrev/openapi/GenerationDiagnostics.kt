@@ -64,8 +64,16 @@ internal fun ApiTree.generationDiagnostics(config: RenderConfig): List<Generatio
         rendered.renamedServerDiagnostics() + rendered.rootClassNameDiagnostics(config) + rendered.propertyOverrideDiagnostics() +
         rendered.typedWarningDiagnostics() +
         rendered.renamedEnumEntryDiagnostics(renderedConfig) +
-        rendered.renumberedUnionCaseDiagnostics(renderedConfig)
+        rendered.renumberedUnionCaseDiagnostics(renderedConfig) +
+        rendered.objects().propertyNameCollisionDiagnostics(renderedConfig)
 }
+
+/** Every object of the models and of the operations of this tree, once: those the classes are generated from. */
+internal fun ApiTree.objects(): List<Model.Object> =
+    buildList<Model> {
+        models.forEach { it.collectModels(this) }
+        collectModels(this)
+    }.filterIsInstance<Model.Object>().distinct()
 
 /**
  * A warning for each union with two cases of one class name, which are numbered so that the code compiles
@@ -113,6 +121,7 @@ private fun Model.collectModels(into: MutableList<Model>) {
     when (this) {
         is Model.Enum -> into += this
         is Model.Object -> {
+            into += this
             properties.values.forEach { it.model.collectModels(into) }
             (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.collectModels(into)
             definitions.forEach { it.collectModels(into) }

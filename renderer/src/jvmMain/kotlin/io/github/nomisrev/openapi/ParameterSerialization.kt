@@ -100,7 +100,7 @@ internal fun CodeBlock.Builder.addPairsCode(
         is Model.Object if resolved.isWrapperOfNonScalar -> {
             val [propertyName, property] = resolved.properties.entries.single()
             if (mayBeNull) beginControlFlow("if (%L != null)", expr)
-            addPairsCode(config, target, name, "$expr.${propertyName.toParamName()}", property.model, false, style)
+            addPairsCode(config, target, name, "$expr.${resolved.propertyNames()[propertyName]}", property.model, false, style)
             if (mayBeNull) endControlFlow()
         }
 
@@ -139,12 +139,13 @@ internal fun CodeBlock.Builder.addPairsCode(
 
         is Model.Object if !resolved.isScalarWrapper -> {
             if (mayBeNull) beginControlFlow("if (%L != null)", expr)
+            val propertyNames = resolved.propertyNames()
             when (style) {
                 Route.Body.FormStyle.FormExploded, Route.Body.FormStyle.DeepObject ->
                     for ([propertyName, property] in resolved.properties) {
                         val pairName =
                             if (style == Route.Body.FormStyle.DeepObject) "$name[$propertyName]" else propertyName
-                        val propertyExpr = "$expr.${propertyName.toParamName()}"
+                        val propertyExpr = "$expr.${propertyNames[propertyName]}"
                         if (property.isOptionalNullable) {
                             // `Optional<T>`: `Absent` and `Null` have no form, `Value` is `T`.
                             val valueName = optionalValueName(propertyExpr)
@@ -327,12 +328,13 @@ private fun objectCode(
         return CodeBlock.of("%L%L%L", templateText(key(name)), templateText(keySeparator), value(v).interpolated())
     }
     val properties = model.properties.entries.toList()
+    val propertyNames = model.propertyNames()
     return if (properties.all { [_, property] -> !property.model.isNullable && property.isRequired }) {
-        val pieces = properties.map { [name, property] -> piece(name, property, "$expr.${name.toParamName()}") }
+        val pieces = properties.map { [name, property] -> piece(name, property, "$expr.${propertyNames[name]}") }
         StringCode.Template(CodeBlock.of("%L%L", templateText(prefix), pieces.joinToCode(templateText(separator))))
     } else {
         val pieces = properties.map { [name, property] ->
-            val propertyExpr = "$expr.${name.toParamName()}"
+            val propertyExpr = "$expr.${propertyNames[name]}"
             if (!property.model.isNullable && property.isRequired) {
                 CodeBlock.of("\"%L\"", piece(name, property, propertyExpr))
             } else if (property.isOptionalNullable) {
@@ -373,7 +375,7 @@ internal fun CodeBlock.Builder.addHeaderCode(
         is Model.Object if resolved.isWrapperOfNonScalar -> {
             val [propertyName, property] = resolved.properties.entries.single()
             if (mayBeNull) beginControlFlow("if (%L != null)", expr)
-            val valueExpr = "$expr.${propertyName.toParamName()}"
+            val valueExpr = "$expr.${resolved.propertyNames()[propertyName]}"
             addHeaderCode(config, headerMember, name, valueExpr, property.model, mayBeNull = false, explode)
             if (mayBeNull) endControlFlow()
         }

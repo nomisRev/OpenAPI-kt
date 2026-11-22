@@ -71,9 +71,11 @@ fun Model.Object.toTypeSpec(
     val simpleName = classNameOverride?.simpleName ?: nameOverride ?: className.simpleName
     // When the class is renamed or moved, nested type references still use the old name.
     // Build a corrected ClassName so nested types resolve against the rendered owner.
+    val propertyNames = propertyNames()
     val renderedProperties = properties.map { [jsonName, prop] ->
         renderProperty(
             jsonName = jsonName,
+            paramName = propertyNames[jsonName],
             property = prop,
             config = config,
             originalClassName = className,
@@ -276,7 +278,8 @@ fun Model.Object.toFileSpec(config: RenderConfig): FileSpec {
 internal fun Model.Object.renderedPropertyOrNull(jsonName: String, config: RenderConfig): PropertySpec? {
     val property = properties[jsonName] ?: return null
     val className = context.toClassName(config)
-    return renderProperty(jsonName, property, config, className, className, packageName = className.packageName).property
+    return renderProperty(jsonName, propertyNames()[jsonName], property, config, className, className, packageName = className.packageName)
+        .property
 }
 
 private data class RenderedProperty(
@@ -302,6 +305,8 @@ private data class RenderedAdditionalProperty(
 @Suppress("CyclomaticComplexMethod")
 private fun renderProperty(
     jsonName: String,
+    /** The name of the property among those of its class, [PropertyNames]. */
+    paramName: String,
     property: Model.Object.Property,
     config: RenderConfig,
     originalClassName: ClassName? = null,
@@ -310,7 +315,6 @@ private fun renderProperty(
     externalTypeNames: Map<ClassName, TypeName> = emptyMap(),
     packageName: String = (effectiveClassName ?: originalClassName)?.packageName.orEmpty(),
 ): RenderedProperty {
-    val paramName = jsonName.toParamName()
     val unescapedParamName = paramName.unescapeBackticks()
     val rawTypeName = property.model.toTypeName(config).remapTypeNames(externalTypeNames)
     val remappedTypeName =

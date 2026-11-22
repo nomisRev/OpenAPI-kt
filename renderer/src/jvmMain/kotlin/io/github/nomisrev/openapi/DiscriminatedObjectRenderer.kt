@@ -29,8 +29,9 @@ fun Model.DiscriminatedObject.toTypeSpec(
 ): TypeSpec {
     val className = classNameOverride ?: context.toClassName(config)
     val abstractProperties = consistentAbstractProperties(config, className.packageName)
+    val abstractPropertyNames = propertyNames(this.abstractProperties.keys)
     val renderedAbstractProperties = abstractProperties.map { [jsonName, property] ->
-        renderAbstractProperty(jsonName, property, config, className.packageName)
+        renderAbstractProperty(abstractPropertyNames[jsonName], property, config, className.packageName)
     }
 
     // A case of a base without a mapping that confirms no tag, and its `Default`, have no tags: they check nothing.
@@ -190,26 +191,35 @@ private data class RenderedAbstractProperty(
     val usesUuid: Boolean,
 )
 
+/**
+ * The properties of the base every case declares with the same type and the same Kotlin name, which are members of the
+ * sealed interface. A case names its properties among all of its own ([propertyNames]), so a property of the base can
+ * have another name in a case that declares a property of that Kotlin name itself: it is then a property of each case
+ * only, as one whose type differs is.
+ */
 private fun Model.DiscriminatedObject.consistentAbstractProperties(
     config: RenderConfig,
     packageName: String,
-): Map<String, Model.Object.Property> =
-    abstractProperties.filter { [name, property] ->
+): Map<String, Model.Object.Property> {
+    val names = propertyNames(abstractProperties.keys)
+    val subtypeNames = subtypes.map { it.propertyNames() }
+    return abstractProperties.filter { [name, property] ->
         val expected = property.renderedTypeName(config, packageName)
         subtypes.all { subtype ->
             val subtypeProperty = subtype.properties[name]
             subtypeProperty != null && subtypeProperty.renderedTypeName(config, packageName) == expected
-        }
+        } && subtypeNames.all { it[name] == names[name] }
     }
+}
 
 private fun renderAbstractProperty(
-    jsonName: String,
+    propertyName: String,
     property: Model.Object.Property,
     config: RenderConfig,
     packageName: String,
 ): RenderedAbstractProperty {
     val typeName = property.renderedTypeName(config, packageName)
-    val propertySpec = PropertySpec.builder(jsonName.toParamName(), typeName)
+    val propertySpec = PropertySpec.builder(propertyName, typeName)
         .addModifiers(KModifier.ABSTRACT)
         .build()
     return RenderedAbstractProperty(propertySpec, typeName.usesExperimentalUuid())

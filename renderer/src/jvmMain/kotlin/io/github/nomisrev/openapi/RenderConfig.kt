@@ -66,6 +66,13 @@ data class RenderConfig(
      * [generateModels] and [generateClient] fill it when it is empty ([withResponseBodyClassNames]).
      */
     val responseBodyClassNames: Map<NamingContext, ClassName> = emptyMap(),
+    /**
+     * The simple names of the inline types of properties that are not named after the JSON name of their property,
+     * by the context of the object and that JSON name: two properties of one object with one Kotlin name (`caller-type`
+     * and `caller_type`) would declare two types of one name ([propertyNames]). [generateModels] and [generateClient]
+     * fill it when it is `null`; it is empty for almost every document.
+     */
+    val propertyTypeNames: Map<NamingContext, Map<String, String>>? = null,
 )
 
 enum class KmpTarget {
@@ -78,8 +85,11 @@ enum class KmpTarget {
  * them), its named models and its path classes. Each is filled once.
  */
 internal fun RenderConfig.withResolvedNames(tree: ApiTree): RenderConfig =
-    withModelClassNames(tree.models).withOptionalTypeName(tree).withNamedModels(tree.models).withPathClassNames(tree)
+    withPropertyTypeNames(tree).withModelClassNames(tree.models).withOptionalTypeName(tree).withNamedModels(tree.models).withPathClassNames(tree)
         .withResponseBodyClassNames(tree).withCheckedModels(tree)
+
+internal fun RenderConfig.withPropertyTypeNames(tree: ApiTree): RenderConfig =
+    if (propertyTypeNames != null) this else copy(propertyTypeNames = tree.objects().propertyTypeNames())
 
 internal fun RenderConfig.withCheckedModels(tree: ApiTree): RenderConfig =
     if (checkedModels.isNotEmpty()) this

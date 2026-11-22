@@ -8,8 +8,15 @@ import io.github.nomisrev.openapi.routes.Route
  * bodies, and the properties or fields a body is flattened into.
  */
 internal sealed interface BodyArgument {
-    /** A property of a flattened inline JSON body, or a form or multipart field: named after its [wireName]. */
-    data class Field(val wireName: String) : BodyArgument
+    /**
+     * A property of a flattened inline JSON body, or a form or multipart field: named after its [wireName]. [wanted] is
+     * the name it has when no other argument has it: the name of the property in the class of a flattened body
+     * ([propertyNames]), which is not always the one its wire name alone gives it.
+     */
+    data class Field(
+        val wireName: String,
+        val wanted: String = wireName.toParamName().unescapeBackticks(),
+    ) : BodyArgument
 
     /** The request body, `body`, then `requestBody`. */
     data object Payload : BodyArgument
@@ -98,10 +105,10 @@ private sealed class Slot(val wanted: String) {
     }
 
     class Param(val input: Route.Input) : Slot(input.name.toParamName().unescapeBackticks())
-    class Field(val wireName: String) : Slot(wireName.toParamName().unescapeBackticks())
+    class Field(val wireName: String, wanted: String) : Slot(wanted)
 }
 
-private fun String.escaped(): String = if (isValidParamName()) this else "`$this`"
+internal fun String.escaped(): String = if (isValidParamName()) this else "`$this`"
 
 private fun String.upperFirst(): String = replaceFirstChar(Char::uppercase)
 
@@ -122,7 +129,7 @@ private fun String.upperFirst(): String = replaceFirstChar(Char::uppercase)
  */
 internal fun Route.operationArguments(body: List<BodyArgument> = emptyList()): OperationArguments {
     val params = parameters.filter { it.input != Parameter.Input.Path }.map { Slot.Param(it) }
-    val fields = body.filterIsInstance<BodyArgument.Field>().map { Slot.Field(it.wireName) }
+    val fields = body.filterIsInstance<BodyArgument.Field>().map { Slot.Field(it.wireName, it.wanted) }
 
     // Spell the symbols of parameters that would collide.
     for (group in params.groupBy { it.name }.values.filter { it.size > 1 }) {

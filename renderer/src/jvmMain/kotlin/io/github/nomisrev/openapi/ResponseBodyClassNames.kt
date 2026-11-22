@@ -92,7 +92,7 @@ internal fun NamingContext.responseBodyClassName(config: RenderConfig): ClassNam
         "A reference points into the body of the response ${body.status} (${body.mediaType}) of ${path.method.value} " +
             "/${path.segments.joinToString("/") { it.name }}, for which that operation declares no type of its own."
     }
-    return nested.drop(1).fold(declared) { owner, next -> owner.nestedClass(sanitizeSimpleName(next.toSimpleName())) }
+    return (1 until nested.size).fold(declared) { owner, index -> owner.nestedClass(sanitizeSimpleName(simpleNameAt(index, config))) }
 }
 
 private fun Route.pointedResponseBodies(): List<PointedResponseBody> {

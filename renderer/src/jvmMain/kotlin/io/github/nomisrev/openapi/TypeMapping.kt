@@ -70,7 +70,7 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
             // Unique among the schemas of the rendered tree, see [modelClassNames]; the schema's own name without one.
             val baseName = config.modelClassNames[root.name to root.classNameSuffix(config)]
                 ?: (root.name.toPascalCase() + root.classNameSuffix(config))
-            val simpleNames = listOf(baseName) + nested.map { it.toSimpleName() }
+            val simpleNames = listOf(baseName) + nested.indices.map { simpleNameAt(it, config) }
             className(config.modelPackage.toPackageName(), simpleNames)
         }
 
@@ -86,7 +86,7 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
             val rootSegmentNames = (nodeNames ?: segmentNames).ifEmpty { listOf("Root") }
             val methodName = root.method.value.lowercase().replaceFirstChar { it.uppercase() }
             val simpleNames = rootSegmentNames.toMutableList()
-            nested.forEach { nestedContext ->
+            nested.forEachIndexed { index, nestedContext ->
                 when (nestedContext) {
                     NamingContext.RouteBody -> {
                         simpleNames.add(methodName)
@@ -102,7 +102,7 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
                     NamingContext.AdditionalProperties,
                     is NamingContext.Definition,
                     is NamingContext.DiscriminatedObjectCase,
-                    is NamingContext.ObjectProperty,
+                    is NamingContext.ObjectProperty -> simpleNames.add(simpleNameAt(index, config))
                     is NamingContext.RouteParam,
                     is NamingContext.UnionCase -> simpleNames.add(nestedContext.toSimpleName())
                 }
@@ -110,6 +110,19 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
             className(config.apiPackage.toPackageName(), simpleNames)
         }
     }
+
+/**
+ * The simple name of the type at [index] of the nested contexts: [toSimpleName], unless it is the inline type of a
+ * property that has the Kotlin name of another property of its object ([RenderConfig.propertyTypeNames]).
+ */
+internal fun NamingContext.simpleNameAt(index: Int, config: RenderConfig): String {
+    val step = nested[index]
+    val renamed = config.propertyTypeNames
+    if (step is NamingContext.ObjectProperty && !renamed.isNullOrEmpty()) {
+        renamed[NamingContext(head, nested.take(index))]?.get(step.name)?.let { return it }
+    }
+    return step.toSimpleName()
+}
 
 internal fun NamingContext.Nested.toSimpleName(): String =
     when (this) {
