@@ -1,7 +1,8 @@
 # Completing the union deserializers: a check per type instead of trying cases
 
 **Status:** decided 2026-11-22 (see Decisions). Slice 1 (the checks, used by no union yet) is in `9de4a448`, see
-"Slice 1 results". Follows `design-deterministic-union-deserializers.md` (slices 1 to 5).
+"Slice 1 results". Slice 2 (the cases are asked where the decision does not tell them apart) is in `68468a17`, see
+"Slice 2 results". Follows `design-deterministic-union-deserializers.md` (slices 1 to 5).
 **Scope:** how a generated `oneOf` / `anyOf` serializer selects its case where the decision tree is not exact.
 
 ## Where the unions stand
@@ -159,3 +160,102 @@ generated. Fixed in the commit after (`RenderConfig.checkedClassNames`: a class 
 schema is checked), and re-checked with `--filter intellifi.nl`. With the first definition of exact, 5,312 of the
 7,473 unions are not exact, and 9,869 models are checked. No compile error is in a generated check otherwise: the
 checks compile for 1,377 documents.
+
+## Slice 2 results (2026-11-22, `68468a17`)
+
+Where `deserialize` tried the cases in turn, decoded a format case in a `try`, or decoded one of several cases that the
+analysis takes to admit the same values, it now asks the cases whether they admit the whole value and decodes the first
+that does, once (`DecisionRenderer.ask`). No generated deserializer decodes a case to see whether it throws: a test
+scans every golden for it, and the integration clients have none. `attemptDeserialize` is still generated as a helper
+and has no caller.
+
+```kotlin
+// Stage: oneOf [Draft {status?: enum [a, b]}, Final {status?: enum [b, c]}], before (R1)
+return CaseDraft(json.decodeFromJsonElement(Draft.serializer(), value))
+
+// after: `c` is a Final; `b` and `{}` stay the Draft; `z` is the error of Draft
+return when {
+  admitsDraft(value, json) -> CaseDraft(json.decodeFromJsonElement(Draft.serializer(), value))
+  admitsFinal(value, json) -> CaseFinal(json.decodeFromJsonElement(Final.serializer(), value))
+  else -> CaseDraft(json.decodeFromJsonElement(Draft.serializer(), value))
+}
+
+// Problem: `errors` is string[] or Cause[], `note` a string or an integer; an empty `errors` (R4)
+null -> when {
+  admitsSimple(value, json) -> CaseSimple(...)
+  admitsDetailed(value, json) -> CaseDetailed(...)
+  else -> CaseSimple(...)
+}
+
+// Stamp: oneOf [date-time, uuid, string], which was two nested `try`s
+admitsInstant(value, json) -> CaseDateTime(...)
+admitsUuid(value, json) -> CaseUuid(...)
+else -> CaseString(...)
+```
+
+- **Who is asked, and in which order.** The cases the decision below that point can select, in the order its checks
+  ask (`UnionDecision.candidates()`): a member of an enum before any string, an integer before a number, a format
+  before any string, a key before the object without it, the selected of the cases that admit the same values before
+  the others, a fallback last. `deserializationPriority` is not used for it.
+- **Cases that admit the same values** (`Ambiguous`): the selected one is asked first, so a value they do share is
+  read as before, with its warning. Cases that read such a value alike (identical shapes, or another plus optional
+  properties the value does not have) are not asked: the selected one is decoded as it is.
+- **A part that the cases read alike** (`null` or an empty array in a property, an absent optional property): the case
+  the decision selects for it is asked first, then the others that read it alike (`select`). At the value itself (an
+  empty array, `null`) nothing is asked.
+- **A value no case admits:** the selected case is decoded, for its own error. Where the decision selects none (the
+  cases were tried in turn before), a `UnionSerializationException`: `expected a value that one of [CaseText,
+  CaseCount] admits`, with empty `errors`.
+- **`Limit`** is removed from `UnionDecision`. The analysis still stops below three levels, at a model that refers to
+  itself and at the values of a map with properties; the cases are then `Ambiguous`, their warning says that they *may*
+  admit the same values, and the generated code asks them, which tells them apart whenever they do differ.
+- **`UnionDecision.isExact`** is narrowed to the kind and a tag: an enum, the shape of a number and a format may be
+  rendered as asking, and a format always is, so the cases of those unions are checked too. A union of only
+  primitives has no class with a check, and its file set still needs `Admits.kt`.
+
+Behaviour that changed:
+
+- A value that only a case other than the selected one admits is that case, where it was the error of the selected one.
+- A value no case admits, among cases that were tried in turn, is one error that names the cases asked; it listed the
+  error of every case before.
+- Under a lenient `Json` (Ktor's `json()`), a string reads a number. Where the decision selects no case, the first
+  case asked that admits the value reads it: `{"errors": [], "note": 5}` is `Simple` with `note = "5"`, as a `String`
+  property reads `5` with that `Json`. Under the default `Json` it is `Detailed`. A test pins both.
+
+Proof: `UnionAdmitsSpec` and `UnionDecisionSpec` in `typed`; the golden `client/union-decision-asked` with
+`UnionDecisionAskedRuntimeTest` (the default `Json` and Ktor's `json()` through a `MockEngine`), which also compares
+the check of each of these unions with its serializer under the ten configurations.
+
+Not changed, and seen while testing: `float | double` are taken to read a number alike, so a number beyond the range
+of a `Float` is the error of the `float` case.
+
+Integration clients: 24 files change (github.com and openai: the unions of slice 2's shapes, and `Admits.kt`). The
+round-trip baselines do not change.
+
+Census at `68468a17` (1,548 documents; 1,378 compile, 48 fail, 2 time out, 119 not run), compared with the run of
+slice 1: intellifi.nl compiles again (the fix after slice 1), no other document changes its outcome, and the warnings
+are the same. No generated source calls `attemptDeserialize`. 5,628 of the 7,473 unions are not exact, and 9,957
+models have a check.
+
+## Measurements
+
+`exploration/src/main/kotlin/DecodeBench.kt` (`cea28d1b`) writes one JSON value per component schema of a document
+(every property, three levels deep, one case of each union in turn), keeps those the models of the generator before
+the change decode, and times one pass of `Json.decodeFromString` over all of them with the models of each generator:
+the minimum of 40 rounds after a warm-up of 40. github.com is the integration client; microsoft.com:graph is
+generated by the census worker with a heap of 24 GB (it runs out of memory with the census's 1 GB) and only its model
+package is compiled, because the name of one class file of its client package is longer than the file system allows.
+Of graph's 1,403 schemas, 996 have a sample that decodes.
+
+| | github.com | microsoft.com:graph |
+| --- | ---: | ---: |
+| Generated sources before (`b6b0688d`) | 3.51 MB, 589 files | 55.45 MB, 1,463 files (models 11.35 MB) |
+| after slice 1 | 3.68 MB (+4.6%), 201 checks | |
+| after slice 2 | 3.68 MB (+4.7%) | 59.76 MB (+7.8%; models 15.66 MB, +38%), 5,752 checks |
+| Compiled classes before | 93.1 MB | 294.6 MB (models) |
+| after slice 2 | 93.9 MB (+0.9%) | 309.6 MB (+5.1%) |
+| One pass of decoding before | 3.3 ms (524 payloads, 538 kB) | 1.6 ms (996 payloads, 125 kB) |
+| after slice 2 | 3.3 ms | 1.6 ms |
+
+After slice 2 the time does not change: the unions of these two documents are decided by a key or next to a free-form
+case, which slice 3 changes. That is where the cost of the checks shows, and where the fast path can end.
