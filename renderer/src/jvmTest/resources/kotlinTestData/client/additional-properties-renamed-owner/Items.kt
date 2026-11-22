@@ -1,0 +1,84 @@
+package io.github.nomisrev.render.test.client.additional.properties.renamed.owner
+
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.plugins.ResponseException
+import io.ktor.client.request.post
+import kotlin.OptIn
+import kotlin.String
+import kotlin.collections.List
+import kotlin.collections.Map
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+
+public class Items internal constructor(
+  private val __client: HttpClient,
+) {
+  public val post: Post = Post(__client)
+
+  public class Post internal constructor(
+    private val __client: HttpClient,
+  ) {
+    public suspend operator fun invoke(): List<X> {
+      val response = __client.post("items")
+      if (response.status.value != 200) throw ResponseException(response, "")
+      return response.body()
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @KeepGeneratedSerializer
+    @Serializable(with = X.Serializer::class)
+    public data class X(
+      @EncodeDefault(EncodeDefault.Mode.NEVER)
+      public val x: String? = null,
+      public val additional: Map<String, AdditionalProperties>? = null,
+    ) {
+      @OptIn(ExperimentalSerializationApi::class)
+      @Serializable
+      public data class AdditionalProperties(
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        public val a: String? = null,
+      )
+
+      public object Serializer : KSerializer<X> {
+        override val descriptor: SerialDescriptor = generatedSerializer().descriptor
+
+        override fun serialize(encoder: Encoder, `value`: X) {
+          val json = (encoder as JsonEncoder).json
+          val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
+          val content = mutableMapOf<String, JsonElement>()
+          known.forEach {
+            if (it.key != "additional") {
+              content[it.key] = it.value
+            }
+          }
+          value.additional?.forEach {
+            content[it.key] = json.encodeToJsonElement(AdditionalProperties.serializer(), it.value)
+          }
+          encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
+        }
+
+        override fun deserialize(decoder: Decoder): X {
+          val json = (decoder as JsonDecoder).json
+          val element = decoder.decodeSerializableValue(JsonObject.serializer())
+          val knownNames = setOf("x")
+          val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
+          val additional = (element - knownNames)
+            .mapValues { json.decodeFromJsonElement(AdditionalProperties.serializer(), it.value) }
+            .ifEmpty { null }
+          return known.copy(additional = additional)
+        }
+      }
+    }
+  }
+}

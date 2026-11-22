@@ -235,7 +235,8 @@ internal fun Model.Object.objectAdmits(
     when {
         !keepsAdditional -> clauses += CodeBlock.of("%M(value, json) { key -> %L }", config.helper("admitsKeys"), knownKey("key", known))
         additional != null -> {
-            val values = AdmitsScope(config, bySerializer = true, exact = scope.exact) { it.toTypeName(config) }
+            // The type of the values is named as the class names it, which may be rendered under another name.
+            val values = AdmitsScope(config, bySerializer = true, exact = scope.exact, typeOf = scope.typeOf)
             additional.admitsOrNull("entry.value", values)?.let { check ->
                 clauses += CodeBlock.of("value.all { entry -> %L || %L }", knownKey("entry.key", known), check)
             }

@@ -83,7 +83,7 @@ fun Model.Object.toTypeSpec(
             packageName = className.packageName,
         )
     }
-    val additionalProperty = renderAdditionalProperty(config)
+    val additionalProperty = renderAdditionalProperty(config, className, effectiveClassName, externalTypeNames)
     val allProperties = renderedProperties + listOfNotNull(additionalProperty?.rendered)
     val isValueClass = isTransparentWrapper && allProperties.size == 1 && additionalProperty == null
     // A value class is its bare value on the wire, so it has no object to put a tag in.
@@ -290,7 +290,8 @@ private data class RenderedProperty(
 private sealed interface AdditionalPropertyKind {
     data object Json : AdditionalPropertyKind
 
-    data class Typed(val valueType: Model) : AdditionalPropertyKind
+    /** [serializer] names the serializer of [valueType] as the rendered class refers to that type. */
+    data class Typed(val valueType: Model, val serializer: CodeBlock) : AdditionalPropertyKind
 }
 
 private data class RenderedAdditionalProperty(
@@ -378,7 +379,12 @@ private fun renderProperty(
     return RenderedProperty(jsonName, parameter, property, typeName.usesExperimentalUuid(), omitWhenUnset)
 }
 
-private fun Model.Object.renderAdditionalProperty(config: RenderConfig): RenderedAdditionalProperty? =
+private fun Model.Object.renderAdditionalProperty(
+    config: RenderConfig,
+    originalClassName: ClassName,
+    effectiveClassName: ClassName,
+    externalTypeNames: Map<ClassName, TypeName>,
+): RenderedAdditionalProperty? =
     when (val ap = additionalProperties) {
         is Model.Object.AdditionalProperties.Allowed ->
             if (ap.value) renderJsonObjectAdditionalProperty() else null
@@ -389,7 +395,13 @@ private fun Model.Object.renderAdditionalProperty(config: RenderConfig): Rendere
             renderJsonObjectAdditionalProperty()
 
         is Model.Object.AdditionalProperties.Schema -> {
-            val valueType = ap.value.toTypeName(config)
+            // The inline type of the values is declared in the rendered class, as the types of the properties are
+            // (`renderProperty`): when the class is rendered under another name, it is named there.
+            val rawValueType = ap.value.toTypeName(config).remapTypeNames(externalTypeNames)
+            val valueType =
+                if (originalClassName != effectiveClassName)
+                    rawValueType.remapNestedClassName(originalClassName, effectiveClassName)
+                else rawValueType
             val typeName = MapType.parameterizedBy(STRING, valueType).copy(nullable = true)
             val parameter = ParameterSpec.builder("additional", typeName)
                 .defaultValue(CodeBlock.of("null"))
@@ -399,7 +411,10 @@ private fun Model.Object.renderAdditionalProperty(config: RenderConfig): Rendere
                 .build()
             RenderedAdditionalProperty(
                 RenderedProperty("additional", parameter, property, typeName.usesExperimentalUuid()),
-                AdditionalPropertyKind.Typed(ap.value)
+                AdditionalPropertyKind.Typed(
+                    ap.value,
+                    ap.value.serializerCode(config, originalClassName, effectiveClassName, externalTypeNames),
+                )
             )
         }
     }
@@ -513,7 +528,7 @@ private fun serializerSerializeCode(
                     beginControlFlow("value.additional?.forEach")
                     addStatement(
                         "content[it.key] = json.encodeToJsonElement(%L, it.value)",
-                        additionalPropertyKind.valueType.serializerCode(config)
+                        additionalPropertyKind.serializer
                     )
                     endControlFlow()
                 }
@@ -556,7 +571,7 @@ private fun serializerDeserializeCode(
                         .indent()
                         .addStatement(
                             ".mapValues { json.decodeFromJsonElement(%L, it.value) }",
-                            additionalPropertyKind.valueType.serializerCode(config)
+                            additionalPropertyKind.serializer
                         )
                         .addStatement(".ifEmpty { null }")
                         .unindent()
