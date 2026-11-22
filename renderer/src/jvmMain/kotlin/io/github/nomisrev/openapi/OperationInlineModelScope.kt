@@ -345,10 +345,18 @@ private fun Model.collectionItemCandidateOrNull(
     }
 }
 
+/** Like `MAX_CODE_LENGTH` of the names of union cases: a longer name is no name to read, and soon no file name. */
+private const val MaxJoinedNameLength = 90
+
+/**
+ * The name of the inline object of the items of an array: its properties (`IdAndName`). The class is a class file
+ * named after it and every class around it, which a file system limits to 255 bytes, so the joined names of many
+ * properties are not used: the object then has the name of its place, as one without properties has.
+ */
 private fun Model.Object.collectionItemSimpleName(config: RenderConfig): String =
     properties.keys
         .joinToString(separator = "And") { it.toPascalCase() }
-        .takeIf(String::isNotBlank)
+        .takeIf { it.isNotBlank() && it.length < MaxJoinedNameLength }
         ?: context.toClassName(config).simpleName
 
 private fun Model.Collection.responseCollectionItemGroupingKey(config: RenderConfig): Pair<String, String>? {
