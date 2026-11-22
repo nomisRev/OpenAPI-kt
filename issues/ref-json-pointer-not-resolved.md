@@ -19,6 +19,23 @@ Still to do, decided the same day:
 - A response body inside `paths` that generates a type (shape B1): when it is the target of a reference it becomes a body class of its own in the operation that has it (`Response.OkBody`, with `Ok(value: OkBody)`), and the reference uses `Users.Id.Get.Response.OkBody`; with one response it is `Users.Id.Get.Response`.
 - `definitions` / `$defs` (shape A2): a definition is a class nested in the schema that holds it, named after its key (`User.Address`), numbered when a property's class has that name; a definition nothing refers to generates nothing. The parser has to keep both keywords.
 
+Done in `0af4488f`: both rules above. A pointed response body is named through `NamingContext.Nested.ResponseBody`; the renderer maps it to the class the operation declares (`ResponseBodyClassNames.kt`). `definitions` and `$defs` are kept by the parser (`Schema.definitions`, `Schema.defs`) and held by `Model.Object.definitions`. Proved by `SchemaDefinitionsTest` in the parser, 13 more tests in the typed `JsonPointerReferenceSpec`, `JsonPointerResponseBodySpec` and `JsonPointerDefinitionsSpec` in the renderer (goldens `client/json-pointer-response-body`, `client/json-pointer-definitions`) and their MockEngine runtime tests.
+
+The 35 documents that have a pointer reference or a `definitions` keyword, generated and compiled one by one at `0af4488f`:
+
+- 19 compile, among them the four codat.io documents, exlibrisgroup.com:tasklists and surevoip.co.uk.
+- 2 generate and fail to compile on other causes: vtex.local:Profile-System (`issues/property-name-equals-nested-class-name.md`, `{fieldName}`) and linode.com (an import of `TaggedCaseSerializer` that is not generated; not reduced).
+- 1 fails while files are written: [3c0f694afc91bc4ac5f6] (KYC API), `NoSuchElementException: Char sequence is empty` in KotlinPoet, an empty name; it stopped in typed before and is not reduced.
+- 1 stops in parse where it stopped in typed: codat.io:accounting [b9bd8fafae2703b4c19c], whose `Item.definitions.itemType` is `{ "type": { description, enum, type } }`: `Schema.Type can only be a string or an array`.
+- 11 stop in typed: a request body inside `paths` (digitalocean.com, fulfillment.com, enode.io, opensuse.org:obs), the two undecided shapes below, a pointer that walks through a `$ref` ([f2241f987ecc68b32e34]; a `$ref` on the way is not followed), a schema `$ref` to a Response (rumble.run, rev.ai), and one on `issues/form-urlencoded-non-object-body.md`.
+- microsoft.com:graph generates its 1,464 files in 1.5 GB as before.
+
+Open decision: a request body inside `paths` that generates a type. A single inline object body is flattened into arguments and its `Body` class is internal, so there is no public class to share. Options: do not flatten a body that is a target (`invoke(body: Body)`); keep the flattened overload and add one taking a public `Body`; keep failing.
+
+Interpreted, not decided: a body with only a nested target keeps its case, so the reference is `Projects.Get.Response.Ok.Owner`, a class nested in a case of another operation's result.
+
+Fails as an exception and not as a diagnostic, untested: a reference into an operation that is expanded per enum path value, into an operation the renderer drops, or into a body the operation declares no class for.
+
 Not decided, each stops with the full message:
 
 - A final target that is an inline `allOf` member or the item of a component that is a list: it generates no class of its own.
