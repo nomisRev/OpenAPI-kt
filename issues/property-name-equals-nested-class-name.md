@@ -6,6 +6,47 @@
 **Impact:** 5 of 1,547 documents fail to compile (vtex.local:Search-API, edrv.io, meraki.com, getpostman.com, alertersystem.com). At least 4 more have the construct and fail before compilation (mist.com, probely.com, box.com, vtex.local:Profile-System).
 **Source spec valid:** yes — property names may start with a digit or a symbol.
 
+## Status on 2026-11-23
+
+Still reproduces at `8383c7f1`. One more document reaches it; it was stopped by an error diagnostic until `347f754e` and is listed under "Construct present" below:
+
+- box.com [4f89bc9851d389307c20]: `components.schemas.Classification.properties.$template` = `{type: string, enum: ["securityClassification-6VMVochwUWo"]}`. `model/Classification.kt:34` `public val template: template? = null` and `:49` `public enum class template`. Its only 2 errors (full run on 2026-11-23).
+
+New variant: the inline type is an enum, where the reports so far had objects, arrays of objects and a union. `<scratchpad>/repro/exposed/property-name-dollar-prefix-inline-enum.json` (run 2026-11-23, `diagnostics: []`, `compile exit 1`):
+
+```json
+{"openapi":"3.0.2","info":{"title":"t","version":"1"},
+ "paths":{"/p":{"get":{"responses":{"200":{"description":"ok","content":{"application/json":{"schema":{"$ref":"#/components/schemas/C"}}}}}}}},
+ "components":{"schemas":{"C":{"type":"object","properties":{
+   "$template":{"type":"string","enum":["a"]}}}}}}
+```
+
+```kotlin
+@Serializable
+public data class C(
+  @SerialName("${'$'}template")
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  public val template: template? = null,
+) {
+  @Serializable
+  public enum class template(public val `value`: String) { @SerialName("a") A("a"), ; }
+}
+```
+
+```
+model/C.kt:15:14: error: conflicting declarations:
+model/C.kt:18:21: error: conflicting declarations:
+```
+
+What `73efacb2` (`issues/property-kotlin-name-collisions.md`) changed and did not: the properties of a class are now named together (`propertyNames`, `renderer/.../PropertyNames.kt:56-94`), and an inline type is renamed when two properties' types would share a name (`:78-86`). That allocator compares properties with properties and types with types. It still does not compare a property's name with the names of the types nested in the class, which is the guard this report asks for, and for a class without two properties of one Kotlin name it returns before doing anything (`:59`, `if (groups.isEmpty()) return PropertyNames.None`).
+
+Line references under "Root cause", as of `8383c7f1`:
+
+- the nested class name: `NamingContext.ObjectProperty -> name.toPascalCase()` is `TypeMapping.kt:130` (was `:109`), reached through `simpleNameAt` (`:119-126`); `sanitizeSimpleName` is `TypeMapping.kt:149-152` (was `:126-129`);
+- the property name: `toParamName()` is still `NamingUtils.kt:39`; the call is now `PropertyNames.get` (`PropertyNames.kt:22`, `names[jsonName] ?: jsonName.toParamName()`), not `ObjectRenderer.kt:312`.
+
+Total now 7 failing on it (the six of 2026-11-22 were not re-run).
+
 ## Status on 2026-11-22
 
 Still reproduces, on the reduced spec and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted.

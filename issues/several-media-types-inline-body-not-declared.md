@@ -6,6 +6,68 @@ Found 2026-11-22 (census `exploration/build/census-2026-11-22-exact`, at `5e51e3
 
 Stage: compile. 2 of 1,547 documents (influxdata.com, mist.com). When a request body has several media types, every media type gets an `invoke` overload typed with the context name `<Method>.Body`, but the declarations are computed from the default body alone and by the rules of the single-body rendering. Two variants: (A) the default JSON body is an inline union, which the single-body rendering never names; (B) an inline object sits under a media type that is not the default. In both, `Post.Body` is referenced and not declared. The source documents are valid. `issues/form-body-inline-types-missing-next-to-json.md` (open) describes the same "only the default body declares" decision for form bodies; it does not cover a `SetBody` or a union.
 
+## Status on 2026-11-23
+
+Still reproduces at `8383c7f1`; no fix was attempted. Two more documents fail on variant A, both stopped by an error diagnostic until `347f754e` (the census at `065d42f1` lists them as "not reduced yet"):
+
+- here.com:tracking [bb102d0ca827a9fb1bf0]: `POST /bulkjobs/v4/deviceUploads`, `application/json` = `oneOf` of two arrays (each an array of an inline `oneOf` of objects) next to `text/csv` = string. `api/Bulkjobs.kt:72` `body: Post.Body`, `:88` the `setBody` cascade. Its only 2 errors (full run on 2026-11-23).
+- gerermesaffaires.com [37d0bed704388e1f57cc]: 15 operations whose body is a `$ref` to `components.requestBodies` with `application/json` = `oneOf` of two inline objects next to `multipart/form-data` (for example `POST /spaces/{spaceId}/folders/{id}/bank-statements`, `api/Spaces.kt:6491` `invoke(body: Post.Body)`). 15 of its 38 errors; the other 23 are multipart fields of operations with a JSON body next to a multipart body (24 operations have both), `issues/form-body-inline-types-missing-next-to-json.md`. The message here is not `unresolved reference`: it is `'public' function exposes its 'internal' parameter type 'Body'`, in all 15. The file has a `Spaces.Post` (`POST /spaces`, `Spaces.kt:165`) with an `internal data class Body` (`:210`, its flattened body), and the 15 operations are nested inside `Spaces`; that `Post.Body` resolves to it is inferred from the message, not traced in the compiler. So next to an unrelated enclosing `Post` the undeclared name can resolve to a wrong class; here its visibility stops the compile.
+
+New in these documents: the cases of the union are not `$ref`s. They are declared (step "Variant A" below: `directInlineTypeSpecs` declares the cases), the union itself is still not.
+
+`<scratchpad>/repro/exposed/body-union-with-array-of-inline-union.json` (the here.com shape, reduced; run 2026-11-23, `diagnostics: []`, `compile exit 1`):
+
+```json
+{"openapi":"3.0.0","info":{"title":"t","version":"1"},
+ "paths":{"/p":{"post":{"requestBody":{"content":{"application/json":{"schema":{
+   "oneOf":[{"type":"array","items":{"type":"integer"}},
+     {"type":"string"}]}},"text/csv":{"schema":{"type":"string"}}}},
+   "responses":{"204":{"description":"ok"}}}}}}
+```
+
+```kotlin
+public suspend operator fun invoke(body: Post.Body? = null) { ... contentType(ContentType.Application.Json); setBody(body) ... }
+public suspend operator fun invoke(body: String? = null) { ... contentType(ContentType("text", "csv")) ... }
+```
+
+```
+api/P.kt:19:51: error: unresolved reference 'Body'.
+api/P.kt:22:9: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+```
+
+With the `text/csv` entry removed the same union compiles (the first spec tried, a union of an array of an inline union and a string under `application/json` alone).
+
+`<scratchpad>/repro/exposed/several-media-inline-union-next-to-multipart.json` (the gerermesaffaires.com shape; run 2026-11-23, `diagnostics: []`, `compile exit 1`): `application/json` = `oneOf` of two inline objects `{a}` and `{b}`, `multipart/form-data` = an object with an inline enum `kind` and an inline object `meta`.
+
+```kotlin
+public suspend operator fun invoke(body: Post.Body) { ... }
+public suspend operator fun invoke(kind: Post.Body.Kind? = null, meta: Post.Body.Meta? = null) { ... }
+public data class A(...)      // the cases of the union are declared in Post
+public data class B(...)
+// no Body, no Kind, no Meta
+```
+
+```
+api/P.kt:34:51: error: unresolved reference 'Body'.
+api/P.kt:37:9: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+api/P.kt:42:51: error: unresolved reference 'Body'.
+api/P.kt:42:81: error: unresolved reference 'Body'.
+api/P.kt:46:33: error: unresolved reference 'value' on receiver of type 'Any'.
+```
+
+Lines 34 and 37 are this report, lines 42 and 46 are the form-body report: one operation shows both.
+
+Line references under "Root cause", as of `8383c7f1` (the decisions are unchanged):
+
+- the several-bodies branch: `ClientRendererOperations.kt:289-311` (was `:275-311`);
+- the argument type of an `OverloadedBody`: `ClientRendererOperations.kt:915-920`, `type.toTypeName(config)` at `:919` (was `:869`); of a `SetBody`: `:866` (was `:855`);
+- `overloadedBody = body?.defaultOrNull() as? OverloadedBody`: `ClientRendererOperations.kt:70`, unchanged;
+- `inlineBodyTypeSpec`: `ClientRendererRequestBody.kt:579-600`, `is Route.Body.OverloadedBody -> null` at `:586` (was `:583`), `defaultOrNull()` at `:585` (was `:582`);
+- `directInlineTypeSpecs`: `ClientRendererRequestBody.kt:670` (was `:667-685`);
+- `defaultOrNull`: `typed/.../routes/Route.kt:185-197` (was `:163-175`); the union becomes an `OverloadedBody` at `typed/.../routes/RequestBody.kt:194-204` (was `:190-200`).
+
+Total now 4 (influxdata.com and mist.com were not re-run on 2026-11-23).
+
 ## Reproducer
 
 All re-run with `run.sh` on 2026-11-22.

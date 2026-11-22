@@ -254,6 +254,21 @@ telnyx.com; not reduced yet). Of the 16 that left typed, 12 compile, 2 fail to c
 vtex.local:Profile-System), codat.io:accounting stops in parse and one (KYC API) fails while files are written.
 The tables below carry the counts of the census at `c366f1b5`, with the fixes noted per row.
 
+The nine documents that the fixes of 2026-11-22 let get further, each reduced on 2026-11-23 at `8383c7f1` (all valid
+unless said otherwise):
+
+| Report | Cause | Document |
+| --- | --- | --- |
+| [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md) (new) | Two inline parameter enums of one name, each shared by two operations, are both declared in the path class; the sharing key includes the default | atlassian.com:jira |
+| [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md) (new) | A nullable scalar component with `default: null` is a wrapper with `value: Long = null` | telnyx.com |
+| [tagged-union-case-in-operation-helper-not-generated](tagged-union-case-in-operation-helper-not-generated.md) (new) | A tagged union case in an operation extends `TaggedCaseSerializer`, which is generated only when a component needs the helpers file | linode.com |
+| [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md) (new) | A path parameter enum with the member `""` becomes a class with the empty name; KotlinPoet throws while files are written | brex.io |
+| [path-parameter-inline-type-declared-in-own-step-referenced-in-last](path-parameter-inline-type-declared-in-own-step-referenced-in-last.md) (new) | The inline enum of a path parameter is declared in its own step class and referred to under the last step's class | opensuse.org:obs |
+| [schema-type-keyword-not-a-string-or-array](schema-type-keyword-not-a-string-or-array.md) (new) | A `type` keyword that is an object fails the whole document in parse, without a location; the document is invalid | codat.io:accounting |
+| [property-name-equals-nested-class-name](property-name-equals-nested-class-name.md) | `$template` and its inline enum get one name | box.com |
+| [several-media-types-inline-body-not-declared](several-media-types-inline-body-not-declared.md) | An inline union body next to another media type has no declared `Body` | here.com:tracking, gerermesaffaires.com |
+| [form-body-inline-types-missing-next-to-json](form-body-inline-types-missing-next-to-json.md) | The inline types of a multipart body next to JSON are not declared | gerermesaffaires.com |
+
 Every one of the 160 failing documents was then reduced to a root cause: a reduced spec that reproduces, the place in
 the generator, and whether a report existed. Each report below has a `Status on 2026-11-22` section or is new. Counts
 are documents that show the cause; a document can show several.

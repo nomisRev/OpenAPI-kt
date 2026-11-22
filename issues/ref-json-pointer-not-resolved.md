@@ -6,6 +6,12 @@
 **Impact:** 26 of 1,547 documents fail on it (21 as `Schema <pointer> not found in [...]`, 5 as `Reference #/... does not point to a component in #/components/<section>/`); 1 more (enode.io) contains such references but fails in parse first. Every census document that has a `$ref` other than `#/components/<section>/<name>` fails.
 **Source spec valid:** mixed — 25 valid (any JSON Pointer into the document is a legal reference target), 1 invalid (rumble.run points a schema `$ref` at a Response Object).
 
+## Status on 2026-11-23
+
+codat.io:accounting [b9bd8fafae2703b4c19c] stops in parse on an invalid `type` keyword (`issues/schema-type-keyword-not-a-string-or-array.md`). With that one schema repaired by hand (`<scratchpad>/repro/exposed/full/codat-itemtype-patched.json`, run at `8383c7f1`) it stops in typed on the first of the undecided shapes below, a final target that is an inline `allOf` member: `Schema reference #/components/schemas/ModifiedDates/allOf/0 at #/components/schemas/BankStatementAccount/properties/modifiedDate points to a schema that generates a type, but not one of its own inside #/components/schemas/ModifiedDates (it is merged into another type, or it is the item of a component that is a list): not supported yet.` The document has 25 references of the form `.../allOf/0`.
+
+Of the other documents the list below names as not reduced: linode.com is `issues/tagged-union-case-in-operation-helper-not-generated.md`, the KYC API [3c0f694afc91bc4ac5f6] is `issues/path-parameter-enum-empty-value-empty-class-name.md`, and opensuse.org:obs, which reaches compile since `be5b5967`, is `issues/path-parameter-inline-type-declared-in-own-step-referenced-in-last.md`. None of the three is a reference defect.
+
 ## Decided and partly fixed on 2026-11-22 (`c8679ea2`)
 
 Decided by the project owner, replacing the hoisting preferred on 2026-11-16 and decisions 1 to 4 there: the document is not rewritten. A reference is transparent: it is what its target generates, where the target stands, and the same Kotlin type is used at the target and at every reference ("it reflects the actual document, and reusing a type the document explicitly shares is convenient from Kotlin").

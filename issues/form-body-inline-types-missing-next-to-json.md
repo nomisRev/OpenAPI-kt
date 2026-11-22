@@ -6,6 +6,23 @@
 **Impact:** 4 of 1,547 documents (clickmeter.com, microsoft.com:cognitiveservices-Training, remove.bg, smart-me.com). clickmeter also has 2 `conflicting declarations`; all four have other errors from other reports (empty enum name, `url` shadowing, response owner, renamed path class).
 **Source spec valid:** yes — several media types for one request body, each with the same `$ref` schema (OAS 3.0.3 §4.7.13 Request Body Object, `content` map).
 
+## Status on 2026-11-23
+
+Still reproduces at `8383c7f1`; no fix was attempted. One more document, stopped by an error diagnostic until `347f754e`:
+
+- gerermesaffaires.com [37d0bed704388e1f57cc]: 24 operations have `application/json` next to `multipart/form-data`, each through a `$ref` to `components.requestBodies`. The multipart schema is inline (`allOf` of one inline object) and has fields with inline types: the object `Accounting` (with an enum `Workbook` inside), the enums `Type`, `Status`, `Order`, and others. 20 errors `unresolved reference` on arguments typed `Post.Body.<X>` (`api/Spaces.kt:6501` `accounting: Post.Body.Accounting? = null`) and 3 `unresolved reference 'value' on receiver of type 'Any'` cascades (`:7073` `append("Type", type.value)`); 23 of its 38 errors (full run on 2026-11-23). The other 15 are the JSON union of the same operations, `issues/several-media-types-inline-body-not-declared.md`.
+
+This is a multipart body, where the reports so far had form bodies; half 2 of the root cause is the same branch. An inline object field is new: it is sent as `append("Accounting", Json.encodeToString(accounting))` and its class is not declared either. In 15 of the operations the JSON body is an inline `oneOf`, so there is no `Body` class at all; the reference is unresolved at its first step where the both-inline variant below fails at the second.
+
+Reduced: `<scratchpad>/repro/exposed/several-media-inline-union-next-to-multipart.json`, shown in the other report's section of the same date; lines 42 and 46 of its output are this cause.
+
+Line references under "Root cause", as of `8383c7f1`:
+
+- half 1: `formUrlEncoded` names the schema at `typed/.../routes/RequestBody.kt:152` (was `:143`); `formDataToBody` at `:111-120`; the JSON body at `:95`;
+- half 2: `inlineBodyTypeSpec` is `ClientRendererRequestBody.kt:579-600`, the form and multipart branches at `:587-588` (were `:584-585`); `defaultOrNull` is `typed/.../routes/Route.kt:185-197`; the form and multipart argument types are `formData.type.toTypeName(config)` at `ClientRendererOperations.kt:932` and `:944` (were `:882`, `:894`).
+
+Total now 6 (the five of 2026-11-22 were not re-run).
+
 ## Status on 2026-11-22
 
 Still reproduces, on the reduced specs and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted; nothing changed for it.
