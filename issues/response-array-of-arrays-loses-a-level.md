@@ -2,7 +2,7 @@
 
 Found 2026-11-22 (census `exploration/build/census-2026-11-22-exact`, at `5e51e36d`).
 
-**Status:** open
+**Status:** fixed in `b99bb900` on the response side: the type keeps every level (`List<List<A>>`, `List<Map<String, A>>`), proved by `NestedCollectionResponseSpec` and `NestedCollectionResponseRuntimeTest`; vtex.local:Logistics-API now returns `List<List<Response>>`. Left open: the request side (overloaded-body cases) is still untraced, and an item declared nullable appears to lose its `?` on this path (read in the code, no reproducer yet).
 
 Stage: none fails; the client compiles and is wrong. 1 of 1,547 documents generates it (vtex.local:Logistics-API, which fails to compile on another cause); 1 more has the construct and stops in typed (loket.nl). A response `array<array<inline object>>` is returned as `List<A>`. Every wrapper between the outermost array and the inline object or enum is dropped: a third array level, and a map (`array<map<inline object>>`), are lost the same way. There is no diagnostic, and decoding a real response fails at run time. The construct is valid. Found as a side observation while tracing `issues/response-collection-inline-element-not-declared.md`.
 

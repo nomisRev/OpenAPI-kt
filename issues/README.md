@@ -243,7 +243,7 @@ are documents that show the cause; a document can show several.
 | Report | What goes wrong | Docs |
 | --- | --- | ---: |
 | [response-map-of-inline-object-typed-as-sealed-response](response-map-of-inline-object-typed-as-sealed-response.md) (new) | A list of an inline union, or a map of an inline object, next to a second response is `Ok(value: List<Response>)` with `Response` the sealed interface itself; any non-empty body fails to decode | 3 compile with it (slack.com, iqualify.com, maif.local:otoroshi) |
-| [response-array-of-arrays-loses-a-level](response-array-of-arrays-loses-a-level.md) (new) | An array of arrays of an inline object returns `List<A>`; `[[…]]` fails to decode | 1 (vtex.local:Logistics-API, which also fails to compile) |
+| [response-array-of-arrays-loses-a-level](response-array-of-arrays-loses-a-level.md) (new) | An array of arrays of an inline object returned `List<A>`; `[[…]]` failed to decode. Fixed in `b99bb900` on the response side; the request side is untraced | 1 (vtex.local:Logistics-API, which also fails to compile) |
 | [two-inline-bodies-of-different-media-types-share-one-class](two-inline-bodies-of-different-media-types-share-one-class.md) (new) | JSON `{a}` next to XML `{b}` is one `Body` with `a`; the other schema is dropped without a diagnostic | 0 reach it; 2 have it and stop in typed |
 | [enum-default-not-in-enum](enum-default-not-in-enum.md) | `default: "no"` where the member is `" no"` is matched by name: the client sends `%20no` by default (ticketmaster.com:discovery `includeTest`) | 1 seen |
 | [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A scalar `default` on an array becomes a one-element list without a warning (art19.com) | 1 seen |
