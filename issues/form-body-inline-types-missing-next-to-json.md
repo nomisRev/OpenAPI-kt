@@ -6,6 +6,21 @@
 **Impact:** 4 of 1,547 documents (clickmeter.com, microsoft.com:cognitiveservices-Training, remove.bg, smart-me.com). clickmeter also has 2 `conflicting declarations`; all four have other errors from other reports (empty enum name, `url` shadowing, response owner, renamed path class).
 **Source spec valid:** yes — several media types for one request body, each with the same `$ref` schema (OAS 3.0.3 §4.7.13 Request Body Object, `content` map).
 
+## Status on 2026-11-22
+
+Still reproduces, on the reduced specs and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted; nothing changed for it.
+
+Documents that fail on it now: clickmeter.com [23d8e065f3aa6785b5e0] (16 errors, all this cause), microsoft.com:cognitiveservices-Training [39cdf9cd72fdf1d39084] (6, all this cause), remove.bg [4d455157dea43d5708dc] (10, plus their 10 cascades; no other error), smart-me.com [e3426242c60b04dcddba] (14, all this cause), and shutterstock.com [78f9beaa8179a6b4b749] (2 of its 4 errors) through a new variant.
+
+New since the first report:
+
+- The other errors the Impact line mentions for the four documents (empty enum name, `url` shadowing, response owner, renamed path class) are gone; this cause is all that is left in them. For smart-me.com the references are now `Post.Body.FolderType`, relative to the right class: the owner-class part (`issues/route-inline-type-owner-class-mismatch.md`, suffix variant) no longer shows.
+- `unresolved reference 'value' on receiver of type 'Any'` in remove.bg is the cascade of `unresolved reference 'Body'` on the parameter type (exactly 10 of each), not a separate cause.
+- Two inline variants, see "Variants" below: an inline form schema next to a JSON `$ref`, and both schemas inline (shutterstock.com), where the form fields are looked up in the JSON body's class.
+- nexmo.com:sms and nexmo.com:verify hit half 1 of the root cause without a JSON body next to the form: their form body is a `$ref`, gets a path context, and then fails on the fixed-value variant of `issues/route-inline-type-owner-class-mismatch.md`. With the component's name they would not hit that defect.
+
+The reproducer file named below is gone with its scratchpad; the same spec is `<scratchpad>/repro/names-b/form-body-inline-types-missing-next-to-json.json` (and, with other names, `<scratchpad>/repro/bodies/form-next-to-json.json`) and gives the same two errors on 2026-11-22. The line references under "Root cause" are the current ones.
+
 ## Symptom
 
 ```
@@ -41,6 +56,51 @@ Removebg.kt:27:41: error: unresolved reference 'value' on receiver of type 'Any'
 
 With only the form media type the same spec compiles: `public object Body { enum class Channels }` is emitted in `Post`.
 
+## Variants
+
+Found on 2026-11-22; both run on that day, all phases pass, `diagnostics: []`, `compile exit 1`.
+
+### An inline form schema next to a JSON `$ref`
+
+`<scratchpad>/repro/bodies/form-inline-next-to-json.json`
+
+```json
+{"openapi":"3.0.0","info":{"title":"t","version":"1"},"paths":{"/query":{"post":{"responses":{"200":{"description":"ok"}},"requestBody":{"required":true,"content":{"application/x-www-form-urlencoded":{"schema":{"type":"object","properties":{"channels":{"type":"string","enum":["rgba","alpha"]}}}},"application/json":{"schema":{"$ref":"#/components/schemas/R"}}}}}}},"components":{"schemas":{"R":{"type":"object","properties":{"size":{"type":"string"}}}}}}
+```
+
+```kotlin
+public suspend operator fun invoke(channels: Post.Body.Channels? = null) { ... }
+public suspend operator fun invoke(body: R) { ... }
+// no `object Body`
+Query.kt:21:55: error: unresolved reference 'Body'.
+Query.kt:26:41: error: unresolved reference 'value' on receiver of type 'Any'.
+```
+
+Half 1 of the root cause does not apply here (there is no reference to name the schema by); half 2 alone is enough.
+
+### Both schemas inline: the form fields are looked up in the JSON body's class (shutterstock.com)
+
+`<scratchpad>/repro/names-a/form-enum-next-to-json-body.json`
+
+```json
+{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{"/token":{"post":{"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"expires":{"type":"boolean"}}}},"application/x-www-form-urlencoded":{"schema":{"type":"object","properties":{"expires":{"type":"string","enum":["true","false"]}}}}}},"responses":{"204":{"description":"ok"}}}}}}
+```
+
+```kotlin
+public suspend operator fun invoke() { ... }
+public suspend operator fun invoke(body: Body? = null) { ... }
+public suspend operator fun invoke(expires: Body.Expires? = null) { ... }
+public data class Body(val expires: Boolean? = null)        // the JSON body; no `Expires` anywhere
+Token.kt:40:54: error: unresolved reference 'Expires'.
+Token.kt:45:39: error: unresolved reference 'value' on receiver of type 'Any'.
+```
+
+Here a `Body` class exists, the JSON one, and the form field types are resolved inside it. Two different schemas have one name, `<path>.Post.Body`: typed names the form body under the same context as the JSON body (`RequestBody.kt:143` for the form, `RequestBody.kt:94,119` for JSON).
+
+This can compile with the wrong types. In shutterstock.com, `grantType: Body.GrantType` and `realm: Body.Realm` of the form overload compile only because the JSON body's class happens to nest enums of those names; the form overload is typed with the JSON body's enums.
+
+Side observation, read from the generated reduced client, not a compile error and not investigated further: `invoke()`, `invoke(body: Body? = null)` and `invoke(expires: Body.Expires? = null)` can all be called without arguments; the two optional-only overloads differ only by parameter type.
+
 ## What the spec says
 
 Each entry of `content` is an independent representation of the body; the form entry must be callable with the fields of `RemoveBg`.
@@ -49,8 +109,10 @@ Each entry of `content` is an independent representation of the body; the form e
 
 Traced; two halves.
 
-1. `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/routes/RequestBody.kt:108` (`formUrlEncoded`): the form schema is always converted under `NamingContext.path(segments, method).nest(RouteBody)`, also when it is a `$ref`. So `RemoveBg.channels` is a second enum named `<Path>.Post.Body.Channels`, not the component's `RemoveBg.Channels`. The multipart twin does it the other way: `formDataToBody` (`RequestBody.kt:82-86`) names a `$ref` schema by the reference (remove.bg's multipart overload correctly says `RemoveBgMultipart.Channels`).
-2. `renderer/.../ClientRendererRequestBody.kt:511-519` (`inlineBodyTypeSpec`): the `Body` namespace object for form/multipart nested types is emitted only when the form body is `defaultOrNull()`. `Route.Bodies.defaultOrNull` (`typed/.../routes/Route.kt:162-163`) prefers JSON/XML/octet-stream/text, so next to a JSON body nothing emits `Body`, while the form overload still references it (`ClientRendererOperations.kt:816`, `formData.type.toTypeName(config)`).
+1. `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/routes/RequestBody.kt:143` (`formUrlEncoded`): the form schema is always converted under `NamingContext.path(segments, method).nest(RouteBody)`, also when it is a `$ref`. So `RemoveBg.channels` is a second enum named `<Path>.Post.Body.Channels`, not the component's `RemoveBg.Channels`. The multipart twin does it the other way: `formDataToBody` (`RequestBody.kt:116-120`) names a `$ref` schema by the reference (remove.bg's multipart overload correctly says `RemoveBgMultipart.Channels`).
+2. `renderer/.../ClientRendererRequestBody.kt:576-598` (`inlineBodyTypeSpec`): the `Body` namespace object for form/multipart nested types is emitted only when the form body is `defaultOrNull()` (the form and multipart branches at lines 584-585). `Route.Bodies.defaultOrNull` (`typed/.../routes/Route.kt:163-175`) prefers JSON/XML/octet-stream/text, so next to a JSON body nothing emits `Body`, while the form overload still references it (`ClientRendererOperations.kt:882`, `formData.type.toTypeName(config)`).
+
+Half 2 is the same decision as `issues/several-media-types-inline-body-not-declared.md` (influxdata, mist).
 
 ## Correct final API
 
@@ -65,7 +127,7 @@ Wire: the form overload sends `channels=rgba&size=...` as `application/x-www-for
 
 ## Fix slice
 
-- typed: in `formUrlEncoded`, name a `$ref` schema by its reference, as `formDataToBody` does. This fixes all 4 census documents (all are `$ref` schemas shared between JSON and form).
+- typed: in `formUrlEncoded`, name a `$ref` schema by its reference, as `formDataToBody` does. This fixes all 4 census documents (all are `$ref` schemas shared between JSON and form). It does not fix shutterstock.com (2026-11-22, both schemas inline): that needs the renderer half, and typed must give the form body a context distinct from the JSON body's (`RequestBody.kt:143`).
 - renderer: emit the nested types of every form/multipart body of the operation, not just the default one. Open decision: where they live when the JSON body is an inline `Body` class (nest them in that class if structurally equal, or a `FormBody` namespace).
 - Check `Read`/`Write` context suffixes when switching to the reference name (`SchemaContext.Write`).
 
@@ -78,3 +140,16 @@ Wire: the form overload sends `channels=rgba&size=...` as `application/x-www-for
 ## Affected documents
 
 clickmeter.com [23d8e065f3aa6785b5e0], microsoft.com:cognitiveservices-Training [39cdf9cd72fdf1d39084], remove.bg [4d455157dea43d5708dc], smart-me.com [e3426242c60b04dcddba]. Total 4 (every `unresolved reference 'Body'` on a parameter typed `<Method>.Body.<X>`).
+
+On 2026-11-22 the same four, verified by source and spec (not rerun, except remove.bg): every erroring line is a form-overload argument typed `<Method>.Body.<X>`, and the operation has `application/x-www-form-urlencoded` with a `$ref` schema next to `application/json` with the same `$ref`.
+
+- clickmeter.com [23d8e065f3aa6785b5e0]: 16 errors, all this cause (for example `protocol: Post.Body.Protocol?`, `type: Post.Body.Type?`).
+- microsoft.com:cognitiveservices-Training [39cdf9cd72fdf1d39084]: 6, all this cause.
+- remove.bg [4d455157dea43d5708dc]: `POST /removebg` and `POST /improve` have `application/json`, `application/x-www-form-urlencoded` (both `$ref RemoveBgJson`) and `multipart/form-data`. `Removebg.kt:58` `channels: Post.Body.Channels?`; the file has no `object Body`. 10 errors plus the 10 `value` cascades, no other error (full run).
+- smart-me.com [e3426242c60b04dcddba]: 14, all this cause.
+
+New on 2026-11-22, the both-inline variant:
+
+- shutterstock.com [78f9beaa8179a6b4b749]: `POST /v2/oauth/access_token`. JSON schema: `expires: boolean`, `grant_type` and `realm` enums. Form schema: `expires: {type: string, enum: ["true","false"]}`, same `grant_type` and `realm`. `V2.kt:5299` `expires: Body.Expires? = null` -> `unresolved reference 'Expires'`; `V2.kt:5315` `expires.value` -> the `value` cascade. 2 of its 4 errors; the other 2 are `issues/inline-enum-list-default-qualifier.md`.
+
+Total 5.

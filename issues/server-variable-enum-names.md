@@ -6,6 +6,15 @@
 **Impact:** 2 of 1,547 documents (amazonaws.com:s3, vtex.local:VTEX_TEMPLATE); 1,078 server objects in the census use variable enums and go through this code
 **Source spec valid:** mixed — s3 (`enum: [".", "-"]`) is valid; vtex (`default: "{environment}"` not in `enum`) violates a SHOULD in 3.0 and a MUST in 3.1
 
+## Status on 2026-11-22
+
+Half fixed, half still reproduces (census of 2026-11-22, `exploration/build/census-2026-11-22-exact`, commit `5e51e36d`).
+
+- Values without letters (`.`, `-`): no longer reproduces. The first reproducer below, rebuilt from its JSON and run on 2026-11-22, compiles: `enum class Sep { Dot("."), Minus("-") }`, `val sep: Sep = Sep.Dot`, neither value dropped. `buildVariableEnum` now names its constants through `enumEntryNames` (`FactoryRenderer.kt:333`, `EnumEntryNames.kt:99`). Inferred, not checked in the history: this came with `bf24fce5`, which `issues/README.md` lists as the fix of the three schema-enum naming reports. amazonaws.com:s3 [1eed5a530ab5251aee4b] no longer fails on this report.
+- Default outside the enum: still reproduces. That fix did not touch it: the default is still named without a membership check, now at `FactoryRenderer.kt:295`. Document that fails on it now: vtex.local:VTEX_TEMPLATE [9b403a0344823228bea7] (its only error).
+
+The symptom and root cause of the first half are kept below as written on 2026-11-14; where a line reference is given as "now", it is the current one.
+
 ## Symptom
 
 amazonaws.com:s3 [1eed5a530ab5251aee4b], server `http://s3{dash-or-dot}{region}.amazonaws.com` with `dash-or-dot: {enum: [".", "-"], default: "."}`:
@@ -57,6 +66,23 @@ compile exit=1
 api/T.kt:40:29: error: unresolved reference '{env}'.
 ```
 
+Run again on 2026-11-22 as `<scratchpad>/repro/names-a/server-variable-default-not-in-enum.json`:
+
+```json
+{"openapi":"3.0.3","info":{"title":"t","version":"1"},"servers":[{"url":"https://{env}.example.com","variables":{"env":{"enum":["stable","beta"],"default":"{env}"}}}],"paths":{"/ping":{"get":{"responses":{"204":{"description":"ok"}}}}}}
+```
+
+All phases pass, `diagnostics: []`, `compile exit 1`:
+
+```kotlin
+public data class TServer(
+  public val env: Env = Env.`{env}`,
+```
+
+```
+api/T.kt:40:29: error: unresolved reference '{env}'.
+```
+
 ## What the spec says
 
 OAS 3.0.3 §4.7.6 Server Variable Object: `enum` — "An enumeration of string values to be used if the substitution options are from a limited set"; `default` — REQUIRED, "the value … SHALL be sent if an alternate value is not supplied"; "Note this behavior is different than the Schema Object's treatment of default values". 3.0.3 adds that the default "SHOULD exist in the enum's values"; OAS 3.1.0 §4.8.6 tightens it: "If the enum is defined, the value MUST exist in the enum's values." Enum values are arbitrary strings; `.` and `-` are legitimate (they are URL punctuation in s3).
@@ -65,8 +91,14 @@ OAS 3.0.3 §4.7.6 Server Variable Object: `enum` — "An enumeration of string v
 
 Traced, `renderer/src/jvmMain/kotlin/io/github/nomisrev/openapi/FactoryRenderer.kt`:
 
-- `buildVariableEnum` (lines 308-325) names each constant `toEnumValueName(enumValue)`. `toEnumValueName` (`renderer/src/jvmMain/kotlin/io/github/nomisrev/openapi/NamingUtils.kt:83-98`) special-cases only `*` and `/`; for any other value without a letter or digit `toPascalCase()` is `""`, and the fallback branch returns ```"`$sanitized`"``` = an empty backticked name. Two such values get the same name; `TypeSpec.Builder.addEnumConstant` keeps one entry per name, so `.` is dropped without a diagnostic.
-- `buildServerCaseWithVariables` (lines 281-287) writes the default as `"%T.%L", enumClassName, toEnumValueName(variable.default)` without checking that `variable.default` is one of `variable.enum`, so a default outside the enum names a constant that does not exist.
+- `buildVariableEnum` (lines 308-325; now 324-342) names each constant `toEnumValueName(enumValue)`. `toEnumValueName` (`renderer/src/jvmMain/kotlin/io/github/nomisrev/openapi/NamingUtils.kt:83-98`; now `EnumEntryNames.kt:140`) special-cases only `*` and `/`; for any other value without a letter or digit `toPascalCase()` is `""`, and the fallback branch returns ```"`$sanitized`"``` = an empty backticked name. Two such values get the same name; `TypeSpec.Builder.addEnumConstant` keeps one entry per name, so `.` is dropped without a diagnostic. No longer true on 2026-11-22: the constants are named by `enumEntryNames(values)` (`FactoryRenderer.kt:333-336`).
+- `buildServerCaseWithVariables` (lines 281-287) writes the default as `"%T.%L", enumClassName, toEnumValueName(variable.default)` without checking that `variable.default` is one of `variable.enum`, so a default outside the enum names a constant that does not exist. Still true on 2026-11-22, at `FactoryRenderer.kt:295`:
+
+  ```kotlin
+  .defaultValue("%T.%L", enumClassName, enumEntryNames(variable.enum!!).nameOf(variable.default))
+  ```
+
+  `EnumEntryNames.nameOf` (`EnumEntryNames.kt:18`) falls back to `toEnumValueName(default)` for a value the enum does not have, the same fallback as in `issues/enum-default-not-in-enum.md`. Same mechanism, different call site and different model (a `Server.Variable`, not a `Model.Enum`), so the typed check proposed there would not cover it.
 
 The same empty-name fallback in `toEnumValueName` is what produces ```` `` ```` constants for schema enums containing `""` (xero, fec.gov, clickmeter, …; another investigator's report) — shared helper, separate call site.
 
@@ -89,7 +121,7 @@ Every enum value is a constant with a valid, distinct name (punctuation spelled 
 - renderer: give enum-constant naming a total, injective mapping for a list of raw values (names for common punctuation, uniqueness pass), used by `buildVariableEnum`; coordinate with the schema-enum empty-name report so both call sites share it.
 - renderer: in `buildServerCaseWithVariables`, look the default up in the enum; if absent, no default argument + diagnostic. `buildSecondaryConstructors` (lines 62-70) then cannot use `Case()` as the client's default server when a variable has no default — it needs either no default server or the first server that is fully defaulted.
 - Open decisions: 3.0 says SHOULD — is the missing default a warning (generate, no default) or an error? Names for punctuation (`Dot`/`Dash` vs `Period`/`Hyphen`).
-- Related, by reading the code only (no corpus document hits it): `buildServerUrlTemplate` (lines 327-340) builds the template by string replacement into a raw `"…"` literal, so a `$` or `"` in a server URL, or a variable whose camel-cased name is a keyword, would also break; worth covering in the same change.
+- Related, by reading the code only (no corpus document hits it): `buildServerUrlTemplate` (lines 327-340; now 345-357) builds the template by string replacement into a raw `"…"` literal, so a `$` or `"` in a server URL, or a variable whose camel-cased name is a keyword, would also break; worth covering in the same change.
 
 ## Proof
 
@@ -99,4 +131,6 @@ Every enum value is a constant with a valid, distinct name (punctuation spelled 
 
 ## Affected documents
 
-amazonaws.com:s3 [1eed5a530ab5251aee4b] (also fails on duplicate server names, composite `#` path keys and 25 `conflicting declarations`), vtex.local:VTEX_TEMPLATE [9b403a0344823228bea7] (its only error). Total 2. Spec scan for both conditions over all census documents: `<scratchpad>/cc/servers.py` and the inline scan recorded in the session; no other document has an enum value without a letter/digit or a default outside its enum.
+On 2026-11-22: vtex.local:VTEX_TEMPLATE [9b403a0344823228bea7], verified in source and spec: server `https://{accountName}.{environment}.com.br`, `environment: {default: "{environment}", enum: ["vtexcommercestable","myvtex"]}` -> ``public val environment: Environment = Environment.`{environment}` `` (`PetsApi.kt:48`). Its only error. The default is the unsubstituted placeholder, so the author meant "no default"; the client's default server must then be one that needs no argument (here `VtexLocal`, the first). Total 1.
+
+On 2026-11-14: amazonaws.com:s3 [1eed5a530ab5251aee4b] (also fails on duplicate server names, composite `#` path keys and 25 `conflicting declarations`), vtex.local:VTEX_TEMPLATE [9b403a0344823228bea7] (its only error). Total 2. Spec scan for both conditions over all census documents: `<scratchpad>/cc/servers.py` and the inline scan recorded in the session; no other document has an enum value without a letter/digit or a default outside its enum.

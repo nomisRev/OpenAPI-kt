@@ -6,6 +6,21 @@
 **Impact:** 26 of 1,547 documents fail on it (21 as `Schema <pointer> not found in [...]`, 5 as `Reference #/... does not point to a component in #/components/<section>/`); 1 more (enode.io) contains such references but fails in parse first. Every census document that has a `$ref` other than `#/components/<section>/<name>` fails.
 **Source spec valid:** mixed — 25 valid (any JSON Pointer into the document is a legal reference target), 1 invalid (rumble.run points a schema `$ref` at a Response Object).
 
+## Status on 2026-11-22
+
+Still reproduces: every reduced spec fails at typed with the messages below (run on 2026-11-22), and the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`) has 27 documents in the two message families. No fix was attempted; the prototype of 2026-11-16 was not merged and the five decisions listed there are not taken.
+
+Documents that fail on it now: 26 on the pointer cause (21 as `Schema ... not found`, 5 as `Reference ... does not point to a component`), all valid, and 1 on shape X (rumble.run [233407eceea9cf4868b3], the document is wrong; shape X also has `issues/schema-ref-to-response-component.md`). The list is under "Affected documents".
+
+New since the first report:
+
+- enode.io [6b310704012b29b07d4b] is new in this family: it used to stop in parse and now reaches typed (17 schema references into `paths`, 8 Parameter references into `paths`). So the count of 26 is the same number as on 2026-11-14 but not the same set: then it was 25 valid documents plus rumble.run, with enode.io masked.
+- All references of the 27 documents were checked again by script (`<scratchpad>/repro/typed/refs.py`): read as RFC 6901 pointers with percent-decoding, 0 are dangling.
+- Shapes A2 (`definitions`) and A3 (a schema inside another component) have reduced specs now, see "Minimal reproducer". For A2 the target is dropped by the parser before typed sees it, see "Why each kind is not found".
+- rev.ai [a2633525beb721d497b9] contains shape X three times (`#/components/responses/CaptionSrt`, `CaptionVtt`, `TranscriptText`, used as the schema of `text/plain` etc.). It stops earlier on the pointer cause; that X is its next failure is inferred.
+
+The line references under "Root cause" are the current ones (at `c366f1b5`).
+
 ## Symptom
 
 Two messages, one cause:
@@ -101,6 +116,37 @@ no sources emitted
 "message":"Schema s/StatusMessage not found in [StatusMessage]."
 ```
 
+Run on 2026-11-22, the six specs of `<scratchpad>/repro/typed/ref-pointer-*.json` (one per kind; all `worker exit 1`, phase typed, `no sources`):
+
+| Spec | Shape | Reference | Observed message |
+| --- | --- | --- | --- |
+| `ref-pointer-into-schema.json` | A1 | `#/components/schemas/User/properties/id` | `Schema User/properties/id not found in [User].` |
+| `ref-pointer-definitions.json` (3.1.0) | A2 | `#/components/schemas/User/definitions/address` | `Schema User/definitions/address not found in [User].` |
+| `ref-pointer-into-component.json` | A3 | `#/components/parameters/companyId/schema` | `Schema rs/companyId/schema not found in [].` |
+| `ref-pointer-paths-schema.json` | B1 | `#/paths/~1users~1%7Bid%7D/get/responses/200/content/application~1json/schema` | `Schema d%7D/get/responses/200/content/application~1json/schema not found in [].` |
+| `ref-pointer-paths-response.json` | B2 | `#/paths/~1users/get/responses/401` | `Reference #/paths/~1users/get/responses/401 does not point to a component in #/components/responses/.` |
+| `ref-pointer-paths-parameter.json` | B3 | `#/paths/~1users/get/parameters/0` | `Reference #/paths/~1users/get/parameters/0 does not point to a component in #/components/parameters/.` |
+
+The schema messages are thrown at `Registry.kt:268` (`peek`), the other two at `ComponentReference.kt:26`, called from `Return.kt:75` and `SchemaContext.kt:155`.
+
+The two shapes that had no reduced spec before. A2, the codat.io shape, in a 3.1.0 document:
+
+```json
+"components": { "schemas": { "User": {
+  "type": "object",
+  "properties": { "address": { "$ref": "#/components/schemas/User/definitions/address" } },
+  "definitions": { "address": { "type": "object", "properties": { "city": { "type": "string" } } } }
+} } }
+```
+
+A3, a schema inside a parameter component, referenced from a response schema:
+
+```json
+"schema": { "type": "object", "properties": { "companyId": { "$ref": "#/components/parameters/companyId/schema" } } }
+...
+"components": { "parameters": { "companyId": { "name": "companyId", "in": "query", "schema": { "type": "string", "format": "uuid" } } } }
+```
+
 ## What the spec says
 
 - OAS 3.0.3 §4.7.23 Reference Object (https://spec.openapis.org/oas/v3.0.3.html#reference-object): "The Reference Object is defined by JSON Reference and follows the same structure, behavior and rules." A JSON Reference's fragment is a JSON Pointer (RFC 6901) into the document; nothing restricts it to `#/components/...`. The Components Object only says its entries are reusable, not that they are the only targets. OAS 3.1.0 §4.8.23 says the same with `$ref` as a URI.
@@ -116,19 +162,34 @@ Traced. There is no pointer resolution anywhere in `typed/`; every reference is 
 
 Schemas:
 
-- `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/registry/Registry.kt:247` — `fun String.schemaName() = drop("#/components/schemas/".length)`. It drops 21 characters without checking the prefix.
-- `Registry.kt:90-95` — `peek` looks that string up in `openAPI.components.schemas` and fails with `Schema $name not found`.
-- `Registry.kt:122` — `NamingContext.Reference(ref.schemaName(), ...)`: the same string becomes the generated type's name, so naming also assumes one path segment.
-- The same assumption is repeated at `Registry.kt:222`, `routes/RequestBody.kt:84`, `transformers/Union.kt:153,376,388,513,614-617`, `transformers/AllOf.kt:94-96`, `transformers/DiscriminatedObject.kt:48-50,65,88,150,204,409`, `registry/Predicates.kt:184`.
+- `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/registry/Registry.kt:357` — `fun String.schemaName() = drop("#/components/schemas/".length)`. It drops 21 characters without checking the prefix.
+- `Registry.kt:264-268` — `peek` looks that string up in `openAPI.components.schemas` and fails with `Schema $name not found`.
+- `Registry.kt:303` — `NamingContext.Reference(ref.schemaName(), ...)`: the same string becomes the generated type's name, so naming also assumes one path segment.
+- The same assumption is repeated at `Registry.kt:337`, `routes/RequestBody.kt:118`, and in `transformers/Union.kt`, `transformers/AllOf.kt`, `transformers/DiscriminatedObject.kt` and `registry/Predicates.kt`. On 2026-11-22 the lines with `schemaName()` or a literal `#/components/schemas/` are `Union.kt:196,581,594,902,1083,1095,1225,1328,1331`, `AllOf.kt:163,165`, `DiscriminatedObject.kt:50,62,87,97,117,122,131,138,139,151,157,170,190,203,358,417,430,509,510,721,788`, `Predicates.kt:184,199,203`. The notes of 2026-11-22 count 37 call sites of `schemaName()`; a search of `typed/src/commonMain` finds 36 lines in five files, the definition included.
 
 Other objects:
 
-- `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/registry/ComponentReference.kt:25-26` — `resolveComponent` requires the prefix `#/components/$section/` and then looks the remainder up in that section's map. Callers: `routes/Return.kt:69` (responses), `routes/SchemaContext.kt:124` (parameters), `routes/RequestBody.kt:206` (request bodies), `routes/Route.kt:65` (path items).
+- `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/registry/ComponentReference.kt:25-26` — `resolveComponent` requires the prefix `#/components/$section/` and then looks the remainder up in that section's map. Callers: `routes/Return.kt:75` (responses), `routes/SchemaContext.kt:155` (parameters), `routes/RequestBody.kt:242` (request bodies), `routes/Route.kt:65` (path items).
 
 What makes the fix more than a lookup:
 
-- The typed layer only has the decoded `OpenAPI` model. The parser decodes with `ignoreUnknownKeys = true` (`parser/src/commonMain/kotlin/io/github/nomisrev/openapi/parser/OpenAPI.kt:83`) and `Schema` has no `$defs` / `definitions` field (searched `parser/src/commonMain`: no match), so the targets of A2 no longer exist after parsing.
+- The typed layer only has the decoded `OpenAPI` model. The parser decodes with `ignoreUnknownKeys = true` (`parser/src/commonMain/kotlin/io/github/nomisrev/openapi/parser/OpenAPI.kt:82`) and `Schema` has no `$defs` / `definitions` field (searched `parser/src/commonMain`: no match), so the targets of A2 no longer exist after parsing.
 - A pointer target has no component name, and the name currently is the identity of the generated type.
+
+### Why each kind is not found
+
+Traced, read in the code at `c366f1b5`. No pointer is evaluated anywhere; no token is percent-decoded or `~1`-unescaped.
+
+| Shape | What happens to the reference | Where the target is |
+|---|---|---|
+| A1 `#/components/schemas/X/properties/p` | `schemaName()` gives `X/properties/p`, looked up as one key of `components.schemas` (`Registry.kt:264-268`) | in the model, under `X`; never walked |
+| A2 `#/components/schemas/X/definitions/y` | the same: key `X/definitions/y` | not in the model: the parser dropped `definitions` (`OpenAPI.kt:82`, no field on `Schema`). Typed cannot resolve this one whatever it does; codat.io needs the parser to keep or hoist it |
+| A3 `#/components/parameters/X/schema`, `#/components/responses/X/content/…/schema` | 21 characters are cut from a reference that does not start with `#/components/schemas/`: `rs/X/schema`, `…` | in the model, in another section; `peek` only knows `components.schemas` |
+| B1 `#/paths/~1a/get/responses/200/content/…/schema` | the same cut: `d%7D/get/responses/…`, whatever the 21 characters were | in the model, under `paths`; tokens would need `%7B` → `{` and `~1` → `/` first |
+| B2, B3, B4 a Response, Parameter, header, link or path item inside `paths` | `require(ref.startsWith("#/components/$section/"))` fails (`ComponentReference.kt:25-26`) | in the model, under `paths` |
+| X `#/components/responses/Name` where a schema is expected | cut like A3: `s/Name`, reported as a missing schema | a Response Object: the document is wrong |
+
+For X the message is the defect on our side: it names neither the reference nor where it is used.
 
 ## Correct final API
 
@@ -154,12 +215,13 @@ The same applies to a pointer that does not resolve: a diagnostic with the refer
 - parser: give the typed layer something a pointer can be evaluated against. Two options:
   1. keep the raw `JsonObject` of the document on `OpenAPI` (or hand it to `Registry`), evaluate RFC 6901 pointers (with percent-decoding) on it and decode the target with the serializer of the expected type (`Schema`, `Response`, `Parameter`, `RequestBody`, `PathItem`, `Header`). Covers A2 and every other keyword the model does not keep.
   2. walk the typed model along the pointer. No second representation, but needs a hand-written step per keyword and cannot reach `definitions` / unknown keywords without also modelling `$defs`.
-  Option 1 is the smaller and more complete change; it is an open decision.
+  Option 1 is the smaller and more complete change; it is an open decision. (The investigation of 2026-11-16 below prefers a third: hoist pointer targets into components in the parser, which also covers `definitions`.)
 - typed, `ComponentReference.kt`: `resolveComponent` becomes "resolve pointer, expect type A", keeping the alias-chain and cycle handling. `#/components/<section>/<name>` stays the fast path.
-- typed, `Registry.kt`: `peek(ref)` resolves any local pointer. Naming is the open design decision: derive the `NamingContext` from the target location (`#/components/schemas/User/properties/id` → `Reference(User)` nested with the property; `#/paths/.../responses/200/content/.../schema` → the path/method response context used at `Return.kt:45`) so that target and references share one generated type. The `schemaName()` call sites listed above need a "is this a plain component reference" check instead of a blind `drop`.
-- typed: recursion. `Registry.kt:124` detects recursive schemas by `NamingContext`; a pointer into a schema that is currently being expanded (nexmo `#/components/schemas/channel/properties/from/oneOf/0`) must be recognised the same way.
+- typed, `Registry.kt`: `peek(ref)` resolves any local pointer. Naming is the open design decision: derive the `NamingContext` from the target location (`#/components/schemas/User/properties/id` → `Reference(User)` nested with the property; `#/paths/.../responses/200/content/.../schema` → the path/method response context used at `Return.kt:46`) so that target and references share one generated type. The `schemaName()` call sites listed above need a "is this a plain component reference" check instead of a blind `drop`.
+- typed: recursion. `Registry.kt:124` (2026-11-14; the code is now in `resolve`, `Registry.kt:329` and following, line not re-located) detects recursive schemas by `NamingContext`; a pointer into a schema that is currently being expanded (nexmo `#/components/schemas/channel/properties/from/oneOf/0`) must be recognised the same way.
 - Diagnostics for X and for unresolvable pointers.
-- enode.io [6b310704012b29b07d4b] will only show up here once its parse failure (another cluster) is fixed.
+- enode.io [6b310704012b29b07d4b] will only show up here once its parse failure (another cluster) is fixed. (It has: on 2026-11-22 it fails here.)
+- X, from the notes of 2026-11-22: rumble.run is readable by a guess only. `components.schemas.StatusMessage` exists and is `{"type": "object"}`, so the guess would give `JsonObject`; decoding the Response Object as a schema would give an empty schema with a description, any JSON (what a lenient tool produces: inferred, not run). In rev.ai the targets hold `description` and `x-content` and no schema of those names exists. Open decision (decision 5 below, not taken): fail naming both ends, or generate with the schema as unknown (`JsonElement` for rumble.run, the raw body for rev.ai's text types) and a warning. The generator cannot know the intended type.
 
 ## Proof
 
@@ -203,6 +265,52 @@ Decisions needed before implementing:
    warning when a same-named schema exists.
 
 ## Affected documents
+
+### On 2026-11-22
+
+27 documents checked; first message from the census; pointer shapes counted by script. Verified per document: the reference named in the census message exists in the spec and its pointer resolves to an object of the expected kind. Not verified per document: what the next failure is after this one.
+
+`Schema ... not found`, pointer cause (21):
+
+| Document | References that are not `#/components/<section>/<name>` (count, shape) |
+| --- | --- |
+| vtex.local:Profile-System [02204817aafb791f57d4] | 14 into a schema's `properties` |
+| conjur.local [121777971409f0c67574] | 23 schema in `paths` (percent-encoded), 19 Response in `paths` |
+| fulfillment.com [13c7bc831088130e0e25] | 29 schema in `paths` |
+| cpy.re:peertube [2f4c975ba6843b78308f] | 34 into `properties` (the target is itself a `$ref`) |
+| linode.com [329eee6b9a8b6aca780c] | 323 into `properties` |
+| codat.io:assess [67ef826e05de75ea7c48] (3.1) | 45 `definitions`, 16 `properties`, 2 `#/components/parameters/companyId/schema` |
+| nexmo.com:application [69c5cada7486c86eb181] | 6 into `properties` |
+| enode.io [6b310704012b29b07d4b] (new) | 17 schema in `paths`, 8 Parameter in `paths` |
+| codat.io:bank-feeds [6dc860d09b652f00052a] (3.1) | 20 `definitions`, 2 parameter schema |
+| nexmo.com:conversation [6e56f719e51b22864c82] | 5 `.../properties/from/oneOf/0` |
+| eos.local [729640d5239b477d7c2e] | 12 schema in `paths`, nested `properties` |
+| nexmo.com:subaccounts [88555501d92c2529273b] | 1 `#/components/responses/X/content/application~1json/schema` |
+| codat.io:commerce [8b250766ea0dafe5910f] (3.1) | 31 `definitions`, 19 `allOf/N/properties`, 1 `properties` |
+| dnd5eapi.co [a2e0c95949a21ce9db43] | 3 schema in `paths`, 2 `Monster/allOf/3/properties/actions/items` |
+| nexmo.com:application.v2 [ab5d5c773c2c9da8fe21] | 6 into a response component's schema, 15 Response in `paths` |
+| surevoip.co.uk [b65f0d02f305613a4e37] | 14 schema in `paths`, 3 Parameter in `paths`, 2 whole path items (`#/paths/~1ip-address`) |
+| codat.io:accounting [b9bd8fafae2703b4c19c] (3.1) | 175 `definitions`, 25 `allOf/0`, 7 `properties`, 2 parameter schema, 2 Parameter in `paths` |
+| codat.io:banking [bbad480f593ce1fc2ba5] (3.1) | 8 `definitions` |
+| exlibrisgroup.com:tasklists [c1f147d2631964b75216] | 16 schema in `paths` |
+| twinehealth.com [df937794d077822c747f] | 11 into `properties` |
+| digitalocean.com [f98034cdf05682c61474] | 1508 Response, 553 headers, 396 schema, 330 Parameter, 4 links, 6 examples, all in `paths` |
+
+`Reference ... does not point to a component`, pointer cause (5):
+
+| Document | References that are not `#/components/<section>/<name>` |
+| --- | --- |
+| brex.io [3c0f694afc91bc4ac5f6] | 72 Response in `paths`, 13 schema in `paths` |
+| opensuse.org:obs [2b172818deef551c832c] | 112 Response, 120 schema (media type key with `;%20charset`), 101 Parameter in `paths` |
+| rev.ai [a2633525beb721d497b9] | 6 Response in `paths`; also 3 schema `$ref`s to `#/components/responses/…` (shape X, will show once this one is fixed) |
+| codat.io:sync-for-expenses [de45456e96ccc209edac] (3.1) | 21 Parameter at path-item level, 5 `properties`, 2 `definitions` |
+| codat.io:sync-for-commerce [f2241f987ecc68b32e34] (3.1) | 20 Parameter in `paths`, 14 `properties`, 3 schema in `paths`, 6 `definitions` |
+
+`Schema ... not found`, shape X (1): rumble.run [233407eceea9cf4868b3]. 2 uses, for example `PATCH /org/assets/bulk/tags` 200 `application/json` schema `{"$ref": "#/components/responses/StatusMessage"}`; the target is `{"description": "Summary of operation results"}`. All other 267 references of the document are plain components.
+
+All seven codat.io documents use `definitions`, so none of them is fixed by resolution in typed alone.
+
+### On 2026-11-14
 
 Fail in typed (26):
 

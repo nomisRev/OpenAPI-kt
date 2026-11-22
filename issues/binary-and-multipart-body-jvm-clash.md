@@ -6,6 +6,14 @@
 **Impact:** 1 of 1,547 documents (sakari.io); no excluded errors
 **Source spec valid:** yes — two media types for one request body (OAS 3.0.3 §4.7.13)
 
+## Status on 2026-11-22
+
+Still reproduces, on the reduced spec and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted.
+
+Document that fails on it now: sakari.io [a59a5fb8faf3214473d7], `POST /v1/tools/sharefile`; its only two errors (full run). The two overloads are now at `V1.kt:854` and `V1.kt:867`.
+
+The reproducer file named below is gone with its scratchpad; the same spec is `<scratchpad>/repro/names-b/binary-and-multipart-body-jvm-clash.json` and gives the same two `platform declaration clash` errors (lines 21 and 29) on 2026-11-22. The line references under "Root cause" are the current ones.
+
 ## Symptom
 
 ```
@@ -42,7 +50,7 @@ Both representations are valid ways to send the file; the client must offer both
 
 ## Root cause
 
-Traced. `renderer/src/jvmMain/kotlin/io/github/nomisrev/openapi/ContentTypeStrategy.kt:204-222` (`detectSignatureClashes`) groups bodies by `toKotlinSignature` (`:226-249`) and only names methods per content type when two strings are equal. The strings are not what Kotlin or the JVM compare: a `SetBody` is its type name (`kotlin.ByteArray`), a multipart/form body is its sorted `toKotlinSignaturePart`s, which include the field name and nullability. `ByteArray` vs `media:ByteArray?` look different, so `SeparateOverloads` is chosen, but overload resolution ignores parameter names and the JVM erases nullability. Any single-field form or multipart body whose field type equals the other body's type clashes the same way (`String` text body + one string form field).
+Traced. `renderer/src/jvmMain/kotlin/io/github/nomisrev/openapi/ContentTypeStrategy.kt:204-224` (`detectSignatureClashes`) groups bodies by `toKotlinSignature` (`:234-259`) and only names methods per content type when two strings are equal. The strings are not what Kotlin or the JVM compare: a `SetBody` is its type name (`kotlin.ByteArray`), a multipart/form body is its sorted `toKotlinSignaturePart`s (`:308`), which include the field name and nullability. `ByteArray` vs `media:ByteArray?` look different, so `SeparateOverloads` is chosen, but overload resolution ignores parameter names and the JVM erases nullability. Any single-field form or multipart body whose field type equals the other body's type clashes the same way (`String` text body + one string form field).
 
 ## Correct final API
 

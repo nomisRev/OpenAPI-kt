@@ -6,6 +6,16 @@
 **Impact:** 2 of 1,547 documents (personio.de:personnel, sinao.app). Per the census brief personio generated code before 29766c84; I did not rerun an older build for either
 **Source spec valid:** no — taken literally the property admits no value; the author meant "override"
 
+## Status on 2026-11-22
+
+Still reproduces: the reduced spec fails at typed with the message under "Minimal reproducer", word for word (run on 2026-11-22 as `<scratchpad>/repro/typed/allof-property-contradictory-types.json`). No fix was attempted and neither option under "Correct final API" is chosen.
+
+Documents that fail on it now, in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`): the same two, personio.de:personnel [2b743ccb791458becf0e] and sinao.app [41279b7cf3df92ea8619], schemas read in the specs.
+
+Nothing in the notes of 2026-11-22 contradicts this report. Two additions: the literal reading is "no value", which cannot be generated at all, so being truthful to the spec does not pick between the two options; and other generators read the idiom as an override (openapi-generator lets the later member's property win silently: from memory, not run).
+
+The line references under "Root cause" and "Fix slice" are the current ones.
+
 ## Symptom
 
 ```
@@ -56,18 +66,22 @@ so one declaration ended up in the output (personio compiled, per the census bri
 check). That output was a guess. What is missing is (a) containment and (b) a decision on the override idiom.
 
 The project already made that decision once: ee85b3fb lets a **discriminated** subtype override a property it
-redeclares contradictorily, with a warning (`overrideProperty`, `DiscriminatedObject.kt:216-237`; its doc comment:
+redeclares contradictorily, with a warning (`overrideProperty`, `DiscriminatedObject.kt:216-237`, now at line 523; its doc comment:
 "Outside a discriminated hierarchy such a contradiction is still rejected"). personio and sinao are the same idiom
 without a discriminator.
 
 ## Root cause (traced)
 
-- `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/transformers/DiscriminatedObject.kt:447-482` —
-  `Schema.mergeNonNull` throws `ContradictoryDeclarations("No value is both of type ...")` (line 480-481).
-- `DiscriminatedObject.kt:270-280` — `combineProperty` wraps it with the property name.
-- `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/transformers/AllOf.kt:49-53` — `resolveAllOf` wraps it
+- `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/transformers/DiscriminatedObject.kt:948-950` and
+  `:955-957` — the type merge (`Schema.mergeNonNull`) throws
+  `ContradictoryDeclarations("No value is both of type ...")`.
+- `DiscriminatedObject.kt:588` — `combineProperty` wraps it with the property name.
+- `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/transformers/AllOf.kt:98-103` — `mergeMembers` wraps it
   with the schema name and rethrows as `IllegalArgumentException`; nothing above catches it, so it leaves
   `toApiTree`.
+
+The merge is correct by JSON Schema. The decision at issue is that one unsatisfiable schema is fatal for the document,
+and that the override rule that exists for discriminated subtypes is not applied here.
 
 ## Correct final API
 
@@ -100,11 +114,11 @@ identical idiom, and stays honest through the warning. If option 2 is chosen, th
 
 ## Fix slice
 
-- typed, `AllOf.kt:43-61` + `DiscriminatedObject.kt:270-280`: when merging a `$ref` member with inline members,
+- typed, `AllOf.kt:98-103` + `DiscriminatedObject.kt:588`: when merging a `$ref` member with inline members,
   route property conflicts through `overrideProperty` and record a `PropertyOverride`. Today that record lives on
   `Model.DiscriminatedObject.overriddenProperties`; `Model.Object` needs the same field, or the overrides move to a
   registry-level list.
-- renderer, `GenerationDiagnostics.kt:46-63` (`propertyOverrideDiagnostics`): include overrides from plain objects.
+- renderer, `GenerationDiagnostics.kt:183` (`propertyOverrideDiagnostics`): include overrides from plain objects.
 - Whichever option: the exception must not escape `toApiTree` for a single unusable schema.
 - Open: `required` on an overridden property (personio's base requires `data`): keep required.
 
@@ -120,3 +134,5 @@ identical idiom, and stays honest through the warning. If option 2 is chosen, th
 
 2 total. personio.de:personnel [2b743ccb791458becf0e] (`AttendancePeriodsResponse.data`: object vs array),
 sinao.app [41279b7cf3df92ea8619] (`RecurringInvoice.discount`: object vs integer).
+
+On 2026-11-22: the same 2.

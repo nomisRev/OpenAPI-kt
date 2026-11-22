@@ -10,6 +10,31 @@ path parameter of it is an error. vercel.com still stops in typed, now on that e
 **Impact:** 1 of 1,547 documents (vercel.com)
 **Source spec valid:** mixed — `{type: "null"}` alone is valid OAS 3.1; `{type: "null", oneOf: [...non-null...]}` is legal syntax that no value satisfies
 
+## Status on 2026-11-22
+
+The crash no longer reproduces; the refusal that replaced it does, as decided. In the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`) one document stops on it: vercel.com [f9815cb31c0e7dc128b3], in typed.
+
+What the fix `48ee0043` left, on purpose: `type: "null"` next to a `oneOf` / `anyOf` without a branch that admits `null` is an error, not repaired. The error is raised at `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/transformers/NullType.kt:25` (`nullType`, lines 22-32); its doc comment says the schema "is not repaired into that (vercel.com …)". It is an `IllegalStateException` that leaves `toApiTree`, so one schema still stops all of vercel.com.
+
+vercel.com has 17 schemas of this shape (scan), none with a branch that admits null. The first one reached is `EdgeConfigItemValue = {type: "null", oneOf: [string, number, boolean, object, array of EdgeConfigItemValue]}`; another is `gitAccount.namespaceId = {type: "null", oneOf: [{type: string}, {type: number}]}`. It is the output of a converter that turned "nullable union" into `type: "null"` + `oneOf`, and the intent (one of the branches, or null) is plain.
+
+Reduced, run on 2026-11-22: `<scratchpad>/repro/typed/null-type-next-to-oneof.json` (3.1.0; a component like `EdgeConfigItemValue`, referenced from a property and from itself):
+
+```json
+"components": { "schemas": {
+  "Item": { "type": "object", "properties": { "value": { "$ref": "#/components/schemas/Value" } } },
+  "Value": { "type": "null", "oneOf": [ { "type": "string" }, { "type": "number" },
+    { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Value" } } ] }
+} }
+```
+
+```
+worker exit 1 ; phases: parse pass, typed fail
+java.lang.IllegalStateException: Schema Value: `type: "null"` next to `oneOf` admits only `null`, and no branch of the `oneOf` admits `null`, so no value is valid. For a value that is one of the branches or `null`, remove `type` and add the branch { "type": "null" } to the `oneOf`.
+```
+
+Open decision: under the rule "sloppy but readable is accepted with a warning" this is the one decided exception in its family. If the decision of 2026-11-19 / 2026-11-20 stands, the smaller change is to scope the error to the operations that use such a schema instead of the document. If it is reopened, the reading is the nullable union with a warning (the "Recommended" option further down, not taken then).
+
 ## Decided and fixed
 
 - `{type: "null"}`, `{type: ["null"]}` and a `$ref` to a component of the null type are `Model.FreeFormJson(isNull =
@@ -153,3 +178,5 @@ Wire: `"a"`, `1.5` and `null` all decode.
 
 1 total. vercel.com [f9815cb31c0e7dc128b3] (17 schemas with `type: "null"` + `oneOf`, 1 bare `type: "null"` property,
 7 as union branches).
+
+On 2026-11-22: the same document, still stopped in typed, on the refusal for the 17 schemas (see "Status on 2026-11-22").

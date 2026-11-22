@@ -217,6 +217,93 @@ Not reported yet, found 2026-11-16: `allOf: [{$ref: X}, {readOnly: true}]` on a 
 
 The tables below still carry the counts of the first census.
 
+## Open on 2026-11-22: every failing document by root cause
+
+A census at `c366f1b5` (`exploration/build/census-2026-11-22-open`, with `--retry-heap 16g --retry-timeout 600`):
+
+| Outcome | Documents |
+| --- | ---: |
+| Generates and compiles | 1,382 |
+| Generates, fails to compile | 47 |
+| Stopped by an error diagnostic (a shape with no supported serialization) | 46 |
+| Fails in typed transformation | 67 |
+| Passes every phase, emits no files (no operations; warned) | 5 |
+| Not fetched (microsoft.com:graph-beta, larger than 64 MB) | 1 |
+
+Against the census at `5e51e36d`: discourse.local and formapi.io compile (`0adf436d`, `95d89dcb`), docusign.net and
+gsmtasks.com compile on the retry, and microsoft.com:graph generates 1,464 files and fails to compile on a class-file
+name of 258 bytes (parked). No other document changed its outcome or its file count.
+
+Every one of the 160 failing documents was then reduced to a root cause: a reduced spec that reproduces, the place in
+the generator, and whether a report existed. Each report below has a `Status on 2026-11-22` section or is new. Counts
+are documents that show the cause; a document can show several.
+
+### Compiles and is wrong (found by the investigation, none visible in the census)
+
+| Report | What goes wrong | Docs |
+| --- | --- | ---: |
+| [response-map-of-inline-object-typed-as-sealed-response](response-map-of-inline-object-typed-as-sealed-response.md) (new) | A list of an inline union, or a map of an inline object, next to a second response is `Ok(value: List<Response>)` with `Response` the sealed interface itself; any non-empty body fails to decode | 3 compile with it (slack.com, iqualify.com, maif.local:otoroshi) |
+| [response-array-of-arrays-loses-a-level](response-array-of-arrays-loses-a-level.md) (new) | An array of arrays of an inline object returns `List<A>`; `[[…]]` fails to decode | 1 (vtex.local:Logistics-API, which also fails to compile) |
+| [two-inline-bodies-of-different-media-types-share-one-class](two-inline-bodies-of-different-media-types-share-one-class.md) (new) | JSON `{a}` next to XML `{b}` is one `Body` with `a`; the other schema is dropped without a diagnostic | 0 reach it; 2 have it and stop in typed |
+| [enum-default-not-in-enum](enum-default-not-in-enum.md) | `default: "no"` where the member is `" no"` is matched by name: the client sends `%20no` by default (ticketmaster.com:discovery `includeTest`) | 1 seen |
+| [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A scalar `default` on an array becomes a one-element list without a warning (art19.com) | 1 seen |
+
+### Fails to compile (46, and microsoft.com:graph)
+
+| Report | Cause | Docs |
+| --- | --- | ---: |
+| [inline-array-body-flattened-as-object](inline-array-body-flattened-as-object.md) | A body that is an array of inline objects is flattened as one object | 8 |
+| [route-inline-type-owner-class-mismatch](route-inline-type-owner-class-mismatch.md) | A type is declared under one class and referred to under another: a path with a trailing slash (magento.com), an expanded enum path parameter (openbankingproject.ch, nexmo.com:sms, nexmo.com:verify), a segment that starts with a digit (twilio.com:api, twitter.com:current; new variant) | 6 |
+| [property-name-equals-nested-class-name](property-name-equals-nested-class-name.md) | A property named `"0"` or `@context` and its inline type get one name | 6 |
+| [property-kotlin-name-collisions](property-kotlin-name-collisions.md) | `@id` and `id`, `caller-name` and `caller_name` become one property | 5 |
+| [form-body-inline-types-missing-next-to-json](form-body-inline-types-missing-next-to-json.md) | Inline types of a form body next to a JSON body are not declared | 5 |
+| [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A list default names its inline enum without the method class | 4 |
+| [enum-default-not-in-enum](enum-default-not-in-enum.md) | A default that is not a member becomes an invented entry name | 3 |
+| [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md) | Parameter names `""`, `...` (valid, must be sent) and a path parameter with `:` | 3 |
+| [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md) (new) | The inline type of a flattened body property is moved into the operation class under a name already used there (`Response`, a parameter's type, `Body`) | 2 |
+| [request-body-array-item-with-several-media-types-not-declared](request-body-array-item-with-several-media-types-not-declared.md) (new) | `List<Post.Body>` with no `Body` declared | 2 |
+| [several-media-types-inline-body-not-declared](several-media-types-inline-body-not-declared.md) (new) | With several media types, an inline or union body that is not the default one is not declared | 2 |
+| [response-collection-inline-element-not-declared](response-collection-inline-element-not-declared.md) (new) | A response that is a map of an inline type or a list of an inline union refers to an undeclared `Response` | 2 |
+| [overloaded-body-union-case-not-remapped](overloaded-body-union-case-not-remapped.md) (new) | A union case of an overloaded body is declared as `Post.MMS` and referred to as `Post.Body.MMS` | 1 |
+| [additional-properties-type-under-renamed-owner](additional-properties-type-under-renamed-owner.md) (new) | The inline type of `additionalProperties` keeps its owner's raw name | 1 |
+| [server-variable-enum-names](server-variable-enum-names.md) | A server variable default outside its enum | 1 |
+| [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md), [multipart-field-required-nullable](multipart-field-required-nullable.md), [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) | Unchanged | 1 each |
+| microsoft.com:graph | A class-file name of 258 bytes; moving operation classes by `operationId` was discussed and parked on 2026-11-22 | 1 |
+
+### Fails in typed (67)
+
+| Report | Document or generator | Docs |
+| --- | --- | ---: |
+| [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md) | Generator: every reference resolves by hand as a JSON Pointer | 26 |
+| [allof-property-ref-next-to-union-ref-rejected](allof-property-ref-next-to-union-ref-rejected.md) (new) | Generator: the document is valid and satisfiable (rebilly.com) | 1 |
+| [malformed-media-type-key-crash](malformed-media-type-key-crash.md) | Document; all but loket.nl readable | 12 |
+| [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) | 4 valid (stripe.com, notion.com), 6 undefined by the specification | 10 |
+| [default-or-enum-value-not-of-declared-type](default-or-enum-value-not-of-declared-type.md) | Document; readable. The three `enum` documents want three different readings | 13 |
+| [allof-property-contradictory-types](allof-property-contradictory-types.md) | Document; readable as an override | 2 |
+| [default-array-on-scalar](default-array-on-scalar.md) (new) | Document; readable | 1 |
+| [schema-ref-to-response-component](schema-ref-to-response-component.md) (new) | Document (rumble.run) | 1 |
+| [null-type-schema-crash](null-type-schema-crash.md) | Document; refused by decision (vercel.com) | 1 |
+
+### Stopped by an error diagnostic (46)
+
+Nothing new: every one is a shape the generator refuses on purpose.
+
+- Exploded `form` query parameters that are arrays of objects or objects with nested members: about 20 amazonaws.com
+  documents (the AWS query protocol, which OpenAPI cannot describe), seldon.local, gerermesaffaires.com, telnyx.com,
+  vocadb.net, box.com, atlassian.com:jira, mastodon.local
+  ([query-parameter-nested-objects-refused](query-parameter-nested-objects-refused.md)); unions in them: openaq.local,
+  pandascore.co, here.com:tracking.
+- `deepObject` with arrays, open objects or unions, 6
+  ([deepobject-parameter-open-or-nested-object-refused](deepobject-parameter-open-or-nested-object-refused.md)).
+- Form fields that are binary or objects without an encoding, 6
+  ([form-field-binary-refused](form-field-binary-refused.md),
+  [form-field-object-without-encoding-refused](form-field-object-without-encoding-refused.md)).
+- Parameters with `content: application/json`, 4 ([parameter-content-json-refused](parameter-content-json-refused.md)).
+- An object or nested array in a path or header, 3 (jellyfin.local, gambitcomm.local:mimic, cloudmersive.com:ocr).
+
+Open decision: one such parameter stops the whole document in the census. Generating every other operation and
+reporting the refused one would move most of these 46 to "compiles".
+
 ## Suggested order
 
 Ordered by: silent wrong output first, then regressions from this branch, then documents unblocked.

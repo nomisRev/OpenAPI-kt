@@ -6,6 +6,14 @@
 **Impact:** 5 of 1,547 documents fail to compile (vtex.local:Search-API, edrv.io, meraki.com, getpostman.com, alertersystem.com). At least 4 more have the construct and fail before compilation (mist.com, probely.com, box.com, vtex.local:Profile-System).
 **Source spec valid:** yes — property names may start with a digit or a symbol.
 
+## Status on 2026-11-22
+
+Still reproduces, on the reduced spec and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted.
+
+Documents that fail on it now: edrv.io [61a95e88b315bda9a720], getpostman.com [fd89481e9ab83eca42e2], meraki.com [91eefd8ca04f7cb31cd7], vtex.local:Search-API [0fe6612abbcb02a3305c] (for these four it is the only cause left), mist.com [5d2a9c76b41d4671c72b] and alertersystem.com [d1c61359c434f9603247] (both have other causes too). mist.com was "construct present, not reached" on 2026-11-14.
+
+New since the first report: a property name in braces (`{vrrp_group}`, mist.com) collides the same way, see "Variants" below. The line references under "Root cause" are the current ones.
+
 ## Symptom
 
 ```
@@ -64,6 +72,46 @@ model/Hours.kt:29:21: error: conflicting declarations:
 
 Kotlin does not allow a member property and a nested class with the same name in one class.
 
+## Variants
+
+Both run on 2026-11-22 with `<scratchpad>/repro/conflicts/property-vs-nested-class-name.json`, which is the spec above plus an array property; all phases pass, `diagnostics: []`, `compile exit 1`.
+
+An array of inline objects (edrv.io):
+
+```json
+"1": { "type": "array", "items": { "type": "object", "properties": { "open": { "type": "string" } } } }
+```
+
+```kotlin
+  @SerialName("1") public val _1: List<_1>? = null,
+  ...
+  @Serializable public data class _1(public val `open`: String? = null)
+```
+
+```
+model/Hours.kt:19:14: error: conflicting declarations:
+model/Hours.kt:33:21: error: conflicting declarations:
+```
+
+A name in braces (mist.com, `{vrrp_group}`; the same spec with `@context` renamed):
+
+```json
+"{vrrp_group}": { "type": "object", "properties": { "vocab": { "type": "string" } } }
+```
+
+```kotlin
+  @SerialName("{vrrp_group}") public val vrrpGroup: vrrpGroup? = null,
+  ...
+  @Serializable public data class vrrpGroup(public val vocab: String? = null)
+```
+
+```
+model/Hours.kt:22:14: error: conflicting declarations:
+model/Hours.kt:40:21: error: conflicting declarations:
+```
+
+In alertersystem.com the type of `@context` is a `oneOf`, so the nested declaration is `interface context`, not a data class; the collision is the same.
+
 ## What the spec says
 
 OAS 3.0.3 §4.7.24: `properties` keys are JSON object keys with no naming restriction. `"0"`–`"6"` for weekdays (edrv.io, meraki.com), UUID keys (getpostman.com), `@context` and `@id` (JSON-LD), `$template` (box.com) are all valid.
@@ -72,10 +120,10 @@ OAS 3.0.3 §4.7.24: `properties` keys are JSON object keys with no naming restri
 
 Traced. The two names are built by different functions that normally differ in the case of the first letter, and here don't:
 
-- Property: `jsonName.toParamName()` (`renderer/.../NamingUtils.kt:39-49`): camel case, non-identifier characters replaced by `_` and trimmed, `_` prefix for a leading digit. `"0"` → `_0`, `"@context"` → `context`.
-- Nested class: `NamingContext.ObjectProperty -> name.toPascalCase()` (`renderer/.../TypeMapping.kt:92-94`), then `sanitizeSimpleName` (`TypeMapping.kt:113-116`): characters outside `[A-Za-z0-9_]` removed, `_` prefix for a leading digit. `toPascalCase()` (`typed/.../StringUtils.kt:31-34`) upper-cases the first character of each word only if it is a lower-case letter. For `"0"` there is no letter, and for `"@context"` the first character is `@`, so nothing is capitalised: `_0` and `context`.
+- Property: `jsonName.toParamName()` (called at `renderer/.../ObjectRenderer.kt:312`, defined at `renderer/.../NamingUtils.kt:39-49`): camel case, non-identifier characters replaced by `_` and trimmed, `_` prefix for a leading digit. `"0"` → `_0`, `"@context"` → `context`, `"{vrrp_group}"` → `vrrpGroup`.
+- Nested class: `NamingContext.ObjectProperty -> name.toPascalCase()` (`renderer/.../TypeMapping.kt:109`), then `sanitizeSimpleName` (`TypeMapping.kt:126-129`): characters outside `[A-Za-z0-9_]` removed, `_` prefix for a leading digit. `toPascalCase()` (`typed/.../StringUtils.kt:31-34`) upper-cases the first character of each word only if it is a lower-case letter. For `"0"` there is no letter, and for `"@context"` and `"{vrrp_group}"` the first character is the symbol, which is removed only afterwards, so nothing is capitalised: `_0`, `context`, `vrrpGroup`.
 
-So the names coincide whenever the property name starts with a digit, or with a symbol that `splitToWords` doesn't treat as a boundary (`@`, `$`, `{`, `#`, …) followed by a lower-case letter. The second case also produces a class whose name starts with a lower-case letter, which is wrong on its own.
+So the names coincide whenever the property name starts with a digit, or with a symbol that `splitToWords` doesn't treat as a boundary (`@`, `$`, `{`, `#`, …) followed by a lower-case letter. The second case also produces a class whose name starts with a lower-case letter, which is wrong on its own. Nothing compares the property names of a class with the simple names of the types nested in it.
 
 Arrays are affected the same way: edrv.io has `"0": { type: array, items: { inline object } }`, giving `val _0: List<_0>?`.
 
@@ -110,6 +158,13 @@ Wire behaviour: unchanged; `@SerialName` already carries the JSON key.
 
 ## Affected documents
 
-Observed: vtex.local:Search-API [0fe6612abbcb02a3305c] (`"0"`); edrv.io [61a95e88b315bda9a720] (`"0"`–`"6"`, arrays); meraki.com [91eefd8ca04f7cb31cd7] (`"0"`–`"14"`); getpostman.com [fd89481e9ab83eca42e2] (UUID keys); alertersystem.com [d1c61359c434f9603247] (`@context`).
+Observed on 2026-11-22, each checked in its compile log and generated source:
 
-Construct present, not reached: mist.com [5d2a9c76b41d4671c72b]; probely.com [e4fd363fe7102f41fa87]; box.com [4f89bc9851d389307c20] (`$template`); vtex.local:Profile-System [02204817aafb791f57d4] (`{fieldName}`).
+- edrv.io [61a95e88b315bda9a720]: `"0"`–`"6"`, arrays of inline objects (`val _0: List<...OpeningHours._0>?`). Its only errors.
+- getpostman.com [fd89481e9ab83eca42e2]: UUID property names (`_2a9b8fa8...`). Its only errors.
+- meraki.com [91eefd8ca04f7cb31cd7]: `"0"`–`"14"` under `PoliciesBySsid` and `Ssids`. Its only errors.
+- vtex.local:Search-API [0fe6612abbcb02a3305c]: `"0"`, in 6 inline response classes. Its only errors.
+- mist.com [5d2a9c76b41d4671c72b]: `"0"`–`"3"` (`api/Api.kt:1084-1124`) and `{vrrp_group}` → `val vrrpGroup: vrrpGroup?` / `data class vrrpGroup` (`model/JunosVrrpConfig.kt:30,34`). Not reached on 2026-11-14.
+- alertersystem.com [d1c61359c434f9603247]: `@context` (a `oneOf`) → `interface context` / `val context: context?`, 93 schemas. The document also fails on `issues/property-kotlin-name-collisions.md`.
+
+Construct present on 2026-11-14, not looked at again on 2026-11-22: probely.com [e4fd363fe7102f41fa87]; box.com [4f89bc9851d389307c20] (`$template`); vtex.local:Profile-System [02204817aafb791f57d4] (`{fieldName}`).
