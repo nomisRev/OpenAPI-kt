@@ -46,8 +46,8 @@ public sealed interface Anything {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Anything", "CaseString", String.serializer(), value))
+        else -> CaseJsonElement(json.decodeCase("Anything", "CaseJsonElement", JsonElement.serializer(), value))
       }
     }
 

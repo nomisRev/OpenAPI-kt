@@ -56,24 +56,24 @@ public sealed interface Variable {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val values = value["values"]) {
         null, JsonNull -> when {
-          admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
-          admitsConstantVariable(value, json) -> CaseConstantVariable(json.decodeFromJsonElement(ConstantVariable.serializer(), value))
-          admitsMapVariable(value, json) -> CaseMapVariable(json.decodeFromJsonElement(MapVariable.serializer(), value))
-          else -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+          admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
+          admitsConstantVariable(value, json) -> CaseConstantVariable(json.decodeCase("Variable", "CaseConstantVariable", ConstantVariable.serializer(), value))
+          admitsMapVariable(value, json) -> CaseMapVariable(json.decodeCase("Variable", "CaseMapVariable", MapVariable.serializer(), value))
+          else -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
         }
         else -> when {
-          values is JsonArray -> CaseConstantVariable(json.decodeFromJsonElement(ConstantVariable.serializer(), value))
+          values is JsonArray -> CaseConstantVariable(json.decodeCase("Variable", "CaseConstantVariable", ConstantVariable.serializer(), value))
           values is JsonObject -> when {
-            "query" in values || "language" in values -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+            "query" in values || "language" in values -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
             else -> when (val firstOfValues = values.values.firstOrNull()) {
               null -> when {
-                admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
-                admitsMapVariable(value, json) -> CaseMapVariable(json.decodeFromJsonElement(MapVariable.serializer(), value))
-                else -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+                admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
+                admitsMapVariable(value, json) -> CaseMapVariable(json.decodeCase("Variable", "CaseMapVariable", MapVariable.serializer(), value))
+                else -> CaseQueryVariable(json.decodeCase("Variable", "CaseQueryVariable", QueryVariable.serializer(), value))
               }
               else -> when {
                 !(firstOfValues is JsonPrimitive && firstOfValues.isString) -> throw UnionSerializationException(value, "expected the first value of 'values' to be a string")
-                else -> CaseMapVariable(json.decodeFromJsonElement(MapVariable.serializer(), value))
+                else -> CaseMapVariable(json.decodeCase("Variable", "CaseMapVariable", MapVariable.serializer(), value))
               }
             }
           }

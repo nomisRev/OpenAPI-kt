@@ -47,8 +47,8 @@ public sealed interface TwoNullableMembers {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseNullableString(json.decodeFromJsonElement(NullableString.serializer(), value))
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+        value is JsonPrimitive && value.isString -> CaseNullableString(json.decodeCase("TwoNullableMembers", "CaseNullableString", NullableString.serializer(), value))
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("TwoNullableMembers", "CaseLong", Long.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a string or a number")
       }
     }

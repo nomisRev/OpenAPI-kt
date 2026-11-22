@@ -51,8 +51,8 @@ public sealed interface MapOrList {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
-        value is JsonObject -> CaseStringsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), String.serializer()), value))
+        value is JsonArray -> CaseStrings(json.decodeCase("MapOrList", "CaseStrings", ListSerializer(String.serializer()), value))
+        value is JsonObject -> CaseStringsMap(json.decodeCase("MapOrList", "CaseStringsMap", MapSerializer(String.serializer(), String.serializer()), value))
         else -> throw UnionSerializationException(value, "expected an array or an object")
       }
     }

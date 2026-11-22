@@ -54,10 +54,10 @@ public sealed interface MaybeLabelsOrMaybeCounts {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val first = value.values.firstOrNull { it !is JsonNull }) {
-        null -> CaseStringsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), String.serializer().nullable), value))
+        null -> CaseStringsMap(json.decodeCase("MaybeLabelsOrMaybeCounts", "CaseStringsMap", MapSerializer(String.serializer(), String.serializer().nullable), value))
         else -> when {
-          first is JsonPrimitive && first.isString -> CaseStringsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), String.serializer().nullable), value))
-          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), Long.serializer().nullable), value))
+          first is JsonPrimitive && first.isString -> CaseStringsMap(json.decodeCase("MaybeLabelsOrMaybeCounts", "CaseStringsMap", MapSerializer(String.serializer(), String.serializer().nullable), value))
+          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongsMap(json.decodeCase("MaybeLabelsOrMaybeCounts", "CaseLongsMap", MapSerializer(String.serializer(), Long.serializer().nullable), value))
           else -> throw UnionSerializationException(value, "expected the first value that is not null to be a string or a number")
         }
       }

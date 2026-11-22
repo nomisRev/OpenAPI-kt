@@ -44,7 +44,7 @@ public sealed interface CircleOrRound {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-      return CaseCircle(json.decodeFromJsonElement(Circle.serializer(), value))
+      return CaseCircle(json.decodeCase("CircleOrRound", "CaseCircle", Circle.serializer(), value))
     }
 
     override fun serialize(encoder: Encoder, `value`: CircleOrRound) {

@@ -51,8 +51,8 @@ public sealed interface OkOrErr {
         else -> when {
           !(success is JsonPrimitive && !success.isString && success.booleanOrNull != null) -> throw UnionSerializationException(value, "expected 'success' to be a boolean")
           else -> when (success.booleanOrNull) {
-            true -> CaseOk(json.decodeFromJsonElement(Ok.serializer(), value))
-            false -> CaseErr(json.decodeFromJsonElement(Err.serializer(), value))
+            true -> CaseOk(json.decodeCase("OkOrErr", "CaseOk", Ok.serializer(), value))
+            false -> CaseErr(json.decodeCase("OkOrErr", "CaseErr", Err.serializer(), value))
             else -> throw UnionSerializationException(value, "expected 'success' to be one of [true, false]")
           }
         }

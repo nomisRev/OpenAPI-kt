@@ -50,15 +50,15 @@ public sealed interface WholeOrFraction {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val total = value["total"]) {
         null, JsonNull -> when {
-          admitsWhole(value, json) -> CaseWhole(json.decodeFromJsonElement(Whole.serializer(), value))
-          admitsFraction(value, json) -> CaseFraction(json.decodeFromJsonElement(Fraction.serializer(), value))
-          else -> CaseWhole(json.decodeFromJsonElement(Whole.serializer(), value))
+          admitsWhole(value, json) -> CaseWhole(json.decodeCase("WholeOrFraction", "CaseWhole", Whole.serializer(), value))
+          admitsFraction(value, json) -> CaseFraction(json.decodeCase("WholeOrFraction", "CaseFraction", Fraction.serializer(), value))
+          else -> CaseWhole(json.decodeCase("WholeOrFraction", "CaseWhole", Whole.serializer(), value))
         }
         else -> when {
           !(total is JsonPrimitive && !total.isString && total.doubleOrNull != null) -> throw UnionSerializationException(value, "expected 'total' to be a number")
           else -> when {
-            total.longOrNull != null -> CaseWhole(json.decodeFromJsonElement(Whole.serializer(), value))
-            else -> CaseFraction(json.decodeFromJsonElement(Fraction.serializer(), value))
+            total.longOrNull != null -> CaseWhole(json.decodeCase("WholeOrFraction", "CaseWhole", Whole.serializer(), value))
+            else -> CaseFraction(json.decodeCase("WholeOrFraction", "CaseFraction", Fraction.serializer(), value))
           }
         }
       }

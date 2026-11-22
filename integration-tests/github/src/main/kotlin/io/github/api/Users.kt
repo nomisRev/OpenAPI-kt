@@ -3149,9 +3149,9 @@ public class Users internal constructor(
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
                   return when ((value["data_type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-                    "text", "number", "date" -> json.decodeFromJsonElement(NameAndDataType.serializer(), value)
-                    "single_select" -> json.decodeFromJsonElement(SingleSelect.serializer(), value)
-                    "iteration" -> json.decodeFromJsonElement(Iteration.serializer(), value)
+                    "text", "number", "date" -> json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Fields.Post.Body", "NameAndDataType", NameAndDataType.serializer(), value)
+                    "single_select" -> json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Fields.Post.Body", "SingleSelect", SingleSelect.serializer(), value)
+                    "iteration" -> json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Fields.Post.Body", "Iteration", Iteration.serializer(), value)
                     else -> throw UnionSerializationException(value, "expected 'data_type' to be one of [text, number, date, single_select, iteration]")
                   }
                 }
@@ -3316,8 +3316,8 @@ public class Users internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                    value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Items.Get.Fields", "CaseString", String.serializer(), value))
+                    value is JsonArray -> CaseStrings(json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Items.Get.Fields", "CaseStrings", ListSerializer(String.serializer()), value))
                     else -> throw UnionSerializationException(value, "expected a string or an array")
                   }
                 }
@@ -3508,8 +3508,8 @@ public class Users internal constructor(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
-                      value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                      value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                      value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Items.ItemIdPath.Get.Fields", "CaseString", String.serializer(), value))
+                      value is JsonArray -> CaseStrings(json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Items.ItemIdPath.Get.Fields", "CaseStrings", ListSerializer(String.serializer()), value))
                       else -> throw UnionSerializationException(value, "expected a string or an array")
                     }
                   }
@@ -3601,8 +3601,8 @@ public class Users internal constructor(
                       val value = decoder.decodeSerializableValue(JsonElement.serializer())
                       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                       return when {
-                        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Items.ItemIdPath.Patch.Fields.Value", "CaseString", String.serializer(), value))
+                        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Items.ItemIdPath.Patch.Fields.Value", "CaseDouble", Double.serializer(), value))
                         else -> throw UnionSerializationException(value, "expected a string or a number")
                       }
                     }
@@ -3742,8 +3742,8 @@ public class Users internal constructor(
                       val value = decoder.decodeSerializableValue(JsonElement.serializer())
                       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                       return when {
-                        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                        value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Views.ViewNumberPath.Items.Get.Fields", "CaseString", String.serializer(), value))
+                        value is JsonArray -> CaseStrings(json.decodeCase("Users.UsernamePath.ProjectsV2.ProjectNumberPath.Views.ViewNumberPath.Items.Get.Fields", "CaseStrings", ListSerializer(String.serializer()), value))
                         else -> throw UnionSerializationException(value, "expected a string or an array")
                       }
                     }
@@ -4309,11 +4309,11 @@ public class Users internal constructor(
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
               return when (val first = value.firstOrNull()) {
-                null -> CaseStarredRepositoryList(json.decodeFromJsonElement(ListSerializer(StarredRepository.serializer()), value))
+                null -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
                 else -> when {
                   first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
-                  "repo" in first -> CaseStarredRepositoryList(json.decodeFromJsonElement(ListSerializer(StarredRepository.serializer()), value))
-                  "id" in first -> CaseRepositoryList(json.decodeFromJsonElement(ListSerializer(Repository.serializer()), value))
+                  "repo" in first -> CaseStarredRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseStarredRepositoryList", ListSerializer(StarredRepository.serializer()), value))
+                  "id" in first -> CaseRepositoryList(json.decodeCase("Users.UsernamePath.Starred.Get.Response", "CaseRepositoryList", ListSerializer(Repository.serializer()), value))
                   else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [repo, id]")
                 }
               }

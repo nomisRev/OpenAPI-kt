@@ -564,21 +564,21 @@ public class Orgs internal constructor(
               if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
               return when (val errors = value["errors"]) {
                 null, JsonNull -> when {
-                  admitsValidationError(value, json) -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
-                  admitsValidationErrorSimple(value, json) -> CaseValidationErrorSimple(json.decodeFromJsonElement(ValidationErrorSimple.serializer(), value))
-                  else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                  admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                  admitsValidationErrorSimple(value, json) -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
+                  else -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                 }
                 else -> when {
                   !(errors is JsonArray) -> throw UnionSerializationException(value, "expected 'errors' to be an array")
                   else -> when (val firstOfErrors = errors.firstOrNull()) {
                     null -> when {
-                      admitsValidationError(value, json) -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
-                      admitsValidationErrorSimple(value, json) -> CaseValidationErrorSimple(json.decodeFromJsonElement(ValidationErrorSimple.serializer(), value))
-                      else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                      admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                      admitsValidationErrorSimple(value, json) -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
+                      else -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                     }
                     else -> when {
-                      firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseValidationErrorSimple(json.decodeFromJsonElement(ValidationErrorSimple.serializer(), value))
-                      firstOfErrors is JsonObject -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                      firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseValidationErrorSimple(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationErrorSimple", ValidationErrorSimple.serializer(), value))
+                      firstOfErrors is JsonObject -> CaseValidationError(json.decodeCase("Orgs.OrgPath.Patch.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                       else -> throw UnionSerializationException(value, "expected the first element of 'errors' to be a string or an object")
                     }
                   }
@@ -7161,10 +7161,10 @@ public class Orgs internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "CaseString", String.serializer(), value))
                     value is JsonObject -> when {
-                      "ifAnyMatch" in value -> json.decodeFromJsonElement(IfAnyMatchStrings.serializer(), value)
-                      "ifNoneMatch" in value -> json.decodeFromJsonElement(IfNoneMatchStrings.serializer(), value)
+                      "ifAnyMatch" in value -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                      "ifNoneMatch" in value -> json.decodeCase("Orgs.OrgPath.Copilot.ContentExclusion.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
                       else -> throw UnionSerializationException(value, "expected one of the keys [ifAnyMatch, ifNoneMatch]")
                     }
                     else -> throw UnionSerializationException(value, "expected a string or an object")
@@ -7456,8 +7456,8 @@ public class Orgs internal constructor(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
-                  value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                  value is JsonArray -> CasePatchOrDeploymentList(json.decodeFromJsonElement(ListSerializer(PatchOrDeployment.serializer()), value))
+                  value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.Dependabot.Alerts.Get.Has", "CaseString", String.serializer(), value))
+                  value is JsonArray -> CasePatchOrDeploymentList(json.decodeCase("Orgs.OrgPath.Dependabot.Alerts.Get.Has", "CasePatchOrDeploymentList", ListSerializer(PatchOrDeployment.serializer()), value))
                   else -> throw UnionSerializationException(value, "expected a string or an array")
                 }
               }
@@ -7685,8 +7685,8 @@ public class Orgs internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.Dependabot.Secrets.SecretNamePath.Put.SelectedRepositoryIds", "CaseString", String.serializer(), value))
+                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("Orgs.OrgPath.Dependabot.Secrets.SecretNamePath.Put.SelectedRepositoryIds", "CaseLong", Long.serializer(), value))
                     else -> throw UnionSerializationException(value, "expected a string or a number")
                   }
                 }
@@ -9628,8 +9628,8 @@ public class Orgs internal constructor(
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               return when {
                 value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                "limit" in value -> CaseInteractionLimitResponse(json.decodeFromJsonElement(InteractionLimitResponse.serializer(), value))
-                else -> json.decodeFromJsonElement(Empty.serializer(), value)
+                "limit" in value -> CaseInteractionLimitResponse(json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                else -> json.decodeCase("Orgs.OrgPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
               }
             }
 
@@ -14839,8 +14839,8 @@ public class Orgs internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                    value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Items.Get.Fields", "CaseString", String.serializer(), value))
+                    value is JsonArray -> CaseStrings(json.decodeCase("Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Items.Get.Fields", "CaseStrings", ListSerializer(String.serializer()), value))
                     else -> throw UnionSerializationException(value, "expected a string or an array")
                   }
                 }
@@ -15031,8 +15031,8 @@ public class Orgs internal constructor(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
-                      value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                      value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                      value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Items.ItemIdPath.Get.Fields", "CaseString", String.serializer(), value))
+                      value is JsonArray -> CaseStrings(json.decodeCase("Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Items.ItemIdPath.Get.Fields", "CaseStrings", ListSerializer(String.serializer()), value))
                       else -> throw UnionSerializationException(value, "expected a string or an array")
                     }
                   }
@@ -15124,8 +15124,8 @@ public class Orgs internal constructor(
                       val value = decoder.decodeSerializableValue(JsonElement.serializer())
                       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                       return when {
-                        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Items.ItemIdPath.Patch.Fields.Value", "CaseString", String.serializer(), value))
+                        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Items.ItemIdPath.Patch.Fields.Value", "CaseDouble", Double.serializer(), value))
                         else -> throw UnionSerializationException(value, "expected a string or a number")
                       }
                     }
@@ -15348,8 +15348,8 @@ public class Orgs internal constructor(
                       val value = decoder.decodeSerializableValue(JsonElement.serializer())
                       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                       return when {
-                        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                        value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+                        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Views.ViewNumberPath.Items.Get.Fields", "CaseString", String.serializer(), value))
+                        value is JsonArray -> CaseStrings(json.decodeCase("Orgs.OrgPath.ProjectsV2.ProjectNumberPath.Views.ViewNumberPath.Items.Get.Fields", "CaseStrings", ListSerializer(String.serializer()), value))
                         else -> throw UnionSerializationException(value, "expected a string or an array")
                       }
                     }

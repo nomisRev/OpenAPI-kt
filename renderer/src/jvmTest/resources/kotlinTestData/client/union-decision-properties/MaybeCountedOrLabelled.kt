@@ -50,8 +50,8 @@ public sealed interface MaybeCountedOrLabelled {
       return when (val amount = value["amount"]) {
         null -> throw UnionSerializationException(value, "expected the key 'amount'")
         else -> when {
-          amount is JsonPrimitive && amount.isString -> CaseLabelled(json.decodeFromJsonElement(Labelled.serializer(), value))
-          (amount is JsonPrimitive && !amount.isString && amount.doubleOrNull != null) || amount is JsonNull -> CaseMaybeCounted(json.decodeFromJsonElement(MaybeCounted.serializer(), value))
+          amount is JsonPrimitive && amount.isString -> CaseLabelled(json.decodeCase("MaybeCountedOrLabelled", "CaseLabelled", Labelled.serializer(), value))
+          (amount is JsonPrimitive && !amount.isString && amount.doubleOrNull != null) || amount is JsonNull -> CaseMaybeCounted(json.decodeCase("MaybeCountedOrLabelled", "CaseMaybeCounted", MaybeCounted.serializer(), value))
           else -> throw UnionSerializationException(value, "expected 'amount' to be a string, a number or null")
         }
       }

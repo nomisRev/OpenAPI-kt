@@ -56,8 +56,8 @@ public sealed interface StopConfiguration {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("StopConfiguration", "CaseString", String.serializer(), value))
+        value is JsonArray -> CaseStrings(json.decodeCase("StopConfiguration", "CaseStrings", ListSerializer(String.serializer()), value))
         else -> throw UnionSerializationException(value, "expected a string or an array")
       }
     }

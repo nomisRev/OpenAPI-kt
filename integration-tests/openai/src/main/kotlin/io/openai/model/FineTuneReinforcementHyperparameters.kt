@@ -86,8 +86,8 @@ public data class FineTuneReinforcementHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneReinforcementHyperparameters.BatchSize", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("FineTuneReinforcementHyperparameters.BatchSize", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -137,8 +137,8 @@ public data class FineTuneReinforcementHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneReinforcementHyperparameters.ComputeMultiplier", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("FineTuneReinforcementHyperparameters.ComputeMultiplier", "CaseDouble", Double.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -188,8 +188,8 @@ public data class FineTuneReinforcementHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneReinforcementHyperparameters.EvalInterval", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("FineTuneReinforcementHyperparameters.EvalInterval", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -239,8 +239,8 @@ public data class FineTuneReinforcementHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneReinforcementHyperparameters.EvalSamples", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("FineTuneReinforcementHyperparameters.EvalSamples", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -290,8 +290,8 @@ public data class FineTuneReinforcementHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneReinforcementHyperparameters.LearningRateMultiplier", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("FineTuneReinforcementHyperparameters.LearningRateMultiplier", "CaseDouble", Double.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -341,8 +341,8 @@ public data class FineTuneReinforcementHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneReinforcementHyperparameters.NEpochs", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("FineTuneReinforcementHyperparameters.NEpochs", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }

@@ -84,8 +84,8 @@ public sealed interface InputItem {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonArray -> CaseInputMessageContentList(json.decodeFromJsonElement(InputMessageContentList.serializer(), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("InputItem.Message.Content", "CaseString", String.serializer(), value))
+            value is JsonArray -> CaseInputMessageContentList(json.decodeCase("InputItem.Message.Content", "CaseInputMessageContentList", InputMessageContentList.serializer(), value))
             else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }
@@ -611,8 +611,8 @@ public sealed interface InputItem {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
-              value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-              value is JsonArray -> CaseInputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParamList(json.decodeFromJsonElement(ListSerializer(InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam.serializer()), value))
+              value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("InputItem.Item.FunctionCallOutput.Output", "CaseString", String.serializer(), value))
+              value is JsonArray -> CaseInputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParamList(json.decodeCase("InputItem.Item.FunctionCallOutput.Output", "CaseInputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParamList", ListSerializer(InputTextContentParamOrInputImageContentParamAutoParamOrInputFileContentParam.serializer()), value))
               else -> throw UnionSerializationException(value, "expected a string or an array")
             }
           }
@@ -1214,8 +1214,8 @@ public sealed interface InputItem {
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
-              value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-              value is JsonArray -> CaseFunctionAndCustomToolCallOutputList(json.decodeFromJsonElement(ListSerializer(FunctionAndCustomToolCallOutput.serializer()), value))
+              value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("InputItem.Item.CustomToolCallOutput.Output", "CaseString", String.serializer(), value))
+              value is JsonArray -> CaseFunctionAndCustomToolCallOutputList(json.decodeCase("InputItem.Item.CustomToolCallOutput.Output", "CaseFunctionAndCustomToolCallOutputList", ListSerializer(FunctionAndCustomToolCallOutput.serializer()), value))
               else -> throw UnionSerializationException(value, "expected a string or an array")
             }
           }
@@ -1308,37 +1308,37 @@ public sealed interface InputItem {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
             "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-              "user", "system", "developer" -> json.decodeFromJsonElement(InputMessage.serializer(), value)
-              "assistant" -> json.decodeFromJsonElement(OutputMessage.serializer(), value)
+              "user", "system", "developer" -> json.decodeCase("InputItem.Item", "InputMessage", InputMessage.serializer(), value)
+              "assistant" -> json.decodeCase("InputItem.Item", "OutputMessage", OutputMessage.serializer(), value)
               else -> throw UnionSerializationException(value, "expected 'role' to be one of [user, system, developer, assistant]")
             }
-            "file_search_call" -> json.decodeFromJsonElement(FileSearchCall.serializer(), value)
-            "computer_call" -> json.decodeFromJsonElement(ComputerCall.serializer(), value)
-            "computer_call_output" -> json.decodeFromJsonElement(ComputerCallOutput.serializer(), value)
-            "web_search_call" -> json.decodeFromJsonElement(WebSearchCall.serializer(), value)
-            "function_call" -> json.decodeFromJsonElement(FunctionCall.serializer(), value)
-            "function_call_output" -> json.decodeFromJsonElement(FunctionCallOutput.serializer(), value)
-            "tool_search_call" -> json.decodeFromJsonElement(ToolSearchCall.serializer(), value)
-            "tool_search_output" -> json.decodeFromJsonElement(ToolSearchOutput.serializer(), value)
-            "reasoning" -> json.decodeFromJsonElement(Reasoning.serializer(), value)
-            "compaction" -> json.decodeFromJsonElement(Compaction.serializer(), value)
-            "image_generation_call" -> json.decodeFromJsonElement(ImageGenerationCall.serializer(), value)
-            "code_interpreter_call" -> json.decodeFromJsonElement(CodeInterpreterCall.serializer(), value)
-            "local_shell_call" -> json.decodeFromJsonElement(LocalShellCall.serializer(), value)
-            "local_shell_call_output" -> json.decodeFromJsonElement(LocalShellCallOutput.serializer(), value)
-            "shell_call" -> json.decodeFromJsonElement(ShellCall.serializer(), value)
-            "shell_call_output" -> json.decodeFromJsonElement(ShellCallOutput.serializer(), value)
-            "apply_patch_call" -> json.decodeFromJsonElement(ApplyPatchCall.serializer(), value)
-            "apply_patch_call_output" -> json.decodeFromJsonElement(ApplyPatchCallOutput.serializer(), value)
-            "mcp_list_tools" -> json.decodeFromJsonElement(McpListTools.serializer(), value)
-            "mcp_approval_request" -> json.decodeFromJsonElement(McpApprovalRequest.serializer(), value)
-            "mcp_approval_response" -> json.decodeFromJsonElement(McpApprovalResponse.serializer(), value)
-            "mcp_call" -> json.decodeFromJsonElement(McpCall.serializer(), value)
-            "custom_tool_call_output" -> json.decodeFromJsonElement(CustomToolCallOutput.serializer(), value)
-            "custom_tool_call" -> json.decodeFromJsonElement(CustomToolCall.serializer(), value)
+            "file_search_call" -> json.decodeCase("InputItem.Item", "FileSearchCall", FileSearchCall.serializer(), value)
+            "computer_call" -> json.decodeCase("InputItem.Item", "ComputerCall", ComputerCall.serializer(), value)
+            "computer_call_output" -> json.decodeCase("InputItem.Item", "ComputerCallOutput", ComputerCallOutput.serializer(), value)
+            "web_search_call" -> json.decodeCase("InputItem.Item", "WebSearchCall", WebSearchCall.serializer(), value)
+            "function_call" -> json.decodeCase("InputItem.Item", "FunctionCall", FunctionCall.serializer(), value)
+            "function_call_output" -> json.decodeCase("InputItem.Item", "FunctionCallOutput", FunctionCallOutput.serializer(), value)
+            "tool_search_call" -> json.decodeCase("InputItem.Item", "ToolSearchCall", ToolSearchCall.serializer(), value)
+            "tool_search_output" -> json.decodeCase("InputItem.Item", "ToolSearchOutput", ToolSearchOutput.serializer(), value)
+            "reasoning" -> json.decodeCase("InputItem.Item", "Reasoning", Reasoning.serializer(), value)
+            "compaction" -> json.decodeCase("InputItem.Item", "Compaction", Compaction.serializer(), value)
+            "image_generation_call" -> json.decodeCase("InputItem.Item", "ImageGenerationCall", ImageGenerationCall.serializer(), value)
+            "code_interpreter_call" -> json.decodeCase("InputItem.Item", "CodeInterpreterCall", CodeInterpreterCall.serializer(), value)
+            "local_shell_call" -> json.decodeCase("InputItem.Item", "LocalShellCall", LocalShellCall.serializer(), value)
+            "local_shell_call_output" -> json.decodeCase("InputItem.Item", "LocalShellCallOutput", LocalShellCallOutput.serializer(), value)
+            "shell_call" -> json.decodeCase("InputItem.Item", "ShellCall", ShellCall.serializer(), value)
+            "shell_call_output" -> json.decodeCase("InputItem.Item", "ShellCallOutput", ShellCallOutput.serializer(), value)
+            "apply_patch_call" -> json.decodeCase("InputItem.Item", "ApplyPatchCall", ApplyPatchCall.serializer(), value)
+            "apply_patch_call_output" -> json.decodeCase("InputItem.Item", "ApplyPatchCallOutput", ApplyPatchCallOutput.serializer(), value)
+            "mcp_list_tools" -> json.decodeCase("InputItem.Item", "McpListTools", McpListTools.serializer(), value)
+            "mcp_approval_request" -> json.decodeCase("InputItem.Item", "McpApprovalRequest", McpApprovalRequest.serializer(), value)
+            "mcp_approval_response" -> json.decodeCase("InputItem.Item", "McpApprovalResponse", McpApprovalResponse.serializer(), value)
+            "mcp_call" -> json.decodeCase("InputItem.Item", "McpCall", McpCall.serializer(), value)
+            "custom_tool_call_output" -> json.decodeCase("InputItem.Item", "CustomToolCallOutput", CustomToolCallOutput.serializer(), value)
+            "custom_tool_call" -> json.decodeCase("InputItem.Item", "CustomToolCall", CustomToolCall.serializer(), value)
             else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, reasoning, compaction, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call, custom_tool_call_output, custom_tool_call]")
           }
-          else -> json.decodeFromJsonElement(InputMessage.serializer(), value)
+          else -> json.decodeCase("InputItem.Item", "InputMessage", InputMessage.serializer(), value)
         }
       }
 
@@ -1415,19 +1415,19 @@ public sealed interface InputItem {
         "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "message" -> when {
             "role" in value -> when {
-              "id" in value -> json.decodeFromJsonElement(Item.serializer(), value)
-              "phase" in value -> json.decodeFromJsonElement(Message.serializer(), value)
-              "status" in value -> json.decodeFromJsonElement(Item.serializer(), value)
-              else -> json.decodeFromJsonElement(Message.serializer(), value)
+              "id" in value -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              "phase" in value -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+              "status" in value -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+              else -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
             }
-            else -> json.decodeFromJsonElement(Item.serializer(), value)
+            else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
           }
-          "file_search_call", "computer_call", "computer_call_output", "web_search_call", "function_call", "function_call_output", "tool_search_call", "tool_search_output", "reasoning", "compaction", "image_generation_call", "code_interpreter_call", "local_shell_call", "local_shell_call_output", "shell_call", "shell_call_output", "apply_patch_call", "apply_patch_call_output", "mcp_list_tools", "mcp_approval_request", "mcp_approval_response", "mcp_call", "custom_tool_call_output", "custom_tool_call" -> json.decodeFromJsonElement(Item.serializer(), value)
-          "item_reference" -> json.decodeFromJsonElement(ItemReference.serializer(), value)
+          "file_search_call", "computer_call", "computer_call_output", "web_search_call", "function_call", "function_call_output", "tool_search_call", "tool_search_output", "reasoning", "compaction", "image_generation_call", "code_interpreter_call", "local_shell_call", "local_shell_call_output", "shell_call", "shell_call_output", "apply_patch_call", "apply_patch_call_output", "mcp_list_tools", "mcp_approval_request", "mcp_approval_response", "mcp_call", "custom_tool_call_output", "custom_tool_call" -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+          "item_reference" -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, file_search_call, computer_call, computer_call_output, web_search_call, function_call, function_call_output, tool_search_call, tool_search_output, reasoning, compaction, image_generation_call, code_interpreter_call, local_shell_call, local_shell_call_output, shell_call, shell_call_output, apply_patch_call, apply_patch_call_output, mcp_list_tools, mcp_approval_request, mcp_approval_response, mcp_call, custom_tool_call_output, custom_tool_call, item_reference]")
         }
-        "role" in value -> json.decodeFromJsonElement(Message.serializer(), value)
-        "id" in value -> json.decodeFromJsonElement(ItemReference.serializer(), value)
+        "role" in value -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+        "id" in value -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
         else -> throw UnionSerializationException(value, "expected one of the keys [type, role, id]")
       }
     }

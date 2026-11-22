@@ -50,14 +50,14 @@ public sealed interface CountedsOrLabelleds {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseCountedList(json.decodeFromJsonElement(ListSerializer(Counted.serializer()), value))
+        null -> CaseCountedList(json.decodeCase("CountedsOrLabelleds", "CaseCountedList", ListSerializer(Counted.serializer()), value))
         else -> when {
           first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
           else -> when (val amountOfFirst = first["amount"]) {
             null -> throw UnionSerializationException(value, "expected the first element to have the key 'amount'")
             else -> when {
-              amountOfFirst is JsonPrimitive && amountOfFirst.isString -> CaseLabelledList(json.decodeFromJsonElement(ListSerializer(Labelled.serializer()), value))
-              amountOfFirst is JsonPrimitive && !amountOfFirst.isString && amountOfFirst.doubleOrNull != null -> CaseCountedList(json.decodeFromJsonElement(ListSerializer(Counted.serializer()), value))
+              amountOfFirst is JsonPrimitive && amountOfFirst.isString -> CaseLabelledList(json.decodeCase("CountedsOrLabelleds", "CaseLabelledList", ListSerializer(Labelled.serializer()), value))
+              amountOfFirst is JsonPrimitive && !amountOfFirst.isString && amountOfFirst.doubleOrNull != null -> CaseCountedList(json.decodeCase("CountedsOrLabelleds", "CaseCountedList", ListSerializer(Counted.serializer()), value))
               else -> throw UnionSerializationException(value, "expected 'amount' of the first element to be a string or a number")
             }
           }

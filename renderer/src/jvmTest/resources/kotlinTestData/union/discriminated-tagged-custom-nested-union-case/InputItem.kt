@@ -94,14 +94,14 @@ public sealed interface InputItem {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "message" -> when {
-            "role" in value -> json.decodeFromJsonElement(Message.serializer(), value)
-            else -> json.decodeFromJsonElement(Item.serializer(), value)
+            "role" in value -> json.decodeCase("InputItem", "Message", Message.serializer(), value)
+            else -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
           }
-          "function_call" -> json.decodeFromJsonElement(Item.serializer(), value)
-          "item_reference" -> json.decodeFromJsonElement(ItemReference.serializer(), value)
+          "function_call" -> json.decodeCase("InputItem", "Item", Item.serializer(), value)
+          "item_reference" -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, function_call, item_reference]")
         }
-        else -> json.decodeFromJsonElement(ItemReference.serializer(), value)
+        else -> json.decodeCase("InputItem", "ItemReference", ItemReference.serializer(), value)
       }
     }
 

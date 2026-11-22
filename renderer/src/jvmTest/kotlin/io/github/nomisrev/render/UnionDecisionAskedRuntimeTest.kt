@@ -50,7 +50,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
@@ -71,7 +73,7 @@ import kotlin.uuid.Uuid
  * selected case's own error, or a [UnionSerializationException] where the decision selects none. And the check of
  * each of these unions accepts exactly what its serializer reads.
  */
-@OptIn(ExperimentalUuidApi::class)
+@OptIn(ExperimentalUuidApi::class, ExperimentalSerializationApi::class)
 class UnionDecisionAskedRuntimeTest {
     private fun api(body: String) =
         Api(HttpClient(MockEngine {
@@ -114,6 +116,23 @@ class UnionDecisionAskedRuntimeTest {
         assertDecodes<Stage>("{}", Stage.CaseDraft(Draft()))
         // None admits it: the selected case's own error.
         assertCaseError<Stage>("""{"status":"z"}""", "z")
+    }
+
+    /** A failure inside the selected case says which union and which case it was, and keeps the case's error. */
+    @Test
+    fun aFailureInsideTheSelectedCaseNamesTheUnionAndTheCase(): Unit = runBlocking {
+        val error = assertFailsWith<SerializationException> { decode<Stage>("""{"status":"z"}""") }
+        assertFalse(error is UnionSerializationException, error.toString())
+        val message = error.message.orEmpty()
+        assertTrue(message.startsWith("Stage: its case CaseDraft does not read the value: "), message)
+        assertTrue("z" in message, message)
+        assertTrue(error.cause is SerializationException, error.cause.toString())
+        // Through a union that is a property of a case of another union: each says its own.
+        val nested = assertFailsWith<SerializationException> { decode<Asked>("""{"stage":{"status":"z"}}""") }
+        assertTrue("Stage: its case CaseDraft does not read the value: " in nested.message.orEmpty(), nested.message)
+        // A missing field stays a `MissingFieldException`, to which the enclosing decoder adds the path of the value.
+        val missing = assertFailsWith<MissingFieldException> { decode<Asked>("""{"chain":{"word":"w"}}""") }
+        assertTrue("name" in missing.missingFields && "\$.chain" in missing.message.orEmpty(), missing.message)
     }
 
     /** R4: an empty `errors` tells nothing: `note` does. It was read as `Simple`, which then refused the number. */

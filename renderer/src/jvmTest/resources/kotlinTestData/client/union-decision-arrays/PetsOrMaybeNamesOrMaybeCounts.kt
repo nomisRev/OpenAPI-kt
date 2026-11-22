@@ -63,13 +63,13 @@ public sealed interface PetsOrMaybeNamesOrMaybeCounts {
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull { it !is JsonNull }) {
         null -> when {
-          value.isEmpty() -> CasePetList(json.decodeFromJsonElement(ListSerializer(Pet.serializer()), value))
-          else -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer().nullable), value))
+          value.isEmpty() -> CasePetList(json.decodeCase("PetsOrMaybeNamesOrMaybeCounts", "CasePetList", ListSerializer(Pet.serializer()), value))
+          else -> CaseStrings(json.decodeCase("PetsOrMaybeNamesOrMaybeCounts", "CaseStrings", ListSerializer(String.serializer().nullable), value))
         }
         else -> when {
-          first is JsonPrimitive && first.isString -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer().nullable), value))
-          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongs(json.decodeFromJsonElement(ListSerializer(Long.serializer().nullable), value))
-          first is JsonObject -> CasePetList(json.decodeFromJsonElement(ListSerializer(Pet.serializer()), value))
+          first is JsonPrimitive && first.isString -> CaseStrings(json.decodeCase("PetsOrMaybeNamesOrMaybeCounts", "CaseStrings", ListSerializer(String.serializer().nullable), value))
+          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongs(json.decodeCase("PetsOrMaybeNamesOrMaybeCounts", "CaseLongs", ListSerializer(Long.serializer().nullable), value))
+          first is JsonObject -> CasePetList(json.decodeCase("PetsOrMaybeNamesOrMaybeCounts", "CasePetList", ListSerializer(Pet.serializer()), value))
           else -> throw UnionSerializationException(value, "expected the first element that is not null to be a string, a number or an object")
         }
       }

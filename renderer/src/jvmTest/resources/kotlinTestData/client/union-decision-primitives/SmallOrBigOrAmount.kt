@@ -59,9 +59,9 @@ public sealed interface SmallOrBigOrAmount {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
       return when {
-        value.intOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))
-        value.longOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-        else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+        value.intOrNull != null -> CaseInt(json.decodeCase("SmallOrBigOrAmount", "CaseInt", Int.serializer(), value))
+        value.longOrNull != null -> CaseLong(json.decodeCase("SmallOrBigOrAmount", "CaseLong", Long.serializer(), value))
+        else -> CaseDouble(json.decodeCase("SmallOrBigOrAmount", "CaseDouble", Double.serializer(), value))
       }
     }
 

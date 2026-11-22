@@ -58,9 +58,9 @@ public sealed interface Code {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when (value.content) {
-        "a", "b" -> json.decodeFromJsonElement(AOrB.serializer(), value)
+        "a", "b" -> json.decodeCase("Code", "AOrB", AOrB.serializer(), value)
         else -> when {
-          admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
+          admitsUuid(value, json) -> CaseUuid(json.decodeCase("Code", "CaseUuid", Uuid.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string of format uuid")
         }
       }

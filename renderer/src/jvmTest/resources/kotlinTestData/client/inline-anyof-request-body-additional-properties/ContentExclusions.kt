@@ -88,10 +88,10 @@ public class ContentExclusions internal constructor(
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
-              value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+              value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "CaseString", String.serializer(), value))
               value is JsonObject -> when {
-                "ifAnyMatch" in value -> json.decodeFromJsonElement(IfAnyMatchStrings.serializer(), value)
-                "ifNoneMatch" in value -> json.decodeFromJsonElement(IfNoneMatchStrings.serializer(), value)
+                "ifAnyMatch" in value -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfAnyMatchStrings", IfAnyMatchStrings.serializer(), value)
+                "ifNoneMatch" in value -> json.decodeCase("ContentExclusions.Put.Body.AdditionalProperties", "IfNoneMatchStrings", IfNoneMatchStrings.serializer(), value)
                 else -> throw UnionSerializationException(value, "expected one of the keys [ifAnyMatch, ifNoneMatch]")
               }
               else -> throw UnionSerializationException(value, "expected a string or an object")

@@ -62,8 +62,8 @@ public sealed interface AssistantsApiToolChoiceOption {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(NoneOrAutoOrRequired.serializer(), value)
-        value is JsonObject -> CaseAssistantsNamedToolChoice(json.decodeFromJsonElement(AssistantsNamedToolChoice.serializer(), value))
+        value is JsonPrimitive && value.isString -> json.decodeCase("AssistantsApiToolChoiceOption", "NoneOrAutoOrRequired", NoneOrAutoOrRequired.serializer(), value)
+        value is JsonObject -> CaseAssistantsNamedToolChoice(json.decodeCase("AssistantsApiToolChoiceOption", "CaseAssistantsNamedToolChoice", AssistantsNamedToolChoice.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a string or an object")
       }
     }

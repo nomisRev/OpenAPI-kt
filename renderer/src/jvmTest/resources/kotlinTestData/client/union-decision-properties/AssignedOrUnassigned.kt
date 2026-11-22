@@ -46,11 +46,11 @@ public sealed interface AssignedOrUnassigned {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
-        value["app"] is JsonNull -> CaseUnassigned(json.decodeFromJsonElement(Unassigned.serializer(), value))
+        value["app"] is JsonNull -> CaseUnassigned(json.decodeCase("AssignedOrUnassigned", "CaseUnassigned", Unassigned.serializer(), value))
         else -> when {
-          admitsAssigned(value, json) -> CaseAssigned(json.decodeFromJsonElement(Assigned.serializer(), value))
-          admitsUnassigned(value, json) -> CaseUnassigned(json.decodeFromJsonElement(Unassigned.serializer(), value))
-          else -> CaseAssigned(json.decodeFromJsonElement(Assigned.serializer(), value))
+          admitsAssigned(value, json) -> CaseAssigned(json.decodeCase("AssignedOrUnassigned", "CaseAssigned", Assigned.serializer(), value))
+          admitsUnassigned(value, json) -> CaseUnassigned(json.decodeCase("AssignedOrUnassigned", "CaseUnassigned", Unassigned.serializer(), value))
+          else -> CaseAssigned(json.decodeCase("AssignedOrUnassigned", "CaseAssigned", Assigned.serializer(), value))
         }
       }
     }

@@ -52,9 +52,9 @@ public sealed interface EvalItemContent {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseEvalItemContentItem(json.decodeFromJsonElement(EvalItemContentItem.serializer(), value))
-        value is JsonArray -> CaseEvalItemContentArray(json.decodeFromJsonElement(EvalItemContentArray.serializer(), value))
-        value is JsonObject -> CaseEvalItemContentItem(json.decodeFromJsonElement(EvalItemContentItem.serializer(), value))
+        value is JsonPrimitive && value.isString -> CaseEvalItemContentItem(json.decodeCase("EvalItemContent", "CaseEvalItemContentItem", EvalItemContentItem.serializer(), value))
+        value is JsonArray -> CaseEvalItemContentArray(json.decodeCase("EvalItemContent", "CaseEvalItemContentArray", EvalItemContentArray.serializer(), value))
+        value is JsonObject -> CaseEvalItemContentItem(json.decodeCase("EvalItemContent", "CaseEvalItemContentItem", EvalItemContentItem.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a string, an array or an object")
       }
     }

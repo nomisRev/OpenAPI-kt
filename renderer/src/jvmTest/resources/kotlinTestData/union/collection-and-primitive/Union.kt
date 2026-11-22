@@ -51,8 +51,8 @@ public sealed interface Union {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))
-        value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseInt(json.decodeCase("Union", "CaseInt", Int.serializer(), value))
+        value is JsonArray -> CaseStrings(json.decodeCase("Union", "CaseStrings", ListSerializer(String.serializer()), value))
         else -> throw UnionSerializationException(value, "expected a number or an array")
       }
     }

@@ -54,8 +54,8 @@ public data class Holder(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonObject -> CaseReport(json.decodeFromJsonElement(Report.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Holder.Either", "CaseString", String.serializer(), value))
+          value is JsonObject -> CaseReport(json.decodeCase("Holder.Either", "CaseReport", Report.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }

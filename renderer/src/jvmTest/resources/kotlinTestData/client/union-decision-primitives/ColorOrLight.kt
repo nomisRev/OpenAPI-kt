@@ -45,13 +45,13 @@ public sealed interface ColorOrLight {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when (value.content) {
-        "red" -> CaseColor(json.decodeFromJsonElement(Color.serializer(), value))
+        "red" -> CaseColor(json.decodeCase("ColorOrLight", "CaseColor", Color.serializer(), value))
         "green" -> when {
-          admitsColor(value, json) -> CaseColor(json.decodeFromJsonElement(Color.serializer(), value))
-          admitsLight(value, json) -> CaseLight(json.decodeFromJsonElement(Light.serializer(), value))
-          else -> CaseColor(json.decodeFromJsonElement(Color.serializer(), value))
+          admitsColor(value, json) -> CaseColor(json.decodeCase("ColorOrLight", "CaseColor", Color.serializer(), value))
+          admitsLight(value, json) -> CaseLight(json.decodeCase("ColorOrLight", "CaseLight", Light.serializer(), value))
+          else -> CaseColor(json.decodeCase("ColorOrLight", "CaseColor", Color.serializer(), value))
         }
-        "amber" -> CaseLight(json.decodeFromJsonElement(Light.serializer(), value))
+        "amber" -> CaseLight(json.decodeCase("ColorOrLight", "CaseLight", Light.serializer(), value))
         else -> throw UnionSerializationException(value, "expected one of [red, green, amber]")
       }
     }

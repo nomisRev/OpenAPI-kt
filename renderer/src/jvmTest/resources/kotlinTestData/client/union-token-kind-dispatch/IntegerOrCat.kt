@@ -48,8 +48,8 @@ public sealed interface IntegerOrCat {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-        value is JsonObject -> CaseCat(json.decodeFromJsonElement(Cat.serializer(), value))
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("IntegerOrCat", "CaseLong", Long.serializer(), value))
+        value is JsonObject -> CaseCat(json.decodeCase("IntegerOrCat", "CaseCat", Cat.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a number or an object")
       }
     }

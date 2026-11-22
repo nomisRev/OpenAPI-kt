@@ -86,8 +86,8 @@ public data class Integration(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
-          "slug" in value -> CaseEnterprise(json.decodeFromJsonElement(Enterprise.serializer(), value))
+          "login" in value -> CaseSimpleUser(json.decodeCase("Integration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+          "slug" in value -> CaseEnterprise(json.decodeCase("Integration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
           else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
         }
       }

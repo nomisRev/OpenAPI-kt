@@ -76,8 +76,8 @@ public data class FineTuneDPOHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneDPOHyperparameters.BatchSize", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("FineTuneDPOHyperparameters.BatchSize", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -127,8 +127,8 @@ public data class FineTuneDPOHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneDPOHyperparameters.Beta", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("FineTuneDPOHyperparameters.Beta", "CaseDouble", Double.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -178,8 +178,8 @@ public data class FineTuneDPOHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneDPOHyperparameters.LearningRateMultiplier", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("FineTuneDPOHyperparameters.LearningRateMultiplier", "CaseDouble", Double.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -229,8 +229,8 @@ public data class FineTuneDPOHyperparameters(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("FineTuneDPOHyperparameters.NEpochs", "Auto", Auto.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("FineTuneDPOHyperparameters.NEpochs", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }

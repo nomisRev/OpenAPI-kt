@@ -48,10 +48,10 @@ public sealed interface ByInteger {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        (value is JsonPrimitive && value.isString) || (value is JsonPrimitive && !value.isString && value.booleanOrNull != null) -> CaseMixed(json.decodeFromJsonElement(Mixed.serializer(), value))
+        (value is JsonPrimitive && value.isString) || (value is JsonPrimitive && !value.isString && value.booleanOrNull != null) -> CaseMixed(json.decodeCase("ByInteger", "CaseMixed", Mixed.serializer(), value))
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when (value.doubleOrNull) {
-          1.0, 1.5 -> CaseMixed(json.decodeFromJsonElement(Mixed.serializer(), value))
-          else -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          1.0, 1.5 -> CaseMixed(json.decodeCase("ByInteger", "CaseMixed", Mixed.serializer(), value))
+          else -> CaseLong(json.decodeCase("ByInteger", "CaseLong", Long.serializer(), value))
         }
         else -> throw UnionSerializationException(value, "expected a string, a number or a boolean")
       }

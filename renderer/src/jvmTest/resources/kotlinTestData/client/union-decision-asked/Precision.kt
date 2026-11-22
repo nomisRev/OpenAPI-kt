@@ -50,7 +50,7 @@ public sealed interface Precision {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
-      return CaseFloat(json.decodeFromJsonElement(Float.serializer(), value))
+      return CaseFloat(json.decodeCase("Precision", "CaseFloat", Float.serializer(), value))
     }
 
     override fun serialize(encoder: Encoder, `value`: Precision) {

@@ -67,8 +67,8 @@ public data class CompoundFilter(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-          "eq", "ne" -> json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
-          "and", "or" -> CaseCompoundFilter(json.decodeFromJsonElement(CompoundFilter.serializer(), value))
+          "eq", "ne" -> json.decodeCase("CompoundFilter.Filters", "ComparisonFilter", ComparisonFilter.serializer(), value)
+          "and", "or" -> CaseCompoundFilter(json.decodeCase("CompoundFilter.Filters", "CaseCompoundFilter", CompoundFilter.serializer(), value))
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [eq, ne, and, or]")
         }
       }

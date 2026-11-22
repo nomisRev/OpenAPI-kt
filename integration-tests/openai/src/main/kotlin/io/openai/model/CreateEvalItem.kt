@@ -52,14 +52,14 @@ public sealed interface CreateEvalItem {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "type" in value -> CaseEvalItem(json.decodeFromJsonElement(EvalItem.serializer(), value))
+        "type" in value -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
         else -> when (val role = value["role"]) {
           null -> throw UnionSerializationException(value, "expected the key 'role'")
           else -> when {
             !(role is JsonPrimitive && role.isString) -> throw UnionSerializationException(value, "expected 'role' to be a string")
             else -> when (role.content) {
-              "user", "assistant", "system", "developer" -> CaseEvalItem(json.decodeFromJsonElement(EvalItem.serializer(), value))
-              else -> json.decodeFromJsonElement(CaseElse.serializer(), value)
+              "user", "assistant", "system", "developer" -> CaseEvalItem(json.decodeCase("CreateEvalItem", "CaseEvalItem", EvalItem.serializer(), value))
+              else -> json.decodeCase("CreateEvalItem", "CaseElse", CaseElse.serializer(), value)
             }
           }
         }

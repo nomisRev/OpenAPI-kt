@@ -93,8 +93,8 @@ public data class MCPTool(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
-          value is JsonObject -> CaseMCPToolFilter(json.decodeFromJsonElement(MCPToolFilter.serializer(), value))
+          value is JsonArray -> CaseStrings(json.decodeCase("MCPTool.AllowedTools", "CaseStrings", ListSerializer(String.serializer()), value))
+          value is JsonObject -> CaseMCPToolFilter(json.decodeCase("MCPTool.AllowedTools", "CaseMCPToolFilter", MCPToolFilter.serializer(), value))
           else -> throw UnionSerializationException(value, "expected an array or an object")
         }
       }
@@ -177,8 +177,8 @@ public data class MCPTool(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(MCPToolApprovalSetting.serializer(), value)
-          value is JsonObject -> json.decodeFromJsonElement(MCPToolApprovalFilter.serializer(), value)
+          value is JsonPrimitive && value.isString -> json.decodeCase("MCPTool.RequireApproval", "MCPToolApprovalSetting", MCPToolApprovalSetting.serializer(), value)
+          value is JsonObject -> json.decodeCase("MCPTool.RequireApproval", "MCPToolApprovalFilter", MCPToolApprovalFilter.serializer(), value)
           else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }

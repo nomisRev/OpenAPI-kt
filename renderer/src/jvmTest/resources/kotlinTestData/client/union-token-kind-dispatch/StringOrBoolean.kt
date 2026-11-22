@@ -48,8 +48,8 @@ public sealed interface StringOrBoolean {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
+        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("StringOrBoolean", "CaseString", String.serializer(), value))
+        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeCase("StringOrBoolean", "CaseBoolean", Boolean.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a string or a boolean")
       }
     }

@@ -53,11 +53,11 @@ public sealed interface Event {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "label" in value -> when {
-          "color" in value -> CaseLabeled(json.decodeFromJsonElement(Labeled.serializer(), value))
-          "by" in value -> CaseUnlabeled(json.decodeFromJsonElement(Unlabeled.serializer(), value))
+          "color" in value -> CaseLabeled(json.decodeCase("Event", "CaseLabeled", Labeled.serializer(), value))
+          "by" in value -> CaseUnlabeled(json.decodeCase("Event", "CaseUnlabeled", Unlabeled.serializer(), value))
           else -> throw UnionSerializationException(value, "expected one of the keys [color, by]")
         }
-        "assignee" in value -> CaseAssigned(json.decodeFromJsonElement(Assigned.serializer(), value))
+        "assignee" in value -> CaseAssigned(json.decodeCase("Event", "CaseAssigned", Assigned.serializer(), value))
         else -> throw UnionSerializationException(value, "expected one of the keys [label, assignee]")
       }
     }

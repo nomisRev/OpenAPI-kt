@@ -49,8 +49,8 @@ public sealed interface QuarterOrAmount {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
       return when (value.floatOrNull) {
-        0.25f -> CaseQuarter(json.decodeFromJsonElement(Quarter.serializer(), value))
-        else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+        0.25f -> CaseQuarter(json.decodeCase("QuarterOrAmount", "CaseQuarter", Quarter.serializer(), value))
+        else -> CaseDouble(json.decodeCase("QuarterOrAmount", "CaseDouble", Double.serializer(), value))
       }
     }
 

@@ -46,11 +46,11 @@ public sealed interface Coord {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "x" in value -> when {
-          admitsFull(value, json) -> CaseFull(json.decodeFromJsonElement(Full.serializer(), value))
-          admitsHalf(value, json) -> CaseHalf(json.decodeFromJsonElement(Half.serializer(), value))
-          else -> CaseFull(json.decodeFromJsonElement(Full.serializer(), value))
+          admitsFull(value, json) -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
+          admitsHalf(value, json) -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
+          else -> CaseFull(json.decodeCase("Coord", "CaseFull", Full.serializer(), value))
         }
-        else -> CaseHalf(json.decodeFromJsonElement(Half.serializer(), value))
+        else -> CaseHalf(json.decodeCase("Coord", "CaseHalf", Half.serializer(), value))
       }
     }
 

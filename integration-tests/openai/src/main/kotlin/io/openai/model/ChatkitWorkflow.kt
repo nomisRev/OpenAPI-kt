@@ -79,12 +79,12 @@ public data class ChatkitWorkflow(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ChatkitWorkflow.StateVariables", "CaseString", String.serializer(), value))
           value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
-            value.longOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-            else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+            value.longOrNull != null -> CaseLong(json.decodeCase("ChatkitWorkflow.StateVariables", "CaseLong", Long.serializer(), value))
+            else -> CaseDouble(json.decodeCase("ChatkitWorkflow.StateVariables", "CaseDouble", Double.serializer(), value))
           }
-          value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
+          value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeCase("ChatkitWorkflow.StateVariables", "CaseBoolean", Boolean.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string, a number or a boolean")
         }
       }

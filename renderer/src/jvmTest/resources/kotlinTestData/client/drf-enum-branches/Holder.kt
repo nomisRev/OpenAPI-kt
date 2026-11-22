@@ -57,8 +57,8 @@ public data class Holder(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
         return when (value.content) {
-          "a", "b" -> CaseSourceEnum(json.decodeFromJsonElement(SourceEnum.serializer(), value))
-          "" -> CaseBlankEnum(json.decodeFromJsonElement(BlankEnum.serializer(), value))
+          "a", "b" -> CaseSourceEnum(json.decodeCase("Holder.RequiredSource", "CaseSourceEnum", SourceEnum.serializer(), value))
+          "" -> CaseBlankEnum(json.decodeCase("Holder.RequiredSource", "CaseBlankEnum", BlankEnum.serializer(), value))
           else -> throw UnionSerializationException(value, "expected one of [a, b, ]")
         }
       }
@@ -102,8 +102,8 @@ public data class Holder(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
         return when (value.content) {
-          "a", "b" -> CaseSourceEnum(json.decodeFromJsonElement(SourceEnum.serializer(), value))
-          "" -> CaseBlankEnum(json.decodeFromJsonElement(BlankEnum.serializer(), value))
+          "a", "b" -> CaseSourceEnum(json.decodeCase("Holder.Source", "CaseSourceEnum", SourceEnum.serializer(), value))
+          "" -> CaseBlankEnum(json.decodeCase("Holder.Source", "CaseBlankEnum", BlankEnum.serializer(), value))
           else -> throw UnionSerializationException(value, "expected one of [a, b, ]")
         }
       }

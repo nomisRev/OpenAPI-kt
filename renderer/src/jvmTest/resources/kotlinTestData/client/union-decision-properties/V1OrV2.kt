@@ -52,8 +52,8 @@ public sealed interface V1OrV2 {
         else -> when {
           !(version is JsonPrimitive && !version.isString && version.doubleOrNull != null) -> throw UnionSerializationException(value, "expected 'version' to be a number")
           else -> when (version.longOrNull) {
-            1L -> CaseV1(json.decodeFromJsonElement(V1.serializer(), value))
-            2L, 3L -> CaseV2(json.decodeFromJsonElement(V2.serializer(), value))
+            1L -> CaseV1(json.decodeCase("V1OrV2", "CaseV1", V1.serializer(), value))
+            2L, 3L -> CaseV2(json.decodeCase("V1OrV2", "CaseV2", V2.serializer(), value))
             else -> throw UnionSerializationException(value, "expected 'version' to be one of [1, 2, 3]")
           }
         }

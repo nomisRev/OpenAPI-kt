@@ -241,11 +241,11 @@ public class CheckRuns internal constructor(
           return when {
             value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
             "status" in value -> when ((value["status"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-              "completed" -> json.decodeFromJsonElement(Completed.serializer(), value)
-              "queued", "in_progress" -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
+              "completed" -> json.decodeCase("CheckRuns.Put.Body", "Completed", Completed.serializer(), value)
+              "queued", "in_progress" -> json.decodeCase("CheckRuns.Put.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
               else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
             }
-            else -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
+            else -> json.decodeCase("CheckRuns.Put.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
           }
         }
 

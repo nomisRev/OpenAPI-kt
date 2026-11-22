@@ -45,8 +45,8 @@ public sealed interface Trigger {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "pet" in value || "owner" in value || "open" in value || "counted" in value || "empty" in value || "labels" in value || "pets" in value || "rows" in value || "blob" in value || "color" in value || "nully" in value || "maybeColor" in value || "level" in value || "big" in value || "ratio" in value || "portion" in value || "flag" in value || "loose" in value || "name" in value || "count" in value || "total" in value || "amount" in value || "fraction" in value || "truth" in value || "moment" in value || "day" in value || "key" in value || "maybeName" in value || "id" in value || "openColor" in value || "payment" in value || "animal" in value -> CaseEverything(json.decodeFromJsonElement(Everything.serializer(), value))
-        else -> CaseJsonObject(json.decodeFromJsonElement(JsonObject.serializer(), value))
+        "pet" in value || "owner" in value || "open" in value || "counted" in value || "empty" in value || "labels" in value || "pets" in value || "rows" in value || "blob" in value || "color" in value || "nully" in value || "maybeColor" in value || "level" in value || "big" in value || "ratio" in value || "portion" in value || "flag" in value || "loose" in value || "name" in value || "count" in value || "total" in value || "amount" in value || "fraction" in value || "truth" in value || "moment" in value || "day" in value || "key" in value || "maybeName" in value || "id" in value || "openColor" in value || "payment" in value || "animal" in value -> CaseEverything(json.decodeCase("Trigger", "CaseEverything", Everything.serializer(), value))
+        else -> CaseJsonObject(json.decodeCase("Trigger", "CaseJsonObject", JsonObject.serializer(), value))
       }
     }
 

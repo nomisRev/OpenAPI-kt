@@ -72,12 +72,12 @@ public sealed interface EvalItemContentItem {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseEvalItemContentText(json.decodeFromJsonElement(EvalItemContentText.serializer(), value))
+        value is JsonPrimitive && value.isString -> CaseEvalItemContentText(json.decodeCase("EvalItemContentItem", "CaseEvalItemContentText", EvalItemContentText.serializer(), value))
         value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-          "input_text" -> CaseInputTextContent(json.decodeFromJsonElement(InputTextContent.serializer(), value))
-          "output_text" -> CaseEvalItemContentOutputText(json.decodeFromJsonElement(EvalItemContentOutputText.serializer(), value))
-          "input_image" -> CaseEvalItemInputImage(json.decodeFromJsonElement(EvalItemInputImage.serializer(), value))
-          "input_audio" -> CaseInputAudio(json.decodeFromJsonElement(InputAudio.serializer(), value))
+          "input_text" -> CaseInputTextContent(json.decodeCase("EvalItemContentItem", "CaseInputTextContent", InputTextContent.serializer(), value))
+          "output_text" -> CaseEvalItemContentOutputText(json.decodeCase("EvalItemContentItem", "CaseEvalItemContentOutputText", EvalItemContentOutputText.serializer(), value))
+          "input_image" -> CaseEvalItemInputImage(json.decodeCase("EvalItemContentItem", "CaseEvalItemInputImage", EvalItemInputImage.serializer(), value))
+          "input_audio" -> CaseInputAudio(json.decodeCase("EvalItemContentItem", "CaseInputAudio", InputAudio.serializer(), value))
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [input_text, output_text, input_image, input_audio]")
         }
         else -> throw UnionSerializationException(value, "expected a string or an object")

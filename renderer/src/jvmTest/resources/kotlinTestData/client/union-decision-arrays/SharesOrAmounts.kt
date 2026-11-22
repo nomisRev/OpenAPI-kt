@@ -51,12 +51,12 @@ public sealed interface SharesOrAmounts {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseShareList(json.decodeFromJsonElement(ListSerializer(Share.serializer()), value))
+        null -> CaseShareList(json.decodeCase("SharesOrAmounts", "CaseShareList", ListSerializer(Share.serializer()), value))
         else -> when {
           !(first is JsonPrimitive && !first.isString && first.doubleOrNull != null) -> throw UnionSerializationException(value, "expected the first element to be a number")
           else -> when {
-            value.all { it is JsonPrimitive && !it.isString && it.doubleOrNull != null && it.doubleOrNull in setOf(0.5, 1.0) } -> CaseShareList(json.decodeFromJsonElement(ListSerializer(Share.serializer()), value))
-            else -> CaseDoubles(json.decodeFromJsonElement(ListSerializer(Double.serializer()), value))
+            value.all { it is JsonPrimitive && !it.isString && it.doubleOrNull != null && it.doubleOrNull in setOf(0.5, 1.0) } -> CaseShareList(json.decodeCase("SharesOrAmounts", "CaseShareList", ListSerializer(Share.serializer()), value))
+            else -> CaseDoubles(json.decodeCase("SharesOrAmounts", "CaseDoubles", ListSerializer(Double.serializer()), value))
           }
         }
       }

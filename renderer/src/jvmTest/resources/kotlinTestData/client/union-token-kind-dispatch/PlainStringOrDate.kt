@@ -46,8 +46,8 @@ public sealed interface PlainStringOrDate {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when {
-        admitsLocalDate(value, json) -> CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
-        else -> CasePlainString(json.decodeFromJsonElement(PlainString.serializer(), value))
+        admitsLocalDate(value, json) -> CaseDate(json.decodeCase("PlainStringOrDate", "CaseDate", LocalDate.serializer(), value))
+        else -> CasePlainString(json.decodeCase("PlainStringOrDate", "CasePlainString", PlainString.serializer(), value))
       }
     }
 

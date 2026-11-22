@@ -57,13 +57,13 @@ public sealed interface ColorsOrSizesOrNames {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseColorList(json.decodeFromJsonElement(ListSerializer(Color.serializer()), value))
+        null -> CaseColorList(json.decodeCase("ColorsOrSizesOrNames", "CaseColorList", ListSerializer(Color.serializer()), value))
         else -> when {
           !(first is JsonPrimitive && first.isString) -> throw UnionSerializationException(value, "expected the first element to be a string")
           else -> when {
-            value.all { it is JsonPrimitive && it.isString && it.content in setOf("red", "green") } -> CaseColorList(json.decodeFromJsonElement(ListSerializer(Color.serializer()), value))
-            value.all { it is JsonPrimitive && it.isString && it.content in setOf("small", "large") } -> CaseSizeList(json.decodeFromJsonElement(ListSerializer(Size.serializer()), value))
-            else -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+            value.all { it is JsonPrimitive && it.isString && it.content in setOf("red", "green") } -> CaseColorList(json.decodeCase("ColorsOrSizesOrNames", "CaseColorList", ListSerializer(Color.serializer()), value))
+            value.all { it is JsonPrimitive && it.isString && it.content in setOf("small", "large") } -> CaseSizeList(json.decodeCase("ColorsOrSizesOrNames", "CaseSizeList", ListSerializer(Size.serializer()), value))
+            else -> CaseStrings(json.decodeCase("ColorsOrSizesOrNames", "CaseStrings", ListSerializer(String.serializer()), value))
           }
         }
       }

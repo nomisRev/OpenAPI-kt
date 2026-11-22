@@ -157,8 +157,8 @@ public data class NullableIssue(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonObject -> json.decodeFromJsonElement(IdAndNodeIdAndUrlAndNameAndDescriptionAndColorAndDefault.serializer(), value)
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("NullableIssue.Labels", "CaseString", String.serializer(), value))
+          value is JsonObject -> json.decodeCase("NullableIssue.Labels", "IdAndNodeIdAndUrlAndNameAndDescriptionAndColorAndDefault", IdAndNodeIdAndUrlAndNameAndDescriptionAndColorAndDefault.serializer(), value)
           else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }

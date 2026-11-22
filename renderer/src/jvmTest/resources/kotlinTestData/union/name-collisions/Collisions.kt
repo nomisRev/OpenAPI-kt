@@ -102,8 +102,8 @@ public data class Collisions(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Collisions.Mixed", "CaseString", String.serializer(), value))
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseInt(json.decodeCase("Collisions.Mixed", "CaseInt", Int.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -150,13 +150,13 @@ public data class Collisions(
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val valueProperty = value["value"]) {
           null, JsonNull -> when {
-            admitsCollisions_Positional_Value1(value, json) -> json.decodeFromJsonElement(Value1.serializer(), value)
-            admitsCollisions_Positional_Value2(value, json) -> json.decodeFromJsonElement(Value2.serializer(), value)
-            else -> json.decodeFromJsonElement(Value1.serializer(), value)
+            admitsCollisions_Positional_Value1(value, json) -> json.decodeCase("Collisions.Positional", "Value1", Value1.serializer(), value)
+            admitsCollisions_Positional_Value2(value, json) -> json.decodeCase("Collisions.Positional", "Value2", Value2.serializer(), value)
+            else -> json.decodeCase("Collisions.Positional", "Value1", Value1.serializer(), value)
           }
           else -> when {
-            valueProperty is JsonPrimitive && valueProperty.isString -> json.decodeFromJsonElement(Value1.serializer(), value)
-            valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> json.decodeFromJsonElement(Value2.serializer(), value)
+            valueProperty is JsonPrimitive && valueProperty.isString -> json.decodeCase("Collisions.Positional", "Value1", Value1.serializer(), value)
+            valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> json.decodeCase("Collisions.Positional", "Value2", Value2.serializer(), value)
             else -> throw UnionSerializationException(value, "expected 'value' to be a string or a number")
           }
         }
@@ -224,15 +224,15 @@ public data class Collisions(
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val status = value["status"]) {
           null, JsonNull -> when {
-            admitsCollisions_Result_Succeeded(value, json) -> json.decodeFromJsonElement(Succeeded.serializer(), value)
-            admitsCollisions_Result_FailedOrRejected(value, json) -> json.decodeFromJsonElement(FailedOrRejected.serializer(), value)
-            else -> json.decodeFromJsonElement(Succeeded.serializer(), value)
+            admitsCollisions_Result_Succeeded(value, json) -> json.decodeCase("Collisions.Result", "Succeeded", Succeeded.serializer(), value)
+            admitsCollisions_Result_FailedOrRejected(value, json) -> json.decodeCase("Collisions.Result", "FailedOrRejected", FailedOrRejected.serializer(), value)
+            else -> json.decodeCase("Collisions.Result", "Succeeded", Succeeded.serializer(), value)
           }
           else -> when {
             !(status is JsonPrimitive && status.isString) -> throw UnionSerializationException(value, "expected 'status' to be a string")
             else -> when (status.content) {
-              "succeeded" -> json.decodeFromJsonElement(Succeeded.serializer(), value)
-              "failed", "rejected" -> json.decodeFromJsonElement(FailedOrRejected.serializer(), value)
+              "succeeded" -> json.decodeCase("Collisions.Result", "Succeeded", Succeeded.serializer(), value)
+              "failed", "rejected" -> json.decodeCase("Collisions.Result", "FailedOrRejected", FailedOrRejected.serializer(), value)
               else -> throw UnionSerializationException(value, "expected 'status' to be one of [succeeded, failed, rejected]")
             }
           }
@@ -281,13 +281,13 @@ public data class Collisions(
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val valueProperty = value["value"]) {
           null, JsonNull -> when {
-            admitsCollisions_Titled_First(value, json) -> json.decodeFromJsonElement(First.serializer(), value)
-            admitsCollisions_Titled_Second(value, json) -> json.decodeFromJsonElement(Second.serializer(), value)
-            else -> json.decodeFromJsonElement(First.serializer(), value)
+            admitsCollisions_Titled_First(value, json) -> json.decodeCase("Collisions.Titled", "First", First.serializer(), value)
+            admitsCollisions_Titled_Second(value, json) -> json.decodeCase("Collisions.Titled", "Second", Second.serializer(), value)
+            else -> json.decodeCase("Collisions.Titled", "First", First.serializer(), value)
           }
           else -> when {
-            valueProperty is JsonPrimitive && valueProperty.isString -> json.decodeFromJsonElement(First.serializer(), value)
-            valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> json.decodeFromJsonElement(Second.serializer(), value)
+            valueProperty is JsonPrimitive && valueProperty.isString -> json.decodeCase("Collisions.Titled", "First", First.serializer(), value)
+            valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> json.decodeCase("Collisions.Titled", "Second", Second.serializer(), value)
             else -> throw UnionSerializationException(value, "expected 'value' to be a string or a number")
           }
         }

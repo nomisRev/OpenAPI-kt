@@ -89,8 +89,8 @@ public data class NullableIntegration(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
-          "slug" in value -> CaseEnterprise(json.decodeFromJsonElement(Enterprise.serializer(), value))
+          "login" in value -> CaseSimpleUser(json.decodeCase("NullableIntegration.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+          "slug" in value -> CaseEnterprise(json.decodeCase("NullableIntegration.Owner", "CaseEnterprise", Enterprise.serializer(), value))
           else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
         }
       }

@@ -56,8 +56,8 @@ public data class Thing(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
         return when (value.content) {
-          "icon://appstore", "icon://bitcoin" -> CaseIcon(json.decodeFromJsonElement(Icon.serializer(), value))
-          else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          "icon://appstore", "icon://bitcoin" -> CaseIcon(json.decodeCase("Thing.Uri", "CaseIcon", Icon.serializer(), value))
+          else -> CaseString(json.decodeCase("Thing.Uri", "CaseString", String.serializer(), value))
         }
       }
 

@@ -45,8 +45,8 @@ public sealed interface Holder {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "stage" in value || "problem" in value || "reading" in value || "rows" in value || "lists" in value || "event" in value || "chain" in value || "deep" in value || "bag" in value || "precision" in value || "stamp" in value -> CaseAsked(json.decodeFromJsonElement(Asked.serializer(), value))
-        else -> CaseJsonObject(json.decodeFromJsonElement(JsonObject.serializer(), value))
+        "stage" in value || "problem" in value || "reading" in value || "rows" in value || "lists" in value || "event" in value || "chain" in value || "deep" in value || "bag" in value || "precision" in value || "stamp" in value -> CaseAsked(json.decodeCase("Holder", "CaseAsked", Asked.serializer(), value))
+        else -> CaseJsonObject(json.decodeCase("Holder", "CaseJsonObject", JsonObject.serializer(), value))
       }
     }
 

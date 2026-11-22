@@ -85,8 +85,8 @@ public class Repos internal constructor(
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                  "limit" in value -> json.decodeFromJsonElement(LimitAndOrigin.serializer(), value)
-                  else -> json.decodeFromJsonElement(Empty.serializer(), value)
+                  "limit" in value -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "LimitAndOrigin", LimitAndOrigin.serializer(), value)
+                  else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
                 }
               }
 

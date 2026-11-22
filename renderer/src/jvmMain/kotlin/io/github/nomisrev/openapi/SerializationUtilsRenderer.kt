@@ -48,6 +48,7 @@ fun generateSerializationUtils(
     return FileSpec.builder(packageName, SerializationUtilsFileName)
         .addType(buildUnionSerializationException())
         .addFunction(buildAttemptDeserialize())
+        .addFunction(buildDecodeCase())
         .addFunction(buildPutAll())
         .addFunction(buildValueClassSerializer())
         .apply {
@@ -304,6 +305,41 @@ private fun buildUnionSerializationException(): TypeSpec {
                 )
                 .build()
         )
+        .build()
+}
+
+/**
+ * `decodeCase`: decodes the case a union selected, once. An error of the case's serializer is thrown again with the
+ * union and the case in front of its message, and the error as its cause, so that a failure deep in a response says
+ * which union read the value as which case.
+ */
+private fun buildDecodeCase(): FunSpec {
+    val t = TypeVariableName("T")
+    return FunSpec.builder("decodeCase")
+        .addModifiers(KModifier.INTERNAL)
+        .addKdoc(
+            "Decodes [value] as the [case] that [union] selected for it. An error of the case is thrown with the union " +
+                "and the case in its message, and the error as its cause; a missing field as it is.\n",
+        )
+        .addTypeVariable(t)
+        .receiver(JsonType)
+        .addParameter("union", String::class)
+        .addParameter("case", String::class)
+        .addParameter("serializer", ClassName("kotlinx.serialization", "DeserializationStrategy").parameterizedBy(t))
+        .addParameter("value", JsonElementType)
+        .returns(t)
+        .beginControlFlow("try")
+        .addStatement("return decodeFromJsonElement(serializer, value)")
+        // As it is: the decoder of the enclosing value adds the path of the value to a `MissingFieldException`, and
+        // it has no constructor that takes a message.
+        .nextControlFlow("catch (e: %T)", ClassName("kotlinx.serialization", "MissingFieldException"))
+        .addStatement("throw e")
+        .nextControlFlow("catch (e: %T)", SerializationExceptionType)
+        .addStatement(
+            "throw %T(union + %S + case + %S + e.message, e)",
+            SerializationExceptionType, ": its case ", " does not read the value: ",
+        )
+        .endControlFlow()
         .build()
 }
 

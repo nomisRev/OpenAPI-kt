@@ -47,9 +47,9 @@ public sealed interface Deep {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
-        admitsDeepA(value, json) -> CaseDeepA(json.decodeFromJsonElement(DeepA.serializer(), value))
-        admitsDeepB(value, json) -> CaseDeepB(json.decodeFromJsonElement(DeepB.serializer(), value))
-        else -> CaseDeepA(json.decodeFromJsonElement(DeepA.serializer(), value))
+        admitsDeepA(value, json) -> CaseDeepA(json.decodeCase("Deep", "CaseDeepA", DeepA.serializer(), value))
+        admitsDeepB(value, json) -> CaseDeepB(json.decodeCase("Deep", "CaseDeepB", DeepB.serializer(), value))
+        else -> CaseDeepA(json.decodeCase("Deep", "CaseDeepA", DeepA.serializer(), value))
       }
     }
 

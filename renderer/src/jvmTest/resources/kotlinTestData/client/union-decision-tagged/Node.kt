@@ -89,13 +89,13 @@ public sealed interface Node {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "node" -> when {
-          "remoteId" in value -> json.decodeFromJsonElement(Remote.serializer(), value)
-          "path" in value -> json.decodeFromJsonElement(Local.serializer(), value)
+          "remoteId" in value -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
+          "path" in value -> json.decodeCase("Node", "Local", Local.serializer(), value)
           else -> throw UnionSerializationException(value, "expected one of the keys [remoteId, path]")
         }
-        "remote" -> json.decodeFromJsonElement(Remote.serializer(), value)
-        "local" -> json.decodeFromJsonElement(Local.serializer(), value)
-        "leaf" -> json.decodeFromJsonElement(Leaf.serializer(), value)
+        "remote" -> json.decodeCase("Node", "Remote", Remote.serializer(), value)
+        "local" -> json.decodeCase("Node", "Local", Local.serializer(), value)
+        "leaf" -> json.decodeCase("Node", "Leaf", Leaf.serializer(), value)
         else -> throw UnionSerializationException(value, "expected 'type' to be one of [node, remote, local, leaf]")
       }
     }

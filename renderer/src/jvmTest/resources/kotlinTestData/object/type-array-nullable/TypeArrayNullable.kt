@@ -95,8 +95,8 @@ public data class TypeArrayNullable(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("TypeArrayNullable.StringOrInt", "CaseString", String.serializer(), value))
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("TypeArrayNullable.StringOrInt", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -139,8 +139,8 @@ public data class TypeArrayNullable(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("TypeArrayNullable.StringOrIntOrNull", "CaseString", String.serializer(), value))
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("TypeArrayNullable.StringOrIntOrNull", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }

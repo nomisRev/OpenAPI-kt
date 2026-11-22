@@ -52,10 +52,10 @@ public sealed interface Forest {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+        null -> CaseStrings(json.decodeCase("Forest", "CaseStrings", ListSerializer(String.serializer()), value))
         else -> when {
-          first is JsonPrimitive && first.isString -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
-          first is JsonArray -> CaseForestList(json.decodeFromJsonElement(ListSerializer(Forest.serializer()), value))
+          first is JsonPrimitive && first.isString -> CaseStrings(json.decodeCase("Forest", "CaseStrings", ListSerializer(String.serializer()), value))
+          first is JsonArray -> CaseForestList(json.decodeCase("Forest", "CaseForestList", ListSerializer(Forest.serializer()), value))
           else -> throw UnionSerializationException(value, "expected the first element to be a string or an array")
         }
       }

@@ -48,8 +48,8 @@ public sealed interface TagsOrCount {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-        value is JsonArray -> CaseTags(json.decodeFromJsonElement(Tags.serializer(), value))
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("TagsOrCount", "CaseLong", Long.serializer(), value))
+        value is JsonArray -> CaseTags(json.decodeCase("TagsOrCount", "CaseTags", Tags.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a number or an array")
       }
     }

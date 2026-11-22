@@ -66,8 +66,8 @@ public sealed interface PetsOrPetsAndNames {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonObject -> CasePet(json.decodeFromJsonElement(Pet.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("PetsOrPetsAndNames.PetOrString", "CaseString", String.serializer(), value))
+          value is JsonObject -> CasePet(json.decodeCase("PetsOrPetsAndNames.PetOrString", "CasePet", Pet.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }
@@ -97,12 +97,12 @@ public sealed interface PetsOrPetsAndNames {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CasePetList(json.decodeFromJsonElement(ListSerializer(Pet.serializer()), value))
+        null -> CasePetList(json.decodeCase("PetsOrPetsAndNames", "CasePetList", ListSerializer(Pet.serializer()), value))
         else -> when {
-          first is JsonPrimitive && first.isString -> CasePetOrStringList(json.decodeFromJsonElement(ListSerializer(PetOrString.serializer()), value))
+          first is JsonPrimitive && first.isString -> CasePetOrStringList(json.decodeCase("PetsOrPetsAndNames", "CasePetOrStringList", ListSerializer(PetOrString.serializer()), value))
           first is JsonObject -> when {
-            (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeFromJsonElement(ListSerializer(Pet.serializer()), value))
-            (value as? JsonArray)?.all { item -> admitsPetsOrPetsAndNames_PetOrString(item, json) } == true -> CasePetOrStringList(json.decodeFromJsonElement(ListSerializer(PetOrString.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeCase("PetsOrPetsAndNames", "CasePetList", ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPetsOrPetsAndNames_PetOrString(item, json) } == true -> CasePetOrStringList(json.decodeCase("PetsOrPetsAndNames", "CasePetOrStringList", ListSerializer(PetOrString.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a value that one of [CasePetList, CasePetOrStringList] admits")
           }
           else -> throw UnionSerializationException(value, "expected the first element to be a string or an object")

@@ -52,8 +52,8 @@ public sealed interface VoiceIdsOrCustomVoice {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseVoiceIdsShared(json.decodeFromJsonElement(VoiceIdsShared.serializer(), value))
-        value is JsonObject -> json.decodeFromJsonElement(Id.serializer(), value)
+        value is JsonPrimitive && value.isString -> CaseVoiceIdsShared(json.decodeCase("VoiceIdsOrCustomVoice", "CaseVoiceIdsShared", VoiceIdsShared.serializer(), value))
+        value is JsonObject -> json.decodeCase("VoiceIdsOrCustomVoice", "Id", Id.serializer(), value)
         else -> throw UnionSerializationException(value, "expected a string or an object")
       }
     }

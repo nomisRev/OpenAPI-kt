@@ -50,8 +50,8 @@ public sealed interface NumberOrInteger {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
       return when {
-        value.longOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-        else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+        value.longOrNull != null -> CaseLong(json.decodeCase("NumberOrInteger", "CaseLong", Long.serializer(), value))
+        else -> CaseDouble(json.decodeCase("NumberOrInteger", "CaseDouble", Double.serializer(), value))
       }
     }
 

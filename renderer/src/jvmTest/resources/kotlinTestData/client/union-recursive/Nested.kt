@@ -59,8 +59,8 @@ public sealed interface Nested {
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonArray -> CaseNestedList(json.decodeFromJsonElement(ListSerializer(Nested.serializer()), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Nested.StringOrArray", "CaseString", String.serializer(), value))
+          value is JsonArray -> CaseNestedList(json.decodeCase("Nested.StringOrArray", "CaseNestedList", ListSerializer(Nested.serializer()), value))
           else -> throw UnionSerializationException(value, "expected a string or an array")
         }
       }
@@ -89,9 +89,9 @@ public sealed interface Nested {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(StringOrArray.serializer(), value)
-        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
-        value is JsonArray -> json.decodeFromJsonElement(StringOrArray.serializer(), value)
+        value is JsonPrimitive && value.isString -> json.decodeCase("Nested", "StringOrArray", StringOrArray.serializer(), value)
+        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeCase("Nested", "CaseBoolean", Boolean.serializer(), value))
+        value is JsonArray -> json.decodeCase("Nested", "StringOrArray", StringOrArray.serializer(), value)
         else -> throw UnionSerializationException(value, "expected a string, a boolean or an array")
       }
     }

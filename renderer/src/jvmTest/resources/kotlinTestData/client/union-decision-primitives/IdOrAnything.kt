@@ -49,10 +49,10 @@ public sealed interface IdOrAnything {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonPrimitive && value.isString -> when {
-          admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
-          else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+          admitsUuid(value, json) -> CaseUuid(json.decodeCase("IdOrAnything", "CaseUuid", Uuid.serializer(), value))
+          else -> CaseJsonElement(json.decodeCase("IdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
         }
-        else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+        else -> CaseJsonElement(json.decodeCase("IdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
       }
     }
 

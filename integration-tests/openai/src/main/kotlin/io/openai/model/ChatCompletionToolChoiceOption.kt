@@ -78,11 +78,11 @@ public sealed interface ChatCompletionToolChoiceOption {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(ToolChoiceMode.serializer(), value)
+        value is JsonPrimitive && value.isString -> json.decodeCase("ChatCompletionToolChoiceOption", "ToolChoiceMode", ToolChoiceMode.serializer(), value)
         value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-          "allowed_tools" -> CaseChatCompletionAllowedToolsChoice(json.decodeFromJsonElement(ChatCompletionAllowedToolsChoice.serializer(), value))
-          "function" -> CaseChatCompletionNamedToolChoice(json.decodeFromJsonElement(ChatCompletionNamedToolChoice.serializer(), value))
-          "custom" -> CaseChatCompletionNamedToolChoiceCustom(json.decodeFromJsonElement(ChatCompletionNamedToolChoiceCustom.serializer(), value))
+          "allowed_tools" -> CaseChatCompletionAllowedToolsChoice(json.decodeCase("ChatCompletionToolChoiceOption", "CaseChatCompletionAllowedToolsChoice", ChatCompletionAllowedToolsChoice.serializer(), value))
+          "function" -> CaseChatCompletionNamedToolChoice(json.decodeCase("ChatCompletionToolChoiceOption", "CaseChatCompletionNamedToolChoice", ChatCompletionNamedToolChoice.serializer(), value))
+          "custom" -> CaseChatCompletionNamedToolChoiceCustom(json.decodeCase("ChatCompletionToolChoiceOption", "CaseChatCompletionNamedToolChoiceCustom", ChatCompletionNamedToolChoiceCustom.serializer(), value))
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [allowed_tools, function, custom]")
         }
         else -> throw UnionSerializationException(value, "expected a string or an object")

@@ -63,8 +63,8 @@ public class AnyOf internal constructor(
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
             value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-            "id" in value -> CaseUser(json.decodeFromJsonElement(User.serializer(), value))
-            else -> CaseJsonObject(json.decodeFromJsonElement(JsonObject.serializer(), value))
+            "id" in value -> CaseUser(json.decodeCase("AnyOf.Get.Response", "CaseUser", User.serializer(), value))
+            else -> CaseJsonObject(json.decodeCase("AnyOf.Get.Response", "CaseJsonObject", JsonObject.serializer(), value))
           }
         }
 

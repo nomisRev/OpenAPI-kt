@@ -47,8 +47,8 @@ public sealed interface Lists {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when {
-        admitsColors(value, json) -> CaseColors(json.decodeFromJsonElement(Colors.serializer(), value))
-        admitsNames(value, json) -> CaseNames(json.decodeFromJsonElement(Names.serializer(), value))
+        admitsColors(value, json) -> CaseColors(json.decodeCase("Lists", "CaseColors", Colors.serializer(), value))
+        admitsNames(value, json) -> CaseNames(json.decodeCase("Lists", "CaseNames", Names.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a value that one of [CaseColors, CaseNames] admits")
       }
     }

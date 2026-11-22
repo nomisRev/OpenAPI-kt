@@ -78,8 +78,8 @@ public sealed interface ModelIdsResponses {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when (value.content) {
-        "o1-pro", "o1-pro-2025-03-19", "o3-pro", "o3-pro-2025-06-10", "o3-deep-research", "o3-deep-research-2025-06-26", "o4-mini-deep-research", "o4-mini-deep-research-2025-06-26", "computer-use-preview", "computer-use-preview-2025-03-11", "gpt-5-codex", "gpt-5-pro", "gpt-5-pro-2025-10-06", "gpt-5.1-codex-max" -> json.decodeFromJsonElement(ResponsesOnlyModel.serializer(), value)
-        else -> CaseModelIdsShared(json.decodeFromJsonElement(ModelIdsShared.serializer(), value))
+        "o1-pro", "o1-pro-2025-03-19", "o3-pro", "o3-pro-2025-06-10", "o3-deep-research", "o3-deep-research-2025-06-26", "o4-mini-deep-research", "o4-mini-deep-research-2025-06-26", "computer-use-preview", "computer-use-preview-2025-03-11", "gpt-5-codex", "gpt-5-pro", "gpt-5-pro-2025-10-06", "gpt-5.1-codex-max" -> json.decodeCase("ModelIdsResponses", "ResponsesOnlyModel", ResponsesOnlyModel.serializer(), value)
+        else -> CaseModelIdsShared(json.decodeCase("ModelIdsResponses", "CaseModelIdsShared", ModelIdsShared.serializer(), value))
       }
     }
 

@@ -49,8 +49,8 @@ public sealed interface Tree {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        value is JsonArray -> CaseTreeList(json.decodeFromJsonElement(ListSerializer(Tree.serializer()), value))
+        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Tree", "CaseString", String.serializer(), value))
+        value is JsonArray -> CaseTreeList(json.decodeCase("Tree", "CaseTreeList", ListSerializer(Tree.serializer()), value))
         else -> throw UnionSerializationException(value, "expected a string or an array")
       }
     }

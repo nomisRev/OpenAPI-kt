@@ -62,12 +62,12 @@ public sealed interface Mixed {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonPrimitive && value.isString -> when (value.content) {
-          "icon://appstore", "icon://bitcoin" -> CaseIcon(json.decodeFromJsonElement(Icon.serializer(), value))
-          else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          "icon://appstore", "icon://bitcoin" -> CaseIcon(json.decodeCase("Mixed", "CaseIcon", Icon.serializer(), value))
+          else -> CaseString(json.decodeCase("Mixed", "CaseString", String.serializer(), value))
         }
         value is JsonObject -> when {
-          "radius" in value -> CaseCircle(json.decodeFromJsonElement(Circle.serializer(), value))
-          "side" in value -> CaseSquare(json.decodeFromJsonElement(Square.serializer(), value))
+          "radius" in value -> CaseCircle(json.decodeCase("Mixed", "CaseCircle", Circle.serializer(), value))
+          "side" in value -> CaseSquare(json.decodeCase("Mixed", "CaseSquare", Square.serializer(), value))
           else -> throw UnionSerializationException(value, "expected one of the keys [radius, side]")
         }
         else -> throw UnionSerializationException(value, "expected a string or an object")

@@ -49,8 +49,8 @@ public sealed interface BoxedOrWrapped {
       return when (val valueProperty = value["value"]) {
         null -> throw UnionSerializationException(value, "expected the key 'value'")
         else -> when {
-          valueProperty is JsonPrimitive && valueProperty.isString -> CaseWrapped(json.decodeFromJsonElement(Wrapped.serializer(), value))
-          valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> CaseBoxed(json.decodeFromJsonElement(Boxed.serializer(), value))
+          valueProperty is JsonPrimitive && valueProperty.isString -> CaseWrapped(json.decodeCase("BoxedOrWrapped", "CaseWrapped", Wrapped.serializer(), value))
+          valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> CaseBoxed(json.decodeCase("BoxedOrWrapped", "CaseBoxed", Boxed.serializer(), value))
           else -> throw UnionSerializationException(value, "expected 'value' to be a string or a number")
         }
       }

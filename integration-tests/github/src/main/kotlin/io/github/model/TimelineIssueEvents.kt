@@ -184,11 +184,11 @@ public data class TimelineIssueEvents(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
         return when (val first = value.firstOrNull()) {
-          null -> CasePullRequestReviewCommentList(json.decodeFromJsonElement(ListSerializer(PullRequestReviewComment.serializer()), value))
+          null -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
           else -> when {
             first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
-            "pull_request_review_id" in first -> CasePullRequestReviewCommentList(json.decodeFromJsonElement(ListSerializer(PullRequestReviewComment.serializer()), value))
-            else -> CaseCommitCommentList(json.decodeFromJsonElement(ListSerializer(CommitComment.serializer()), value))
+            "pull_request_review_id" in first -> CasePullRequestReviewCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CasePullRequestReviewCommentList", ListSerializer(PullRequestReviewComment.serializer()), value))
+            else -> CaseCommitCommentList(json.decodeCase("TimelineIssueEvents.Comments", "CaseCommitCommentList", ListSerializer(CommitComment.serializer()), value))
           }
         }
       }
@@ -243,8 +243,8 @@ public data class TimelineIssueEvents(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
         return when {
-          admitsInstant(value, json) -> CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
-          else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          admitsInstant(value, json) -> CaseDateTime(json.decodeCase("TimelineIssueEvents.CreatedAt", "CaseDateTime", Instant.serializer(), value))
+          else -> CaseString(json.decodeCase("TimelineIssueEvents.CreatedAt", "CaseString", String.serializer(), value))
         }
       }
 
@@ -364,8 +364,8 @@ public data class TimelineIssueEvents(
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
             value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-            "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
-            "slug" in value -> CaseEnterprise(json.decodeFromJsonElement(Enterprise.serializer(), value))
+            "login" in value -> CaseSimpleUser(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+            "slug" in value -> CaseEnterprise(json.decodeCase("TimelineIssueEvents.PerformedViaGithubApp.Owner", "CaseEnterprise", Enterprise.serializer(), value))
             else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
           }
         }

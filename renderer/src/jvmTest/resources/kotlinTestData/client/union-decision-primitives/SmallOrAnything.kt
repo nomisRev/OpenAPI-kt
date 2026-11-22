@@ -49,10 +49,10 @@ public sealed interface SmallOrAnything {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
-          value.intOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))
-          else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+          value.intOrNull != null -> CaseInt(json.decodeCase("SmallOrAnything", "CaseInt", Int.serializer(), value))
+          else -> CaseJsonElement(json.decodeCase("SmallOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
         }
-        else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+        else -> CaseJsonElement(json.decodeCase("SmallOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
       }
     }
 

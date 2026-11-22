@@ -49,21 +49,21 @@ public sealed interface DetailedOrSimple {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val errors = value["errors"]) {
         null, JsonNull -> when {
-          admitsDetailed(value, json) -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
-          admitsSimple(value, json) -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
-          else -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+          admitsDetailed(value, json) -> CaseDetailed(json.decodeCase("DetailedOrSimple", "CaseDetailed", Detailed.serializer(), value))
+          admitsSimple(value, json) -> CaseSimple(json.decodeCase("DetailedOrSimple", "CaseSimple", Simple.serializer(), value))
+          else -> CaseDetailed(json.decodeCase("DetailedOrSimple", "CaseDetailed", Detailed.serializer(), value))
         }
         else -> when {
           !(errors is JsonArray) -> throw UnionSerializationException(value, "expected 'errors' to be an array")
           else -> when (val firstOfErrors = errors.firstOrNull()) {
             null -> when {
-              admitsDetailed(value, json) -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
-              admitsSimple(value, json) -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
-              else -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+              admitsDetailed(value, json) -> CaseDetailed(json.decodeCase("DetailedOrSimple", "CaseDetailed", Detailed.serializer(), value))
+              admitsSimple(value, json) -> CaseSimple(json.decodeCase("DetailedOrSimple", "CaseSimple", Simple.serializer(), value))
+              else -> CaseDetailed(json.decodeCase("DetailedOrSimple", "CaseDetailed", Detailed.serializer(), value))
             }
             else -> when {
-              firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
-              firstOfErrors is JsonObject -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+              firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseSimple(json.decodeCase("DetailedOrSimple", "CaseSimple", Simple.serializer(), value))
+              firstOfErrors is JsonObject -> CaseDetailed(json.decodeCase("DetailedOrSimple", "CaseDetailed", Detailed.serializer(), value))
               else -> throw UnionSerializationException(value, "expected the first element of 'errors' to be a string or an object")
             }
           }

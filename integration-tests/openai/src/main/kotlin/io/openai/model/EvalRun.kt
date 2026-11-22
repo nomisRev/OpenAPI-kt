@@ -187,8 +187,8 @@ public data class EvalRun(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
-                      value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                      value is JsonArray -> CaseInputMessageContentList(json.decodeFromJsonElement(InputMessageContentList.serializer(), value))
+                      value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("EvalRun.DataSource.Completions.InputMessages.Template.Template.EasyInputMessage.Content", "CaseString", String.serializer(), value))
+                      value is JsonArray -> CaseInputMessageContentList(json.decodeCase("EvalRun.DataSource.Completions.InputMessages.Template.Template.EasyInputMessage.Content", "CaseInputMessageContentList", InputMessageContentList.serializer(), value))
                       else -> throw UnionSerializationException(value, "expected a string or an array")
                     }
                   }
@@ -285,8 +285,8 @@ public data class EvalRun(
                 if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
                 return when ((value["role"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
                   "user", "assistant", "system", "developer" -> when {
-                    "phase" in value -> json.decodeFromJsonElement(EasyInputMessage.serializer(), value)
-                    else -> json.decodeFromJsonElement(EvalItem.serializer(), value)
+                    "phase" in value -> json.decodeCase("EvalRun.DataSource.Completions.InputMessages.Template.Template", "EasyInputMessage", EasyInputMessage.serializer(), value)
+                    else -> json.decodeCase("EvalRun.DataSource.Completions.InputMessages.Template.Template", "EvalItem", EvalItem.serializer(), value)
                   }
                   else -> throw UnionSerializationException(value, "expected 'role' to be one of [user, assistant, system, developer]")
                 }
@@ -488,14 +488,14 @@ public data class EvalRun(
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                  "type" in value -> CaseEvalItem(json.decodeFromJsonElement(EvalItem.serializer(), value))
+                  "type" in value -> CaseEvalItem(json.decodeCase("EvalRun.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
                   else -> when (val role = value["role"]) {
                     null -> throw UnionSerializationException(value, "expected the key 'role'")
                     else -> when {
                       !(role is JsonPrimitive && role.isString) -> throw UnionSerializationException(value, "expected 'role' to be a string")
                       else -> when (role.content) {
-                        "user", "assistant", "system", "developer" -> CaseEvalItem(json.decodeFromJsonElement(EvalItem.serializer(), value))
-                        else -> json.decodeFromJsonElement(CaseElse.serializer(), value)
+                        "user", "assistant", "system", "developer" -> CaseEvalItem(json.decodeCase("EvalRun.DataSource.Responses.InputMessages.Template.Template", "CaseEvalItem", EvalItem.serializer(), value))
+                        else -> json.decodeCase("EvalRun.DataSource.Responses.InputMessages.Template.Template", "CaseElse", CaseElse.serializer(), value)
                       }
                     }
                   }

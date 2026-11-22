@@ -51,8 +51,8 @@ public sealed interface ValidOrInvalid {
         else -> when {
           !(valid is JsonPrimitive && !valid.isString && valid.booleanOrNull != null) -> throw UnionSerializationException(value, "expected 'valid' to be a boolean")
           else -> when (valid.booleanOrNull) {
-            true -> CaseValid(json.decodeFromJsonElement(Valid.serializer(), value))
-            false -> CaseInvalid(json.decodeFromJsonElement(Invalid.serializer(), value))
+            true -> CaseValid(json.decodeCase("ValidOrInvalid", "CaseValid", Valid.serializer(), value))
+            false -> CaseInvalid(json.decodeCase("ValidOrInvalid", "CaseInvalid", Invalid.serializer(), value))
             else -> throw UnionSerializationException(value, "expected 'valid' to be one of [true, false]")
           }
         }

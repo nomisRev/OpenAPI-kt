@@ -86,8 +86,8 @@ public class SeveralMediaTypes internal constructor(
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonObject -> CaseUser(json.decodeFromJsonElement(User.serializer(), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("SeveralMediaTypes.Get.VndApiJsonResponse", "CaseString", String.serializer(), value))
+            value is JsonObject -> CaseUser(json.decodeCase("SeveralMediaTypes.Get.VndApiJsonResponse", "CaseUser", User.serializer(), value))
             else -> throw UnionSerializationException(value, "expected a string or an object")
           }
         }

@@ -251,9 +251,9 @@ public class Audio internal constructor(
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
               value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-              "task" in value -> CaseCreateTranscriptionResponseDiarizedJson(json.decodeFromJsonElement(CreateTranscriptionResponseDiarizedJson.serializer(), value))
-              "language" in value -> CaseCreateTranscriptionResponseVerboseJson(json.decodeFromJsonElement(CreateTranscriptionResponseVerboseJson.serializer(), value))
-              else -> CaseCreateTranscriptionResponseJson(json.decodeFromJsonElement(CreateTranscriptionResponseJson.serializer(), value))
+              "task" in value -> CaseCreateTranscriptionResponseDiarizedJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseDiarizedJson", CreateTranscriptionResponseDiarizedJson.serializer(), value))
+              "language" in value -> CaseCreateTranscriptionResponseVerboseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseVerboseJson", CreateTranscriptionResponseVerboseJson.serializer(), value))
+              else -> CaseCreateTranscriptionResponseJson(json.decodeCase("Audio.Transcriptions.Post.JsonResponse", "CaseCreateTranscriptionResponseJson", CreateTranscriptionResponseJson.serializer(), value))
             }
           }
 
@@ -333,8 +333,8 @@ public class Audio internal constructor(
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
               value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-              "language" in value -> CaseCreateTranslationResponseVerboseJson(json.decodeFromJsonElement(CreateTranslationResponseVerboseJson.serializer(), value))
-              else -> CaseCreateTranslationResponseJson(json.decodeFromJsonElement(CreateTranslationResponseJson.serializer(), value))
+              "language" in value -> CaseCreateTranslationResponseVerboseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseVerboseJson", CreateTranslationResponseVerboseJson.serializer(), value))
+              else -> CaseCreateTranslationResponseJson(json.decodeCase("Audio.Translations.Post.Response", "CaseCreateTranslationResponseJson", CreateTranslationResponseJson.serializer(), value))
             }
           }
 

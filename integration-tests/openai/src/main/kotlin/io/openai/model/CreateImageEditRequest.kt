@@ -119,10 +119,10 @@ public data class CreateImageEditRequest(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
         return when (val first = value.firstOrNull()) {
-          null -> CaseBinary(json.decodeFromJsonElement(ByteArraySerializer(), value))
+          null -> CaseBinary(json.decodeCase("CreateImageEditRequest.Image", "CaseBinary", ByteArraySerializer(), value))
           else -> when {
-            first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseBinary(json.decodeFromJsonElement(ByteArraySerializer(), value))
-            first is JsonArray -> CaseBinaries(json.decodeFromJsonElement(ListSerializer(ByteArraySerializer()), value))
+            first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseBinary(json.decodeCase("CreateImageEditRequest.Image", "CaseBinary", ByteArraySerializer(), value))
+            first is JsonArray -> CaseBinaries(json.decodeCase("CreateImageEditRequest.Image", "CaseBinaries", ListSerializer(ByteArraySerializer()), value))
             else -> throw UnionSerializationException(value, "expected the first element to be a number or an array")
           }
         }

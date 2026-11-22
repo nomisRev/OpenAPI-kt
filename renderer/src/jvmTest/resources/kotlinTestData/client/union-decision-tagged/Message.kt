@@ -91,8 +91,8 @@ public sealed interface Message {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-          "user" -> json.decodeFromJsonElement(InputMessage.serializer(), value)
-          "assistant" -> json.decodeFromJsonElement(OutputMessage.serializer(), value)
+          "user" -> json.decodeCase("Message", "InputMessage", InputMessage.serializer(), value)
+          "assistant" -> json.decodeCase("Message", "OutputMessage", OutputMessage.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'role' to be one of [user, assistant]")
         }
         else -> throw UnionSerializationException(value, "expected 'type' to be one of [message]")

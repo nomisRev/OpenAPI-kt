@@ -49,7 +49,7 @@ public sealed interface ModelIdsCompaction {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
-      return CaseModelIdsResponses(json.decodeFromJsonElement(ModelIdsResponses.serializer(), value))
+      return CaseModelIdsResponses(json.decodeCase("ModelIdsCompaction", "CaseModelIdsResponses", ModelIdsResponses.serializer(), value))
     }
 
     override fun serialize(encoder: Encoder, `value`: ModelIdsCompaction) {

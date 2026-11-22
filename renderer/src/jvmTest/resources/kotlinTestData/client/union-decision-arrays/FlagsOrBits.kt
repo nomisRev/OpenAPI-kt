@@ -51,12 +51,12 @@ public sealed interface FlagsOrBits {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseFlagList(json.decodeFromJsonElement(ListSerializer(Flag.serializer()), value))
+        null -> CaseFlagList(json.decodeCase("FlagsOrBits", "CaseFlagList", ListSerializer(Flag.serializer()), value))
         else -> when {
           !(first is JsonPrimitive && !first.isString && first.booleanOrNull != null) -> throw UnionSerializationException(value, "expected the first element to be a boolean")
           else -> when {
-            value.all { it is JsonPrimitive && !it.isString && it.booleanOrNull != null && it.booleanOrNull in setOf(true) } -> CaseFlagList(json.decodeFromJsonElement(ListSerializer(Flag.serializer()), value))
-            else -> CaseBooleans(json.decodeFromJsonElement(ListSerializer(Boolean.serializer()), value))
+            value.all { it is JsonPrimitive && !it.isString && it.booleanOrNull != null && it.booleanOrNull in setOf(true) } -> CaseFlagList(json.decodeCase("FlagsOrBits", "CaseFlagList", ListSerializer(Flag.serializer()), value))
+            else -> CaseBooleans(json.decodeCase("FlagsOrBits", "CaseBooleans", ListSerializer(Boolean.serializer()), value))
           }
         }
       }

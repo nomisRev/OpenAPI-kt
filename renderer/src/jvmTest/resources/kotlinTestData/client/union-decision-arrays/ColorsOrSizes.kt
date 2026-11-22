@@ -48,12 +48,12 @@ public sealed interface ColorsOrSizes {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseColorList(json.decodeFromJsonElement(ListSerializer(Color.serializer()), value))
+        null -> CaseColorList(json.decodeCase("ColorsOrSizes", "CaseColorList", ListSerializer(Color.serializer()), value))
         else -> when {
           !(first is JsonPrimitive && first.isString) -> throw UnionSerializationException(value, "expected the first element to be a string")
           else -> when (first.content) {
-            "red", "green" -> CaseColorList(json.decodeFromJsonElement(ListSerializer(Color.serializer()), value))
-            "small", "large" -> CaseSizeList(json.decodeFromJsonElement(ListSerializer(Size.serializer()), value))
+            "red", "green" -> CaseColorList(json.decodeCase("ColorsOrSizes", "CaseColorList", ListSerializer(Color.serializer()), value))
+            "small", "large" -> CaseSizeList(json.decodeCase("ColorsOrSizes", "CaseSizeList", ListSerializer(Size.serializer()), value))
             else -> throw UnionSerializationException(value, "expected the first element to be one of [red, green, small, large]")
           }
         }

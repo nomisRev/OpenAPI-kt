@@ -48,8 +48,8 @@ public sealed interface Mixed {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-        value is JsonObject -> CaseJsonElementsMap(json.decodeFromJsonElement(JsonObject.serializer(), value))
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("Mixed", "CaseLong", Long.serializer(), value))
+        value is JsonObject -> CaseJsonElementsMap(json.decodeCase("Mixed", "CaseJsonElementsMap", JsonObject.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a number or an object")
       }
     }

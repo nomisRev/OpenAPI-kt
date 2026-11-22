@@ -61,11 +61,11 @@ public sealed interface WhenOrIdOrAnything {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonPrimitive && value.isString -> when {
-          admitsInstant(value, json) -> CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
-          admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
-          else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+          admitsInstant(value, json) -> CaseDateTime(json.decodeCase("WhenOrIdOrAnything", "CaseDateTime", Instant.serializer(), value))
+          admitsUuid(value, json) -> CaseUuid(json.decodeCase("WhenOrIdOrAnything", "CaseUuid", Uuid.serializer(), value))
+          else -> CaseJsonElement(json.decodeCase("WhenOrIdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
         }
-        else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+        else -> CaseJsonElement(json.decodeCase("WhenOrIdOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
       }
     }
 

@@ -115,17 +115,17 @@ public sealed interface Union {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonPrimitive && value.isString -> when {
-          admitsInstant(value, json) -> CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
-          admitsLocalDate(value, json) -> CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
-          admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
-          else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          admitsInstant(value, json) -> CaseDateTime(json.decodeCase("Union", "CaseDateTime", Instant.serializer(), value))
+          admitsLocalDate(value, json) -> CaseDate(json.decodeCase("Union", "CaseDate", LocalDate.serializer(), value))
+          admitsUuid(value, json) -> CaseUuid(json.decodeCase("Union", "CaseUuid", Uuid.serializer(), value))
+          else -> CaseString(json.decodeCase("Union", "CaseString", String.serializer(), value))
         }
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
-          value.intOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))
-          else -> CaseFloat(json.decodeFromJsonElement(Float.serializer(), value))
+          value.intOrNull != null -> CaseInt(json.decodeCase("Union", "CaseInt", Int.serializer(), value))
+          else -> CaseFloat(json.decodeCase("Union", "CaseFloat", Float.serializer(), value))
         }
-        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
-        value is JsonArray -> CaseBinary(json.decodeFromJsonElement(ByteArraySerializer(), value))
+        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeCase("Union", "CaseBoolean", Boolean.serializer(), value))
+        value is JsonArray -> CaseBinary(json.decodeCase("Union", "CaseBinary", ByteArraySerializer(), value))
         else -> throw UnionSerializationException(value, "expected a string, a number, a boolean or an array")
       }
     }

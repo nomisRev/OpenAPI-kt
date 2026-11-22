@@ -168,31 +168,31 @@ public data class Event(
           value is JsonObject -> when {
             "ref" in value -> when {
               "ref_type" in value -> when {
-                "master_branch" in value -> CaseCreateEvent(json.decodeFromJsonElement(CreateEvent.serializer(), value))
-                else -> CaseDeleteEvent(json.decodeFromJsonElement(DeleteEvent.serializer(), value))
+                "master_branch" in value -> CaseCreateEvent(json.decodeCase("Event.Payload", "CaseCreateEvent", CreateEvent.serializer(), value))
+                else -> CaseDeleteEvent(json.decodeCase("Event.Payload", "CaseDeleteEvent", DeleteEvent.serializer(), value))
               }
-              "repository_id" in value -> CasePushEvent(json.decodeFromJsonElement(PushEvent.serializer(), value))
-              else -> CasePublicEvent(json.decodeFromJsonElement(PublicEvent.serializer(), value))
+              "repository_id" in value -> CasePushEvent(json.decodeCase("Event.Payload", "CasePushEvent", PushEvent.serializer(), value))
+              else -> CasePublicEvent(json.decodeCase("Event.Payload", "CasePublicEvent", PublicEvent.serializer(), value))
             }
             "action" in value -> when {
-              "discussion" in value -> CaseDiscussionEvent(json.decodeFromJsonElement(DiscussionEvent.serializer(), value))
+              "discussion" in value -> CaseDiscussionEvent(json.decodeCase("Event.Payload", "CaseDiscussionEvent", DiscussionEvent.serializer(), value))
               "issue" in value -> when {
-                "comment" in value -> CaseIssueCommentEvent(json.decodeFromJsonElement(IssueCommentEvent.serializer(), value))
-                else -> CaseIssuesEvent(json.decodeFromJsonElement(IssuesEvent.serializer(), value))
+                "comment" in value -> CaseIssueCommentEvent(json.decodeCase("Event.Payload", "CaseIssueCommentEvent", IssueCommentEvent.serializer(), value))
+                else -> CaseIssuesEvent(json.decodeCase("Event.Payload", "CaseIssuesEvent", IssuesEvent.serializer(), value))
               }
-              "forkee" in value -> CaseForkEvent(json.decodeFromJsonElement(ForkEvent.serializer(), value))
-              "member" in value -> CaseMemberEvent(json.decodeFromJsonElement(MemberEvent.serializer(), value))
-              "number" in value -> CasePullRequestEvent(json.decodeFromJsonElement(PullRequestEvent.serializer(), value))
-              "review" in value -> CasePullRequestReviewEvent(json.decodeFromJsonElement(PullRequestReviewEvent.serializer(), value))
-              "release" in value -> CaseReleaseEvent(json.decodeFromJsonElement(ReleaseEvent.serializer(), value))
-              "pull_request" in value -> CasePullRequestReviewCommentEvent(json.decodeFromJsonElement(PullRequestReviewCommentEvent.serializer(), value))
-              "comment" in value -> CaseCommitCommentEvent(json.decodeFromJsonElement(CommitCommentEvent.serializer(), value))
-              else -> CaseWatchEvent(json.decodeFromJsonElement(WatchEvent.serializer(), value))
+              "forkee" in value -> CaseForkEvent(json.decodeCase("Event.Payload", "CaseForkEvent", ForkEvent.serializer(), value))
+              "member" in value -> CaseMemberEvent(json.decodeCase("Event.Payload", "CaseMemberEvent", MemberEvent.serializer(), value))
+              "number" in value -> CasePullRequestEvent(json.decodeCase("Event.Payload", "CasePullRequestEvent", PullRequestEvent.serializer(), value))
+              "review" in value -> CasePullRequestReviewEvent(json.decodeCase("Event.Payload", "CasePullRequestReviewEvent", PullRequestReviewEvent.serializer(), value))
+              "release" in value -> CaseReleaseEvent(json.decodeCase("Event.Payload", "CaseReleaseEvent", ReleaseEvent.serializer(), value))
+              "pull_request" in value -> CasePullRequestReviewCommentEvent(json.decodeCase("Event.Payload", "CasePullRequestReviewCommentEvent", PullRequestReviewCommentEvent.serializer(), value))
+              "comment" in value -> CaseCommitCommentEvent(json.decodeCase("Event.Payload", "CaseCommitCommentEvent", CommitCommentEvent.serializer(), value))
+              else -> CaseWatchEvent(json.decodeCase("Event.Payload", "CaseWatchEvent", WatchEvent.serializer(), value))
             }
-            "pages" in value -> CaseGollumEvent(json.decodeFromJsonElement(GollumEvent.serializer(), value))
-            else -> CasePublicEvent(json.decodeFromJsonElement(PublicEvent.serializer(), value))
+            "pages" in value -> CaseGollumEvent(json.decodeCase("Event.Payload", "CaseGollumEvent", GollumEvent.serializer(), value))
+            else -> CasePublicEvent(json.decodeCase("Event.Payload", "CasePublicEvent", PublicEvent.serializer(), value))
           }
-          else -> CasePublicEvent(json.decodeFromJsonElement(PublicEvent.serializer(), value))
+          else -> CasePublicEvent(json.decodeCase("Event.Payload", "CasePublicEvent", PublicEvent.serializer(), value))
         }
       }
 

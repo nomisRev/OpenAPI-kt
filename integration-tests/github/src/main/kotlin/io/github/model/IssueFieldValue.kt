@@ -107,10 +107,10 @@ public data class IssueFieldValue(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("IssueFieldValue.Value", "CaseString", String.serializer(), value))
           value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
-            value.longOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-            else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+            value.longOrNull != null -> CaseLong(json.decodeCase("IssueFieldValue.Value", "CaseLong", Long.serializer(), value))
+            else -> CaseDouble(json.decodeCase("IssueFieldValue.Value", "CaseDouble", Double.serializer(), value))
           }
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }

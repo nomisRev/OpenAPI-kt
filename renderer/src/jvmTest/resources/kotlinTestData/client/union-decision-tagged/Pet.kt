@@ -67,10 +67,10 @@ public sealed interface Pet {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-        "cat" -> json.decodeFromJsonElement(Cat.serializer(), value)
+        "cat" -> json.decodeCase("Pet", "Cat", Cat.serializer(), value)
         else -> when {
-          "barks" in value -> json.decodeFromJsonElement(Barks.serializer(), value)
-          "sings" in value -> json.decodeFromJsonElement(Sings.serializer(), value)
+          "barks" in value -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
+          "sings" in value -> json.decodeCase("Pet", "Sings", Sings.serializer(), value)
           else -> throw UnionSerializationException(value, "expected one of the keys [barks, sings]")
         }
       }

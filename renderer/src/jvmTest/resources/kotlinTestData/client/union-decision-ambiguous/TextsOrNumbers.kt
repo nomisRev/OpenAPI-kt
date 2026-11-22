@@ -47,10 +47,10 @@ public sealed interface TextsOrNumbers {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val first = value.values.firstOrNull()) {
-        null -> CaseTexts(json.decodeFromJsonElement(Texts.serializer(), value))
+        null -> CaseTexts(json.decodeCase("TextsOrNumbers", "CaseTexts", Texts.serializer(), value))
         else -> when {
-          first is JsonPrimitive && first.isString -> CaseTexts(json.decodeFromJsonElement(Texts.serializer(), value))
-          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseNumbers(json.decodeFromJsonElement(Numbers.serializer(), value))
+          first is JsonPrimitive && first.isString -> CaseTexts(json.decodeCase("TextsOrNumbers", "CaseTexts", Texts.serializer(), value))
+          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseNumbers(json.decodeCase("TextsOrNumbers", "CaseNumbers", Numbers.serializer(), value))
           else -> throw UnionSerializationException(value, "expected the first value to be a string or a number")
         }
       }

@@ -143,12 +143,12 @@ public sealed interface CheckRun {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val status = value["status"]) {
-        null, JsonNull -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
+        null, JsonNull -> json.decodeCase("CheckRun", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
         else -> when {
           !(status is JsonPrimitive && status.isString) -> throw UnionSerializationException(value, "expected 'status' to be a string")
           else -> when (status.content) {
-            "completed" -> json.decodeFromJsonElement(Completed.serializer(), value)
-            "queued", "in_progress" -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
+            "completed" -> json.decodeCase("CheckRun", "Completed", Completed.serializer(), value)
+            "queued", "in_progress" -> json.decodeCase("CheckRun", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
             else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
           }
         }

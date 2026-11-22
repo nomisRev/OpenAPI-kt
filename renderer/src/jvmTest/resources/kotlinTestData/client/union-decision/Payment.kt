@@ -46,8 +46,8 @@ public sealed interface Payment {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["method"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-        "card" -> CaseCard(json.decodeFromJsonElement(Card.serializer(), value))
-        "bank" -> CaseBank(json.decodeFromJsonElement(Bank.serializer(), value))
+        "card" -> CaseCard(json.decodeCase("Payment", "CaseCard", Card.serializer(), value))
+        "bank" -> CaseBank(json.decodeCase("Payment", "CaseBank", Bank.serializer(), value))
         else -> throw UnionSerializationException(value, "expected 'method' to be one of [card, bank]")
       }
     }

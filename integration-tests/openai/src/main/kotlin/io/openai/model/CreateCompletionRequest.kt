@@ -166,13 +166,13 @@ public data class CreateCompletionRequest(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("CreateCompletionRequest.Prompt", "CaseString", String.serializer(), value))
           value is JsonArray -> when (val first = value.firstOrNull()) {
-            null -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+            null -> CaseStrings(json.decodeCase("CreateCompletionRequest.Prompt", "CaseStrings", ListSerializer(String.serializer()), value))
             else -> when {
-              first is JsonPrimitive && first.isString -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
-              first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongs(json.decodeFromJsonElement(ListSerializer(Long.serializer()), value))
-              first is JsonArray -> CaseLongsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(Long.serializer())), value))
+              first is JsonPrimitive && first.isString -> CaseStrings(json.decodeCase("CreateCompletionRequest.Prompt", "CaseStrings", ListSerializer(String.serializer()), value))
+              first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongs(json.decodeCase("CreateCompletionRequest.Prompt", "CaseLongs", ListSerializer(Long.serializer()), value))
+              first is JsonArray -> CaseLongsList(json.decodeCase("CreateCompletionRequest.Prompt", "CaseLongsList", ListSerializer(ListSerializer(Long.serializer())), value))
               else -> throw UnionSerializationException(value, "expected the first element to be a string, a number or an array")
             }
           }

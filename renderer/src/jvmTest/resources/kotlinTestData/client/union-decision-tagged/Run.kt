@@ -75,11 +75,11 @@ public sealed interface Run {
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
         "status" in value -> when ((value["status"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-          "completed" -> json.decodeFromJsonElement(Completed.serializer(), value)
-          "queued", "in_progress" -> json.decodeFromJsonElement(Pending.serializer(), value)
+          "completed" -> json.decodeCase("Run", "Completed", Completed.serializer(), value)
+          "queued", "in_progress" -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
           else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
         }
-        else -> json.decodeFromJsonElement(Pending.serializer(), value)
+        else -> json.decodeCase("Run", "Pending", Pending.serializer(), value)
       }
     }
 

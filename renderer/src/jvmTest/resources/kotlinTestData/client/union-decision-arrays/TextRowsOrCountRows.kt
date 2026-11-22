@@ -52,14 +52,14 @@ public sealed interface TextRowsOrCountRows {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull { !(it is JsonArray && it.isEmpty()) }) {
-        null -> CaseStringsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(String.serializer())), value))
+        null -> CaseStringsList(json.decodeCase("TextRowsOrCountRows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer())), value))
         else -> when {
           !(first is JsonArray) -> throw UnionSerializationException(value, "expected the first element that is not empty to be an array")
           else -> when (val firstOfFirst = first.firstOrNull()) {
-            null -> CaseStringsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(String.serializer())), value))
+            null -> CaseStringsList(json.decodeCase("TextRowsOrCountRows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer())), value))
             else -> when {
-              firstOfFirst is JsonPrimitive && firstOfFirst.isString -> CaseStringsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(String.serializer())), value))
-              firstOfFirst is JsonPrimitive && !firstOfFirst.isString && firstOfFirst.doubleOrNull != null -> CaseLongsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(Long.serializer())), value))
+              firstOfFirst is JsonPrimitive && firstOfFirst.isString -> CaseStringsList(json.decodeCase("TextRowsOrCountRows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer())), value))
+              firstOfFirst is JsonPrimitive && !firstOfFirst.isString && firstOfFirst.doubleOrNull != null -> CaseLongsList(json.decodeCase("TextRowsOrCountRows", "CaseLongsList", ListSerializer(ListSerializer(Long.serializer())), value))
               else -> throw UnionSerializationException(value, "expected the first element of the first element that is not empty to be a string or a number")
             }
           }

@@ -168,8 +168,8 @@ public class Repositories internal constructor(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
-                      value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                      value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                      value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repositories.RepositoryIdPath.Issues.IssueNumberPath.IssueFieldValues.Post.IssueFieldValues.Value", "CaseString", String.serializer(), value))
+                      value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("Repositories.RepositoryIdPath.Issues.IssueNumberPath.IssueFieldValues.Post.IssueFieldValues.Value", "CaseDouble", Double.serializer(), value))
                       else -> throw UnionSerializationException(value, "expected a string or a number")
                     }
                   }
@@ -290,8 +290,8 @@ public class Repositories internal constructor(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
-                      value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                      value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                      value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repositories.RepositoryIdPath.Issues.IssueNumberPath.IssueFieldValues.Put.IssueFieldValues.Value", "CaseString", String.serializer(), value))
+                      value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("Repositories.RepositoryIdPath.Issues.IssueNumberPath.IssueFieldValues.Put.IssueFieldValues.Value", "CaseDouble", Double.serializer(), value))
                       else -> throw UnionSerializationException(value, "expected a string or a number")
                     }
                   }

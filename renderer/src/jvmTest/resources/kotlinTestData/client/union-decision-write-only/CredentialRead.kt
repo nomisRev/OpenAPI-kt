@@ -45,8 +45,8 @@ public sealed interface CredentialRead {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "login" in value -> CasePasswordRead(json.decodeFromJsonElement(PasswordRead.serializer(), value))
-        "token" in value -> CaseToken(json.decodeFromJsonElement(Token.serializer(), value))
+        "login" in value -> CasePasswordRead(json.decodeCase("CredentialRead", "CasePasswordRead", PasswordRead.serializer(), value))
+        "token" in value -> CaseToken(json.decodeCase("CredentialRead", "CaseToken", Token.serializer(), value))
         else -> throw UnionSerializationException(value, "expected one of the keys [login, token]")
       }
     }

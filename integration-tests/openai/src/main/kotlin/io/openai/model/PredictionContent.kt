@@ -66,8 +66,8 @@ public data class PredictionContent(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonArray -> CaseChatCompletionRequestMessageContentPartTextList(json.decodeFromJsonElement(ListSerializer(ChatCompletionRequestMessageContentPartText.serializer()), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("PredictionContent.Content", "CaseString", String.serializer(), value))
+          value is JsonArray -> CaseChatCompletionRequestMessageContentPartTextList(json.decodeCase("PredictionContent.Content", "CaseChatCompletionRequestMessageContentPartTextList", ListSerializer(ChatCompletionRequestMessageContentPartText.serializer()), value))
           else -> throw UnionSerializationException(value, "expected a string or an array")
         }
       }

@@ -54,14 +54,14 @@ public sealed interface CountedOrLabelledOrAnything {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value is JsonObject -> when (val amount = value["amount"]) {
-          null -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+          null -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
           else -> when {
-            amount is JsonPrimitive && amount.isString -> CaseLabelled(json.decodeFromJsonElement(Labelled.serializer(), value))
-            amount is JsonPrimitive && !amount.isString && amount.doubleOrNull != null -> CaseCounted(json.decodeFromJsonElement(Counted.serializer(), value))
-            else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+            amount is JsonPrimitive && amount.isString -> CaseLabelled(json.decodeCase("CountedOrLabelledOrAnything", "CaseLabelled", Labelled.serializer(), value))
+            amount is JsonPrimitive && !amount.isString && amount.doubleOrNull != null -> CaseCounted(json.decodeCase("CountedOrLabelledOrAnything", "CaseCounted", Counted.serializer(), value))
+            else -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
           }
         }
-        else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
+        else -> CaseJsonElement(json.decodeCase("CountedOrLabelledOrAnything", "CaseJsonElement", JsonElement.serializer(), value))
       }
     }
 

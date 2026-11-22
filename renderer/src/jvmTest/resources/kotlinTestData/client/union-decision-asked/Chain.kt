@@ -47,12 +47,12 @@ public sealed interface Chain {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "word" in value -> CaseWords(json.decodeFromJsonElement(Words.serializer(), value))
-        "digit" in value -> CaseDigits(json.decodeFromJsonElement(Digits.serializer(), value))
+        "word" in value -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
+        "digit" in value -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
         else -> when {
-          admitsWords(value, json) -> CaseWords(json.decodeFromJsonElement(Words.serializer(), value))
-          admitsDigits(value, json) -> CaseDigits(json.decodeFromJsonElement(Digits.serializer(), value))
-          else -> CaseWords(json.decodeFromJsonElement(Words.serializer(), value))
+          admitsWords(value, json) -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
+          admitsDigits(value, json) -> CaseDigits(json.decodeCase("Chain", "CaseDigits", Digits.serializer(), value))
+          else -> CaseWords(json.decodeCase("Chain", "CaseWords", Words.serializer(), value))
         }
       }
     }

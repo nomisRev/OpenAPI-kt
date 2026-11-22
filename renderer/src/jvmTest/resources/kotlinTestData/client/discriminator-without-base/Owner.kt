@@ -55,8 +55,8 @@ public data class Owner(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-          value is JsonObject -> CaseFeline(json.decodeFromJsonElement(Pet.Feline.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Owner.Favourite", "CaseString", String.serializer(), value))
+          value is JsonObject -> CaseFeline(json.decodeCase("Owner.Favourite", "CaseFeline", Pet.Feline.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }

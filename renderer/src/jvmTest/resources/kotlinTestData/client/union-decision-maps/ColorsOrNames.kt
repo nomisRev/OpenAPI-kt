@@ -50,12 +50,12 @@ public sealed interface ColorsOrNames {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val first = value.values.firstOrNull()) {
-        null -> CaseColorListMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), Color.serializer()), value))
+        null -> CaseColorListMap(json.decodeCase("ColorsOrNames", "CaseColorListMap", MapSerializer(String.serializer(), Color.serializer()), value))
         else -> when {
           !(first is JsonPrimitive && first.isString) -> throw UnionSerializationException(value, "expected the first value to be a string")
           else -> when {
-            value.values.all { it is JsonPrimitive && it.isString && it.content in setOf("red", "green") } -> CaseColorListMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), Color.serializer()), value))
-            else -> CaseStringsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), String.serializer()), value))
+            value.values.all { it is JsonPrimitive && it.isString && it.content in setOf("red", "green") } -> CaseColorListMap(json.decodeCase("ColorsOrNames", "CaseColorListMap", MapSerializer(String.serializer(), Color.serializer()), value))
+            else -> CaseStringsMap(json.decodeCase("ColorsOrNames", "CaseStringsMap", MapSerializer(String.serializer(), String.serializer()), value))
           }
         }
       }

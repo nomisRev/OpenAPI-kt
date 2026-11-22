@@ -49,8 +49,8 @@ public sealed interface MaybeCodeOrCount {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
       return when (value.longOrNull) {
-        300L -> CaseMaybeCode(json.decodeFromJsonElement(MaybeCode.serializer(), value))
-        else -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+        300L -> CaseMaybeCode(json.decodeCase("MaybeCodeOrCount", "CaseMaybeCode", MaybeCode.serializer(), value))
+        else -> CaseLong(json.decodeCase("MaybeCodeOrCount", "CaseLong", Long.serializer(), value))
       }
     }
 

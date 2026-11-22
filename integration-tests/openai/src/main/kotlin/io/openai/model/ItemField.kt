@@ -272,8 +272,8 @@ public sealed interface ItemField {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonArray -> CaseFunctionAndCustomToolCallOutputList(json.decodeFromJsonElement(ListSerializer(FunctionAndCustomToolCallOutput.serializer()), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ItemField.FunctionCallOutput.Output", "CaseString", String.serializer(), value))
+            value is JsonArray -> CaseFunctionAndCustomToolCallOutputList(json.decodeCase("ItemField.FunctionCallOutput.Output", "CaseFunctionAndCustomToolCallOutputList", ListSerializer(FunctionAndCustomToolCallOutput.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }
@@ -961,8 +961,8 @@ public sealed interface ItemField {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonArray -> CaseFunctionAndCustomToolCallOutputList(json.decodeFromJsonElement(ListSerializer(FunctionAndCustomToolCallOutput.serializer()), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ItemField.CustomToolCallOutput.Output", "CaseString", String.serializer(), value))
+            value is JsonArray -> CaseFunctionAndCustomToolCallOutputList(json.decodeCase("ItemField.CustomToolCallOutput.Output", "CaseFunctionAndCustomToolCallOutputList", ListSerializer(FunctionAndCustomToolCallOutput.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }

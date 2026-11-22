@@ -91,8 +91,8 @@ public sealed interface Event {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-        "message" -> json.decodeFromJsonElement(Sent.serializer(), value)
-        "note" -> json.decodeFromJsonElement(Note.serializer(), value)
+        "message" -> json.decodeCase("Event", "Sent", Sent.serializer(), value)
+        "note" -> json.decodeCase("Event", "Note", Note.serializer(), value)
         else -> throw UnionSerializationException(value, "expected 'type' to be one of [message, note]")
       }
     }

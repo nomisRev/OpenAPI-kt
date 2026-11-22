@@ -6171,11 +6171,11 @@ public class Repos internal constructor(
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
                   "status" in value -> when ((value["status"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-                    "completed" -> json.decodeFromJsonElement(Completed.serializer(), value)
-                    "queued", "in_progress" -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
+                    "completed" -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "Completed", Completed.serializer(), value)
+                    "queued", "in_progress" -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
                     else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")
                   }
-                  else -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
+                  else -> json.decodeCase("Repos.OwnerPath.RepoPath.CheckRuns.Post.Body", "QueuedOrInProgress", QueuedOrInProgress.serializer(), value)
                 }
               }
 
@@ -10354,9 +10354,9 @@ public class Repos internal constructor(
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
                       value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                      "url" in value -> CaseBasicError(json.decodeFromJsonElement(BasicError.serializer(), value))
-                      "metadata" in value -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
-                      else -> CaseBasicError(json.decodeFromJsonElement(BasicError.serializer(), value))
+                      "url" in value -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
+                      "metadata" in value -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                      else -> CaseBasicError(json.decodeCase("Repos.OwnerPath.RepoPath.Contents.PathPath.Put.Response.Conflict", "CaseBasicError", BasicError.serializer(), value))
                     }
                   }
 
@@ -10571,8 +10571,8 @@ public class Repos internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                    value is JsonArray -> CasePatchList(json.decodeFromJsonElement(ListSerializer(Patch.serializer()), value))
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Dependabot.Alerts.Get.Has", "CaseString", String.serializer(), value))
+                    value is JsonArray -> CasePatchList(json.decodeCase("Repos.OwnerPath.RepoPath.Dependabot.Alerts.Get.Has", "CasePatchList", ListSerializer(Patch.serializer()), value))
                     else -> throw UnionSerializationException(value, "expected a string or an array")
                   }
                 }
@@ -11165,8 +11165,8 @@ public class Repos internal constructor(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
-                  value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                  value is JsonObject -> CaseJsonObject(json.decodeFromJsonElement(JsonObject.serializer(), value))
+                  value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Deployments.Post.Payload", "CaseString", String.serializer(), value))
+                  value is JsonObject -> CaseJsonObject(json.decodeCase("Repos.OwnerPath.RepoPath.Deployments.Post.Payload", "CaseJsonObject", JsonObject.serializer(), value))
                   else -> throw UnionSerializationException(value, "expected a string or an object")
                 }
               }
@@ -12472,15 +12472,15 @@ public class Repos internal constructor(
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
                       value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                      "errors" in value -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
-                      "status" in value || "metadata" in value -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
+                      "errors" in value -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                      "status" in value || "metadata" in value -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                       else -> when {
-                        value["message"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
-                        value["documentation_url"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
+                        value["message"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                        value["documentation_url"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
                         else -> when {
-                          admitsValidationError(value, json) -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
-                          admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
-                          else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                          admitsValidationError(value, json) -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
+                          admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseRepositoryRuleViolationError", RepositoryRuleViolationError.serializer(), value))
+                          else -> CaseValidationError(json.decodeCase("Repos.OwnerPath.RepoPath.Git.Blobs.Post.Response.UnprocessableEntity", "CaseValidationError", ValidationError.serializer(), value))
                         }
                       }
                     }
@@ -14344,8 +14344,8 @@ public class Repos internal constructor(
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
                   value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                  "limit" in value -> CaseInteractionLimitResponse(json.decodeFromJsonElement(InteractionLimitResponse.serializer(), value))
-                  else -> json.decodeFromJsonElement(Empty.serializer(), value)
+                  "limit" in value -> CaseInteractionLimitResponse(json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "CaseInteractionLimitResponse", InteractionLimitResponse.serializer(), value))
+                  else -> json.decodeCase("Repos.OwnerPath.RepoPath.InteractionLimits.Get.Response", "Empty", Empty.serializer(), value)
                 }
               }
 
@@ -14705,8 +14705,8 @@ public class Repos internal constructor(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
-                  value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+                  value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.Post.Milestone", "CaseString", String.serializer(), value))
+                  value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.Post.Milestone", "CaseLong", Long.serializer(), value))
                   else -> throw UnionSerializationException(value, "expected a string or a number")
                 }
               }
@@ -14756,8 +14756,8 @@ public class Repos internal constructor(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
-                  value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                  value is JsonObject -> json.decodeFromJsonElement(IdAndNameAndDescriptionAndColor.serializer(), value)
+                  value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.Post.Labels", "CaseString", String.serializer(), value))
+                  value is JsonObject -> json.decodeCase("Repos.OwnerPath.RepoPath.Issues.Post.Labels", "IdAndNameAndDescriptionAndColor", IdAndNameAndDescriptionAndColor.serializer(), value)
                   else -> throw UnionSerializationException(value, "expected a string or an object")
                 }
               }
@@ -14820,8 +14820,8 @@ public class Repos internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.Post.Body.Title", "CaseString", String.serializer(), value))
+                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.Post.Body.Title", "CaseLong", Long.serializer(), value))
                     else -> throw UnionSerializationException(value, "expected a string or a number")
                   }
                 }
@@ -15556,8 +15556,8 @@ public class Repos internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.IssueNumberPath.Patch.Title", "CaseString", String.serializer(), value))
+                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.IssueNumberPath.Patch.Title", "CaseLong", Long.serializer(), value))
                     else -> throw UnionSerializationException(value, "expected a string or a number")
                   }
                 }
@@ -15626,8 +15626,8 @@ public class Repos internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.IssueNumberPath.Patch.Milestone", "CaseString", String.serializer(), value))
+                    value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.IssueNumberPath.Patch.Milestone", "CaseLong", Long.serializer(), value))
                     else -> throw UnionSerializationException(value, "expected a string or a number")
                   }
                 }
@@ -15677,8 +15677,8 @@ public class Repos internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
-                    value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                    value is JsonObject -> json.decodeFromJsonElement(IdAndNameAndDescriptionAndColor.serializer(), value)
+                    value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.IssueNumberPath.Patch.Labels", "CaseString", String.serializer(), value))
+                    value is JsonObject -> json.decodeCase("Repos.OwnerPath.RepoPath.Issues.IssueNumberPath.Patch.Labels", "IdAndNameAndDescriptionAndColor", IdAndNameAndDescriptionAndColor.serializer(), value)
                     else -> throw UnionSerializationException(value, "expected a string or an object")
                   }
                 }
@@ -15730,8 +15730,8 @@ public class Repos internal constructor(
                     val value = decoder.decodeSerializableValue(JsonElement.serializer())
                     val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                     return when {
-                      value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                      value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                      value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.IssueNumberPath.Patch.IssueFieldValues.Value", "CaseString", String.serializer(), value))
+                      value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("Repos.OwnerPath.RepoPath.Issues.IssueNumberPath.Patch.IssueFieldValues.Value", "CaseDouble", Double.serializer(), value))
                       else -> throw UnionSerializationException(value, "expected a string or a number")
                     }
                   }
@@ -18441,8 +18441,8 @@ public class Repos internal constructor(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
-                  value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(GhPagesOrMasterOrMasterDocs.serializer(), value)
-                  value is JsonObject -> json.decodeFromJsonElement(BranchAndPath.serializer(), value)
+                  value is JsonPrimitive && value.isString -> json.decodeCase("Repos.OwnerPath.RepoPath.Pages.Put.Source", "GhPagesOrMasterOrMasterDocs", GhPagesOrMasterOrMasterDocs.serializer(), value)
+                  value is JsonObject -> json.decodeCase("Repos.OwnerPath.RepoPath.Pages.Put.Source", "BranchAndPath", BranchAndPath.serializer(), value)
                   else -> throw UnionSerializationException(value, "expected a string or an object")
                 }
               }
@@ -22994,11 +22994,11 @@ public class Repos internal constructor(
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
                   return when (val first = value.firstOrNull()) {
-                    null -> CaseSimpleUserList(json.decodeFromJsonElement(ListSerializer(SimpleUser.serializer()), value))
+                    null -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
                     else -> when {
                       first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
-                      "login" in first -> CaseSimpleUserList(json.decodeFromJsonElement(ListSerializer(SimpleUser.serializer()), value))
-                      "user" in first -> CaseStargazerList(json.decodeFromJsonElement(ListSerializer(Stargazer.serializer()), value))
+                      "login" in first -> CaseSimpleUserList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseSimpleUserList", ListSerializer(SimpleUser.serializer()), value))
+                      "user" in first -> CaseStargazerList(json.decodeCase("Repos.OwnerPath.RepoPath.Stargazers.Get.Response.Ok", "CaseStargazerList", ListSerializer(Stargazer.serializer()), value))
                       else -> throw UnionSerializationException(value, "expected the first element to have one of the keys [login, user]")
                     }
                   }

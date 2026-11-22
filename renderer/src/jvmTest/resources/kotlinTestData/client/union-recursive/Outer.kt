@@ -48,9 +48,9 @@ public sealed interface Outer {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseInner(json.decodeFromJsonElement(Inner.serializer(), value))
-        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
-        value is JsonArray -> CaseInner(json.decodeFromJsonElement(Inner.serializer(), value))
+        value is JsonPrimitive && value.isString -> CaseInner(json.decodeCase("Outer", "CaseInner", Inner.serializer(), value))
+        value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeCase("Outer", "CaseBoolean", Boolean.serializer(), value))
+        value is JsonArray -> CaseInner(json.decodeCase("Outer", "CaseInner", Inner.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a string, a boolean or an array")
       }
     }

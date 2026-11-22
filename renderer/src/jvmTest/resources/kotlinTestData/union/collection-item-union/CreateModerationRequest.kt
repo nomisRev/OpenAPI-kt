@@ -82,12 +82,12 @@ public data class CreateModerationRequest(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("CreateModerationRequest.Input", "CaseString", String.serializer(), value))
           value is JsonArray -> when (val first = value.firstOrNull()) {
-            null -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
+            null -> CaseStrings(json.decodeCase("CreateModerationRequest.Input", "CaseStrings", ListSerializer(String.serializer()), value))
             else -> when {
-              first is JsonPrimitive && first.isString -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
-              first is JsonObject -> CaseImageUrlOrTextList(json.decodeFromJsonElement(ListSerializer(ImageUrlOrText.serializer()), value))
+              first is JsonPrimitive && first.isString -> CaseStrings(json.decodeCase("CreateModerationRequest.Input", "CaseStrings", ListSerializer(String.serializer()), value))
+              first is JsonObject -> CaseImageUrlOrTextList(json.decodeCase("CreateModerationRequest.Input", "CaseImageUrlOrTextList", ListSerializer(ImageUrlOrText.serializer()), value))
               else -> throw UnionSerializationException(value, "expected the first element to be a string or an object")
             }
           }

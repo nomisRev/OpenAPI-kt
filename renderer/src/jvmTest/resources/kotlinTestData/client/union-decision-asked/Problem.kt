@@ -54,13 +54,13 @@ public sealed interface Problem {
           !(errors is JsonArray) -> throw UnionSerializationException(value, "expected 'errors' to be an array")
           else -> when (val firstOfErrors = errors.firstOrNull()) {
             null -> when {
-              admitsSimple(value, json) -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
-              admitsDetailed(value, json) -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
-              else -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
+              admitsSimple(value, json) -> CaseSimple(json.decodeCase("Problem", "CaseSimple", Simple.serializer(), value))
+              admitsDetailed(value, json) -> CaseDetailed(json.decodeCase("Problem", "CaseDetailed", Detailed.serializer(), value))
+              else -> CaseSimple(json.decodeCase("Problem", "CaseSimple", Simple.serializer(), value))
             }
             else -> when {
-              firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
-              firstOfErrors is JsonObject -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+              firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseSimple(json.decodeCase("Problem", "CaseSimple", Simple.serializer(), value))
+              firstOfErrors is JsonObject -> CaseDetailed(json.decodeCase("Problem", "CaseDetailed", Detailed.serializer(), value))
               else -> throw UnionSerializationException(value, "expected the first element of 'errors' to be a string or an object")
             }
           }

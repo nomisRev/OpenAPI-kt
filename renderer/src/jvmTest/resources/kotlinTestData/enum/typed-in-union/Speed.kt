@@ -69,8 +69,8 @@ public sealed interface Speed {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.decodeFromJsonElement(Value300Or600.serializer(), value)
+        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Speed", "CaseString", String.serializer(), value))
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> json.decodeCase("Speed", "Value300Or600", Value300Or600.serializer(), value)
         else -> throw UnionSerializationException(value, "expected a string or a number")
       }
     }

@@ -45,8 +45,8 @@ public sealed interface Fit {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "b" in value -> CaseBoth(json.decodeFromJsonElement(Both.serializer(), value))
-        else -> CaseOne(json.decodeFromJsonElement(One.serializer(), value))
+        "b" in value -> CaseBoth(json.decodeCase("Fit", "CaseBoth", Both.serializer(), value))
+        else -> CaseOne(json.decodeCase("Fit", "CaseOne", One.serializer(), value))
       }
     }
 

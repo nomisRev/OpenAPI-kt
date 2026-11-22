@@ -127,8 +127,8 @@ public data class CompoundFilter(
               val value = decoder.decodeSerializableValue(JsonElement.serializer())
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               return when {
-                value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-                value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+                value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("CompoundFilter.Filters.ComparisonFilter.Value.StringOrDouble", "CaseString", String.serializer(), value))
+                value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("CompoundFilter.Filters.ComparisonFilter.Value.StringOrDouble", "CaseDouble", Double.serializer(), value))
                 else -> throw UnionSerializationException(value, "expected a string or a number")
               }
             }
@@ -159,10 +159,10 @@ public data class CompoundFilter(
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
-              value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-              value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
-              value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeFromJsonElement(Boolean.serializer(), value))
-              value is JsonArray -> CaseStringOrDoubleList(json.decodeFromJsonElement(ListSerializer(StringOrDouble.serializer()), value))
+              value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("CompoundFilter.Filters.ComparisonFilter.Value", "CaseString", String.serializer(), value))
+              value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("CompoundFilter.Filters.ComparisonFilter.Value", "CaseDouble", Double.serializer(), value))
+              value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeCase("CompoundFilter.Filters.ComparisonFilter.Value", "CaseBoolean", Boolean.serializer(), value))
+              value is JsonArray -> CaseStringOrDoubleList(json.decodeCase("CompoundFilter.Filters.ComparisonFilter.Value", "CaseStringOrDoubleList", ListSerializer(StringOrDouble.serializer()), value))
               else -> throw UnionSerializationException(value, "expected a string, a number, a boolean or an array")
             }
           }
@@ -201,8 +201,8 @@ public data class CompoundFilter(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-          "eq", "ne", "gt", "gte", "lt", "lte" -> json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
-          "and", "or" -> CaseCompoundFilter(json.decodeFromJsonElement(CompoundFilter.serializer(), value))
+          "eq", "ne", "gt", "gte", "lt", "lte" -> json.decodeCase("CompoundFilter.Filters", "ComparisonFilter", ComparisonFilter.serializer(), value)
+          "and", "or" -> CaseCompoundFilter(json.decodeCase("CompoundFilter.Filters", "CaseCompoundFilter", CompoundFilter.serializer(), value))
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [eq, ne, gt, gte, lt, lte, and, or]")
         }
       }

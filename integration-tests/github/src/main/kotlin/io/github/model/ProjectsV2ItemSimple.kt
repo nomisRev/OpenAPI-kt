@@ -90,11 +90,11 @@ public data class ProjectsV2ItemSimple(
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
           "url" in value -> when {
-            "repository_url" in value -> CaseIssue(json.decodeFromJsonElement(Issue.serializer(), value))
-            "diff_url" in value -> CasePullRequestSimple(json.decodeFromJsonElement(PullRequestSimple.serializer(), value))
+            "repository_url" in value -> CaseIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseIssue", Issue.serializer(), value))
+            "diff_url" in value -> CasePullRequestSimple(json.decodeCase("ProjectsV2ItemSimple.Content", "CasePullRequestSimple", PullRequestSimple.serializer(), value))
             else -> throw UnionSerializationException(value, "expected one of the keys [repository_url, diff_url]")
           }
-          else -> CaseProjectsV2DraftIssue(json.decodeFromJsonElement(ProjectsV2DraftIssue.serializer(), value))
+          else -> CaseProjectsV2DraftIssue(json.decodeCase("ProjectsV2ItemSimple.Content", "CaseProjectsV2DraftIssue", ProjectsV2DraftIssue.serializer(), value))
         }
       }
 

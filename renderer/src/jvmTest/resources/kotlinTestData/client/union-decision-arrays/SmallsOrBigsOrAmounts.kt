@@ -62,13 +62,13 @@ public sealed interface SmallsOrBigsOrAmounts {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseInts(json.decodeFromJsonElement(ListSerializer(Int.serializer()), value))
+        null -> CaseInts(json.decodeCase("SmallsOrBigsOrAmounts", "CaseInts", ListSerializer(Int.serializer()), value))
         else -> when {
           !(first is JsonPrimitive && !first.isString && first.doubleOrNull != null) -> throw UnionSerializationException(value, "expected the first element to be a number")
           else -> when {
-            value.all { it is JsonPrimitive && !it.isString && it.intOrNull != null } -> CaseInts(json.decodeFromJsonElement(ListSerializer(Int.serializer()), value))
-            value.all { it is JsonPrimitive && !it.isString && it.longOrNull != null } -> CaseLongs(json.decodeFromJsonElement(ListSerializer(Long.serializer()), value))
-            else -> CaseDoubles(json.decodeFromJsonElement(ListSerializer(Double.serializer()), value))
+            value.all { it is JsonPrimitive && !it.isString && it.intOrNull != null } -> CaseInts(json.decodeCase("SmallsOrBigsOrAmounts", "CaseInts", ListSerializer(Int.serializer()), value))
+            value.all { it is JsonPrimitive && !it.isString && it.longOrNull != null } -> CaseLongs(json.decodeCase("SmallsOrBigsOrAmounts", "CaseLongs", ListSerializer(Long.serializer()), value))
+            else -> CaseDoubles(json.decodeCase("SmallsOrBigsOrAmounts", "CaseDoubles", ListSerializer(Double.serializer()), value))
           }
         }
       }

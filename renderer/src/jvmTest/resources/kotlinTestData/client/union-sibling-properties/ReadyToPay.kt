@@ -52,8 +52,8 @@ public sealed interface ReadyToPay {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "amount" in value -> json.decodeFromJsonElement(Amount.serializer(), value)
-        "items" in value -> json.decodeFromJsonElement(Items.serializer(), value)
+        "amount" in value -> json.decodeCase("ReadyToPay", "Amount", Amount.serializer(), value)
+        "items" in value -> json.decodeCase("ReadyToPay", "Items", Items.serializer(), value)
         else -> throw UnionSerializationException(value, "expected one of the keys [amount, items]")
       }
     }

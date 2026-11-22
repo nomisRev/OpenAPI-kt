@@ -49,12 +49,12 @@ public sealed interface CardsOrBanks {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseCardList(json.decodeFromJsonElement(ListSerializer(Card.serializer()), value))
+        null -> CaseCardList(json.decodeCase("CardsOrBanks", "CaseCardList", ListSerializer(Card.serializer()), value))
         else -> when {
           first !is JsonObject -> throw UnionSerializationException(value, "expected the first element to be an object")
           else -> when ((first["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-            "card" -> CaseCardList(json.decodeFromJsonElement(ListSerializer(Card.serializer()), value))
-            "bank" -> CaseBankList(json.decodeFromJsonElement(ListSerializer(Bank.serializer()), value))
+            "card" -> CaseCardList(json.decodeCase("CardsOrBanks", "CaseCardList", ListSerializer(Card.serializer()), value))
+            "bank" -> CaseBankList(json.decodeCase("CardsOrBanks", "CaseBankList", ListSerializer(Bank.serializer()), value))
             else -> throw UnionSerializationException(value, "expected 'type' of the first element to be one of [card, bank]")
           }
         }

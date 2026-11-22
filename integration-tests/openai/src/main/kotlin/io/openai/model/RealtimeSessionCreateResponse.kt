@@ -180,8 +180,8 @@ public data class RealtimeSessionCreateResponse(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Inf.serializer(), value)
-          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+          value is JsonPrimitive && value.isString -> json.decodeCase("RealtimeSessionCreateResponse.MaxOutputTokens", "Inf", Inf.serializer(), value)
+          value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("RealtimeSessionCreateResponse.MaxOutputTokens", "CaseLong", Long.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or a number")
         }
       }
@@ -257,8 +257,8 @@ public data class RealtimeSessionCreateResponse(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-          value is JsonObject -> json.decodeFromJsonElement(TracingConfiguration.serializer(), value)
+          value is JsonPrimitive && value.isString -> json.decodeCase("RealtimeSessionCreateResponse.Tracing", "Auto", Auto.serializer(), value)
+          value is JsonObject -> json.decodeCase("RealtimeSessionCreateResponse.Tracing", "TracingConfiguration", TracingConfiguration.serializer(), value)
           else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }

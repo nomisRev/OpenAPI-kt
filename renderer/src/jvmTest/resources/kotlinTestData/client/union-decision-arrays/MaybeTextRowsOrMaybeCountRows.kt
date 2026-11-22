@@ -54,14 +54,14 @@ public sealed interface MaybeTextRowsOrMaybeCountRows {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull { !(it is JsonArray && it.all { it is JsonNull }) }) {
-        null -> CaseStringsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(String.serializer().nullable)), value))
+        null -> CaseStringsList(json.decodeCase("MaybeTextRowsOrMaybeCountRows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer().nullable)), value))
         else -> when {
           !(first is JsonArray) -> throw UnionSerializationException(value, "expected the first element that is not empty or only null to be an array")
           else -> when (val firstOfFirst = first.firstOrNull { it !is JsonNull }) {
-            null -> CaseStringsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(String.serializer().nullable)), value))
+            null -> CaseStringsList(json.decodeCase("MaybeTextRowsOrMaybeCountRows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer().nullable)), value))
             else -> when {
-              firstOfFirst is JsonPrimitive && firstOfFirst.isString -> CaseStringsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(String.serializer().nullable)), value))
-              firstOfFirst is JsonPrimitive && !firstOfFirst.isString && firstOfFirst.doubleOrNull != null -> CaseLongsList(json.decodeFromJsonElement(ListSerializer(ListSerializer(Long.serializer().nullable)), value))
+              firstOfFirst is JsonPrimitive && firstOfFirst.isString -> CaseStringsList(json.decodeCase("MaybeTextRowsOrMaybeCountRows", "CaseStringsList", ListSerializer(ListSerializer(String.serializer().nullable)), value))
+              firstOfFirst is JsonPrimitive && !firstOfFirst.isString && firstOfFirst.doubleOrNull != null -> CaseLongsList(json.decodeCase("MaybeTextRowsOrMaybeCountRows", "CaseLongsList", ListSerializer(ListSerializer(Long.serializer().nullable)), value))
               else -> throw UnionSerializationException(value, "expected the first element that is not null of the first element that is not empty or only null to be a string or a number")
             }
           }

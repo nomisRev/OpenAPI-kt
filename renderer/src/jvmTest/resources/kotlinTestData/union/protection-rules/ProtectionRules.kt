@@ -75,9 +75,9 @@ public sealed interface ProtectionRules {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "wait_timer" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
-        "prevent_self_review" in value || "reviewers" in value -> json.decodeFromJsonElement(IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
-        else -> json.decodeFromJsonElement(IdAndNodeIdAndType.serializer(), value)
+        "wait_timer" in value -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndWaitTimer", IdAndNodeIdAndTypeAndWaitTimer.serializer(), value)
+        "prevent_self_review" in value || "reviewers" in value -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers", IdAndNodeIdAndTypeAndPreventSelfReviewAndReviewers.serializer(), value)
+        else -> json.decodeCase("ProtectionRules", "IdAndNodeIdAndType", IdAndNodeIdAndType.serializer(), value)
       }
     }
 

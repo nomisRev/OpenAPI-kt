@@ -89,10 +89,10 @@ public data class RepositoryRuleset(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "repository_name" in value -> CaseOrgRulesetConditions(json.decodeFromJsonElement(OrgRulesetConditions.serializer(), value))
-          "repository_id" in value -> CaseOrgRulesetConditions(json.decodeFromJsonElement(OrgRulesetConditions.serializer(), value))
-          "repository_property" in value -> CaseOrgRulesetConditions(json.decodeFromJsonElement(OrgRulesetConditions.serializer(), value))
-          else -> CaseRepositoryRulesetConditions(json.decodeFromJsonElement(RepositoryRulesetConditions.serializer(), value))
+          "repository_name" in value -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+          "repository_id" in value -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+          "repository_property" in value -> CaseOrgRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseOrgRulesetConditions", OrgRulesetConditions.serializer(), value))
+          else -> CaseRepositoryRulesetConditions(json.decodeCase("RepositoryRuleset.Conditions", "CaseRepositoryRulesetConditions", RepositoryRulesetConditions.serializer(), value))
         }
       }
 

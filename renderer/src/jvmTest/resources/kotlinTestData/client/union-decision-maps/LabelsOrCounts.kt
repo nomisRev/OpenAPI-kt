@@ -52,10 +52,10 @@ public sealed interface LabelsOrCounts {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val first = value.values.firstOrNull()) {
-        null -> CaseStringsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), String.serializer()), value))
+        null -> CaseStringsMap(json.decodeCase("LabelsOrCounts", "CaseStringsMap", MapSerializer(String.serializer(), String.serializer()), value))
         else -> when {
-          first is JsonPrimitive && first.isString -> CaseStringsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), String.serializer()), value))
-          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongsMap(json.decodeFromJsonElement(MapSerializer(String.serializer(), Long.serializer()), value))
+          first is JsonPrimitive && first.isString -> CaseStringsMap(json.decodeCase("LabelsOrCounts", "CaseStringsMap", MapSerializer(String.serializer(), String.serializer()), value))
+          first is JsonPrimitive && !first.isString && first.doubleOrNull != null -> CaseLongsMap(json.decodeCase("LabelsOrCounts", "CaseLongsMap", MapSerializer(String.serializer(), Long.serializer()), value))
           else -> throw UnionSerializationException(value, "expected the first value to be a string or a number")
         }
       }

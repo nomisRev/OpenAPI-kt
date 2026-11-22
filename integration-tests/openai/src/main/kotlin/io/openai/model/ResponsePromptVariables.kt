@@ -73,11 +73,11 @@ public value class ResponsePromptVariables(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
-          value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+          value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ResponsePromptVariables.AdditionalProperties", "CaseString", String.serializer(), value))
           value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-            "input_text" -> CaseInputTextContent(json.decodeFromJsonElement(InputTextContent.serializer(), value))
-            "input_image" -> CaseInputImageContent(json.decodeFromJsonElement(InputImageContent.serializer(), value))
-            "input_file" -> CaseInputFileContent(json.decodeFromJsonElement(InputFileContent.serializer(), value))
+            "input_text" -> CaseInputTextContent(json.decodeCase("ResponsePromptVariables.AdditionalProperties", "CaseInputTextContent", InputTextContent.serializer(), value))
+            "input_image" -> CaseInputImageContent(json.decodeCase("ResponsePromptVariables.AdditionalProperties", "CaseInputImageContent", InputImageContent.serializer(), value))
+            "input_file" -> CaseInputFileContent(json.decodeCase("ResponsePromptVariables.AdditionalProperties", "CaseInputFileContent", InputFileContent.serializer(), value))
             else -> throw UnionSerializationException(value, "expected 'type' to be one of [input_text, input_image, input_file]")
           }
           else -> throw UnionSerializationException(value, "expected a string or an object")

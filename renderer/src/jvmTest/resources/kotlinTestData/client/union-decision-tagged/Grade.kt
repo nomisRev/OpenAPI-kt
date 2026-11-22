@@ -103,8 +103,8 @@ public sealed interface Grade {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["level"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-        "1", "2" -> json.decodeFromJsonElement(Low.serializer(), value)
-        "3" -> json.decodeFromJsonElement(`3`.serializer(), value)
+        "1", "2" -> json.decodeCase("Grade", "Low", Low.serializer(), value)
+        "3" -> json.decodeCase("Grade", "3", `3`.serializer(), value)
         else -> throw UnionSerializationException(value, "expected 'level' to be one of [1, 2, 3]")
       }
     }

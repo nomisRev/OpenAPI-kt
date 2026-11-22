@@ -47,8 +47,8 @@ public sealed interface Reading {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when {
-        admitsText(value, json) -> CaseText(json.decodeFromJsonElement(Text.serializer(), value))
-        admitsCount(value, json) -> CaseCount(json.decodeFromJsonElement(Count.serializer(), value))
+        admitsText(value, json) -> CaseText(json.decodeCase("Reading", "CaseText", Text.serializer(), value))
+        admitsCount(value, json) -> CaseCount(json.decodeCase("Reading", "CaseCount", Count.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a value that one of [CaseText, CaseCount] admits")
       }
     }

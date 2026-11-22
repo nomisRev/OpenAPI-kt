@@ -48,8 +48,8 @@ public sealed interface WebhookConfigInsecureSsl {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("WebhookConfigInsecureSsl", "CaseString", String.serializer(), value))
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("WebhookConfigInsecureSsl", "CaseDouble", Double.serializer(), value))
         else -> throw UnionSerializationException(value, "expected a string or a number")
       }
     }

@@ -45,8 +45,8 @@ public sealed interface DetailedOrPlain {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "detail" in value -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
-        else -> CasePlain(json.decodeFromJsonElement(Plain.serializer(), value))
+        "detail" in value -> CaseDetailed(json.decodeCase("DetailedOrPlain", "CaseDetailed", Detailed.serializer(), value))
+        else -> CasePlain(json.decodeCase("DetailedOrPlain", "CasePlain", Plain.serializer(), value))
       }
     }
 

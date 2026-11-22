@@ -54,10 +54,10 @@ public sealed interface DiscriminatedEnumUnion {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!((value is JsonPrimitive && value.isString) || value is JsonObject)) throw UnionSerializationException(value, "expected a string or an object")
       return when {
-        value !is JsonObject -> json.decodeFromJsonElement(AscOrDesc.serializer(), value)
+        value !is JsonObject -> json.decodeCase("DiscriminatedEnumUnion", "AscOrDesc", AscOrDesc.serializer(), value)
         else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-          "manual" -> json.decodeFromJsonElement(Manual.serializer(), value)
-          else -> json.decodeFromJsonElement(AscOrDesc.serializer(), value)
+          "manual" -> json.decodeCase("DiscriminatedEnumUnion", "Manual", Manual.serializer(), value)
+          else -> json.decodeCase("DiscriminatedEnumUnion", "AscOrDesc", AscOrDesc.serializer(), value)
         }
       }
     }

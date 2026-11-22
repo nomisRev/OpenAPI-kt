@@ -53,10 +53,10 @@ public sealed interface Expr {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray || value is JsonObject)) throw UnionSerializationException(value, "expected an array or an object")
       return when {
-        value !is JsonObject -> CaseExprList(json.decodeFromJsonElement(ListSerializer(Expr.serializer()), value))
+        value !is JsonObject -> CaseExprList(json.decodeCase("Expr", "CaseExprList", ListSerializer(Expr.serializer()), value))
         else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-          "lit" -> json.decodeFromJsonElement(Lit.serializer(), value)
-          else -> CaseExprList(json.decodeFromJsonElement(ListSerializer(Expr.serializer()), value))
+          "lit" -> json.decodeCase("Expr", "Lit", Lit.serializer(), value)
+          else -> CaseExprList(json.decodeCase("Expr", "CaseExprList", ListSerializer(Expr.serializer()), value))
         }
       }
     }

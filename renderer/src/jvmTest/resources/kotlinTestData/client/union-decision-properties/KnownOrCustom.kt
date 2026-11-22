@@ -48,15 +48,15 @@ public sealed interface KnownOrCustom {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val level = value["level"]) {
         null, JsonNull -> when {
-          admitsKnown(value, json) -> CaseKnown(json.decodeFromJsonElement(Known.serializer(), value))
-          admitsCustom(value, json) -> CaseCustom(json.decodeFromJsonElement(Custom.serializer(), value))
-          else -> CaseKnown(json.decodeFromJsonElement(Known.serializer(), value))
+          admitsKnown(value, json) -> CaseKnown(json.decodeCase("KnownOrCustom", "CaseKnown", Known.serializer(), value))
+          admitsCustom(value, json) -> CaseCustom(json.decodeCase("KnownOrCustom", "CaseCustom", Custom.serializer(), value))
+          else -> CaseKnown(json.decodeCase("KnownOrCustom", "CaseKnown", Known.serializer(), value))
         }
         else -> when {
           !(level is JsonPrimitive && level.isString) -> throw UnionSerializationException(value, "expected 'level' to be a string")
           else -> when (level.content) {
-            "low", "high" -> CaseKnown(json.decodeFromJsonElement(Known.serializer(), value))
-            else -> CaseCustom(json.decodeFromJsonElement(Custom.serializer(), value))
+            "low", "high" -> CaseKnown(json.decodeCase("KnownOrCustom", "CaseKnown", Known.serializer(), value))
+            else -> CaseCustom(json.decodeCase("KnownOrCustom", "CaseCustom", Custom.serializer(), value))
           }
         }
       }

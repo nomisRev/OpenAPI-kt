@@ -50,8 +50,8 @@ public sealed interface Holder {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
-        value is JsonArray -> CaseTreeList(json.decodeFromJsonElement(ListSerializer(Tree.serializer()), value))
+        value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("Holder", "CaseLong", Long.serializer(), value))
+        value is JsonArray -> CaseTreeList(json.decodeCase("Holder", "CaseTreeList", ListSerializer(Tree.serializer()), value))
         else -> throw UnionSerializationException(value, "expected a number or an array")
       }
     }

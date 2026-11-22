@@ -53,10 +53,10 @@ public sealed interface MaybeNamesOrPets {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer().nullable), value))
+        null -> CaseStrings(json.decodeCase("MaybeNamesOrPets", "CaseStrings", ListSerializer(String.serializer().nullable), value))
         else -> when {
-          (first is JsonPrimitive && first.isString) || first is JsonNull -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer().nullable), value))
-          first is JsonObject -> CasePetList(json.decodeFromJsonElement(ListSerializer(Pet.serializer()), value))
+          (first is JsonPrimitive && first.isString) || first is JsonNull -> CaseStrings(json.decodeCase("MaybeNamesOrPets", "CaseStrings", ListSerializer(String.serializer().nullable), value))
+          first is JsonObject -> CasePetList(json.decodeCase("MaybeNamesOrPets", "CasePetList", ListSerializer(Pet.serializer()), value))
           else -> throw UnionSerializationException(value, "expected the first element to be a string, null or an object")
         }
       }

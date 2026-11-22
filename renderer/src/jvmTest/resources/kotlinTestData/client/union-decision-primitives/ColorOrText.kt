@@ -47,8 +47,8 @@ public sealed interface ColorOrText {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when (value.content) {
-        "red", "green" -> CaseColor(json.decodeFromJsonElement(Color.serializer(), value))
-        else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+        "red", "green" -> CaseColor(json.decodeCase("ColorOrText", "CaseColor", Color.serializer(), value))
+        else -> CaseString(json.decodeCase("ColorOrText", "CaseString", String.serializer(), value))
       }
     }
 

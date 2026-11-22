@@ -102,8 +102,8 @@ public data class CreateFineTuningJobRequest(
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-            value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+            value is JsonPrimitive && value.isString -> json.decodeCase("CreateFineTuningJobRequest.Hyperparameters.BatchSize", "Auto", Auto.serializer(), value)
+            value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("CreateFineTuningJobRequest.Hyperparameters.BatchSize", "CaseLong", Long.serializer(), value))
             else -> throw UnionSerializationException(value, "expected a string or a number")
           }
         }
@@ -154,8 +154,8 @@ public data class CreateFineTuningJobRequest(
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-            value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+            value is JsonPrimitive && value.isString -> json.decodeCase("CreateFineTuningJobRequest.Hyperparameters.LearningRateMultiplier", "Auto", Auto.serializer(), value)
+            value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseDouble(json.decodeCase("CreateFineTuningJobRequest.Hyperparameters.LearningRateMultiplier", "CaseDouble", Double.serializer(), value))
             else -> throw UnionSerializationException(value, "expected a string or a number")
           }
         }
@@ -206,8 +206,8 @@ public data class CreateFineTuningJobRequest(
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-            value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+            value is JsonPrimitive && value.isString -> json.decodeCase("CreateFineTuningJobRequest.Hyperparameters.NEpochs", "Auto", Auto.serializer(), value)
+            value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("CreateFineTuningJobRequest.Hyperparameters.NEpochs", "CaseLong", Long.serializer(), value))
             else -> throw UnionSerializationException(value, "expected a string or a number")
           }
         }

@@ -47,8 +47,8 @@ public sealed interface Either {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "x" in value -> json.decodeFromJsonElement(CaseElse.serializer(), value)
-        "kind" in value -> CaseMetadata2(json.decodeFromJsonElement(Metadata2.serializer(), value))
+        "x" in value -> json.decodeCase("Either", "CaseElse", CaseElse.serializer(), value)
+        "kind" in value -> CaseMetadata2(json.decodeCase("Either", "CaseMetadata2", Metadata2.serializer(), value))
         else -> throw UnionSerializationException(value, "expected one of the keys [x, kind]")
       }
     }

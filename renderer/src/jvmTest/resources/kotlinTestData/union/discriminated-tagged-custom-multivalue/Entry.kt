@@ -70,8 +70,8 @@ public sealed interface Entry {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-        "dir", "folder" -> json.decodeFromJsonElement(DirectoryEntry.serializer(), value)
-        "file" -> json.decodeFromJsonElement(File.serializer(), value)
+        "dir", "folder" -> json.decodeCase("Entry", "DirectoryEntry", DirectoryEntry.serializer(), value)
+        "file" -> json.decodeCase("Entry", "File", File.serializer(), value)
         else -> throw UnionSerializationException(value, "expected 'type' to be one of [dir, folder, file]")
       }
     }

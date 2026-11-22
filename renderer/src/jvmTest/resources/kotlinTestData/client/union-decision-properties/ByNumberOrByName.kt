@@ -53,8 +53,8 @@ public sealed interface ByNumberOrByName {
           else -> when (val idOfOwner = owner["id"]) {
             null -> throw UnionSerializationException(value, "expected 'owner' to have the key 'id'")
             else -> when {
-              idOfOwner is JsonPrimitive && idOfOwner.isString -> CaseByName(json.decodeFromJsonElement(ByName.serializer(), value))
-              idOfOwner is JsonPrimitive && !idOfOwner.isString && idOfOwner.doubleOrNull != null -> CaseByNumber(json.decodeFromJsonElement(ByNumber.serializer(), value))
+              idOfOwner is JsonPrimitive && idOfOwner.isString -> CaseByName(json.decodeCase("ByNumberOrByName", "CaseByName", ByName.serializer(), value))
+              idOfOwner is JsonPrimitive && !idOfOwner.isString && idOfOwner.doubleOrNull != null -> CaseByNumber(json.decodeCase("ByNumberOrByName", "CaseByNumber", ByNumber.serializer(), value))
               else -> throw UnionSerializationException(value, "expected 'id' of 'owner' to be a string or a number")
             }
           }

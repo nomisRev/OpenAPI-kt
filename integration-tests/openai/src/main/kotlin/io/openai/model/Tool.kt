@@ -256,8 +256,8 @@ public sealed interface Tool {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonArray -> CaseStrings(json.decodeFromJsonElement(ListSerializer(String.serializer()), value))
-            value is JsonObject -> CaseMCPToolFilter(json.decodeFromJsonElement(MCPToolFilter.serializer(), value))
+            value is JsonArray -> CaseStrings(json.decodeCase("Tool.Mcp.AllowedTools", "CaseStrings", ListSerializer(String.serializer()), value))
+            value is JsonObject -> CaseMCPToolFilter(json.decodeCase("Tool.Mcp.AllowedTools", "CaseMCPToolFilter", MCPToolFilter.serializer(), value))
             else -> throw UnionSerializationException(value, "expected an array or an object")
           }
         }
@@ -340,8 +340,8 @@ public sealed interface Tool {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(MCPToolApprovalSetting.serializer(), value)
-            value is JsonObject -> json.decodeFromJsonElement(MCPToolApprovalFilter.serializer(), value)
+            value is JsonPrimitive && value.isString -> json.decodeCase("Tool.Mcp.RequireApproval", "MCPToolApprovalSetting", MCPToolApprovalSetting.serializer(), value)
+            value is JsonObject -> json.decodeCase("Tool.Mcp.RequireApproval", "MCPToolApprovalFilter", MCPToolApprovalFilter.serializer(), value)
             else -> throw UnionSerializationException(value, "expected a string or an object")
           }
         }
@@ -409,8 +409,8 @@ public sealed interface Tool {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonObject -> CaseAutoCodeInterpreterToolParam(json.decodeFromJsonElement(AutoCodeInterpreterToolParam.serializer(), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Tool.CodeInterpreter.Container", "CaseString", String.serializer(), value))
+            value is JsonObject -> CaseAutoCodeInterpreterToolParam(json.decodeCase("Tool.CodeInterpreter.Container", "CaseAutoCodeInterpreterToolParam", AutoCodeInterpreterToolParam.serializer(), value))
             else -> throw UnionSerializationException(value, "expected a string or an object")
           }
         }
@@ -958,21 +958,21 @@ public sealed interface Tool {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
-        "function" -> json.decodeFromJsonElement(Function.serializer(), value)
-        "file_search" -> json.decodeFromJsonElement(FileSearch.serializer(), value)
-        "computer" -> json.decodeFromJsonElement(Computer.serializer(), value)
-        "computer_use_preview" -> json.decodeFromJsonElement(ComputerUsePreview.serializer(), value)
-        "web_search", "web_search_2025_08_26" -> json.decodeFromJsonElement(WebSearchTool.serializer(), value)
-        "mcp" -> json.decodeFromJsonElement(Mcp.serializer(), value)
-        "code_interpreter" -> json.decodeFromJsonElement(CodeInterpreter.serializer(), value)
-        "image_generation" -> json.decodeFromJsonElement(ImageGeneration.serializer(), value)
-        "local_shell" -> json.decodeFromJsonElement(LocalShell.serializer(), value)
-        "shell" -> json.decodeFromJsonElement(Shell.serializer(), value)
-        "custom" -> json.decodeFromJsonElement(Custom.serializer(), value)
-        "namespace" -> json.decodeFromJsonElement(Namespace.serializer(), value)
-        "tool_search" -> json.decodeFromJsonElement(ToolSearch.serializer(), value)
-        "web_search_preview", "web_search_preview_2025_03_11" -> json.decodeFromJsonElement(WebSearchPreviewTool.serializer(), value)
-        "apply_patch" -> json.decodeFromJsonElement(ApplyPatch.serializer(), value)
+        "function" -> json.decodeCase("Tool", "Function", Function.serializer(), value)
+        "file_search" -> json.decodeCase("Tool", "FileSearch", FileSearch.serializer(), value)
+        "computer" -> json.decodeCase("Tool", "Computer", Computer.serializer(), value)
+        "computer_use_preview" -> json.decodeCase("Tool", "ComputerUsePreview", ComputerUsePreview.serializer(), value)
+        "web_search", "web_search_2025_08_26" -> json.decodeCase("Tool", "WebSearchTool", WebSearchTool.serializer(), value)
+        "mcp" -> json.decodeCase("Tool", "Mcp", Mcp.serializer(), value)
+        "code_interpreter" -> json.decodeCase("Tool", "CodeInterpreter", CodeInterpreter.serializer(), value)
+        "image_generation" -> json.decodeCase("Tool", "ImageGeneration", ImageGeneration.serializer(), value)
+        "local_shell" -> json.decodeCase("Tool", "LocalShell", LocalShell.serializer(), value)
+        "shell" -> json.decodeCase("Tool", "Shell", Shell.serializer(), value)
+        "custom" -> json.decodeCase("Tool", "Custom", Custom.serializer(), value)
+        "namespace" -> json.decodeCase("Tool", "Namespace", Namespace.serializer(), value)
+        "tool_search" -> json.decodeCase("Tool", "ToolSearch", ToolSearch.serializer(), value)
+        "web_search_preview", "web_search_preview_2025_03_11" -> json.decodeCase("Tool", "WebSearchPreviewTool", WebSearchPreviewTool.serializer(), value)
+        "apply_patch" -> json.decodeCase("Tool", "ApplyPatch", ApplyPatch.serializer(), value)
         else -> throw UnionSerializationException(value, "expected 'type' to be one of [function, file_search, computer, computer_use_preview, web_search, web_search_2025_08_26, mcp, code_interpreter, image_generation, local_shell, shell, custom, namespace, tool_search, web_search_preview, web_search_preview_2025_03_11, apply_patch]")
       }
     }

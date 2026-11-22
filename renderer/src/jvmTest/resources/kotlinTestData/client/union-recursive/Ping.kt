@@ -49,8 +49,8 @@ public sealed interface Ping {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        value is JsonArray -> CasePongList(json.decodeFromJsonElement(ListSerializer(Pong.serializer()), value))
+        value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Ping", "CaseString", String.serializer(), value))
+        value is JsonArray -> CasePongList(json.decodeCase("Ping", "CasePongList", ListSerializer(Pong.serializer()), value))
         else -> throw UnionSerializationException(value, "expected a string or an array")
       }
     }

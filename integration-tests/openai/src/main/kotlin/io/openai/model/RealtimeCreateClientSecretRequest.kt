@@ -209,8 +209,8 @@ public data class RealtimeCreateClientSecretRequest(
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
-              value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Inf.serializer(), value)
-              value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeFromJsonElement(Long.serializer(), value))
+              value is JsonPrimitive && value.isString -> json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.MaxOutputTokens", "Inf", Inf.serializer(), value)
+              value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> CaseLong(json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.MaxOutputTokens", "CaseLong", Long.serializer(), value))
               else -> throw UnionSerializationException(value, "expected a string or a number")
             }
           }
@@ -372,10 +372,10 @@ public data class RealtimeCreateClientSecretRequest(
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
-              value is JsonPrimitive && value.isString -> CaseToolChoiceOptions(json.decodeFromJsonElement(ToolChoiceOptions.serializer(), value))
+              value is JsonPrimitive && value.isString -> CaseToolChoiceOptions(json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.ToolChoice", "CaseToolChoiceOptions", ToolChoiceOptions.serializer(), value))
               value is JsonObject -> when ((value["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
-                "function" -> CaseToolChoiceFunction(json.decodeFromJsonElement(ToolChoiceFunction.serializer(), value))
-                "mcp" -> CaseToolChoiceMCP(json.decodeFromJsonElement(ToolChoiceMCP.serializer(), value))
+                "function" -> CaseToolChoiceFunction(json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.ToolChoice", "CaseToolChoiceFunction", ToolChoiceFunction.serializer(), value))
+                "mcp" -> CaseToolChoiceMCP(json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.ToolChoice", "CaseToolChoiceMCP", ToolChoiceMCP.serializer(), value))
                 else -> throw UnionSerializationException(value, "expected 'type' to be one of [function, mcp]")
               }
               else -> throw UnionSerializationException(value, "expected a string or an object")
@@ -422,8 +422,8 @@ public data class RealtimeCreateClientSecretRequest(
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
               value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-              "server_label" in value -> CaseMCPTool(json.decodeFromJsonElement(MCPTool.serializer(), value))
-              else -> CaseRealtimeFunctionTool(json.decodeFromJsonElement(RealtimeFunctionTool.serializer(), value))
+              "server_label" in value -> CaseMCPTool(json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.Tools", "CaseMCPTool", MCPTool.serializer(), value))
+              else -> CaseRealtimeFunctionTool(json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.Tools", "CaseRealtimeFunctionTool", RealtimeFunctionTool.serializer(), value))
             }
           }
 
@@ -487,8 +487,8 @@ public data class RealtimeCreateClientSecretRequest(
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             return when {
-              value is JsonPrimitive && value.isString -> json.decodeFromJsonElement(Auto.serializer(), value)
-              value is JsonObject -> json.decodeFromJsonElement(TracingConfiguration.serializer(), value)
+              value is JsonPrimitive && value.isString -> json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.Tracing", "Auto", Auto.serializer(), value)
+              value is JsonObject -> json.decodeCase("RealtimeCreateClientSecretRequest.Session.Realtime.Tracing", "TracingConfiguration", TracingConfiguration.serializer(), value)
               else -> throw UnionSerializationException(value, "expected a string or an object")
             }
           }

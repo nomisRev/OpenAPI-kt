@@ -45,8 +45,8 @@ public sealed interface Shape {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "radius" in value -> CaseCircle(json.decodeFromJsonElement(Circle.serializer(), value))
-        "side" in value -> CaseSquare(json.decodeFromJsonElement(Square.serializer(), value))
+        "radius" in value -> CaseCircle(json.decodeCase("Shape", "CaseCircle", Circle.serializer(), value))
+        "side" in value -> CaseSquare(json.decodeCase("Shape", "CaseSquare", Square.serializer(), value))
         else -> throw UnionSerializationException(value, "expected one of the keys [radius, side]")
       }
     }

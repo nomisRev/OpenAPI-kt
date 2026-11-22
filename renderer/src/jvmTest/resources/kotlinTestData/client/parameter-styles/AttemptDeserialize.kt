@@ -5,7 +5,9 @@ import kotlin.Pair
 import kotlin.String
 import kotlin.collections.Map
 import kotlin.reflect.KClass
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -46,6 +48,24 @@ public fun <A> Json.attemptDeserialize(json: JsonElement, vararg block: Pair<KCl
     }
   }
   throw UnionSerializationException(json, errors)
+}
+
+/**
+ * Decodes [value] as the [case] that [union] selected for it. An error of the case is thrown with the union and the case in its message, and the error as its cause; a missing field as it is.
+ */
+internal fun <T> Json.decodeCase(
+  union: String,
+  case: String,
+  serializer: DeserializationStrategy<T>,
+  `value`: JsonElement,
+): T {
+  try {
+    return decodeFromJsonElement(serializer, value)
+  } catch (e: MissingFieldException) {
+    throw e
+  } catch (e: SerializationException) {
+    throw SerializationException(union + ": its case " + case + " does not read the value: " + e.message, e)
+  }
 }
 
 public fun JsonObjectBuilder.putAll(jsonObject: JsonObject?) {

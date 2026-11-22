@@ -73,8 +73,8 @@ public sealed interface ChatCompletionRequestMessage {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonArray -> CaseChatCompletionRequestMessageContentPartTextList(json.decodeFromJsonElement(ListSerializer(ChatCompletionRequestMessageContentPartText.serializer()), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ChatCompletionRequestMessage.Developer.Content", "CaseString", String.serializer(), value))
+            value is JsonArray -> CaseChatCompletionRequestMessageContentPartTextList(json.decodeCase("ChatCompletionRequestMessage.Developer.Content", "CaseChatCompletionRequestMessageContentPartTextList", ListSerializer(ChatCompletionRequestMessageContentPartText.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }
@@ -135,8 +135,8 @@ public sealed interface ChatCompletionRequestMessage {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonArray -> CaseChatCompletionRequestSystemMessageContentPartList(json.decodeFromJsonElement(ListSerializer(ChatCompletionRequestSystemMessageContentPart.serializer()), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ChatCompletionRequestMessage.System.Content", "CaseString", String.serializer(), value))
+            value is JsonArray -> CaseChatCompletionRequestSystemMessageContentPartList(json.decodeCase("ChatCompletionRequestMessage.System.Content", "CaseChatCompletionRequestSystemMessageContentPartList", ListSerializer(ChatCompletionRequestSystemMessageContentPart.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }
@@ -197,8 +197,8 @@ public sealed interface ChatCompletionRequestMessage {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonArray -> CaseChatCompletionRequestUserMessageContentPartList(json.decodeFromJsonElement(ListSerializer(ChatCompletionRequestUserMessageContentPart.serializer()), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ChatCompletionRequestMessage.User.Content", "CaseString", String.serializer(), value))
+            value is JsonArray -> CaseChatCompletionRequestUserMessageContentPartList(json.decodeCase("ChatCompletionRequestMessage.User.Content", "CaseChatCompletionRequestUserMessageContentPartList", ListSerializer(ChatCompletionRequestUserMessageContentPart.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }
@@ -279,8 +279,8 @@ public sealed interface ChatCompletionRequestMessage {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonArray -> CaseChatCompletionRequestAssistantMessageContentPartList(json.decodeFromJsonElement(ListSerializer(ChatCompletionRequestAssistantMessageContentPart.serializer()), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ChatCompletionRequestMessage.Assistant.Content", "CaseString", String.serializer(), value))
+            value is JsonArray -> CaseChatCompletionRequestAssistantMessageContentPartList(json.decodeCase("ChatCompletionRequestMessage.Assistant.Content", "CaseChatCompletionRequestAssistantMessageContentPartList", ListSerializer(ChatCompletionRequestAssistantMessageContentPart.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }
@@ -343,8 +343,8 @@ public sealed interface ChatCompletionRequestMessage {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
-            value is JsonPrimitive && value.isString -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            value is JsonArray -> CaseChatCompletionRequestToolMessageContentPartList(json.decodeFromJsonElement(ListSerializer(ChatCompletionRequestToolMessageContentPart.serializer()), value))
+            value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("ChatCompletionRequestMessage.Tool.Content", "CaseString", String.serializer(), value))
+            value is JsonArray -> CaseChatCompletionRequestToolMessageContentPartList(json.decodeCase("ChatCompletionRequestMessage.Tool.Content", "CaseChatCompletionRequestToolMessageContentPartList", ListSerializer(ChatCompletionRequestToolMessageContentPart.serializer()), value))
             else -> throw UnionSerializationException(value, "expected a string or an array")
           }
         }

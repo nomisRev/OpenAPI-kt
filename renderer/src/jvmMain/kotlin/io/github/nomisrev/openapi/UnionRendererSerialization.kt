@@ -188,12 +188,16 @@ internal fun decodeCaseExpression(
     externalTypeNames: Map<ClassName, TypeName>,
 ): CodeBlock {
     val serializerCode = caseSerializerCode(case, rendered, config, originalClassName, className, externalTypeNames)
+    // `decodeCase` adds the union and the case to an error of the case's serializer.
+    val union = className.simpleNames.joinToString(".")
     return if (rendered.isInlined || rendered.isNestedUnion) {
-        CodeBlock.of("json.decodeFromJsonElement(%L, value)", serializerCode)
+        CodeBlock.of("json.decodeCase(%S, %S, %L, value)", union, rendered.caseSimpleName, serializerCode)
     } else {
         CodeBlock.of(
-            "%T(json.decodeFromJsonElement(%L, value))",
+            "%T(json.decodeCase(%S, %S, %L, value))",
             className.nestedClass(rendered.caseSimpleName),
+            union,
+            rendered.caseSimpleName,
             serializerCode,
         )
     }

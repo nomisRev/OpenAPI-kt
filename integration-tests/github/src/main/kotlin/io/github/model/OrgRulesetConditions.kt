@@ -141,9 +141,9 @@ public sealed interface OrgRulesetConditions {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "repository_name" in value -> json.decodeFromJsonElement(RepositoryNameAndRefName.serializer(), value)
-        "repository_id" in value -> json.decodeFromJsonElement(RepositoryIdAndRefName.serializer(), value)
-        "repository_property" in value -> json.decodeFromJsonElement(RepositoryPropertyAndRefName.serializer(), value)
+        "repository_name" in value -> json.decodeCase("OrgRulesetConditions", "RepositoryNameAndRefName", RepositoryNameAndRefName.serializer(), value)
+        "repository_id" in value -> json.decodeCase("OrgRulesetConditions", "RepositoryIdAndRefName", RepositoryIdAndRefName.serializer(), value)
+        "repository_property" in value -> json.decodeCase("OrgRulesetConditions", "RepositoryPropertyAndRefName", RepositoryPropertyAndRefName.serializer(), value)
         else -> throw UnionSerializationException(value, "expected one of the keys [repository_name, repository_id, repository_property]")
       }
     }

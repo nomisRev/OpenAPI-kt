@@ -48,8 +48,8 @@ public sealed interface RatioOrAmount {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && !value.isString && value.doubleOrNull != null)) throw UnionSerializationException(value, "expected a number")
       return when (value.doubleOrNull) {
-        0.5, 1.5 -> CaseRatio(json.decodeFromJsonElement(Ratio.serializer(), value))
-        else -> CaseDouble(json.decodeFromJsonElement(Double.serializer(), value))
+        0.5, 1.5 -> CaseRatio(json.decodeCase("RatioOrAmount", "CaseRatio", Ratio.serializer(), value))
+        else -> CaseDouble(json.decodeCase("RatioOrAmount", "CaseDouble", Double.serializer(), value))
       }
     }
 

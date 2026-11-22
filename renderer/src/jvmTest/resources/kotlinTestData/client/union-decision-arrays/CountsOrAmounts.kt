@@ -53,12 +53,12 @@ public sealed interface CountsOrAmounts {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonArray)) throw UnionSerializationException(value, "expected an array")
       return when (val first = value.firstOrNull()) {
-        null -> CaseLongs(json.decodeFromJsonElement(ListSerializer(Long.serializer()), value))
+        null -> CaseLongs(json.decodeCase("CountsOrAmounts", "CaseLongs", ListSerializer(Long.serializer()), value))
         else -> when {
           !(first is JsonPrimitive && !first.isString && first.doubleOrNull != null) -> throw UnionSerializationException(value, "expected the first element to be a number")
           else -> when {
-            value.all { it is JsonPrimitive && !it.isString && it.longOrNull != null } -> CaseLongs(json.decodeFromJsonElement(ListSerializer(Long.serializer()), value))
-            else -> CaseDoubles(json.decodeFromJsonElement(ListSerializer(Double.serializer()), value))
+            value.all { it is JsonPrimitive && !it.isString && it.longOrNull != null } -> CaseLongs(json.decodeCase("CountsOrAmounts", "CaseLongs", ListSerializer(Long.serializer()), value))
+            else -> CaseDoubles(json.decodeCase("CountsOrAmounts", "CaseDoubles", ListSerializer(Double.serializer()), value))
           }
         }
       }

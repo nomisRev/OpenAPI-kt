@@ -133,8 +133,8 @@ public class AppManifests internal constructor(
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   return when {
                     value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-                    "login" in value -> CaseSimpleUser(json.decodeFromJsonElement(SimpleUser.serializer(), value))
-                    "slug" in value -> CaseEnterprise(json.decodeFromJsonElement(Enterprise.serializer(), value))
+                    "login" in value -> CaseSimpleUser(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseSimpleUser", SimpleUser.serializer(), value))
+                    "slug" in value -> CaseEnterprise(json.decodeCase("AppManifests.CodePath.Conversions.Post.Response.Created.Owner", "CaseEnterprise", Enterprise.serializer(), value))
                     else -> throw UnionSerializationException(value, "expected one of the keys [login, slug]")
                   }
                 }

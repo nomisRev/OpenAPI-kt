@@ -58,9 +58,9 @@ public sealed interface DayOrIdOrText {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when {
-        admitsLocalDate(value, json) -> CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
-        admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
-        else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
+        admitsLocalDate(value, json) -> CaseDate(json.decodeCase("DayOrIdOrText", "CaseDate", LocalDate.serializer(), value))
+        admitsUuid(value, json) -> CaseUuid(json.decodeCase("DayOrIdOrText", "CaseUuid", Uuid.serializer(), value))
+        else -> CaseString(json.decodeCase("DayOrIdOrText", "CaseString", String.serializer(), value))
       }
     }
 
