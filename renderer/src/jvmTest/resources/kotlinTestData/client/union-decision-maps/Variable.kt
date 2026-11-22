@@ -55,13 +55,22 @@ public sealed interface Variable {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val values = value["values"]) {
-        null, JsonNull -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+        null, JsonNull -> when {
+          admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+          admitsConstantVariable(value, json) -> CaseConstantVariable(json.decodeFromJsonElement(ConstantVariable.serializer(), value))
+          admitsMapVariable(value, json) -> CaseMapVariable(json.decodeFromJsonElement(MapVariable.serializer(), value))
+          else -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+        }
         else -> when {
           values is JsonArray -> CaseConstantVariable(json.decodeFromJsonElement(ConstantVariable.serializer(), value))
           values is JsonObject -> when {
             "query" in values || "language" in values -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
             else -> when (val firstOfValues = values.values.firstOrNull()) {
-              null -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+              null -> when {
+                admitsQueryVariable(value, json) -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+                admitsMapVariable(value, json) -> CaseMapVariable(json.decodeFromJsonElement(MapVariable.serializer(), value))
+                else -> CaseQueryVariable(json.decodeFromJsonElement(QueryVariable.serializer(), value))
+              }
               else -> when {
                 !(firstOfValues is JsonPrimitive && firstOfValues.isString) -> throw UnionSerializationException(value, "expected the first value of 'values' to be a string")
                 else -> CaseMapVariable(json.decodeFromJsonElement(MapVariable.serializer(), value))

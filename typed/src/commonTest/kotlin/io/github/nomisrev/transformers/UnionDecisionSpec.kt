@@ -20,7 +20,6 @@ import io.github.nomisrev.openapi.UnionDecision.Case
 import io.github.nomisrev.openapi.UnionDecision.Fallback
 import io.github.nomisrev.openapi.UnionDecision.IntegerRange
 import io.github.nomisrev.openapi.UnionDecision.JsonKind
-import io.github.nomisrev.openapi.UnionDecision.Limit
 import io.github.nomisrev.openapi.UnionDecision.MostSpecific
 import io.github.nomisrev.openapi.UnionDecision.StringFormat
 import io.github.nomisrev.openapi.nodes
@@ -441,7 +440,8 @@ val unionDecisionSpec by testSuite {
         val node = assertIs<ByFirstElement>(decision, decision.toString())
         val strings = assertIs<Ambiguous>(assertIs<ByKind>(node.element).kinds[JsonKind.String])
         assertEquals(listOf(0, 1), strings.cases)
-        assertEquals(null, strings.limit)
+        // The analysis did not stop: it knows that they admit the same values.
+        assertTrue("may admit" !in warnings.single(), warnings.single())
         assertEquals(1, warnings.size, warnings.toString())
         assertTrue("their values" in warnings.single(), warnings.single())
         assertTrue("is read as 'Texts'" in warnings.single(), warnings.single())
@@ -459,7 +459,7 @@ val unionDecisionSpec by testSuite {
         )
         // No case is tried: an object with a key `Query` declares is its, any other object with a value the map.
         val property = assertIs<ByProperty>(decision, decision.toString())
-        assertEquals(emptyList(), property.nodes().filterIsInstance<Ambiguous>().filter { it.limit != null }.toList())
+        assertEquals(emptyList(), warnings.filter { "may admit" in it })
         val objects = assertIs<ByKey>(assertIs<ByKind>(property.value).kinds[JsonKind.Object])
         assertEquals(
             ByFirstElement(Case(2), MostSpecific(Case(0), listOf(0, 2), "an empty object"), ofMap = true),
@@ -880,7 +880,7 @@ val unionDecisionSpec by testSuite {
         assertEquals(listOf("Union 'U': cases 'A' and 'B' admit the same values (identical shapes). Such a value is read as 'A'. $tellObjectsApart"), allWarnings)
     }
 
-    test("cases that differ only below the depth limit are ambiguous, with a warning") {
+    test("cases that differ only below the depth the analysis looks at may admit the same values, with a warning") {
         fun nested(levels: Int, leaf: String): String =
             if (levels == 0) leaf else obj(listOf("p"), """"p": ${nested(levels - 1, leaf)}""")
         val tree = tree(
@@ -892,16 +892,16 @@ val unionDecisionSpec by testSuite {
         )
         val decision = tree.union().decision
         assertEquals(
-            Ambiguous(listOf(0, 1), "nothing tells them apart within the depth limit of 3", Limit.Depth),
+            Ambiguous(listOf(0, 1), "nothing tells them apart within the depth limit of 3"),
             decision,
         )
         val warning =
-            "Union 'U': cases 'A' and 'B' admit the same values (nothing tells them apart within the depth limit of 3). The cases are tried in turn, and the first that reads the value is selected. $tellObjectsApart"
+            "Union 'U': cases 'A' and 'B' may admit the same values (nothing tells them apart within the depth limit of 3). Such a value is read as 'A'. $tellObjectsApart"
         assertEquals(listOf(warning), tree.unionWarnings())
         assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
     }
 
-    test("cases that differ only through a cycle are ambiguous, with a warning") {
+    test("cases that differ only through a cycle may admit the same values, with a warning") {
         val tree = tree(
             mapOf(
                 "U" to """{ "oneOf": [${ref("A")}, ${ref("B")}] }""",
@@ -910,11 +910,11 @@ val unionDecisionSpec by testSuite {
             )
         )
         assertEquals(
-            Ambiguous(listOf(0, 1), "nothing tells them apart before the cycle through 'child'", Limit.Cycle),
+            Ambiguous(listOf(0, 1), "nothing tells them apart before the cycle through 'child'"),
             tree.union().decision,
         )
         val warning =
-            "Union 'U': cases 'A' and 'B' admit the same values (nothing tells them apart before the cycle through 'child'). The cases are tried in turn, and the first that reads the value is selected. $tellObjectsApart"
+            "Union 'U': cases 'A' and 'B' may admit the same values (nothing tells them apart before the cycle through 'child'). Such a value is read as 'A'. $tellObjectsApart"
         assertEquals(listOf(warning), tree.unionWarnings())
         assertEquals(AmbiguousUnionCategory, tree.warningCategories[warning])
     }

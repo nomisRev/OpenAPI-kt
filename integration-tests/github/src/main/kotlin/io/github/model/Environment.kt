@@ -16,6 +16,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /**
  * Details of a deployment environment
@@ -203,3 +205,5 @@ public data class Environment(
     }
   }
 }
+
+internal fun admitsEnvironment_ProtectionRules_Reviewers_Reviewer_Type_EnterpriseOrOrganization(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Environment.ProtectionRules.Reviewers.Reviewer.Type.EnterpriseOrOrganization.serializer().descriptor)

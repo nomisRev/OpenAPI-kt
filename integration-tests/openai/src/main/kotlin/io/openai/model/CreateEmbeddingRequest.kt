@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
@@ -18,6 +19,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -164,3 +166,5 @@ public data class CreateEmbeddingRequest(
     }
   }
 }
+
+internal fun admitsCreateEmbeddingRequest_Model_TextEmbeddingAda002OrTextEmbedding3SmallOrTextEmbedding3Large(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateEmbeddingRequest.Model.TextEmbeddingAda002OrTextEmbedding3SmallOrTextEmbedding3Large.serializer().descriptor)

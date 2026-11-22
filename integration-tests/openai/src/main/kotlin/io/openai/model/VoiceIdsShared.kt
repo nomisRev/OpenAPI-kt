@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.KSerializer
@@ -9,6 +10,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable(with = VoiceIdsShared.Serializer::class)
 public sealed interface VoiceIdsShared {
@@ -81,3 +84,5 @@ public sealed interface VoiceIdsShared {
     }
   }
 }
+
+internal fun admitsVoiceIdsShared_AlloyOrAshOrBalladOrCoralOrEchoOrSageOrShimmerOrVerseOrMarinOrCedar(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, VoiceIdsShared.AlloyOrAshOrBalladOrCoralOrEchoOrSageOrShimmerOrVerseOrMarinOrCedar.serializer().descriptor)

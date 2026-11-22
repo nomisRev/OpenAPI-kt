@@ -132,6 +132,8 @@ import io.github.model.admitsProjectsV2FieldIterationConfiguration
 import io.github.model.admitsProjectsV2FieldSingleSelectOption
 import io.github.model.admitsRequired
 import io.github.model.admitsString
+import io.github.model.admitsValidationError
+import io.github.model.admitsValidationErrorSimple
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -561,11 +563,19 @@ public class Orgs internal constructor(
               val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
               if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
               return when (val errors = value["errors"]) {
-                null, JsonNull -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                null, JsonNull -> when {
+                  admitsValidationError(value, json) -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                  admitsValidationErrorSimple(value, json) -> CaseValidationErrorSimple(json.decodeFromJsonElement(ValidationErrorSimple.serializer(), value))
+                  else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                }
                 else -> when {
                   !(errors is JsonArray) -> throw UnionSerializationException(value, "expected 'errors' to be an array")
                   else -> when (val firstOfErrors = errors.firstOrNull()) {
-                    null -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                    null -> when {
+                      admitsValidationError(value, json) -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                      admitsValidationErrorSimple(value, json) -> CaseValidationErrorSimple(json.decodeFromJsonElement(ValidationErrorSimple.serializer(), value))
+                      else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                    }
                     else -> when {
                       firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseValidationErrorSimple(json.decodeFromJsonElement(ValidationErrorSimple.serializer(), value))
                       firstOfErrors is JsonObject -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))

@@ -149,7 +149,11 @@ public data class Collisions(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val valueProperty = value["value"]) {
-          null, JsonNull -> json.decodeFromJsonElement(Value1.serializer(), value)
+          null, JsonNull -> when {
+            admitsCollisions_Positional_Value1(value, json) -> json.decodeFromJsonElement(Value1.serializer(), value)
+            admitsCollisions_Positional_Value2(value, json) -> json.decodeFromJsonElement(Value2.serializer(), value)
+            else -> json.decodeFromJsonElement(Value1.serializer(), value)
+          }
           else -> when {
             valueProperty is JsonPrimitive && valueProperty.isString -> json.decodeFromJsonElement(Value1.serializer(), value)
             valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> json.decodeFromJsonElement(Value2.serializer(), value)
@@ -219,7 +223,11 @@ public data class Collisions(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val status = value["status"]) {
-          null, JsonNull -> json.decodeFromJsonElement(Succeeded.serializer(), value)
+          null, JsonNull -> when {
+            admitsCollisions_Result_Succeeded(value, json) -> json.decodeFromJsonElement(Succeeded.serializer(), value)
+            admitsCollisions_Result_FailedOrRejected(value, json) -> json.decodeFromJsonElement(FailedOrRejected.serializer(), value)
+            else -> json.decodeFromJsonElement(Succeeded.serializer(), value)
+          }
           else -> when {
             !(status is JsonPrimitive && status.isString) -> throw UnionSerializationException(value, "expected 'status' to be a string")
             else -> when (status.content) {
@@ -272,7 +280,11 @@ public data class Collisions(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
         return when (val valueProperty = value["value"]) {
-          null, JsonNull -> json.decodeFromJsonElement(First.serializer(), value)
+          null, JsonNull -> when {
+            admitsCollisions_Titled_First(value, json) -> json.decodeFromJsonElement(First.serializer(), value)
+            admitsCollisions_Titled_Second(value, json) -> json.decodeFromJsonElement(Second.serializer(), value)
+            else -> json.decodeFromJsonElement(First.serializer(), value)
+          }
           else -> when {
             valueProperty is JsonPrimitive && valueProperty.isString -> json.decodeFromJsonElement(First.serializer(), value)
             valueProperty is JsonPrimitive && !valueProperty.isString && valueProperty.doubleOrNull != null -> json.decodeFromJsonElement(Second.serializer(), value)

@@ -184,3 +184,5 @@ internal fun admitsCreateModerationRequest_Input_ImageUrlOrText_ImageUrl(`value`
 internal fun admitsCreateModerationRequest_Input_ImageUrlOrText_Text(`value`: JsonElement, json: Json): Boolean = value is JsonObject
   && admitsRequired(value["text"]) { property -> admitsString(property, json) }
   && admitsKeys(value, json) { key -> key == "text" }
+
+internal fun admitsCreateModerationRequest_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateModerationRequest.Model.CaseEnum.serializer().descriptor)

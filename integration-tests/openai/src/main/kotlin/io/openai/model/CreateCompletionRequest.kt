@@ -21,6 +21,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -190,3 +191,5 @@ public data class CreateCompletionRequest(
     }
   }
 }
+
+internal fun admitsCreateCompletionRequest_Model_Gpt35TurboInstructOrDavinci002OrBabbage002(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateCompletionRequest.Model.Gpt35TurboInstructOrDavinci002OrBabbage002.serializer().descriptor)

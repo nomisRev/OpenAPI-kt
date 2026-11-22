@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.`enum`.entry.names
 
+import kotlin.Boolean
 import kotlin.String
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.KSerializer
@@ -9,6 +10,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable(with = Sort.Serializer::class)
 public sealed interface Sort {
@@ -49,3 +52,5 @@ public sealed interface Sort {
     }
   }
 }
+
+internal fun admitsSort_LastActivityOrLastActivity(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Sort.LastActivityOrLastActivity.serializer().descriptor)

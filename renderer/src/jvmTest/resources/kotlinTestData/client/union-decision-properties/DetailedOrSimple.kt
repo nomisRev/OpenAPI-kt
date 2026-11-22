@@ -48,11 +48,19 @@ public sealed interface DetailedOrSimple {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val errors = value["errors"]) {
-        null, JsonNull -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+        null, JsonNull -> when {
+          admitsDetailed(value, json) -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+          admitsSimple(value, json) -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
+          else -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+        }
         else -> when {
           !(errors is JsonArray) -> throw UnionSerializationException(value, "expected 'errors' to be an array")
           else -> when (val firstOfErrors = errors.firstOrNull()) {
-            null -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+            null -> when {
+              admitsDetailed(value, json) -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+              admitsSimple(value, json) -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
+              else -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))
+            }
             else -> when {
               firstOfErrors is JsonPrimitive && firstOfErrors.isString -> CaseSimple(json.decodeFromJsonElement(Simple.serializer(), value))
               firstOfErrors is JsonObject -> CaseDetailed(json.decodeFromJsonElement(Detailed.serializer(), value))

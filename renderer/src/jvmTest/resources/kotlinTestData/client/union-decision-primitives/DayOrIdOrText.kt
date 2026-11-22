@@ -1,6 +1,5 @@
 package io.github.nomisrev.render.test.client.union.decision.primitives
 
-import kotlin.IllegalArgumentException
 import kotlin.OptIn
 import kotlin.String
 import kotlin.jvm.JvmInline
@@ -58,14 +57,10 @@ public sealed interface DayOrIdOrText {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
-      return try {
-        CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
-      } catch (e: IllegalArgumentException) {
-        try {
-          CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
-        } catch (e: IllegalArgumentException) {
-          CaseString(json.decodeFromJsonElement(String.serializer(), value))
-        }
+      return when {
+        admitsLocalDate(value, json) -> CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
+        admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
+        else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
       }
     }
 

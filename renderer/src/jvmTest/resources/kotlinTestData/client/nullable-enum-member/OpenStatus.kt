@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.nullable.`enum`.member
 
+import kotlin.Boolean
 import kotlin.String
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.KSerializer
@@ -9,6 +10,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable(with = OpenStatus.Serializer::class)
 public sealed interface OpenStatus {
@@ -49,3 +52,5 @@ public sealed interface OpenStatus {
     }
   }
 }
+
+internal fun admitsOpenStatus_OpenOrClosed(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, OpenStatus.OpenOrClosed.serializer().descriptor)

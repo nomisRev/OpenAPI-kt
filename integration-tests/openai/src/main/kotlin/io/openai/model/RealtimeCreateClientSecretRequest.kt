@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.Long
 import kotlin.OptIn
@@ -18,6 +19,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -563,3 +565,5 @@ public data class RealtimeCreateClientSecretRequest(
     }
   }
 }
+
+internal fun admitsRealtimeCreateClientSecretRequest_Session_Realtime_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, RealtimeCreateClientSecretRequest.Session.Realtime.Model.CaseEnum.serializer().descriptor)

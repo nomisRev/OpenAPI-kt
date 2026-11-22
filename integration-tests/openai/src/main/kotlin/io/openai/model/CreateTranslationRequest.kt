@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.ByteArray
 import kotlin.Double
 import kotlin.OptIn
@@ -14,6 +15,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -81,3 +84,5 @@ public data class CreateTranslationRequest(
     ;
   }
 }
+
+internal fun admitsCreateTranslationRequest_Model_Whisper1(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateTranslationRequest.Model.Whisper1.serializer().descriptor)

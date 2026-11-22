@@ -9,7 +9,9 @@ import kotlinx.serialization.Serializable
  * are [Case]s, so that one value always selects one case, without decoding a case speculatively and without depending
  * on the order of the cases.
  *
- * (An [Ambiguous] node whose analysis stopped at a limit is the exception: its cases are tried in turn.)
+ * Where a check looks at a part of the value only, or cases may admit one value, the generated code asks the cases
+ * whether they admit the whole value (their `admitsX` checks, `issues/design-union-admits-predicates.md`), in the order
+ * the decision gives, and decodes the first that does.
  *
  * A node selects nothing for a value it has no branch for (a `null` `otherwise`, a kind without a branch): no case
  * admits the value, unless an enclosing [Fallback] does. A [Case] always selects its case. A decision below a check
@@ -138,16 +140,17 @@ sealed interface UnionDecision {
     /**
      * The [cases] admit the same values and nothing tells them apart ([reason]): such a value selects [selected], the
      * first declared of them, or the one that is the others without their optional properties, or that does not admit
-     * `null` where the others do. With a [limit], the analysis stopped before it could tell them apart, so that they
-     * may not admit the same values: the generated code then tries each of [cases] in turn. Each is reported as a
-     * warning of category [AmbiguousUnionCategory].
+     * `null` where the others do. The generated code asks [selected] first whether it admits the value, then the
+     * others in the order of [cases]: the analysis may also have stopped before it could tell them apart (below
+     * [UnionDecisionMaxDepth] levels, at a model that refers to itself, at the values of a map that also declares
+     * properties), so that they do not admit the same values. Cases that read such a value [alike] are not asked.
+     * Each is reported as a warning of category [AmbiguousUnionCategory].
      */
     @Serializable
     @SerialName("Ambiguous")
     data class Ambiguous(
         val cases: List<Int>,
         val reason: String,
-        val limit: Limit? = null,
         val selected: Int = cases.first(),
         /**
          * Whether the [cases] read every value they share alike: identical shapes, or shapes that differ only in
@@ -167,14 +170,6 @@ sealed interface UnionDecision {
     /** The string formats that are typed models: `date-time`, `date` and `uuid`. */
     @Serializable
     enum class StringFormat { DateTime, Date, Uuid }
-
-    /**
-     * Where the analysis stops: below [UnionDecisionMaxDepth] levels, at a model that refers to itself, and at the
-     * values of a map that also declares properties (an object's `additionalProperties`), which it does not look at.
-     * The values of a map without properties decide ([ByFirstElement.ofMap]).
-     */
-    @Serializable
-    enum class Limit { Depth, Cycle, Values }
 }
 
 /** The category of the warnings for the [UnionDecision.Ambiguous] nodes of a union's decision. */

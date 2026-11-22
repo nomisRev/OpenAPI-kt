@@ -4,7 +4,6 @@ import kotlin.Boolean
 import kotlin.ByteArray
 import kotlin.Double
 import kotlin.Float
-import kotlin.IllegalArgumentException
 import kotlin.Int
 import kotlin.OptIn
 import kotlin.String
@@ -115,18 +114,11 @@ public sealed interface Union {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> try {
-          CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
-        } catch (e: IllegalArgumentException) {
-          try {
-            CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
-          } catch (e: IllegalArgumentException) {
-            try {
-              CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
-            } catch (e: IllegalArgumentException) {
-              CaseString(json.decodeFromJsonElement(String.serializer(), value))
-            }
-          }
+        value is JsonPrimitive && value.isString -> when {
+          admitsInstant(value, json) -> CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
+          admitsLocalDate(value, json) -> CaseDate(json.decodeFromJsonElement(LocalDate.serializer(), value))
+          admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
+          else -> CaseString(json.decodeFromJsonElement(String.serializer(), value))
         }
         value is JsonPrimitive && !value.isString && value.doubleOrNull != null -> when {
           value.intOrNull != null -> CaseInt(json.decodeFromJsonElement(Int.serializer(), value))

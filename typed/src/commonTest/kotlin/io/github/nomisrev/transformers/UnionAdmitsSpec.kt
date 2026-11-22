@@ -52,30 +52,31 @@ val unionAdmitsSpec by testSuite {
 
     val pet = obj(listOf("name"), """"name": { "type": "string" }""")
 
-    test("a decision by the kind, a tag, an enum, the shape of a number and a format is exact") {
+    test("a decision by the kind of the value and by a tag is exact") {
         val tree = tree(
             mapOf(
                 "Kinds" to """{ "oneOf": [{ "type": "string" }, { "type": "integer" }, ${ref("Pet")}] }""",
                 "Tagged" to """{ "oneOf": [${ref("Card")}, ${ref("Bank")}], "discriminator": { "propertyName": "type" } }""",
-                "Primitives" to """{ "oneOf": [
-                  { "type": "string", "enum": ["a", "b"] }, { "type": "string", "format": "date-time" }, { "type": "string" },
-                  { "type": "integer", "format": "int32" }, { "type": "number" } ] }""",
                 "Pet" to pet,
                 "Card" to obj(listOf("type"), """"type": { "type": "string", "enum": ["Card"] }"""),
                 "Bank" to obj(listOf("type"), """"type": { "type": "string", "enum": ["Bank"] }"""),
             ),
-            "Kinds", "Tagged", "Primitives",
+            "Kinds", "Tagged",
         )
         assertEquals(
-            mapOf("Kinds" to true, "Tagged" to true, "Primitives" to true),
-            listOf("Kinds", "Tagged", "Primitives").associateWith { tree.union(it).decision!!.isExact },
+            mapOf("Kinds" to true, "Tagged" to true),
+            listOf("Kinds", "Tagged").associateWith { tree.union(it).decision!!.isExact },
         )
         assertEquals(emptyList(), tree.checkedNames())
     }
 
-    test("a decision by a key, a property, an element, a fallback or between cases that admit the same values is not") {
+    test("a decision by an enum, a number's shape, a format, a key, a property, an element or a fallback is not") {
         val tree = tree(
             mapOf(
+                // A member of the enum is also a string, an integer also a number, a date-time also a string.
+                "Enums" to """{ "oneOf": [{ "type": "string", "enum": ["a", "b"] }, { "type": "string" }] }""",
+                "Numbers" to """{ "oneOf": [{ "type": "integer", "format": "int32" }, { "type": "number" }] }""",
+                "Formats" to """{ "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "string" }] }""",
                 "Keys" to """{ "oneOf": [${ref("Cat")}, ${ref("Dog")}] }""",
                 "Properties" to """{ "oneOf": [${ref("Texts")}, ${ref("Counts")}] }""",
                 "Elements" to """{ "oneOf": [
@@ -89,9 +90,9 @@ val unionAdmitsSpec by testSuite {
                 "Pet" to pet,
                 "Animal" to pet,
             ),
-            "Keys", "Properties", "Elements", "Fallbacks", "Same",
+            "Enums", "Numbers", "Formats", "Keys", "Properties", "Elements", "Fallbacks", "Same",
         )
-        val names = listOf("Keys", "Properties", "Elements", "Fallbacks", "Same")
+        val names = listOf("Enums", "Numbers", "Formats", "Keys", "Properties", "Elements", "Fallbacks", "Same")
         assertEquals(names.associateWith { false }, names.associateWith { tree.union(it).decision!!.isExact })
     }
 

@@ -162,6 +162,22 @@ private fun UnionDecision.leafCases(): List<Int> =
         }
     }.distinct().sorted().toList()
 
+/**
+ * The cases [this] can select, in the order its checks ask: the most specific first (a member of an enum before any
+ * string, an integer before any number, a format before any string, a key before the object without it, the selected
+ * of cases that admit the same values before the others), and a fallback last. The order in which the cases are asked
+ * whether they admit a value, where the decision is not rendered as its checks.
+ */
+private fun UnionDecision.candidates(): List<Int> =
+    nodes().flatMap {
+        when (it) {
+            is Case -> listOf(it.case)
+            is Ambiguous -> listOf(it.selected) + it.cases
+            is MostSpecific -> listOf(it.case.case) + it.among
+            else -> emptyList()
+        }
+    }.distinct().toList()
+
 /** The cases `attemptDeserialize` tries for [this] when it is not rendered as its check at [at]. */
 private fun UnionDecision.attemptedCases(at: Subject): List<Int> = if (at.isValue) selectableCases() else leafCases()
 
@@ -493,11 +509,14 @@ private class DecisionRenderer(
         at: Subject,
         guard: Branch? = null,
     ): CodeBlock {
-        if (!at.isValue && !rendersCheck(node, kind, at)) return attemptBelowElement(node, otherwise)
+        if (!at.isValue && !rendersCheck(node, kind, at)) return ask(node.candidates(), pick = null, otherwise)
         return when (node) {
             is Case -> decode(node.case)
-            is MostSpecific -> decode(node.case.case)
-            is Ambiguous if rendersCheck(node, kind, at) -> decode(node.selected)
+            is MostSpecific -> select(node.case.case, node.among, otherwise)
+            // Cases that read such a value alike: the selected one. Any other cases that admit the same values are
+            // asked, the selected one first: they may not admit every value the analysis takes them to share.
+            is Ambiguous if rendersCheck(node, kind, at) ->
+                if (node.alike) decode(node.selected) else ask(node.candidates(), pick = node.selected, otherwise)
             is ByKind -> byKind(node, otherwise, at)
             is ByTag -> objectOnly(kind, otherwise, at) { byTag(node, otherwise, at) }
             is ByKey -> byKey(node, kind, otherwise, at, guard)
@@ -509,7 +528,7 @@ private class DecisionRenderer(
             is ByEnum -> enumCheckOrNull(node, kind, at)?.let {
                 if (!at.isValue && node.otherwise != null) byEnumOfEveryElement(node, it, otherwise, at)
                 else byEnum(node, it, otherwise, at)
-            } ?: attempt(node.selectableCases(), otherwise.fallbackCases)
+            } ?: ask(node.candidates(), pick = null, otherwise)
             is ByNumberShape if rendersCheck(node, kind, at) -> byNumberShape(node, otherwise, at)
             is ByFormat if rendersCheck(node, kind, at) -> byFormat(node, otherwise, at)
             is ByFirstElement if rendersCheck(node, kind, at) -> byFirstElement(node, otherwise, at)
@@ -517,17 +536,53 @@ private class DecisionRenderer(
             is ByNullProperty if rendersCheck(node, kind, at) ->
                 objectOnly(kind, otherwise, at) { byNullProperty(node, otherwise, at) }
             is ByNumberShape, is ByFormat, is ByFirstElement, is ByProperty, is ByNullProperty, is Ambiguous ->
-                attempt(node.selectableCases(), otherwise.fallbackCases)
+                ask(node.candidates(), pick = null, otherwise)
         }
     }
 
     /**
-     * `attemptDeserialize` for a [node] below an element that is not rendered as its check: over every case it names,
-     * then the cases of a [Fallback]'s fallback, then those of the enclosing fallbacks.
+     * How many checks of a part of the value the node that is being rendered is below (a property, an element): a
+     * case that such a check selects among several that read that part alike may not admit the whole value while
+     * another does, so they are asked ([select]).
      */
-    private fun attemptBelowElement(node: UnionDecision, otherwise: Otherwise): CodeBlock = when (node) {
-        is Fallback -> attempt(node.decision.leafCases(), node.fallback.leafCases() + otherwise.fallbackCases)
-        else -> attempt(node.leafCases(), otherwise.fallbackCases)
+    private var parts = 0
+
+    private inline fun <T> belowPart(block: () -> T): T {
+        parts++
+        try {
+            return block()
+        } finally {
+            parts--
+        }
+    }
+
+    /**
+     * The case [case], which is selected among [among] because they read the value alike: decoded as it is when the
+     * whole value was looked at; below a check of a part of the value, each of them is asked, [case] first.
+     */
+    private fun select(case: Int, among: List<Int>, otherwise: Otherwise): CodeBlock =
+        if (parts > 0 && among.any { it != case }) ask(listOf(case) + among, pick = case, otherwise) else decode(case)
+
+    /**
+     * Asks each of [candidates] in turn whether it admits the whole value (its generated check, `admitsX`), and decodes
+     * the first that does, once. No case is decoded to see whether it throws. A value none admits is decoded as
+     * [pick], the case the decision selects, so that the error is that case's own; without one it is what [otherwise]
+     * does with it.
+     */
+    private fun ask(candidates: List<Int>, pick: Int?, otherwise: Otherwise): CodeBlock {
+        val asked = candidates.distinct()
+        val checks = asked.map { it to caseAdmits(it) }
+        // A case that admits every value is the last one asked.
+        val always = checks.indexOfFirst { it.second.toString() == "true" }
+        val branches = (if (always < 0) checks else checks.take(always)).map { [case, check] ->
+            Branch(check, if (admits) CodeBlock.of("true\n") else decode(case))
+        }
+        val orElse = when {
+            always >= 0 -> if (admits) CodeBlock.of("true\n") else decode(checks[always].first)
+            pick != null -> if (admits) CodeBlock.of("false\n") else decode(pick)
+            else -> otherwise.code("expected a value that one of ${asked.joinToString(", ", "[", "]") { cases[it].second.caseSimpleName }} admits")
+        }
+        return if (branches.isEmpty()) orElse else whenOf(branches, orElse)
     }
 
     /**
@@ -559,10 +614,9 @@ private class DecisionRenderer(
         is ByProperty -> rendersProperty(node, at)
         // Below an element, an element with another value there would decide nothing, while a later one has `null`.
         is ByNullProperty -> at.isValue
-        // Cases that admit the same values: the selected one. Not when the analysis stopped at a limit (they may
-        // differ beyond it), and not below an element (another element may be what tells them apart).
-        // Cases that read such a value alike ([Ambiguous.alike]) are not told apart by another element either.
-        is Ambiguous -> node.limit == null && (at.isValue || node.alike)
+        // Cases that admit the same values: the selected one, or each is asked. Below an element another element
+        // may be what tells them apart, unless they read such a value alike ([Ambiguous.alike]).
+        is Ambiguous -> at.isValue || node.alike
     }
 
     /**
@@ -679,12 +733,14 @@ private class DecisionRenderer(
         val kinds = propertyKinds(node, property)
         val known = kinds?.singleOrNull()
         val guard = kinds?.let { kindsGuard(it, property, otherwise) }
-        val decided = when {
-            guard == null -> expression(node.value, known, otherwise, property)
-            node.value is ByKey -> expression(node.value, known, otherwise, property, guard)
-            else -> whenOf(listOf(guard), expression(node.value, known, otherwise, property))
+        val decided = belowPart {
+            when {
+                guard == null -> expression(node.value, known, otherwise, property)
+                node.value is ByKey -> expression(node.value, known, otherwise, property, guard)
+                else -> whenOf(listOf(guard), expression(node.value, known, otherwise, property))
+            }
         }
-        val absent = node.absent?.let { expression(it, JsonTokenKind.Object, otherwise, at) }
+        val absent = node.absent?.let { belowPart { expression(it, JsonTokenKind.Object, otherwise, at) } }
             ?: otherwise.code(at.expectedKey(node.property))
         val nullIsAbsent = node.absent != null &&
             propertySelection(node, JsonTokenKind.Null, emptyList(), property).cases.isEmpty()
@@ -708,15 +764,17 @@ private class DecisionRenderer(
     private fun byNullProperty(node: ByNullProperty, otherwise: Otherwise, at: Subject): CodeBlock {
         // The next property of the same kind of check is a branch of the same `when`.
         val chain = generateSequence(node) { it.otherwise as? ByNullProperty }.toList()
-        return whenOf(
-            chain.map {
-                Branch(
-                    CodeBlock.of("%L[%S] is %T", at.name, it.property, DecisionJsonNullType),
-                    expression(it.isNull, JsonTokenKind.Object, otherwise, at),
-                )
-            },
-            expression(chain.last().otherwise, JsonTokenKind.Object, otherwise, at),
-        )
+        return belowPart {
+            whenOf(
+                chain.map {
+                    Branch(
+                        CodeBlock.of("%L[%S] is %T", at.name, it.property, DecisionJsonNullType),
+                        expression(it.isNull, JsonTokenKind.Object, otherwise, at),
+                    )
+                },
+                expression(chain.last().otherwise, JsonTokenKind.Object, otherwise, at),
+            )
+        }
     }
 
     /**
@@ -744,11 +802,16 @@ private class DecisionRenderer(
             decision is ByKey -> expression(decision, known, otherwise, element, guard)
             else -> whenOf(listOf(guard), expression(decision, known, otherwise, element))
         }
+        // An array of only elements that decide nothing: every case of an array reads it alike.
+        val alike = node.leafCases()
         val none = when {
-            !at.isValue && skippedEmpty.any { it === node } -> decode(checkNotNull(emptyCase))
+            !at.isValue && skippedEmpty.any { it === node } -> select(checkNotNull(emptyCase), alike, otherwise)
             skip != null && skip.case != emptyCase && emptyCase != null ->
-                whenOf(listOf(Branch(CodeBlock.of("%L.isEmpty()", at.name), decode(emptyCase))), decode(skip.case))
-            skip != null -> decode(skip.case)
+                whenOf(
+                    listOf(Branch(CodeBlock.of("%L.isEmpty()", at.name), select(emptyCase, alike, otherwise))),
+                    select(skip.case, alike, otherwise),
+                )
+            skip != null -> select(skip.case, alike, otherwise)
             else -> expression(node.empty, node.collectionKind(), otherwise, at)
         }
         val firstOf = when {
@@ -1039,29 +1102,14 @@ private class DecisionRenderer(
         }
         val orElse = node.otherwise?.let { expression(it, JsonTokenKind.String, otherwise, at) }
             ?: otherwise.code(at.expected("a string of format ${orList(names)}"))
-        // The check of a format case is the parser of its serializer: `deserialize` finds out by decoding.
-        if (admits) {
-            return whenOf(
-                node.formats.values.map { decision ->
-                    val case = (decision as? MostSpecific)?.case?.case ?: (decision as Case).case
-                    Branch(caseAdmits(case), CodeBlock.of("true\n"))
-                },
-                orElse,
-            )
-        }
-        return node.formats.values.reversed().fold(orElse) { next, decision ->
-            CodeBlock.builder()
-                .add("try {\n")
-                .indent()
-                .add(expression(decision, JsonTokenKind.String, otherwise, at))
-                .unindent()
-                .add("} catch (e: %T) {\n", DecisionIllegalArgumentExceptionType)
-                .indent()
-                .add(next)
-                .unindent()
-                .add("}\n")
-                .build()
-        }
+        // The check of a format case is the parser of its serializer: the first whose check admits the string.
+        return whenOf(
+            node.formats.values.map { decision ->
+                val case = (decision as? MostSpecific)?.case?.case ?: (decision as Case).case
+                Branch(caseAdmits(case), if (admits) CodeBlock.of("true\n") else decode(case))
+            },
+            orElse,
+        )
     }
 
     /** Whether the case admits the value, as the serializer `deserialize` decodes it with reads it. */
@@ -1077,21 +1125,6 @@ private class DecisionRenderer(
             .add(decodeCaseExpression(model, rendered, config, originalClassName, className, externalTypeNames))
             .add("\n")
             .build()
-    }
-
-    /**
-     * Today's `attemptDeserialize` over [selectable], in today's order, and then the cases of the
-     * enclosing fallbacks.
-     */
-    private fun attempt(selectable: List<Int>, fallbackCases: List<Int>): CodeBlock {
-        // Trying each case selects the first that reads the value: the value is admitted when any does.
-        if (admits) {
-            val tried = (selectable + fallbackCases.filter { it !in selectable }).distinct()
-            return CodeBlock.builder().add(tried.map(::caseAdmits).joinToCode(" || ")).add("\n").build()
-        }
-        val own = selectable.map { cases[it] }.sortedByDeserializationOrder(config)
-        val fallbacks = fallbackCases.distinct().filter { it !in selectable }.map { cases[it] }.sortedByDeserializationOrder(config)
-        return buildAttemptDeserializeCall(config, originalClassName, className, own + fallbacks, externalTypeNames)
     }
 
     private fun byKind(node: ByKind, otherwise: Otherwise, at: Subject): CodeBlock {

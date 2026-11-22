@@ -100,11 +100,11 @@ public sealed interface PetsOrPetsAndNames {
         null -> CasePetList(json.decodeFromJsonElement(ListSerializer(Pet.serializer()), value))
         else -> when {
           first is JsonPrimitive && first.isString -> CasePetOrStringList(json.decodeFromJsonElement(ListSerializer(PetOrString.serializer()), value))
-          first is JsonObject -> json.attemptDeserialize(
-            value,
-            CasePetList::class to { CasePetList(decodeFromJsonElement(ListSerializer(Pet.serializer()), it)) },
-            CasePetOrStringList::class to { CasePetOrStringList(decodeFromJsonElement(ListSerializer(PetOrString.serializer()), it)) },
-          )
+          first is JsonObject -> when {
+            (value as? JsonArray)?.all { item -> admitsPet(item, json) } == true -> CasePetList(json.decodeFromJsonElement(ListSerializer(Pet.serializer()), value))
+            (value as? JsonArray)?.all { item -> admitsPetsOrPetsAndNames_PetOrString(item, json) } == true -> CasePetOrStringList(json.decodeFromJsonElement(ListSerializer(PetOrString.serializer()), value))
+            else -> throw UnionSerializationException(value, "expected a value that one of [CasePetList, CasePetOrStringList] admits")
+          }
           else -> throw UnionSerializationException(value, "expected the first element to be a string or an object")
         }
       }

@@ -114,117 +114,15 @@ import kotlin.uuid.Uuid
  * that is looser selects a case that then throws, so this is the requirement the checks stand on.
  *
  * For each kind of model the check and the real serializer run over the same values, and must agree on every one,
- * under each `Json` of [configurations]: the default, each setting that changes what a serializer reads
+ * under each `Json` of [admitsConfigurations]: the default, each setting that changes what a serializer reads
  * (`ignoreUnknownKeys`, `isLenient`, `coerceInputValues`, `explicitNulls`, `decodeEnumsCaseInsensitive`,
- * `allowSpecialFloatingPointValues`), Ktor's `DefaultJson`, and all of them together. The values are [atoms] (one or
+ * `allowSpecialFloatingPointValues`), Ktor's `DefaultJson`, and all of them together. The values are [admitsAtoms] (one or
  * more of every JSON kind and spelling), the examples of the model, and every example with each of its parts in turn
- * removed, replaced by each atom, or joined by an unknown key ([variants]): valid and invalid ones, which the test
+ * removed, replaced by each atom, or joined by an unknown key ([admitsVariants]): valid and invalid ones, which the test
  * asserts too.
  */
 @OptIn(ExperimentalSerializationApi::class, ExperimentalUuidApi::class, ExperimentalTime::class)
 class UnionAdmitsRuntimeTest {
-    private val configurations: Map<String, Json> = linkedMapOf(
-        "default" to Json,
-        "ignoreUnknownKeys" to Json { ignoreUnknownKeys = true },
-        "isLenient" to Json { isLenient = true },
-        "coerceInputValues" to Json { coerceInputValues = true },
-        "explicitNulls = false" to Json { explicitNulls = false },
-        "coerceInputValues, explicitNulls = false" to Json { coerceInputValues = true; explicitNulls = false },
-        "decodeEnumsCaseInsensitive" to Json { decodeEnumsCaseInsensitive = true },
-        "allowSpecialFloatingPointValues" to Json { allowSpecialFloatingPointValues = true },
-        "Ktor's DefaultJson" to DefaultJson,
-        "every setting" to Json {
-            ignoreUnknownKeys = true
-            isLenient = true
-            coerceInputValues = true
-            explicitNulls = false
-            decodeEnumsCaseInsensitive = true
-            allowSpecialFloatingPointValues = true
-        },
-    )
-
-    private fun parse(text: String): JsonElement = Json.parseToJsonElement(text)
-
-    /** Values of every JSON kind, and the spellings a serializer may or may not read as another kind. */
-    private val atoms: List<JsonElement> = listOf(
-        "null", "true", "false", "\"true\"", "0", "1", "-1", "2", "1.0", "1.5", "0.5", "1e2", "1E400", "\"1\"", "\"1.5\"",
-        "2147483648", "9007199254740993", "9223372036854775808", "200", "\"\"", "\"a\"", "\"red\"", "\"RED\"", "\"null\"",
-        "\"NaN\"", "\"Infinity\"", "\"happy\"", "\"card\"", "\"cat\"", "\"2024-01-02\"", "\"2024-01-02T03:04:05Z\"",
-        "\"2024-13-02\"", "\"2024-02-30\"", "\"2024-1-2\"", "\"20240102\"", "\"+12024-01-02\"", "\"-0001-01-01\"",
-        "\"12024-01-02\"", "\"2024-01-02T03:04:05\"", "\"2024-01-02t03:04:05z\"", "\"2024-01-02T03:04:05.123456789+01:30\"",
-        "\"2024-01-02T24:00:00Z\"", "\"2024-01-02 03:04:05Z\"", "\" 2024-01-02\"",
-        "\"123e4567-e89b-12d3-a456-426614174000\"", "\"123e4567e89b12d3a456426614174000\"",
-        "\"123E4567-E89B-12D3-A456-42661417400\"", "\"{123e4567-e89b-12d3-a456-426614174000}\"",
-        "[]", "[1]", "[\"a\"]", "[null]", "[[]]", "{}", "{\"a\":1}", "{\"id\":1}", "{\"name\":\"x\"}",
-    ).map(::parse) + listOf(
-        // What a lenient parser reads from an unquoted word: a literal that is no string.
-        Json { isLenient = true }.parseToJsonElement("word"),
-        Json { isLenient = true }.parseToJsonElement("red"),
-    )
-
-    /** [this] with each of its parts in turn removed, replaced by each atom, or joined by another. */
-    private fun JsonElement.variants(): Sequence<JsonElement> = sequence {
-        yieldAll(atoms)
-        when (val value = this@variants) {
-            is JsonObject -> {
-                yield(JsonObject(value + ("unknownKey" to JsonPrimitive(1))))
-                value.forEach { [key, part] ->
-                    yield(JsonObject(value - key))
-                    part.variants().forEach { yield(JsonObject(value + (key to it))) }
-                }
-            }
-            is JsonArray -> {
-                yield(JsonArray(emptyList()))
-                atoms.forEach { yield(JsonArray(value + it)) }
-                value.forEachIndexed { index, part ->
-                    part.variants().forEach { variant -> yield(JsonArray(value.toMutableList().also { it[index] = variant })) }
-                }
-            }
-            else -> Unit
-        }
-    }
-
-    /**
-     * The check and the serializer agree on every value, under every configuration; and under each, the values have
-     * one the serializer reads and one it refuses.
-     */
-    private fun <T> assertAgree(
-        name: String,
-        serializer: KSerializer<T>,
-        vararg examples: String,
-        check: (JsonElement, Json) -> Boolean,
-    ) {
-        val seeds = examples.map(::parse)
-        val values = (atoms + seeds + seeds.flatMap { it.variants() }).distinct()
-        val disagreements = mutableListOf<String>()
-        configurations.forEach { [configuration, json] ->
-            var read = 0
-            values.forEach { value ->
-                val reads = try {
-                    json.decodeFromJsonElement(serializer, value)
-                    true
-                } catch (e: IllegalArgumentException) {
-                    false
-                } catch (e: IndexOutOfBoundsException) {
-                    // kotlinx.serialization, for a primitive serializer that is given an object or an array.
-                    false
-                }
-                if (reads) read++
-                if (check(value, json) != reads) {
-                    disagreements += "[$configuration] $value: the serializer ${if (reads) "reads" else "refuses"} it, the check " +
-                        if (reads) "refuses it" else "admits it"
-                }
-            }
-            assertTrue(read > 0, "$name [$configuration]: no value is read, of ${values.size}")
-            assertTrue(read < values.size, "$name [$configuration]: every value is read, of ${values.size}")
-        }
-        assertTrue(
-            disagreements.isEmpty(),
-            "$name: the check and the serializer disagree on ${disagreements.size} of ${values.size * configurations.size}:\n" +
-                disagreements.take(25).joinToString("\n"),
-        )
-    }
-
     private val owner = """{"id":7}"""
     private val pet = """
         {"name":"rex","age":3,"tag":"t","nick":"r","home":"kennel","weight":1.5,"state":"red","mood":"green",
@@ -421,7 +319,7 @@ class UnionAdmitsRuntimeTest {
             .forEach { [configuration, json] ->
                 bodies.forEach { body ->
                     val reads = runCatching { api(body, json).everythings.get() }.isSuccess
-                    assertEquals(admitsEverything(parse(body), json), reads, "[$configuration] $body")
+                    assertEquals(admitsEverything(parseJson(body), json), reads, "[$configuration] $body")
                 }
             }
         // No union uses a check yet: `Trigger` selects `Everything` by its keys, as before.

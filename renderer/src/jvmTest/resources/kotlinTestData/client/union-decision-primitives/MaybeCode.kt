@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision.primitives
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -9,6 +10,10 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.long
 
 @Serializable(with = MaybeCode.Serializer::class)
 public enum class MaybeCode(
@@ -32,3 +37,5 @@ public enum class MaybeCode(
     }
   }
 }
+
+internal fun admitsMaybeCode(`value`: JsonElement, json: Json): Boolean = admitsLong(value) && (value as JsonPrimitive).long.let { member -> MaybeCode.entries.any { it.value == member } }

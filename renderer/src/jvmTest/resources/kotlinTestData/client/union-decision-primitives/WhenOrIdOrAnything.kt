@@ -1,6 +1,5 @@
 package io.github.nomisrev.render.test.client.union.decision.primitives
 
-import kotlin.IllegalArgumentException
 import kotlin.OptIn
 import kotlin.jvm.JvmInline
 import kotlin.time.ExperimentalTime
@@ -61,14 +60,10 @@ public sealed interface WhenOrIdOrAnything {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
-        value is JsonPrimitive && value.isString -> try {
-          CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
-        } catch (e: IllegalArgumentException) {
-          try {
-            CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
-          } catch (e: IllegalArgumentException) {
-            CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
-          }
+        value is JsonPrimitive && value.isString -> when {
+          admitsInstant(value, json) -> CaseDateTime(json.decodeFromJsonElement(Instant.serializer(), value))
+          admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
+          else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
         }
         else -> CaseJsonElement(json.decodeFromJsonElement(JsonElement.serializer(), value))
       }

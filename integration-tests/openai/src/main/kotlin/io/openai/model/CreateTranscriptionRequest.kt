@@ -19,6 +19,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -168,3 +169,5 @@ public data class CreateTranscriptionRequest(
     ;
   }
 }
+
+internal fun admitsCreateTranscriptionRequest_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateTranscriptionRequest.Model.CaseEnum.serializer().descriptor)

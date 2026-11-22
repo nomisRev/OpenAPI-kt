@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.jvm.JvmInline
@@ -12,6 +13,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -75,3 +78,5 @@ public data class AudioTranscription(
     }
   }
 }
+
+internal fun admitsAudioTranscription_Model_CaseEnum(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, AudioTranscription.Model.CaseEnum.serializer().descriptor)

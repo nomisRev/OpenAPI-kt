@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.union.`enum`.and.primitive
 
+import kotlin.Boolean
 import kotlin.String
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.KSerializer
@@ -9,6 +10,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable(with = Union.Serializer::class)
 public sealed interface Union {
@@ -49,3 +52,5 @@ public sealed interface Union {
     }
   }
 }
+
+internal fun admitsUnion_AscOrDesc(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Union.AscOrDesc.serializer().descriptor)

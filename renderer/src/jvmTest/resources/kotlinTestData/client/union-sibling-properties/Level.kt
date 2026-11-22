@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.sibling.properties
 
+import kotlin.Boolean
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.jvm.JvmInline
@@ -16,10 +17,12 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
 
 @Serializable(with = Level.Serializer::class)
@@ -82,3 +85,5 @@ public sealed interface Level {
     }
   }
 }
+
+internal fun admitsLevel_Value99(`value`: JsonElement, json: Json): Boolean = admitsLong(value) && (value as JsonPrimitive).long.let { member -> Level.Value99.entries.any { it.value == member } }

@@ -21,6 +21,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -243,3 +244,5 @@ public data class CreateImageEditRequest(
     ;
   }
 }
+
+internal fun admitsCreateImageEditRequest_Model_GptImage15OrDallE2OrGptImage1OrGptImage1MiniOrChatgptImageLatest(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateImageEditRequest.Model.GptImage15OrDallE2OrGptImage1OrGptImage1MiniOrChatgptImageLatest.serializer().descriptor)

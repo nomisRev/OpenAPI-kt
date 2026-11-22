@@ -9,7 +9,9 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -53,3 +55,5 @@ public enum class Loose(
     }
   }
 }
+
+internal fun admitsLoose(`value`: JsonElement, json: Json): Boolean = value is JsonPrimitive && Loose.entries.any { admitsJsonMember(it.value, value) }

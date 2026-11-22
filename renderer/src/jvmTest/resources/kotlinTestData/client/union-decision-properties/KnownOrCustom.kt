@@ -47,7 +47,11 @@ public sealed interface KnownOrCustom {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val level = value["level"]) {
-        null, JsonNull -> CaseKnown(json.decodeFromJsonElement(Known.serializer(), value))
+        null, JsonNull -> when {
+          admitsKnown(value, json) -> CaseKnown(json.decodeFromJsonElement(Known.serializer(), value))
+          admitsCustom(value, json) -> CaseCustom(json.decodeFromJsonElement(Custom.serializer(), value))
+          else -> CaseKnown(json.decodeFromJsonElement(Known.serializer(), value))
+        }
         else -> when {
           !(level is JsonPrimitive && level.isString) -> throw UnionSerializationException(value, "expected 'level' to be a string")
           else -> when (level.content) {

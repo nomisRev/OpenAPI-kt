@@ -49,7 +49,11 @@ public sealed interface WholeOrFraction {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when (val total = value["total"]) {
-        null, JsonNull -> CaseWhole(json.decodeFromJsonElement(Whole.serializer(), value))
+        null, JsonNull -> when {
+          admitsWhole(value, json) -> CaseWhole(json.decodeFromJsonElement(Whole.serializer(), value))
+          admitsFraction(value, json) -> CaseFraction(json.decodeFromJsonElement(Fraction.serializer(), value))
+          else -> CaseWhole(json.decodeFromJsonElement(Whole.serializer(), value))
+        }
         else -> when {
           !(total is JsonPrimitive && !total.isString && total.doubleOrNull != null) -> throw UnionSerializationException(value, "expected 'total' to be a number")
           else -> when {

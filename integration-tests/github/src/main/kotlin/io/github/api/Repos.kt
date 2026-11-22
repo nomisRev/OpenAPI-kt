@@ -216,8 +216,10 @@ import io.github.model.admitsKeys
 import io.github.model.admitsLong
 import io.github.model.admitsOptional
 import io.github.model.admitsOptionalEnum
+import io.github.model.admitsRepositoryRuleViolationError
 import io.github.model.admitsRequired
 import io.github.model.admitsString
+import io.github.model.admitsValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -12475,7 +12477,11 @@ public class Repos internal constructor(
                       else -> when {
                         value["message"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
                         value["documentation_url"] is JsonNull -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
-                        else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                        else -> when {
+                          admitsValidationError(value, json) -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                          admitsRepositoryRuleViolationError(value, json) -> CaseRepositoryRuleViolationError(json.decodeFromJsonElement(RepositoryRuleViolationError.serializer(), value))
+                          else -> CaseValidationError(json.decodeFromJsonElement(ValidationError.serializer(), value))
+                        }
                       }
                     }
                   }

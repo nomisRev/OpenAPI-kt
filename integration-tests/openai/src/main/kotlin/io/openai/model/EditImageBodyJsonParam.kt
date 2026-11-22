@@ -15,6 +15,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /**
  * JSON request body for image edits.
@@ -183,3 +185,5 @@ public data class EditImageBodyJsonParam(
     ;
   }
 }
+
+internal fun admitsEditImageBodyJsonParam_Model_GptImage15OrGptImage1OrGptImage1MiniOrChatgptImageLatest(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, EditImageBodyJsonParam.Model.GptImage15OrGptImage1OrGptImage1MiniOrChatgptImageLatest.serializer().descriptor)

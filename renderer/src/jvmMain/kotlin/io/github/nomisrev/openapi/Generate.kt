@@ -101,13 +101,32 @@ private fun ApiTree.additionalFiles(config: RenderConfig): List<FileSpec> {
     val optionalPackages = buildSet { models.forEach { it.collectOptionalPackages(config, this) } }
     val optional = if (optionalPackages.isNotEmpty()) listOf(generateOptionalSupport(config, modelPackage)) else emptyList()
     // The helpers of the checks live in the model package only, like the tri-state type.
-    val admits = if (modelsGenerateAdmitsSupport(config)) listOf(generateAdmitsSupport(config, admitsFormats())) else emptyList()
+    val admits = if (modelsNeedAdmitsSupport(config)) listOf(generateAdmitsSupport(config, admitsFormats())) else emptyList()
     return utils + optional + admits
 }
 
-/** Whether a class of the model package has a check: its files then include the helpers of the checks. */
-internal fun modelsGenerateAdmitsSupport(config: RenderConfig): Boolean =
-    config.checkedModels.any { it.head is NamingContext.Reference }
+/**
+ * Whether a file of the model package uses the helpers of the checks: a class of it has a check, or a union of it asks
+ * its cases (a union of primitives has no class to check). Its files then include `Admits.kt`.
+ */
+internal fun ApiTree.modelsNeedAdmitsSupport(config: RenderConfig): Boolean {
+    if (config.checkedModels.any { it.head is NamingContext.Reference }) return true
+    val seen = mutableSetOf<Model>()
+    fun Model.asks(): Boolean = when (this) {
+        is Model.Union -> seen.add(this) && (decision?.isExact == false || cases.any { it.model.asks() })
+        is Model.Object -> seen.add(this) && (properties.values.any { it.model.asks() } ||
+            (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.asks() == true)
+        is Model.Collection -> inner.asks()
+        is Model.Dictionary -> inner.asks()
+        is Model.DiscriminatedObject -> seen.add(this) && subtypes.any { it.asks() }
+        else -> false
+    }
+    return models.any { it.asks() }
+}
+
+/** Whether any union of the tree asks its cases, or any model has a check. */
+internal fun ApiTree.needsAdmitsSupport(config: RenderConfig): Boolean =
+    config.checkedModels.isNotEmpty() || unions().any { it.decision?.isExact == false }
 
 private fun Model.toFileSpecOrNull(config: RenderConfig): FileSpec? = when (this) {
     is Model.Collection -> inner.toFileSpecOrNull(config)

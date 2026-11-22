@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.OptIn
 import kotlin.String
@@ -13,6 +14,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -109,3 +112,5 @@ public data class CreateSpeechRequest(
     ;
   }
 }
+
+internal fun admitsCreateSpeechRequest_Model_Tts1OrTts1HdOrGpt4oMiniTtsOrGpt4oMiniTts20251215(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateSpeechRequest.Model.Tts1OrTts1HdOrGpt4oMiniTtsOrGpt4oMiniTts20251215.serializer().descriptor)

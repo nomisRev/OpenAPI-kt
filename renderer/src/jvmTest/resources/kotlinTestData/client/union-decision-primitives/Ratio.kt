@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision.primitives
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -9,6 +10,10 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.double
 
 @Serializable(with = Ratio.Serializer::class)
 public enum class Ratio(
@@ -33,3 +38,5 @@ public enum class Ratio(
     }
   }
 }
+
+internal fun admitsRatio(`value`: JsonElement, json: Json): Boolean = admitsDouble(value, json) && (value as JsonPrimitive).double.let { member -> Ratio.entries.any { it.value == member } }

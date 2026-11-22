@@ -58,7 +58,7 @@ internal fun ApiTree.generateClientFiles(config: RenderConfig): List<FileSpec> {
 
     val files = (listOf(rootFileBuilder.build()) + childFiles).map { it.withAdmitsFunctions() }
     // Only a class of the client package has a check: the models' files do not include the helpers.
-    val admits = if (config.checkedModels.isNotEmpty() && !modelsGenerateAdmitsSupport(config)) {
+    val admits = if (needsAdmitsSupport(config) && !modelsNeedAdmitsSupport(config)) {
         listOf(generateAdmitsSupport(config, admitsFormats()))
     } else emptyList()
     val serializationUtils = if (needsSerializationUtils) {

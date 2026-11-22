@@ -1,6 +1,6 @@
 package io.github.nomisrev.render.test.client.union.sibling.properties
 
-import kotlin.IllegalArgumentException
+import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.jvm.JvmInline
@@ -17,6 +17,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -58,10 +59,9 @@ public sealed interface Code {
       if (!(value is JsonPrimitive && value.isString)) throw UnionSerializationException(value, "expected a string")
       return when (value.content) {
         "a", "b" -> json.decodeFromJsonElement(AOrB.serializer(), value)
-        else -> try {
-          CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
-        } catch (e: IllegalArgumentException) {
-          throw UnionSerializationException(value, "expected a string of format uuid")
+        else -> when {
+          admitsUuid(value, json) -> CaseUuid(json.decodeFromJsonElement(Uuid.serializer(), value))
+          else -> throw UnionSerializationException(value, "expected a string of format uuid")
         }
       }
     }
@@ -74,3 +74,5 @@ public sealed interface Code {
     }
   }
 }
+
+internal fun admitsCode_AOrB(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, Code.AOrB.serializer().descriptor)

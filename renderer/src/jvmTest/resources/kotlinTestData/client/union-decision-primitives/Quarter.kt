@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.union.decision.primitives
 
+import kotlin.Boolean
 import kotlin.Float
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -9,6 +10,10 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.float
 
 @Serializable(with = Quarter.Serializer::class)
 public enum class Quarter(
@@ -32,3 +37,5 @@ public enum class Quarter(
     }
   }
 }
+
+internal fun admitsQuarter(`value`: JsonElement, json: Json): Boolean = admitsFloat(value, json) && (value as JsonPrimitive).float.let { member -> Quarter.entries.any { it.value == member } }

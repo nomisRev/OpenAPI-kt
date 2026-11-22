@@ -16,7 +16,6 @@ import io.github.nomisrev.openapi.UnionDecision.Case
 import io.github.nomisrev.openapi.UnionDecision.Fallback
 import io.github.nomisrev.openapi.UnionDecision.IntegerRange
 import io.github.nomisrev.openapi.UnionDecision.JsonKind
-import io.github.nomisrev.openapi.UnionDecision.Limit
 import io.github.nomisrev.openapi.UnionDecision.MostSpecific
 import io.github.nomisrev.openapi.UnionDecision.StringFormat
 import io.github.nomisrev.openapi.routes.Route
@@ -24,7 +23,7 @@ import io.github.nomisrev.openapi.transformers.isTopLevel
 
 /**
  * How many levels of object properties and array items the analysis recurses into below a union's cases. Cases that
- * only differ deeper are [UnionDecision.Ambiguous] with [Limit.Depth].
+ * only differ deeper are [UnionDecision.Ambiguous]: the generated code asks each whether it admits the value.
  */
 const val UnionDecisionMaxDepth: Int = 3
 
@@ -470,10 +469,11 @@ private class UnionAnalysis(
             val cases = if (labels.size == 2) labels.joinToString(" and ")
             else labels.dropLast(1).joinToString(", ") + " and " + labels.last()
             val selected = labels[node.cases.indexOf(node.selected)]
-            val read = if (node.limit != null) "The cases are tried in turn, and the first that reads the value is selected."
-            else "Such a value is read as $selected."
+            // Where the analysis stopped, it does not know whether they do: the generated code asks each case.
+            val admit = if (stopOf(node) != null) "may admit the same values" else "admit the same values"
+            val read = "Such a value is read as $selected."
             val advice = if (node.cases in objectCases) " $TellObjectsApart" else ""
-            warnings += "Union '${union.context.displayName()}': cases $cases admit the same values (${node.reason}). $read$advice"
+            warnings += "Union '${union.context.displayName()}': cases $cases $admit (${node.reason}). $read$advice"
         }
         // A format case and the plain string case both admit a string of the format. Parsing tells them apart, and
         // a malformed value meant for the format case is then the plain string: accepted, with a warning.
@@ -516,7 +516,7 @@ private class UnionAnalysis(
     ): UnionDecision {
         singleCase(candidates.map { it.leaf }, candidates)?.takeIf { candidates.size > 1 }?.let { return it }
         if (depth > UnionDecisionMaxDepth) {
-            return ambiguous(candidates.map { it.leaf }, depthReason, Limit.Depth)
+            return ambiguous(candidates.map { it.leaf }, depthReason, Stop.Depth)
         }
         val resolved = candidates.flatMap { resolveAndFlatten(it, top) }
         singleCase(resolved.map { it.leaf }, resolved)?.let { return it }
@@ -530,8 +530,27 @@ private class UnionAnalysis(
     }
 
     /** The cases that nothing tells apart: the first declared of them is selected. */
-    private fun ambiguous(cases: List<Int>, reason: String, limit: Limit? = null): Ambiguous =
-        leaves(cases).let { Ambiguous(it, reason, limit, selected = it.first(), alike = reason == IdenticalShapes) }
+    private fun ambiguous(cases: List<Int>, reason: String, stop: Stop? = null): Ambiguous =
+        leaves(cases).let { Ambiguous(it, reason, selected = it.first(), alike = reason == IdenticalShapes) }.stoppedAt(stop)
+
+    /**
+     * Where the analysis stops: below [UnionDecisionMaxDepth] levels, at a model that refers to itself, and at the
+     * values of a map that also declares properties, which it does not look at. The cases it could not tell apart
+     * there are [Ambiguous], and may not admit the same values; the generated code is not limited by it, it asks each
+     * case whether it admits the value.
+     */
+    private enum class Stop { Depth, Cycle, Values }
+
+    /** Where the analysis stopped for an [Ambiguous], by its cases and reason: what the warning says, and what an enclosing object reports. */
+    private val stops = mutableMapOf<Pair<List<Int>, String>, Stop>()
+
+    private fun stopOf(node: Ambiguous): Stop? = stops[node.cases to node.reason]
+
+    private fun Ambiguous.stoppedAt(stop: Stop?): Ambiguous = also { if (stop != null) stops[cases to reason] = stop }
+
+    /** [transform]ed, where the analysis stopped as for the node it was. */
+    private fun UnionDecision.mapStopped(transform: (Ambiguous) -> Ambiguous): UnionDecision =
+        mapAmbiguous { node -> transform(node).stoppedAt(stopOf(node)) }
 
     /** The sets of cases that are ambiguous as objects: their warning says how the document can tell them apart. */
     private val objectCases = mutableSetOf<List<Int>>()
@@ -628,7 +647,7 @@ private class UnionAnalysis(
             singleCase(shaped.map { it.leaf }, shaped.map { it.candidate })?.let { return it }
         }
         if (shaped.any { it.shape == KindShape.Cyclic }) {
-            return ambiguous(shaped.map { it.leaf }, "nothing tells them apart before they refer to themselves", Limit.Cycle)
+            return ambiguous(shaped.map { it.leaf }, "nothing tells them apart before they refer to themselves", Stop.Cycle)
         }
         return when (kind) {
             JsonKind.Null -> MostSpecific(shaped.first().candidate.case(), leaves(shaped.map { it.leaf }), "null")
@@ -807,7 +826,7 @@ private class UnionAnalysis(
         // `Pet[]` does not read what `(Pet | String)[]` does. Such cases are not alike for the whole array.
         val unions = items.any { it.isUnion() }
         val element = decide(items, depth + 1)
-            .mapAmbiguous { it.copy(reason = "their items: ${it.reason}", alike = it.alike && !unions) }
+            .mapStopped { it.copy(reason = "their items: ${it.reason}", alike = it.alike && !unions) }
         return ByFirstElement(element, MostSpecific(shaped.first().candidate.case(), leaves(shaped.map { it.leaf }), "an empty array"))
     }
 
@@ -971,7 +990,7 @@ private class UnionAnalysis(
 
     private fun byProperty(candidates: List<ObjectCandidate>, depth: Int, mustReject: Boolean): UnionDecision {
         val shared = candidates.first().properties.keys.filter { name -> candidates.all { name in it.properties } }
-        val limits = mutableListOf<Pair<Limit, String>>()
+        val limits = mutableListOf<Pair<Stop, String>>()
         // The first property that tells the candidates apart. One that every candidate requires and whose every value
         // is one candidate's is preferred to an earlier one that leaves some values to the most specific candidate
         // (`null`, where two candidates admit it): the candidates may differ in the later one for exactly those.
@@ -989,7 +1008,7 @@ private class UnionAnalysis(
                 if (exact) return ByProperty(name, value, absent = null)
                 if (first == null) first = name to value
             }
-            ambiguous.mapNotNullTo(limits) { node -> node.limit?.let { it to name } }
+            ambiguous.mapNotNullTo(limits) { node -> stopOf(node)?.let { it to name } }
         }
         first?.let { [name, value] ->
             val absent = candidates.filter { !it.properties.getValue(name).isRequired }.map { it.without(listOf(name)) }
@@ -1049,7 +1068,7 @@ private class UnionAnalysis(
      * Nothing tells the candidates apart: the preferred one ([ObjectCandidate.rank]), and of those the first declared,
      * is selected, with a warning.
      */
-    private fun terminal(candidates: List<ObjectCandidate>, limits: List<Pair<Limit, String>>, depth: Int): UnionDecision {
+    private fun terminal(candidates: List<ObjectCandidate>, limits: List<Pair<Stop, String>>, depth: Int): UnionDecision {
         val leaves = leaves(candidates.map { it.leaf })
         objectCases += leaves
         fun List<ObjectCandidate>.preferred(): Int = minWith(compareBy({ it.rank }, { it.leaf })).leaf
@@ -1057,20 +1076,20 @@ private class UnionAnalysis(
         fun Ambiguous(
             cases: List<Int>,
             reason: String,
-            limit: Limit? = null,
+            stop: Stop? = null,
             among: List<ObjectCandidate> = candidates,
             alike: Boolean = false,
-        ): Ambiguous = UnionDecision.Ambiguous(cases, reason, limit, among.preferred(), alike)
-        limits.firstOrNull { it.first == Limit.Cycle }?.let { [_, name] ->
-            return Ambiguous(leaves, "nothing tells them apart before the cycle through '$name'", Limit.Cycle)
+        ): Ambiguous = UnionDecision.Ambiguous(cases, reason, among.preferred(), alike).stoppedAt(stop)
+        limits.firstOrNull { it.first == Stop.Cycle }?.let { [_, name] ->
+            return Ambiguous(leaves, "nothing tells them apart before the cycle through '$name'", Stop.Cycle)
         }
-        if (limits.any { it.first == Limit.Depth }) return Ambiguous(leaves, depthReason, Limit.Depth)
-        limits.firstOrNull { it.first == Limit.Values }?.let { [_, name] ->
-            return Ambiguous(leaves, "nothing tells them apart but the values of the map '$name', which are not looked at", Limit.Values)
+        if (limits.any { it.first == Stop.Depth }) return Ambiguous(leaves, depthReason, Stop.Depth)
+        limits.firstOrNull { it.first == Stop.Values }?.let { [_, name] ->
+            return Ambiguous(leaves, "nothing tells them apart but the values of the map '$name', which are not looked at", Stop.Values)
         }
         if (candidates.map { it.valuesKey() }.distinct().size > 1) {
             return byFirstValue(candidates, depth)
-                ?: Ambiguous(leaves, "nothing tells them apart but the values of the map, which are not looked at", Limit.Values)
+                ?: Ambiguous(leaves, "nothing tells them apart but the values of the map, which are not looked at", Stop.Values)
         }
         val [stripped, declared] = candidates.partition { it.stripped.isNotEmpty() }
         return when {
@@ -1105,7 +1124,7 @@ private class UnionAnalysis(
         val values = maps.map { [candidate, value] -> Candidate(candidate.leaf, emptyList(), value, candidate.candidate.path) }
         val unions = values.any { it.isUnion() }
         val element = decide(values, depth + 1)
-            .mapAmbiguous { it.copy(reason = "their values: ${it.reason}", alike = it.alike && !unions) }
+            .mapStopped { it.copy(reason = "their values: ${it.reason}", alike = it.alike && !unions) }
         val first = candidates.minBy { it.leaf }.candidate.case()
         val empty = MostSpecific(first, leaves(candidates.map { it.leaf }), "an empty object")
         return ByFirstElement(element, empty, ofMap = true)

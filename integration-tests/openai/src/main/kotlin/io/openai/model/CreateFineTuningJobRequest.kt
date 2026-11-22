@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.Double
 import kotlin.Long
 import kotlin.OptIn
@@ -18,6 +19,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -301,3 +303,5 @@ public data class CreateFineTuningJobRequest(
     }
   }
 }
+
+internal fun admitsCreateFineTuningJobRequest_Model_Babbage002OrDavinci002OrGpt35TurboOrGpt4oMini(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, CreateFineTuningJobRequest.Model.Babbage002OrDavinci002OrGpt35TurboOrGpt4oMini.serializer().descriptor)

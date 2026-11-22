@@ -1,5 +1,6 @@
 package io.openai.model
 
+import kotlin.Boolean
 import kotlin.String
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.KSerializer
@@ -9,6 +10,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable(with = VideoModel.Serializer::class)
 public sealed interface VideoModel {
@@ -61,3 +64,5 @@ public sealed interface VideoModel {
     }
   }
 }
+
+internal fun admitsVideoModel_Sora2OrSora2ProOrSora220251006OrSora2Pro20251006OrSora220251208(`value`: JsonElement, json: Json): Boolean = admitsEnum(value, json, VideoModel.Sora2OrSora2ProOrSora220251006OrSora2Pro20251006OrSora220251208.serializer().descriptor)
