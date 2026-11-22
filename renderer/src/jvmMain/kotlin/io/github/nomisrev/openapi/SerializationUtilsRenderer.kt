@@ -11,7 +11,6 @@ import com.squareup.kotlinpoet.LambdaTypeName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
-import com.squareup.kotlinpoet.STAR
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.TypeVariableName
@@ -27,11 +26,10 @@ private val KSerializerType = ClassName("kotlinx.serialization", "KSerializer")
 private val SerialDescriptorType = ClassName("kotlinx.serialization.descriptors", "SerialDescriptor")
 private val DecoderType = ClassName("kotlinx.serialization.encoding", "Decoder")
 private val EncoderType = ClassName("kotlinx.serialization.encoding", "Encoder")
-private val KClassType = ClassName("kotlin.reflect", "KClass")
 private val PairType = ClassName("kotlin", "Pair")
 
 /** The file of the union serialization helpers, in the model package and in the api package when the client needs them. */
-internal const val SerializationUtilsFileName = "AttemptDeserialize"
+internal const val SerializationUtilsFileName = "SerializationSupport"
 
 /**
  * [discriminated]: the models have a discriminated hierarchy, whose cases need [TaggedCaseSerializerName].
@@ -243,69 +241,20 @@ private fun buildDeferredDescriptor(): FunSpec {
         .build()
 }
 
-private fun buildUnionSerializationException(): TypeSpec {
-    val payloadProp = PropertySpec.builder("payload", JsonElementType)
-        .initializer("payload")
-        .build()
-    val errorsProp = PropertySpec.builder(
-        "errors",
-        Map::class.asClassName().parameterizedBy(
-            KClassType.parameterizedBy(STAR),
-            IllegalArgumentException::class.asClassName()
-        )
-    )
-        .initializer("errors")
-        .build()
-
-    val errorsType = Map::class.asClassName().parameterizedBy(
-        KClassType.parameterizedBy(STAR),
-        IllegalArgumentException::class.asClassName()
-    )
-    return TypeSpec.classBuilder("UnionSerializationException")
+/** The error of a union no case of which admits the value: it says what the union expected, and holds the value. */
+private fun buildUnionSerializationException(): TypeSpec =
+    TypeSpec.classBuilder("UnionSerializationException")
+        .addKdoc("No case admits [payload]: it is not what the union [expected], such as `expected an object`.\n")
         .primaryConstructor(
             FunSpec.constructorBuilder()
-                .addModifiers(KModifier.PRIVATE)
                 .addParameter("payload", JsonElementType)
-                .addParameter("errors", errorsType)
-                .addParameter("message", String::class)
+                .addParameter("expected", String::class)
                 .build()
         )
         .superclass(SerializationExceptionType)
-        .addSuperclassConstructorParameter("message")
-        .addProperty(payloadProp)
-        .addProperty(errorsProp)
-        .addFunction(
-            FunSpec.constructorBuilder()
-                .addKdoc("No case decodes [payload]: [errors] are what each case tried threw.\n")
-                .addParameter("payload", JsonElementType)
-                .addParameter("errors", errorsType)
-                .callThisConstructor(
-                    CodeBlock.of("payload"),
-                    CodeBlock.of("errors"),
-                    CodeBlock.of(
-                        "%S + payload + %S + errors.entries.joinToString(%S) { it.key.toString() + %S + it.value.stackTraceToString() }",
-                        "Failed to deserialize Json: ",
-                        ".\nErrors:\n",
-                        "\n",
-                        " - failed to deserialize: ",
-                    ),
-                )
-                .build()
-        )
-        .addFunction(
-            FunSpec.constructorBuilder()
-                .addKdoc("No case admits [payload]: it is not what the union [expected], such as `expected an object`.\n")
-                .addParameter("payload", JsonElementType)
-                .addParameter("expected", String::class)
-                .callThisConstructor(
-                    CodeBlock.of("payload"),
-                    CodeBlock.of("emptyMap()"),
-                    CodeBlock.of("%S + payload + %S + expected", "Failed to deserialize Json: ", ": "),
-                )
-                .build()
-        )
+        .addSuperclassConstructorParameter("%S + payload + %S + expected", "Failed to deserialize Json: ", ": ")
+        .addProperty(PropertySpec.builder("payload", JsonElementType).initializer("payload").build())
         .build()
-}
 
 /**
  * `decodeCase`: decodes the case a union selected, once. An error of the case's serializer is thrown again with the

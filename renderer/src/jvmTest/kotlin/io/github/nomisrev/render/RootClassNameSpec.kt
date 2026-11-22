@@ -201,15 +201,15 @@ val rootClassNameSpec by testSuite {
                 { "type": "string" }, { "type": "integer" }
             ] } } }""",
         )
-        val union = union("Attempt Deserialize")
+        val union = union("Serialization Support")
         val withUnion = generate(union("Pet Store")).files.map { it.name }
-        assertTrue("AttemptDeserialize" in withUnion, "An inline union response needs the helpers: $withUnion")
+        assertTrue("SerializationSupport" in withUnion, "An inline union response needs the helpers: $withUnion")
         assertEquals(
-            "AttemptDeserializeApi" to listOf(
-                "The client class is generated as 'AttemptDeserializeApi': the union serialization helpers are " +
-                    "generated in the file 'AttemptDeserialize', which would be the same file."
+            "SerializationSupportApi" to listOf(
+                "The client class is generated as 'SerializationSupportApi': the union serialization helpers are " +
+                    "generated in the file 'SerializationSupport', which would be the same file."
             ),
-            rootOf("Attempt Deserialize", json = union),
+            rootOf("Serialization Support", json = union),
         )
         assertEquals(
             listOf(

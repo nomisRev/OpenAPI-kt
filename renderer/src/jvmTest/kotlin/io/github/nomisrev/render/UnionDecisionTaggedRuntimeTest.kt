@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
  * Runtime check for the `client/union-decision-tagged` golden, with the default `Json` and Ktor's `json()`: a union
  * with a discriminator whose tags do not each select one case is decided by the tag, then among the cases of that
  * tag, and among the cases without a tag for a value no tag selects. The selected case decodes the object once; a
- * value no case admits fails with a [UnionSerializationException] that says what was expected and tried no case.
+ * value no case admits fails with a [UnionSerializationException] that says what was expected.
  */
 class UnionDecisionTaggedRuntimeTest {
     private fun api(body: String) =
@@ -53,13 +53,12 @@ class UnionDecisionTaggedRuntimeTest {
         assertEquals(Json.parseToJsonElement(json), Json.parseToJsonElement(Json.encodeToString(serializer, expected)))
     }
 
-    /** No case admits [json]: the error says so, with the whole value and what was [expected], and tried no case. */
+    /** No case admits [json]: the error says so, with the whole value and what was [expected]. */
     private inline fun <reified T> assertNoCase(json: String, expected: String) {
         val error = assertFailsWith<UnionSerializationException> { decode<T>(json) }
         val message = error.message.orEmpty()
         assertTrue(message.endsWith(": $expected"), "Expected '$expected' in: $message")
         assertEquals(Json.parseToJsonElement(json), error.payload)
-        assertTrue(error.errors.isEmpty(), "Expected no case to be tried, but: ${error.errors}")
     }
 
     /** [json] is malformed for the case it selects: that case's own error, mentioning [text], not a union error. */

@@ -55,13 +55,12 @@ class UnionDecisionMapsRuntimeTest {
         assertEquals(Json.parseToJsonElement(json), Json.parseToJsonElement(Json.encodeToString(serializer, expected)))
     }
 
-    /** No case admits [json]: the error says so, with the whole value and what was [expected], and tried no case. */
+    /** No case admits [json]: the error says so, with the whole value and what was [expected]. */
     private inline fun <reified T> assertNoCase(json: String, expected: String) {
         val error = assertFailsWith<UnionSerializationException> { decode<T>(json) }
         val message = error.message.orEmpty()
         assertTrue(message.endsWith(": $expected"), "Expected '$expected' in: $message")
         assertEquals(Json.parseToJsonElement(json), error.payload)
-        assertTrue(error.errors.isEmpty(), "Expected no case to be tried, but: ${error.errors}")
     }
 
     /** [json] is malformed for the case it selects: that case's own error, mentioning [text], not a union error. */

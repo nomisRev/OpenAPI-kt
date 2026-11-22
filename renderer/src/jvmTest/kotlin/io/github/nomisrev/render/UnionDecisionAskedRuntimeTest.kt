@@ -96,7 +96,6 @@ class UnionDecisionAskedRuntimeTest {
     private inline fun <reified T> assertNoCase(json: String, expected: String) {
         val error = assertFailsWith<UnionSerializationException> { decode<T>(json) }
         assertTrue(error.message.orEmpty().endsWith(": $expected"), "Expected '$expected' in: ${error.message}")
-        assertTrue(error.errors.isEmpty(), "Expected no case to be tried, but: ${error.errors}")
     }
 
     /** No case admits [json]: the error is the selected case's own, mentioning [text]. */

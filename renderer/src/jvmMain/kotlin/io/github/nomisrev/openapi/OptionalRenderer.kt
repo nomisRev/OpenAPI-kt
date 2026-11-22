@@ -137,7 +137,7 @@ private fun ClassName.topLevelClassName(): ClassName = enclosingClassName()?.top
 
 /**
  * The support file of [packageName]: the tri-state `Optional` and its serializer. There is no runtime library, so it
- * is generated next to the models that use it, like `AttemptDeserialize.kt`.
+ * is generated next to the models that use it, like `SerializationSupport.kt`.
  *
  * ```kotlin
  * @Serializable(with = OptionalSerializer::class)

@@ -30,28 +30,6 @@ private val UnionPolymorphicKindType = ClassName("kotlinx.serialization.descript
 private val UnionBuildSerialDescriptorMember = MemberName("kotlinx.serialization.descriptors", "buildSerialDescriptor")
 private val UnionSerializationExceptionType = ClassName("kotlinx.serialization", "SerializationException")
 
-private const val OBJECT_WITH_ADDITIONAL_PROPERTIES_ALLOWED_PRIORITY = 200
-private const val OBJECT_WITHOUT_ADDITIONAL_PROPERTIES_BASE_PRIORITY = 100
-private const val OBJECT_WITHOUT_ADDITIONAL_PROPERTIES_MAX_PROPERTY_COUNT = 99
-private const val OBJECT_WITH_TYPED_ADDITIONAL_PROPERTIES_PRIORITY = 150
-private const val DISCRIMINATED_OBJECT_PRIORITY = 300
-private const val UNION_PRIORITY = 400
-private const val ENUM_PRIORITY = 500
-private const val COLLECTION_PRIORITY = 600
-private const val REFERENCE_PRIORITY = 700
-private const val PRIMITIVE_INT_PRIORITY = 800
-private const val PRIMITIVE_LONG_PRIORITY = 801
-private const val PRIMITIVE_FLOAT_PRIORITY = 802
-private const val PRIMITIVE_DOUBLE_PRIORITY = 803
-private const val PRIMITIVE_BOOLEAN_PRIORITY = 804
-private const val PRIMITIVE_UNIT_PRIORITY = 805
-private const val UUID_PRIORITY = 900
-private const val DATE_PRIORITY = 901
-private const val DATE_TIME_PRIORITY = 902
-private const val BYTE_ARRAY_PRIORITY = 903
-private const val STRING_PRIORITY = 1000
-private const val FREE_FORM_JSON_PRIORITY = 1100
-
 internal fun Model.Union.buildSerializerObject(
     config: RenderConfig,
     originalClassName: ClassName,
@@ -206,49 +184,6 @@ private fun buildSerializeFunction(
         .addParameter("value", className)
         .addCode(code)
         .build()
-}
-
-/**
- * The order of the cases that accept the same JSON kind: most specific
- * first, so an integer comes before a number, and an enum, `uuid`, `date` or `date-time` before a plain string.
- */
-internal fun Model.deserializationPriority(config: RenderConfig): Int = when (this) {
-    // A wrapper around a non-object schema is its bare value on the wire, so it is as specific as that value.
-    is Model.Object -> transparentWrappedValueOrNull()?.deserializationPriority(config) ?: when (val ap = additionalProperties) {
-        is Model.Object.AdditionalProperties.Allowed ->
-            if (ap.value) OBJECT_WITH_ADDITIONAL_PROPERTIES_ALLOWED_PRIORITY
-            else {
-                val propertyCountPriority = properties.size.coerceAtMost(
-                    OBJECT_WITHOUT_ADDITIONAL_PROPERTIES_MAX_PROPERTY_COUNT,
-                )
-                OBJECT_WITHOUT_ADDITIONAL_PROPERTIES_BASE_PRIORITY - propertyCountPriority
-            }
-        is Model.Object.AdditionalProperties.Schema -> OBJECT_WITH_TYPED_ADDITIONAL_PROPERTIES_PRIORITY
-    }
-    is Model.DiscriminatedObject -> DISCRIMINATED_OBJECT_PRIORITY
-    is Model.Union -> UNION_PRIORITY
-    is Model.Enum -> ENUM_PRIORITY
-    is Model.Collection -> COLLECTION_PRIORITY
-    // A map accepts any JSON object whose values match, like an object with only typed additional properties.
-    is Model.Dictionary -> OBJECT_WITH_TYPED_ADDITIONAL_PROPERTIES_PRIORITY
-    // A reference to a schema that is not an object or array is as specific as that schema; object and array
-    // references keep their place after inline objects and collections.
-    is Model.Reference -> config.resolve(this)
-        ?.takeIf { target -> target.jsonTokenKinds(config).none { it == JsonTokenKind.Array || it == JsonTokenKind.Object } }
-        ?.deserializationPriority(config)
-        ?: REFERENCE_PRIORITY
-    is Model.Primitive.Int -> PRIMITIVE_INT_PRIORITY
-    is Model.Primitive.Long -> PRIMITIVE_LONG_PRIORITY
-    is Model.Primitive.Float -> PRIMITIVE_FLOAT_PRIORITY
-    is Model.Primitive.Double -> PRIMITIVE_DOUBLE_PRIORITY
-    is Model.Primitive.Boolean -> PRIMITIVE_BOOLEAN_PRIORITY
-    is Model.Primitive.Unit -> PRIMITIVE_UNIT_PRIORITY
-    is Model.Uuid -> UUID_PRIORITY
-    is Model.Date -> DATE_PRIORITY
-    is Model.DateTime -> DATE_TIME_PRIORITY
-    is Model.ByteArray, is Model.RawResponse -> BYTE_ARRAY_PRIORITY
-    is Model.Primitive.String -> STRING_PRIORITY
-    is Model.FreeFormJson -> FREE_FORM_JSON_PRIORITY
 }
 
 internal fun caseSerializerCode(

@@ -41,6 +41,17 @@ val unionDecisionAskedSpec by testSuite {
         }
         assertEquals(emptyList(), trying)
     }
+
+    test("the union error holds no errors of cases that were tried, and the helpers are not named after the helper that tried them") {
+        val root = Path.of("src/jvmTest/resources/kotlinTestData")
+        val stale = Files.walk(root).use { files ->
+            files.filter { it.extension == "kt" }
+                .filter { file -> file.fileName.toString() == "AttemptDeserialize.kt" || file.readText().lineSequence().any { "val errors: Map<KClass" in it } }
+                .map { root.relativize(it).toString() }
+                .sorted().toList()
+        }
+        assertEquals(emptyList(), stale)
+    }
 }
 
 private val unionNames = listOf(

@@ -1,0 +1,54 @@
+package io.github.nomisrev.render.test.union.collection.and.primitive
+
+import kotlin.String
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.MissingFieldException
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+
+/**
+ * No case admits [payload]: it is not what the union [expected], such as `expected an object`.
+ */
+public class UnionSerializationException(
+  public val payload: JsonElement,
+  expected: String,
+) : SerializationException("Failed to deserialize Json: " + payload + ": " + expected)
+
+/**
+ * Decodes [value] as the [case] that [union] selected for it. An error of the case is thrown with the union and the case in its message, and the error as its cause; a missing field as it is.
+ */
+internal fun <T> Json.decodeCase(
+  union: String,
+  case: String,
+  serializer: DeserializationStrategy<T>,
+  `value`: JsonElement,
+): T {
+  try {
+    return decodeFromJsonElement(serializer, value)
+  } catch (e: MissingFieldException) {
+    throw e
+  } catch (e: SerializationException) {
+    throw SerializationException(union + ": its case " + case + " does not read the value: " + e.message, e)
+  }
+}
+
+public fun JsonObjectBuilder.putAll(jsonObject: JsonObject?) {
+  jsonObject.orEmpty().forEach { (key, value) -> put(key, value) }
+}
+
+public fun <Wrapped, Value> ValueClassSerializer(
+  unwrap: (Wrapped) -> Value,
+  wrap: (Value) -> Wrapped,
+  valueSerializer: KSerializer<Value>,
+): KSerializer<Wrapped> = object : KSerializer<Wrapped> {
+  override val descriptor: SerialDescriptor = valueSerializer.descriptor
+  override fun deserialize(decoder: Decoder): Wrapped = wrap(decoder.decodeSerializableValue(valueSerializer))
+  override fun serialize(encoder: Encoder, value: Wrapped) = encoder.encodeSerializableValue(valueSerializer, unwrap(value))
+}

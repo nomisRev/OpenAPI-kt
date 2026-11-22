@@ -8,16 +8,16 @@ import kotlin.test.assertFailsWith
 class TestBalloonDslTest {
     @Test
     fun renderGeneratedFilesRejectsDuplicateGeneratedFileKeys() {
-        val duplicateA = FileSpec.builder("io.github.nomisrev.render.test", "AttemptDeserialize")
+        val duplicateA = FileSpec.builder("io.github.nomisrev.render.test", "SerializationSupport")
             .build()
-        val duplicateB = FileSpec.builder("io.github.nomisrev.render.test", "AttemptDeserialize")
+        val duplicateB = FileSpec.builder("io.github.nomisrev.render.test", "SerializationSupport")
             .build()
 
         val error = assertFailsWith<IllegalStateException> {
             renderGeneratedFiles(listOf(duplicateA, duplicateB))
         }
 
-        assertContains(error.message.orEmpty(), "io.github.nomisrev.render.test.AttemptDeserialize.kt")
+        assertContains(error.message.orEmpty(), "io.github.nomisrev.render.test.SerializationSupport.kt")
     }
 
     @Test
