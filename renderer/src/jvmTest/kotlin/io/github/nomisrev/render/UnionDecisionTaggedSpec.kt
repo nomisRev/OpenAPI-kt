@@ -15,6 +15,7 @@ import io.github.nomisrev.openapi.render
  * - `Event`: two cases with one tag and the same shape: the first declared.
  * - `Grade`: the tag is an integer.
  * - `Run`: one case does not require the tag (GitHub's check runs): an object without it is that case.
+ * - `Slot`: a tag spelled `null`, which is the string `"null"` and not the JSON `null`.
  * - `FelineOrCanine`: no discriminator of its own, but its cases are the subtypes of one discriminated base: by the
  *   tag of the base, not by the optional keys of each (`issues/review-allof-oneof-anyof-2026-11-21.md`, 6).
  */
@@ -25,7 +26,7 @@ val unionDecisionTaggedSpec by testSuite {
     ) { apiTree, config -> apiTree.render(config) }
 }
 
-private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade", "Run", "FelineOrCanine")
+private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade", "Run", "FelineOrCanine", "Slot")
 
 private val unionDecisionTaggedPaths = unionNames.joinToString(",\n") { name ->
     $$"""
@@ -56,6 +57,9 @@ private val unionDecisionTaggedDocument = $$"""
               "Local": $${tagged(""""node", "local"""", """, "path"""", """, "path": { "type": "string" }""")},
               "Leaf": $${tagged(""""leaf"""", """, "name"""", """, "name": { "type": "string" }""")},
               "Node": $${union("anyOf", "type", "Remote", "Local", "Leaf")},
+              "Vacant": $${tagged(""""null", "vacant"""", """, "since"""", """, "since": { "type": "string" }""")},
+              "Unset": $${tagged(""""null", "unset"""", """, "reason"""", """, "reason": { "type": "string" }""")},
+              "Slot": $${union("anyOf", "type", "Vacant", "Unset")},
               "InputMessage": $${tagged(""""message"""", """, "role", "content"""", """,
                 "role": { "type": "string", "enum": ["user"] }, "content": { "type": "string" }""")},
               "OutputMessage": $${tagged(""""message"""", """, "role", "content"""", """,

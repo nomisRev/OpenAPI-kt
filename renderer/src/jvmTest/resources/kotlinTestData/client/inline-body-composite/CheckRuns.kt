@@ -26,6 +26,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -239,7 +240,7 @@ public class CheckRuns internal constructor(
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           return when {
             value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-            "status" in value -> when ((value["status"] as? JsonPrimitive)?.content) {
+            "status" in value -> when ((value["status"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
               "completed" -> json.decodeFromJsonElement(Completed.serializer(), value)
               "queued", "in_progress" -> json.decodeFromJsonElement(QueuedOrInProgress.serializer(), value)
               else -> throw UnionSerializationException(value, "expected 'status' to be one of [completed, queued, in_progress]")

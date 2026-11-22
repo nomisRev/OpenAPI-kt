@@ -23,6 +23,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -199,7 +200,7 @@ public data class CompoundFilter(
         val value = decoder.decodeSerializableValue(JsonElement.serializer())
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-        return when ((value["type"] as? JsonPrimitive)?.content) {
+        return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "eq", "ne", "gt", "gte", "lt", "lte" -> json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
           "and", "or" -> CaseCompoundFilter(json.decodeFromJsonElement(CompoundFilter.serializer(), value))
           else -> throw UnionSerializationException(value, "expected 'type' to be one of [eq, ne, gt, gte, lt, lte, and, or]")
@@ -234,7 +235,7 @@ internal fun admitsCompoundFilter(`value`: JsonElement, json: Json): Boolean = v
 
 internal fun admitsCompoundFilter_Filters(`value`: JsonElement, json: Json): Boolean {
   if (value !is JsonObject) return false
-  return when ((value["type"] as? JsonPrimitive)?.content) {
+  return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
     "eq", "ne", "gt", "gte", "lt", "lte" -> admitsCompoundFilter_Filters_ComparisonFilter(value, json)
     "and", "or" -> admitsCompoundFilter(value, json)
     else -> false

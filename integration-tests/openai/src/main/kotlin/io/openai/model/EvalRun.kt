@@ -25,6 +25,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -282,7 +283,7 @@ public data class EvalRun(
                 val value = decoder.decodeSerializableValue(JsonElement.serializer())
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-                return when ((value["role"] as? JsonPrimitive)?.content) {
+                return when ((value["role"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
                   "user", "assistant", "system", "developer" -> when {
                     "phase" in value -> json.decodeFromJsonElement(EasyInputMessage.serializer(), value)
                     else -> json.decodeFromJsonElement(EvalItem.serializer(), value)

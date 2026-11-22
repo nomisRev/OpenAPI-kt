@@ -16,6 +16,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -54,7 +55,7 @@ public sealed interface DiscriminatedEnumUnion {
       if (!((value is JsonPrimitive && value.isString) || value is JsonObject)) throw UnionSerializationException(value, "expected a string or an object")
       return when {
         value !is JsonObject -> json.decodeFromJsonElement(AscOrDesc.serializer(), value)
-        else -> when ((value["kind"] as? JsonPrimitive)?.content) {
+        else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "manual" -> json.decodeFromJsonElement(Manual.serializer(), value)
           else -> json.decodeFromJsonElement(AscOrDesc.serializer(), value)
         }

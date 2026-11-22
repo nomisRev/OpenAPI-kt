@@ -23,6 +23,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -341,7 +342,7 @@ public sealed interface Filters {
           val value = decoder.decodeSerializableValue(JsonElement.serializer())
           val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
           if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-          return when ((value["type"] as? JsonPrimitive)?.content) {
+          return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
             "eq", "ne", "gt", "gte", "lt", "lte" -> json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
             "and", "or" -> CaseCompoundFilter(json.decodeFromJsonElement(io.openai.model.CompoundFilter.serializer(), value))
             else -> throw UnionSerializationException(value, "expected 'type' to be one of [eq, ne, gt, gte, lt, lte, and, or]")
@@ -384,7 +385,7 @@ public sealed interface Filters {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-      return when ((value["type"] as? JsonPrimitive)?.content) {
+      return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "eq", "ne", "gt", "gte", "lt", "lte" -> json.decodeFromJsonElement(ComparisonFilter.serializer(), value)
         "and", "or" -> json.decodeFromJsonElement(CompoundFilter.serializer(), value)
         else -> throw UnionSerializationException(value, "expected 'type' to be one of [eq, ne, gt, gte, lt, lte, and, or]")
@@ -402,7 +403,7 @@ public sealed interface Filters {
 
 internal fun admitsFilters(`value`: JsonElement, json: Json): Boolean {
   if (value !is JsonObject) return false
-  return when ((value["type"] as? JsonPrimitive)?.content) {
+  return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
     "eq", "ne", "gt", "gte", "lt", "lte" -> admitsFilters_ComparisonFilter(value, json)
     "and", "or" -> admitsFilters_CompoundFilter(value, json)
     else -> false
@@ -438,7 +439,7 @@ internal fun admitsFilters_CompoundFilter(`value`: JsonElement, json: Json): Boo
 
 internal fun admitsFilters_CompoundFilter_Filters(`value`: JsonElement, json: Json): Boolean {
   if (value !is JsonObject) return false
-  return when ((value["type"] as? JsonPrimitive)?.content) {
+  return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
     "eq", "ne", "gt", "gte", "lt", "lte" -> admitsFilters_CompoundFilter_Filters_ComparisonFilter(value, json)
     "and", "or" -> admitsCompoundFilter(value, json)
     else -> false

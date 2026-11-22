@@ -1,5 +1,6 @@
 package io.github.nomisrev.render
 
+import io.github.nomisrev.render.test.client.union.decision.tagged.Slot
 import io.github.nomisrev.render.test.client.union.decision.tagged.Animal
 import io.github.nomisrev.render.test.client.union.decision.tagged.Api
 import io.github.nomisrev.render.test.client.union.decision.tagged.Event
@@ -83,6 +84,15 @@ class UnionDecisionTaggedRuntimeTest {
         assertDecodes<Node>("{\"type\":\"node\",\"path\":\"p\"}", local)
         assertDecodes<Node>("{\"type\":\"node\",\"remoteId\":\"r\"}", Node.Remote(Node.Remote.Type.Node, "r"))
         assertNoCase<Node>("{\"type\":\"node\"}", "expected one of the keys [remoteId, path]")
+    }
+
+    /** A tag spelled `null` is the string: the JSON `null` is no tag, though the content of both is `null`. */
+    @Test
+    fun theJsonNullIsNotTheTagSpelledNull(): Unit = runBlocking {
+        val vacant = Slot.Vacant(Slot.Vacant.Type.Null, "s")
+        assertEquals(vacant, api("{\"type\":\"null\",\"since\":\"s\"}").slots.get())
+        assertDecodes<Slot>("{\"type\":\"null\",\"since\":\"s\"}", vacant)
+        assertNoCase<Slot>("{\"type\":null,\"since\":\"s\"}", "expected 'type' to be one of [null, vacant, unset]")
     }
 
     @Test

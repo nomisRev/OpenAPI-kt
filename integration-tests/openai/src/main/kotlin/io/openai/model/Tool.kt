@@ -26,6 +26,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -956,7 +957,7 @@ public sealed interface Tool {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-      return when ((value["type"] as? JsonPrimitive)?.content) {
+      return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "function" -> json.decodeFromJsonElement(Function.serializer(), value)
         "file_search" -> json.decodeFromJsonElement(FileSearch.serializer(), value)
         "computer" -> json.decodeFromJsonElement(Computer.serializer(), value)
@@ -1000,7 +1001,7 @@ public sealed interface Tool {
 
 internal fun admitsTool(`value`: JsonElement, json: Json): Boolean {
   if (value !is JsonObject) return false
-  return when ((value["type"] as? JsonPrimitive)?.content) {
+  return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
     "function" -> admitsTool_Function(value, json)
     "file_search" -> admitsTool_FileSearch(value, json)
     "computer" -> admitsTool_Computer(value, json)

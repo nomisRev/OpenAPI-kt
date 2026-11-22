@@ -26,6 +26,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -1305,7 +1306,7 @@ public sealed interface InputItem {
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-          "type" in value -> when ((value["type"] as? JsonPrimitive)?.content) {
+          "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
             "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
               "user", "system", "developer" -> json.decodeFromJsonElement(InputMessage.serializer(), value)
               "assistant" -> json.decodeFromJsonElement(OutputMessage.serializer(), value)
@@ -1411,7 +1412,7 @@ public sealed interface InputItem {
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       return when {
         value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
-        "type" in value -> when ((value["type"] as? JsonPrimitive)?.content) {
+        "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "message" -> when {
             "role" in value -> when {
               "id" in value -> json.decodeFromJsonElement(Item.serializer(), value)
@@ -1460,7 +1461,7 @@ internal fun admitsInputItem_Message_Type(`value`: JsonElement, json: Json): Boo
 
 internal fun admitsInputItem_Item(`value`: JsonElement, json: Json): Boolean = when {
   value !is JsonObject -> false
-  "type" in value -> when ((value["type"] as? JsonPrimitive)?.content) {
+  "type" in value -> when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
     "message" -> when ((value["role"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
       "user", "system", "developer" -> admitsInputItem_Item_InputMessage(value, json)
       "assistant" -> admitsInputItem_Item_OutputMessage(value, json)

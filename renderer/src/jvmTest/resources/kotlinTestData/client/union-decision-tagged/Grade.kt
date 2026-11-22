@@ -18,6 +18,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -101,7 +102,7 @@ public sealed interface Grade {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-      return when ((value["level"] as? JsonPrimitive)?.content) {
+      return when ((value["level"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "1", "2" -> json.decodeFromJsonElement(Low.serializer(), value)
         "3" -> json.decodeFromJsonElement(`3`.serializer(), value)
         else -> throw UnionSerializationException(value, "expected 'level' to be one of [1, 2, 3]")

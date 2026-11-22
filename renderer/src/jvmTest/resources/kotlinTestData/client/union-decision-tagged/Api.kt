@@ -27,6 +27,8 @@ public class Api internal constructor(
 
   public val felineOrCanines: FelineOrCanines = FelineOrCanines(__client)
 
+  public val slots: Slots = Slots(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

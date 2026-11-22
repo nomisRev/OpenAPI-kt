@@ -1154,7 +1154,13 @@ private class DecisionRenderer(
         node.tags.forEach { [tag, decision] -> groups.getOrPut(decision) { mutableListOf() } += tag }
         val expected = at.expectedTag(node.property, node.tags.keys.joinToString(", ", "[", "]"))
         val tag =
-            if (at.isRoot && node.property == discriminator) CodeBlock.of("(%L[%S] as? %T)?.content", at.name, node.property, DecisionJsonPrimitiveType)
+            // The content of the JSON `null` is `null` too, which is no tag.
+            if (at.isRoot && node.property == discriminator) {
+                CodeBlock.of(
+                    "(%L[%S] as? %T)?.takeUnless { it is %T }?.content",
+                    at.name, node.property, DecisionJsonPrimitiveType, DecisionJsonNullType,
+                )
+            }
             else CodeBlock.of("(%L[%S] as? %T)?.takeIf { it.isString }?.content", at.name, node.property, DecisionJsonPrimitiveType)
         return CodeBlock.builder()
             .add("when (%L) {\n", tag)

@@ -68,6 +68,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
@@ -3147,7 +3148,7 @@ public class Users internal constructor(
                   val value = decoder.decodeSerializableValue(JsonElement.serializer())
                   val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                   if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-                  return when ((value["data_type"] as? JsonPrimitive)?.content) {
+                  return when ((value["data_type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
                     "text", "number", "date" -> json.decodeFromJsonElement(NameAndDataType.serializer(), value)
                     "single_select" -> json.decodeFromJsonElement(SingleSelect.serializer(), value)
                     "iteration" -> json.decodeFromJsonElement(Iteration.serializer(), value)

@@ -17,6 +17,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -67,7 +68,7 @@ public sealed interface Pet {
       val value = decoder.decodeSerializableValue(JsonElement.serializer())
       val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
-      return when ((value["petType"] as? JsonPrimitive)?.content) {
+      return when ((value["petType"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "cat" -> json.decodeFromJsonElement(Cat.serializer(), value)
         "dog" -> json.decodeFromJsonElement(Dog.serializer(), value)
         else -> json.decodeFromJsonElement(OtherPet.serializer(), value)

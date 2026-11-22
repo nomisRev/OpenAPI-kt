@@ -19,6 +19,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -53,7 +54,7 @@ public sealed interface Expr {
       if (!(value is JsonArray || value is JsonObject)) throw UnionSerializationException(value, "expected an array or an object")
       return when {
         value !is JsonObject -> CaseExprList(json.decodeFromJsonElement(ListSerializer(Expr.serializer()), value))
-        else -> when ((value["kind"] as? JsonPrimitive)?.content) {
+        else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "lit" -> json.decodeFromJsonElement(Lit.serializer(), value)
           else -> CaseExprList(json.decodeFromJsonElement(ListSerializer(Expr.serializer()), value))
         }
@@ -73,7 +74,7 @@ internal fun admitsExpr(`value`: JsonElement, json: Json): Boolean {
   if (!(value is JsonArray || value is JsonObject)) return false
   return when {
     value !is JsonObject -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
-    else -> when ((value["kind"] as? JsonPrimitive)?.content) {
+    else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
       "lit" -> admitsExpr_Lit(value, json)
       else -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
     }
