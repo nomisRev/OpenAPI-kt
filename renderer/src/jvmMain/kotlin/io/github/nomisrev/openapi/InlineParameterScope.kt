@@ -94,3 +94,25 @@ internal fun Route.Input.inlineParameterTypeName(
                 )
             }
         }
+
+/** The inline type of a path parameter of this type, which the class of the parameter's own step declares. */
+internal fun Model.inlinePathParameterTypeOrNull(): Model? =
+    nestedOrNull()?.takeIf { (it as? Model.ContextHolder)?.context?.head is NamingContext.Path }
+
+/** The class of the inline type of the path parameter [name], in this class of the parameter's own step. */
+internal fun ClassName.inlinePathParameterClassName(name: String): ClassName = nestedClass(name.toPascalCase())
+
+/**
+ * The type of the path parameter [name], as the navigation function to its step and every class below the step name
+ * it. Its inline type is declared in [stepClassName], the class of the parameter's own step, while the context of the
+ * type names it under the class of the last segment of the operation's path: the same class only when the parameter is
+ * the last segment.
+ */
+internal fun Model.pathParameterTypeName(config: RenderConfig, name: String, stepClassName: ClassName): TypeName {
+    val typeName = publicInputTypeName(config)
+    val inline = inlinePathParameterTypeOrNull() as? Model.ContextHolder ?: return typeName
+    return typeName.remapNestedClassName(
+        inline.context.toClassName(config),
+        stepClassName.inlinePathParameterClassName(name),
+    )
+}

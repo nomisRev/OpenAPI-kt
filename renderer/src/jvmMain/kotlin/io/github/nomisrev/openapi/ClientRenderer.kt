@@ -4,7 +4,6 @@ import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.TypeSpec
-import io.github.nomisrev.openapi.transformers.nestedOrNull
 
 fun ApiTree.generateClient(config: RenderConfig): List<FileSpec> =
     generateClientWithDiagnostics(config)
@@ -164,15 +163,14 @@ private fun PathNode.toTypeSpec(
     className: ClassName,
     parentAccumulatedParams: List<AccumulatedParam>,
 ): TypeSpec {
-    val currentAccumulatedParams = accumulatedParams(parentAccumulatedParams)
+    val currentAccumulatedParams = accumulatedParams(parentAccumulatedParams, className)
     val builder = TypeSpec.classBuilder(className.simpleName)
     builder.addClientConstructorAndState(config, currentAccumulatedParams)
     // An inline enum or object parameter of a composite is a type nested in the class of its own step
     // (`ArticlesPath.MediaTypeExtensionPath.MediaTypeExtension`): the navigation function takes it.
     (segment as? PathSegment.Parameter)?.let { param ->
-        param.model.nestedOrNull()
-            ?.takeIf { (it as? Model.ContextHolder)?.context?.head is NamingContext.Path }
-            ?.toInlineParameterTypeSpec(config, className, param.name.toPascalCase())
+        param.model.inlinePathParameterTypeOrNull()
+            ?.toInlineParameterTypeSpec(config, className, className.inlinePathParameterClassName(param.name).simpleName)
             ?.let(builder::addType)
     }
     val orderedOperations = operations.entries.sortedBy { it.key.value }

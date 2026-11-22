@@ -43,9 +43,11 @@ private val HeadersOfMember = MemberName("io.ktor.http", "headersOf")
 private val FormDataMember = MemberName("io.ktor.client.request.forms", "formData")
 private val FormUrlEncodeMember = MemberName("io.ktor.http", "formUrlEncode")
 
+/** A path parameter above a class, which stores it. [stepClassName] is the class of the parameter's own step. */
 internal data class AccumulatedParam(
     val name: String,
     val type: Model,
+    val stepClassName: ClassName,
     val storeAsString: Boolean = false,
 )
 
@@ -83,11 +85,16 @@ internal fun PathNode.collectHttpMethods(): Set<String> {
     return methods
 }
 
-internal fun PathNode.accumulatedParams(parentAccumulatedParams: List<AccumulatedParam>): List<AccumulatedParam> =
+/** The path parameters down to this node, whose class is [className]. */
+internal fun PathNode.accumulatedParams(
+    parentAccumulatedParams: List<AccumulatedParam>,
+    className: ClassName,
+): List<AccumulatedParam> =
     when (val segment = segment) {
         is PathSegment.OverloadedParameter -> parentAccumulatedParams + AccumulatedParam(
             name = segment.name,
             type = segment.type,
+            stepClassName = className,
             storeAsString = true,
         )
 
@@ -95,6 +102,7 @@ internal fun PathNode.accumulatedParams(parentAccumulatedParams: List<Accumulate
             parentAccumulatedParams + AccumulatedParam(
                 name = segment.name,
                 type = segment.model,
+                stepClassName = className,
             )
         }
 
@@ -110,7 +118,7 @@ internal fun TypeSpec.Builder.addClientConstructorAndState(
     accumulatedParams: List<AccumulatedParam>,
 ) {
     val accumulatedTypeNames = accumulatedParams.map { param ->
-        if (param.storeAsString) STRING else param.type.publicInputTypeName(config)
+        if (param.storeAsString) STRING else param.type.pathParameterTypeName(config, param.name, param.stepClassName)
     }
     addExperimentalUuidOptInIfNeeded(accumulatedTypeNames)
 
@@ -169,7 +177,7 @@ internal fun PathSegment.addConcreteNavigationMember(
         is PathSegment.Parameter ->
             builder.addConcreteParameterNavigationMember(
                 functionName = memberName,
-                parameters = listOf(name.toCamelCase() to model.publicInputTypeName(config)),
+                parameters = listOf(name.toCamelCase() to model.pathParameterTypeName(config, name, childClassName)),
                 childClassName = childClassName,
                 currentAccumulatedParams = currentAccumulatedParams,
             )
