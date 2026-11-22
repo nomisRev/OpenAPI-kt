@@ -277,7 +277,7 @@ are documents that show the cause; a document can show several.
 
 | Report | Document or generator | Docs |
 | --- | --- | ---: |
-| [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md) | Generator: every reference resolves by hand as a JSON Pointer | 26 |
+| [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md) | Generator: every reference resolves by hand as a JSON Pointer. Partly fixed in `c8679ea2` (resolved in place, `User.Address`): 5 compile, 2 fail to compile on other causes, 20 wait for targets inside `paths` and under `definitions` | 20 (was 26) |
 | [allof-property-ref-next-to-union-ref-rejected](allof-property-ref-next-to-union-ref-rejected.md) (new) | Generator: the document is valid and satisfiable (rebilly.com) | 1 |
 | [malformed-media-type-key-crash](malformed-media-type-key-crash.md) | Document; all but loket.nl readable | 12 |
 | [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) | 4 valid (stripe.com, notion.com), 6 undefined by the specification | 10 |

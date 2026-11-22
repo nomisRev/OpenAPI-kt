@@ -6,6 +6,26 @@
 **Impact:** 26 of 1,547 documents fail on it (21 as `Schema <pointer> not found in [...]`, 5 as `Reference #/... does not point to a component in #/components/<section>/`); 1 more (enode.io) contains such references but fails in parse first. Every census document that has a `$ref` other than `#/components/<section>/<name>` fails.
 **Source spec valid:** mixed — 25 valid (any JSON Pointer into the document is a legal reference target), 1 invalid (rumble.run points a schema `$ref` at a Response Object).
 
+## Decided and partly fixed on 2026-11-22 (`c8679ea2`)
+
+Decided by the project owner, replacing the hoisting preferred on 2026-11-16 and decisions 1 to 4 there: the document is not rewritten. A reference is transparent: it is what its target generates, where the target stands, and the same Kotlin type is used at the target and at every reference ("it reflects the actual document, and reusing a type the document explicitly shares is convenient from Kotlin").
+
+Done in `c8679ea2`: the pointer is walked through the typed model (`registry/JsonPointer.kt`), not through raw JSON. Primitive targets; targets inside a component schema that generate a class (`Office.address` is `User.Address`, a `Model.Reference` to the target's naming context, found by a discovery pass over the root component); parameters, responses and request bodies inside `paths` and components; recursion (the nexmo shape and a pointer to an ancestor); the diagnostics for a dangling pointer and a target of the wrong kind. Proved by `JsonPointerReferenceSpec` in typed (27 tests), `JsonPointerReferenceSpec` in the renderer (golden `client/json-pointer-reference`) and `JsonPointerReferenceRuntimeTest`.
+
+Of the 27 documents, run one by one with the change: 5 compile; 2 generate and fail to compile on other causes (vtex.local:Profile-System on `issues/property-name-equals-nested-class-name.md`, `{fieldName}`; linode.com on an import of `TaggedCaseSerializer` that is not generated, not reduced yet); 20 stop with the new message.
+
+Still to do, decided the same day:
+
+- A response body inside `paths` that generates a type (shape B1): when it is the target of a reference it becomes a body class of its own in the operation that has it (`Response.OkBody`, with `Ok(value: OkBody)`), and the reference uses `Users.Id.Get.Response.OkBody`; with one response it is `Users.Id.Get.Response`.
+- `definitions` / `$defs` (shape A2): a definition is a class nested in the schema that holds it, named after its key (`User.Address`), numbered when a property's class has that name; a definition nothing refers to generates nothing. The parser has to keep both keywords.
+
+Not decided, each stops with the full message:
+
+- A final target that is an inline `allOf` member or the item of a component that is a list: it generates no class of its own.
+- A schema inside a response or parameter component that generates a type (`#/components/responses/X/content/application~1json/schema`, 7 references in nexmo): every operation that uses the component declares its own class.
+
+Not verified: a pointer as a member of a tagged or discriminated union, as the `items` of a union case, and as a discriminator `mapping` value (`Union.kt`); a whole path item by pointer. Every use models its target again and each root once more per context; not measured on linode.com (323 references).
+
 ## Status on 2026-11-22
 
 Still reproduces: every reduced spec fails at typed with the messages below (run on 2026-11-22), and the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`) has 27 documents in the two message families. No fix was attempted; the prototype of 2026-11-16 was not merged and the five decisions listed there are not taken.
