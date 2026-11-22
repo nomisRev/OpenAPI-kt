@@ -23,6 +23,7 @@ import io.ktor.http.HttpStatusCode
 
 private val ContentTypeType = ClassName("io.ktor.http", "ContentType")
 private val HttpHeadersType = ClassName("io.ktor.http", "HttpHeaders")
+private val HttpMethodType = ClassName("io.ktor.http", "HttpMethod")
 private val MultiPartFormDataContentType =
     ClassName("io.ktor.client.request.forms", "MultiPartFormDataContent")
 private val ParametersType = ClassName("io.ktor.http", "Parameters")
@@ -48,8 +49,34 @@ internal data class AccumulatedParam(
     val storeAsString: Boolean = false,
 )
 
+/**
+ * The methods `io.ktor.client.request` has a function for (`client.get(...)`). Any other method, such as `TRACE`, is
+ * sent through the generic `client.request(...)` with the method set in the request ([requestMethodOverride]).
+ */
+private val MethodsWithRequestFunction: Set<HttpMethod> = setOf(
+    HttpMethod.Get,
+    HttpMethod.Post,
+    HttpMethod.Put,
+    HttpMethod.Delete,
+    HttpMethod.Patch,
+    HttpMethod.Head,
+    HttpMethod.Options,
+)
+
+/** The function of `io.ktor.client.request` that sends a request with this method. */
+internal fun HttpMethod.requestFunctionName(): String =
+    if (this in MethodsWithRequestFunction) value.lowercase() else "request"
+
+/** The method as `client.request(...)` has to set it, or null when [requestFunctionName] already implies it. */
+private fun HttpMethod.requestMethodOverride(): CodeBlock? =
+    when (this) {
+        in MethodsWithRequestFunction -> null
+        HttpMethod.Trace -> CodeBlock.of("%T.Trace", HttpMethodType)
+        else -> CodeBlock.of("%T(%S)", HttpMethodType, value)
+    }
+
 internal fun PathNode.collectHttpMethods(): Set<String> {
-    val methods = operations.keys.mapTo(mutableSetOf()) { it.value.lowercase() }
+    val methods = operations.keys.mapTo(mutableSetOf()) { it.requestFunctionName() }
     for (child in children) {
         methods.addAll(child.collectHttpMethods())
     }
@@ -321,6 +348,8 @@ internal fun Route.buildOperationBody(
 
 private data class OperationRequestInvocationContext(
     val httpMethodName: String,
+    /** Set as the request's method when [httpMethodName] is the generic `request`. */
+    val methodOverride: CodeBlock?,
     val pathLiteral: CodeBlock,
     val needsRequestConfig: Boolean,
     val bodyMayBeNull: Boolean,
@@ -343,9 +372,11 @@ private fun Route.operationRequestInvocationContext(
 ): OperationRequestInvocationContext =
     OperationRequestInvocationContext(
         client = ClientStateName,
-        httpMethodName = method.value.lowercase(),
+        httpMethodName = method.requestFunctionName(),
+        methodOverride = method.requestMethodOverride(),
         pathLiteral = pathLiteral(config),
-        needsRequestConfig = hasRequestConfig(includeBody) || contentType != null,
+        needsRequestConfig = hasRequestConfig(includeBody) || contentType != null ||
+            method.requestMethodOverride() != null,
         bodyMayBeNull = includeBody && when (selectedBody) {
             is Route.Body.OverloadedBody -> false
             is Route.Body.FormUrlEncoded,
@@ -388,6 +419,9 @@ private fun CodeBlock.Builder.addRequestInvocation(
         OperationRequestInvocationStyle.StatementOnly ->
             beginControlFlow("%L.%L(%L)", request.client, request.httpMethodName, request.pathLiteral)
     }
+
+    // Through `this`: an operation parameter named `method` is a closer name than the request builder's.
+    request.methodOverride?.let { addStatement("this.method = %L", it) }
 
     route.addRequestConfigCode(
         config = config,

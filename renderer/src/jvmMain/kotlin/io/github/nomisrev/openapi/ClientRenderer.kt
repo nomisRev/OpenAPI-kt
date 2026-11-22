@@ -52,7 +52,7 @@ internal fun ApiTree.generateClientFiles(config: RenderConfig): List<FileSpec> {
 
     generateServerType(config)?.let { rootFileBuilder.addType(it) }
 
-    for (method in operations.keys.mapTo(mutableSetOf()) { it.value.lowercase() }) {
+    for (method in operations.keys.mapTo(mutableSetOf()) { it.requestFunctionName() }) {
         rootFileBuilder.addImport("io.ktor.client.request", method)
     }
 

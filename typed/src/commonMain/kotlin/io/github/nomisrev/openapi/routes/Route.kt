@@ -44,7 +44,7 @@ suspend fun OpenAPI.toRoutes(): List<Route> =
             pathItem.delete?.let { toRoute(path, HttpMethod.Delete, it.withParams(pathParams)) },
             pathItem.head?.let { toRoute(path, HttpMethod.Head, it.withParams(pathParams)) },
             pathItem.options?.let { toRoute(path, HttpMethod.Options, it.withParams(pathParams)) },
-            pathItem.trace?.let { toRoute(path, HttpMethod("Trace"), it.withParams(pathParams)) },
+            pathItem.trace?.let { toRoute(path, HttpMethod.Trace, it.withParams(pathParams)) },
             pathItem.patch?.let { toRoute(path, HttpMethod.Patch, it.withParams(pathParams)) },
         )
     }.flatMap { route ->
