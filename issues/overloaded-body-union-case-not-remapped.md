@@ -2,7 +2,7 @@
 
 Found 2026-11-22 (census `exploration/build/census-2026-11-22-exact`, at `5e51e36d`).
 
-**Status:** open
+**Status:** fixed in `4a435e0a`: `directOverloadedBodyCandidateOrNull` registers the remap for a union case too. Proved by `OverloadedUnionBodySpec` (golden `client/overloaded-union-body`) and `OverloadedUnionBodyRuntimeTest`; nexmo.com:messages-olympus compiles (re-checked with `--filter`). Left open: a discriminated object as a case of an overloaded body has neither a declaration nor a remap, and was not tested.
 
 Stage: compile. 1 of 1,547 documents (nexmo.com:messages-olympus); all 8 of its errors are this. An inline `oneOf` body gets one `invoke` overload per case. A case that is an inline object is declared in the operation class and referenced there. A case that is itself an inline union is declared in the same place, but the overload still names it by its context name under `Body`, which does not exist. The source document is valid. `issues/route-inline-type-owner-class-mismatch.md` (open) lists messages-olympus under `unresolved reference 'Root'` and attributes it to the path `/`; for this document that is the wrong cause.
 
