@@ -329,6 +329,12 @@ none mentions the helper, and none decodes in a `try`.
 
 `SerializerSpec` in `typed` has a helper of the same name of its own, which is no generated code.
 
+## Decided on 2026-11-22, after the leftovers
+
+- The reversal of optimade (`Pet[] | object[]`, an array with a malformed pet is an array of any object) stays: one
+  rule for arrays and for objects, and the schema admits the value.
+- The error of a failing case is the case's own, with the union suppressed in it (see "the smaller fixes").
+
 ## The leftovers (2026-11-22, `851fc673`)
 
 Decided after slice 4: `UnionSerializationException.errors`, which was always empty, and the constructor that filled
@@ -426,6 +432,11 @@ Each with a failing runtime test first, in its own commit; the integration clien
   `SerializationException`, not a `UnionSerializationException`. A `MissingFieldException` is thrown as it is: the
   decoder of the enclosing value adds the path of the value to it (`... at path: $.assigning_team`), which a new
   exception would lose, and it has no public constructor that takes a message.
+  Changed 2026-11-22: the case's error is thrown itself, with its type and its message, and the union and the case are
+  a `UnionCaseFailure(union, case)` suppressed in it (`error.suppressedExceptions`, and `Suppressed: … Stage was read
+  as its case CaseDraft` in a stack trace). The original exceptions of kotlinx.serialization are preferred to one of
+  our own, and the case's path starts at the value of the union, so the union is still said. A missing field is no
+  exception to it any more. Proof: `UnionDecisionAskedRuntimeTest`.
 - **A tag no case has, next to one case without a tag, is no case** (`a925805f`). It selected the case without a tag,
   which refused the object with kotlinx.serialization's error (an unknown key). That case is asked whether it admits
   the object; when it does not, the union says `expected 'type' to be one of [crate]`. An object without the property
