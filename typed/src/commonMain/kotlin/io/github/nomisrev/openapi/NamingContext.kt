@@ -58,6 +58,18 @@ data class NamingContext(val head: Head, val nested: List<Nested>) {
     @SerialName("AdditionalProperties")
     data object AdditionalProperties : Nested
 
+    /**
+     * A schema under `definitions` or `$defs` of the schema that is named so far, which a `$ref` that is a JSON Pointer
+     * refers to (`#/components/schemas/User/definitions/address`): a type that schema declares, like the type of a
+     * property.
+     *
+     * @property name the key of the definition, with a number after it when a property of the schema, or another
+     * definition, already declares a type of that name (`address2`).
+     */
+    @Serializable
+    @SerialName("Definition")
+    data class Definition(val name: String) : Nested
+
     @Serializable
     @SerialName("RouteParam")
     data class RouteParam(val name: String) : Nested
@@ -69,6 +81,21 @@ data class NamingContext(val head: Head, val nested: List<Nested>) {
     @Serializable
     @SerialName("Response")
     data object Response : Nested
+
+    /**
+     * The body of one response of an operation that a `$ref` that is a JSON Pointer leads into
+     * (`#/paths/~1users/get/responses/200/content/application~1json/schema`, or a schema below it). It stands where
+     * [Response] stands for any other body: every response of an operation has that one name, which does not say
+     * which body a reference means.
+     *
+     * @property status the key of the response: `200`, `4XX` or `default`.
+     * @property mediaType the key of the content, as it is written.
+     * @property isTarget whether a reference points to the body itself, and not only to a schema inside it: the
+     * operation then declares the body as a type of its own, never as a case of its result.
+     */
+    @Serializable
+    @SerialName("ResponseBody")
+    data class ResponseBody(val status: String, val mediaType: String, val isTarget: Boolean) : Nested
 }
 
 private object HttpMethodSerializer : KSerializer<HttpMethod> {

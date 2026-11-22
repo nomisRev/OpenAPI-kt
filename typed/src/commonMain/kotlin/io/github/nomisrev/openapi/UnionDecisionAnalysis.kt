@@ -73,6 +73,7 @@ fun ApiTree.unions(): List<Model.Union> {
             is Model.Object -> {
                 properties.values.forEach { it.model.collect() }
                 (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.collect()
+                definitions.forEach { it.collect() }
             }
             is Model.Collection -> inner.collect()
             is Model.Dictionary -> inner.collect()
@@ -277,6 +278,7 @@ private fun Model.Object.withDecisions(analysis: UnionAnalysis): Model.Object = 
             Model.Object.AdditionalProperties.Schema(additional.value.withDecisions(analysis))
         is Model.Object.AdditionalProperties.Allowed -> additional
     },
+    definitions = definitions.map { it.withDecisions(analysis) },
 )
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1266,7 +1268,9 @@ private fun NamingContext.Nested.text(): String = when (this) {
     is NamingContext.UnionCase -> value
     is NamingContext.DiscriminatedObjectCase -> discriminator
     NamingContext.AdditionalProperties -> "additionalProperties"
+    is NamingContext.Definition -> name
     is NamingContext.RouteParam -> name
     NamingContext.RouteBody -> "body"
     NamingContext.Response -> "response"
+    is NamingContext.ResponseBody -> "response"
 }

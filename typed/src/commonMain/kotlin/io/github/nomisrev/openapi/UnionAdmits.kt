@@ -36,6 +36,7 @@ fun ApiTree.checkedModels(): Set<NamingContext> {
                 checked += context
                 properties.values.forEach { it.model.collect() }
                 (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.collect()
+                definitions.forEach { it.collect() }
             }
             is Model.Enum -> checked += context
             is Model.Union -> if (visited.add(this)) {

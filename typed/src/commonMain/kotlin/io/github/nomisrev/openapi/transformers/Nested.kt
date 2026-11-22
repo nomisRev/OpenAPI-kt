@@ -62,6 +62,7 @@ private fun Model.addNames() {
                 context.addIfReference()
                 properties.forEach { [_, prop] -> prop.model.addNames() }
                 (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.addNames()
+                definitions.forEach { it.addNames() }
             }
 
             is Model.Reference -> context.addIfReference()

@@ -415,7 +415,7 @@ private fun buildSealedResponseCaseTypeSpec(
         )
     } else {
         val hasMultipleContentTypes = returnType.types.size > 1
-        if (model.isRouteInlineModel() && !hasMultipleContentTypes) {
+        if (model.isInlineResponseCase() && !hasMultipleContentTypes) {
             val caseTypeSpec = buildInlineResponseCaseTypeSpec(
                 model = model,
                 config = config,
@@ -669,7 +669,7 @@ private fun buildMultiContentTypeResponseCaseTypeSpec(
     inlineModelScope: OperationInlineModelScope,
 ): SealedResponseCaseRendering {
     val caseName = statusCode.toCaseName()
-    val directInlineCase = if (model.isRouteInlineModel()) {
+    val directInlineCase = if (model.isInlineResponseCase()) {
         buildInlineResponseCaseTypeSpec(
             model = model,
             config = config,
@@ -743,7 +743,7 @@ private fun buildSharedResponseCaseTypeSpec(
     val firstSuperinterface = requireNotNull(superinterfaces.firstOrNull()) {
         "Shared response cases require at least one success interface"
     }
-    val directInlineCase = if (model.isRouteInlineModel()) {
+    val directInlineCase = if (model.isInlineResponseCase()) {
         buildInlineResponseCaseTypeSpec(
             model = model,
             config = config,

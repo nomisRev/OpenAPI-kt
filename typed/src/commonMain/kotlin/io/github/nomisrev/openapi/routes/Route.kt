@@ -90,13 +90,35 @@ private fun PathItem.resolve(path: String, document: OpenAPI): PathItem {
 private fun Operation.withParams(pathParams: List<ReferenceOr<io.github.nomisrev.openapi.parser.Parameter>>): Operation =
     copy(parameters = pathParams + parameters)
 
+/**
+ * The segments the operation [method] of [path] is named by ([NamingContext.Path]), as its route has them before a
+ * path parameter that is an enum is expanded, or `null` when the path has no such operation. The target of a `$ref`
+ * that is a JSON Pointer into the operation is named by them.
+ */
+context(ctx: Registry)
+internal suspend fun OpenAPI.operationSegments(path: String, method: HttpMethod): List<PathSegment>? {
+    val pathItem = paths.paths[path]?.resolve(path, this) ?: return null
+    val operation = when (method) {
+        HttpMethod.Get -> pathItem.get
+        HttpMethod.Put -> pathItem.put
+        HttpMethod.Post -> pathItem.post
+        HttpMethod.Delete -> pathItem.delete
+        HttpMethod.Head -> pathItem.head
+        HttpMethod.Options -> pathItem.options
+        HttpMethod.Trace -> pathItem.trace
+        HttpMethod.Patch -> pathItem.patch
+        else -> null
+    } ?: return null
+    return pathSegments(path, resolveParameters(path, method, operation.withParams(pathItem.parameters)).inputs)
+}
+
+private fun pathSegments(path: String, params: List<Route.Input>): List<PathSegment> =
+    parsePathSegments(path, params.filter { it.input == Parameter.Input.Path }.associate { it.name to it.type })
+
 context(ctx: Registry)
 private suspend fun toRoute(path: String, method: HttpMethod, operation: Operation): Route {
     val [params, ignoredParameters] = resolveParameters(path, method, operation)
-    val pathParamTypes = params
-        .filter { it.input == Parameter.Input.Path }
-        .associate { it.name to it.type }
-    val segments = parsePathSegments(path, pathParamTypes)
+    val segments = pathSegments(path, params)
 
     return Route(
         summary = operation.summary,

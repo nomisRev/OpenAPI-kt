@@ -369,10 +369,18 @@ sealed interface Model {
          * declared by it ([Union.inline]), not by this case. Empty for any other object.
          */
         val inherited: Set<String> = emptySet(),
+        /**
+         * The schemas under `definitions` and `$defs` of this object's schema that a `$ref` that is a JSON Pointer
+         * refers to, and that declare a type: types of this object ([NamingContext.Definition]), like the inline types
+         * of its properties, which no property has. A definition without a reference is not here, nor is one that is a
+         * primitive.
+         */
+        val definitions: List<Model> = emptyList(),
     ) : Model, ContextHolder {
         val inline: Set<Model> =
             properties.mapNotNullTo(mutableSetOf()) { [name, prop] -> prop.model.takeIf { name !in inherited }?.nestedOrNull() } +
-                    setOfNotNull((additionalProperties as? AdditionalProperties.Schema)?.value?.nestedOrNull())
+                    setOfNotNull((additionalProperties as? AdditionalProperties.Schema)?.value?.nestedOrNull()) +
+                    definitions.mapNotNull { it.nestedOrNull() }
 
         /** The inline types of the [inherited] properties, which the union declares. */
         val inheritedInline: Set<Model>

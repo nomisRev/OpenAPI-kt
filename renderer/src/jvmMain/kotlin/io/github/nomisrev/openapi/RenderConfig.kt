@@ -1,5 +1,6 @@
 package io.github.nomisrev.openapi
 
+import com.squareup.kotlinpoet.ClassName
 import io.github.nomisrev.openapi.registry.DefaultDiscriminatorValueExtensions
 import io.github.nomisrev.openapi.registry.declaredAt
 import io.ktor.http.HttpMethod
@@ -58,6 +59,13 @@ data class RenderConfig(
      * equal are one class, which has the check when any of them is checked. Filled with [checkedModels].
      */
     val checkedClassNames: Set<String> = emptySet(),
+    /**
+     * The class of each response body of the rendered [ApiTree] that a `$ref` that is a JSON Pointer leads into, by the
+     * context of that body (a path, a method and a [NamingContext.ResponseBody]): where its operation declares it,
+     * which depends on the responses of the operation. A reference to the body, or to a type inside it, is that class.
+     * [generateModels] and [generateClient] fill it when it is empty ([withResponseBodyClassNames]).
+     */
+    val responseBodyClassNames: Map<NamingContext, ClassName> = emptyMap(),
 )
 
 enum class KmpTarget {
@@ -71,7 +79,7 @@ enum class KmpTarget {
  */
 internal fun RenderConfig.withResolvedNames(tree: ApiTree): RenderConfig =
     withModelClassNames(tree.models).withOptionalTypeName(tree).withNamedModels(tree.models).withPathClassNames(tree)
-        .withCheckedModels(tree)
+        .withResponseBodyClassNames(tree).withCheckedModels(tree)
 
 internal fun RenderConfig.withCheckedModels(tree: ApiTree): RenderConfig =
     if (checkedModels.isNotEmpty()) this
@@ -93,7 +101,8 @@ internal fun RenderConfig.withNamedModels(models: List<Model>): RenderConfig =
 /**
  * The named model [reference] points at, or `null` when it is not part of the rendered tree. A reference to a type a
  * schema declares inside (`User.Address`, the target of a `$ref` that is a JSON Pointer into `User`) is that type, as
- * the model of its schema holds it.
+ * the model of its schema holds it; one to a type inside the body of a response of an operation is that type, as the
+ * model of that body holds it.
  */
 internal fun RenderConfig.resolve(reference: Model.Reference): Model? =
     namedModels[reference.context]
@@ -102,8 +111,11 @@ internal fun RenderConfig.resolve(reference: Model.Reference): Model? =
                 (context.head as? NamingContext.Reference)?.name == name && context.nested == reference.context.nested
             }?.value
         }
-        ?: reference.context.takeIf { it.nested.isNotEmpty() }
-            ?.let { context -> namedModels[NamingContext(context.head, emptyList())]?.declaredAt(context) }
+        ?: reference.context.takeIf { it.nested.isNotEmpty() }?.let { context ->
+            // The types of a schema are named under the schema, those of a response body under that body.
+            val root = if (context.head is NamingContext.Path) context.nested.take(1) else emptyList()
+            namedModels[NamingContext(context.head, root)]?.declaredAt(context)
+        }
 
 internal fun RenderConfig.withPathClassNames(tree: ApiTree): RenderConfig =
     if (pathClassNames.isNotEmpty()) this

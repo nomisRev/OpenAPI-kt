@@ -58,7 +58,8 @@ fun Model.toTypeName(config: RenderConfig): TypeName = when (this) {
         is Model.Primitive.Long -> LONG
         is Model.Primitive.String -> STRING
         is Model.Primitive.Unit -> UNIT
-        is Model.Reference -> context.toClassName(config)
+        // A reference into the body of a response of an operation has the type that operation declares, or none.
+        is Model.Reference -> context.responseBodyClassName(config) ?: context.toClassName(config)
         is Model.Union -> context.toClassName(config)
         is Model.Uuid -> UuidType
     }.copy(nullable = isNullable)
@@ -74,6 +75,10 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
         }
 
         is NamingContext.Path -> {
+            // A type of a response body that a reference leads into stands where its operation declares that body.
+            if (nested.firstOrNull() is NamingContext.ResponseBody && NamingContext(root, nested.take(1)) in config.responseBodyClassNames) {
+                return requireNotNull(responseBodyClassName(config))
+            }
             val segmentNames = root.segments.flatMap(PathSegment::toSteps).map { it.segment.routeSegmentSimpleName() }
             // The classes the nodes of this operation really have, when one of them is renamed among its siblings.
             val nodeNames = config.pathClassNames[root.segments.pathClassKey() to root.method.value]
@@ -88,12 +93,14 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
                         simpleNames.add("Body")
                     }
 
-                    NamingContext.Response -> {
+                    NamingContext.Response,
+                    is NamingContext.ResponseBody -> {
                         simpleNames.add(methodName)
                         simpleNames.add("Response")
                     }
 
                     NamingContext.AdditionalProperties,
+                    is NamingContext.Definition,
                     is NamingContext.DiscriminatedObjectCase,
                     is NamingContext.ObjectProperty,
                     is NamingContext.RouteParam,
@@ -104,15 +111,17 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
         }
     }
 
-private fun NamingContext.Nested.toSimpleName(): String =
+internal fun NamingContext.Nested.toSimpleName(): String =
     when (this) {
         is NamingContext.ObjectProperty -> name.toPascalCase()
         is NamingContext.UnionCase -> value.toPascalCase()
         is NamingContext.DiscriminatedObjectCase -> discriminator.toPascalCase()
         NamingContext.AdditionalProperties -> "AdditionalProperties"
+        is NamingContext.Definition -> name.toPascalCase()
         is NamingContext.RouteParam -> name.toPascalCase()
         NamingContext.RouteBody -> "Body"
         NamingContext.Response -> "Response"
+        is NamingContext.ResponseBody -> "Response"
     }
 
 internal fun String.toPackageName(): String =

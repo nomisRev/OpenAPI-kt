@@ -115,7 +115,8 @@ internal fun ApiTree.modelsNeedAdmitsSupport(config: RenderConfig): Boolean {
     fun Model.asks(): Boolean = when (this) {
         is Model.Union -> seen.add(this) && (decision?.isExact == false || cases.any { it.model.asks() })
         is Model.Object -> seen.add(this) && (properties.values.any { it.model.asks() } ||
-            (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.asks() == true)
+            (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.asks() == true ||
+            definitions.any { it.asks() })
         is Model.Collection -> inner.asks()
         is Model.Dictionary -> inner.asks()
         is Model.DiscriminatedObject -> seen.add(this) && subtypes.any { it.asks() }
@@ -169,7 +170,8 @@ private fun Model.requiresSerializationUtils(): Boolean = when (this) {
     is Model.Object ->
         additionalProperties != Model.Object.AdditionalProperties.Allowed(false) ||
                 properties.values.any { it.model.requiresSerializationUtils() } ||
-                ((additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.requiresSerializationUtils() == true)
+                ((additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.requiresSerializationUtils() == true) ||
+                definitions.any { it.requiresSerializationUtils() }
     is Model.Union ->
         dispatch !is UnionDispatch.NativeDiscriminator || cases.any { it.model.requiresSerializationUtils() }
 }

@@ -51,6 +51,10 @@ internal class OperationInlineModelScope(
             is Model.Uuid -> remap(model.toTypeName(config))
         }
 
+    /** The class the operation declares for the inline element of a response that is a list or a map, if it has one. */
+    fun responseElementClassName(model: Model): ClassName? =
+        model.collectionElementOrNull()?.let { element -> responseCollectionTypeRemaps[element.key] } as? ClassName
+
     fun externalTypeNames(): Map<ClassName, TypeName> = typeRemaps
 
     fun methodTypeSpecs(config: RenderConfig): List<TypeSpec> =

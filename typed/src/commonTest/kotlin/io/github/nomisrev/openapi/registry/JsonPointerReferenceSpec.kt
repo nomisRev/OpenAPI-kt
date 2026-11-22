@@ -23,6 +23,11 @@ import kotlin.test.assertIs
  * - A target inside a component schema that generates a type (an object, an enum, a union) is that type: the
  *   reference is a [Model.Reference] to the context the target has in its component (`User.Address`), so nothing is
  *   declared a second time.
+ * - A target inside the body of a response of an operation (`paths`) that generates a type is that type too: the body
+ *   is named by a [NamingContext.ResponseBody], which says which response it is, and the reference is a
+ *   [Model.Reference] to that name. An operation no reference leads into is modelled as before.
+ * - A target under `definitions` or `$defs` is a type of the object that holds it ([Model.Object.definitions]), named
+ *   after its key ([NamingContext.Definition]); a definition nothing refers to is not modelled.
  * - A parameter, a response or a request body inside `paths` or a component is used as if it was written in place.
  * - A pointer that does not resolve, or resolves to another kind of object, fails naming the reference, where the
  *   `$ref` stands and what is there.
@@ -229,6 +234,193 @@ val JsonPointerReferenceSpec by testSuite {
         }
     }
 
+    // Slice 4: a schema inside the body of a response of an operation (`paths`) that generates a type.
+
+    test("B1: a pointer to the body of the one response of an operation is a reference to that body") {
+        val resolved = resolve(
+            $$""""/users/{id}": { "get": { "responses": { "200": $${json(Person)} } } },
+            "/me": { "get": { "responses": { "200": $${json(ref("$UsersGet/responses/200/content/application~1json/schema"))} } } }""",
+            schemas(holderOf("#/paths/~1users~1%7Bid%7D/get/responses/200/content/application~1json/schema")),
+            "Holder",
+        )
+        val users = resolved.route("/users/{id}")
+        val target = assertIs<Model.Object>(users.response(HttpStatusCode.OK))
+        assertEquals(users.bodyContext("200", isTarget = true), target.context)
+        assertEquals(target.asReference(), resolved.route("/me").response(HttpStatusCode.OK))
+        assertEquals(target.asReference(), resolved.use())
+    }
+
+    test("B1: a pointer to a body of an operation with several responses is a reference to that body, of its status") {
+        val body = "content/application~1json/schema"
+        val resolved = resolve(
+            $$""""/users/{id}": { "get": { "responses": { "200": $${json(Person)}, "404": $${json(Problem)}, "4XX": $${json(Problem)}, "default": $${json(Problem)} } } },
+            "/me": { "get": { "responses": {
+              "200": $${json(ref("$UsersGet/responses/200/$body"))},
+              "404": $${json(ref("$UsersGet/responses/4XX/$body"))},
+              "default": $${json(ref("$UsersGet/responses/default/$body"))}
+            } } }""",
+        )
+        val users = resolved.route("/users/{id}")
+        val me = resolved.route("/me")
+        val ok = assertIs<Model.Object>(users.response(HttpStatusCode.OK))
+        assertEquals(users.bodyContext("200", isTarget = true), ok.context)
+        assertEquals(ok.asReference(), me.response(HttpStatusCode.OK))
+        val range = assertIs<Model.Object>(users.returns.responseRanges.values.single().types.values.single())
+        assertEquals(users.bodyContext("4XX", isTarget = true), range.context)
+        assertEquals(range.asReference(), me.response(HttpStatusCode.NotFound))
+        val default = assertIs<Model.Object>(requireNotNull(users.returns.default).types.values.single())
+        assertEquals(users.bodyContext("default", isTarget = true), default.context)
+        assertEquals(default.asReference(), requireNotNull(me.returns.default).types.values.single())
+        // The body of `404` is not pointed to: it is named as every body was.
+        assertEquals(users.unsharedContext(), assertIs<Model.Object>(users.response(HttpStatusCode.NotFound)).context)
+    }
+
+    test("B1: a pointer below the body of a response is a reference to the type the body declares for it") {
+        val schema = "$UsersGet/responses/200/content/application~1json/schema"
+        val person = """{ "allOf": [
+          { "type": "object", "properties": {
+            "company": { "type": "object", "properties": { "name": { "type": "string" } } },
+            "tags": { "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" } } } }
+          } },
+          { "type": "object", "properties": { "office": { "type": "object", "properties": { "floor": { "type": "integer" } } } } }
+        ] }"""
+        val uses = """{ "type": "object", "properties": {
+          "company": ${ref("$schema/allOf/0/properties/company")},
+          "tag": ${ref("$schema/allOf/0/properties/tags/items")},
+          "tags": ${ref("$schema/allOf/0/properties/tags")},
+          "office": ${ref("$schema/allOf/1/properties/office")}
+        } }"""
+        val resolved = resolve(
+            """"/users/{id}": { "get": { "responses": { "200": ${json(person)}, "404": ${json(Problem)} } } },
+            "/uses": { "get": { "responses": { "200": ${json(uses)} } } }""",
+        )
+        val users = resolved.route("/users/{id}")
+        val body = assertIs<Model.Object>(users.response(HttpStatusCode.OK))
+        // No reference points to the body itself.
+        val context = users.bodyContext("200", isTarget = false)
+        assertEquals(context, body.context)
+        val used = resolved.route("/uses").response(HttpStatusCode.OK)
+        val company = assertIs<Model.Object>(body.property("company"))
+        assertEquals(context.nest(NamingContext.ObjectProperty("company")), company.context)
+        assertEquals(company.asReference(), used.property("company"))
+        val tags = assertIs<Model.Collection>(body.property("tags"))
+        assertEquals(context.nest(NamingContext.ObjectProperty("tags")), assertIs<Model.Object>(tags.inner).context)
+        assertEquals(tags.inner.asReference(), used.property("tag"))
+        assertEquals(tags.copy(inner = tags.inner.asReference()), used.property("tags"))
+        assertEquals(assertIs<Model.Object>(body.property("office")).asReference(), used.property("office"))
+    }
+
+    test("B1: a pointer to a body that is a list of objects, and to its items, refers to the type of the item") {
+        val schema = "#/paths/~1tags/get/responses/200/content/application~1json/schema"
+        val tagList = """{ "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" } } } }"""
+        val resolved = resolve(
+            """"/tags": { "get": { "responses": { "200": ${json(tagList)} } } },
+            "/all": { "get": { "responses": { "200": ${json(ref(schema))} } } },
+            "/first": { "get": { "responses": { "200": ${json(ref("$schema/items"))} } } }""",
+        )
+        val tags = resolved.route("/tags")
+        val list = assertIs<Model.Collection>(tags.response(HttpStatusCode.OK))
+        val item = assertIs<Model.Object>(list.inner)
+        assertEquals(tags.bodyContext("200", isTarget = true), item.context)
+        assertEquals(list.copy(inner = item.asReference()), resolved.route("/all").response(HttpStatusCode.OK))
+        assertEquals(item.asReference(), resolved.route("/first").response(HttpStatusCode.OK))
+    }
+
+    test("B1: an operation no reference points into is modelled as it was") {
+        val users = """"/users/{id}": { "get": { "responses": { "200": ${json(Person)}, "404": ${json(Problem)} } } }"""
+        val teams = """"/teams": { "get": { "responses": { "200": ${json(Person)}, "404": ${json(Problem)} } } }"""
+        val me = """"/me": { "get": { "responses": { "200": ${json(ref("#/paths/~1teams/get/responses/200/content/application~1json/schema"))} } } }"""
+        val route = resolve("$users, $teams, $me").route("/users/{id}")
+        assertEquals(resolve(users).route("/users/{id}"), route)
+        assertEquals(route.unsharedContext(), assertIs<Model.Object>(route.response(HttpStatusCode.OK)).context)
+        assertEquals(route.unsharedContext(), assertIs<Model.Object>(route.response(HttpStatusCode.NotFound)).context)
+    }
+
+    // Slice 5: a target under `definitions` or `$defs`.
+
+    test("A2: a pointer to a definition is a reference to a class of the schema that holds it, named after its key") {
+        val resolved = resolve(Ping, schemas(Customer, holderOf("#/components/schemas/Customer/definitions/address")), "Customer", "Holder")
+        val customer = resolved.component("Customer")
+        val address = assertIs<Model.Object>(customer.definitions.single { it is Model.Object })
+        assertEquals(customerContext(NamingContext.Definition("address")), address.context)
+        assertEquals(setOf("city", "geo"), address.properties.keys)
+        // The schema that holds the definition uses it, and so does another schema.
+        assertEquals(address.asReference(), customer.property("home"))
+        assertEquals(address.asReference(), resolved.use())
+    }
+
+    test("A2: a pointer into \$defs, to an enum, and to a schema inside a definition") {
+        val role = "#/components/schemas/Customer/\$defs/role"
+        val geo = "#/components/schemas/Customer/definitions/address/properties/geo"
+        val uses = """"Uses": { "type": "object", "properties": { "role": ${ref(role)}, "geo": ${ref(geo)} } }"""
+        val resolved = resolve(Ping, schemas(Customer, uses), "Customer", "Uses")
+        val customer = resolved.component("Customer")
+        val declared = assertIs<Model.Enum>(customer.definitions.single { it is Model.Enum })
+        assertEquals(customerContext(NamingContext.Definition("role")), declared.context)
+        assertEquals(declared.asReference(), resolved.component("Uses").property("role"))
+        val address = assertIs<Model.Object>(customer.definitions.single { it is Model.Object })
+        val declaredGeo = assertIs<Model.Object>(address.property("geo"))
+        assertEquals(customerContext(NamingContext.Definition("address"), NamingContext.ObjectProperty("geo")), declaredGeo.context)
+        assertEquals(declaredGeo.asReference(), resolved.component("Uses").property("geo"))
+    }
+
+    test("A2: a definition nothing refers to generates nothing, and one that is a primitive is that primitive") {
+        val resolved = resolve(Ping, schemas(Customer), "Customer")
+        val customer = resolved.component("Customer")
+        // `unused` has no reference; `id` is a primitive, which declares no type.
+        assertEquals(listOf(customerContext(NamingContext.Definition("address"))), customer.definitions.map { (it as Model.ContextHolder).context })
+        val id = assertIs<Model.Primitive.Long>(customer.property("id"))
+        assertEquals(1.0, id.constraint?.minimum?.value)
+    }
+
+    test("A2: a definition is numbered when a property of its schema already declares a class of that name") {
+        val shop = """"Shop": { "type": "object",
+          "properties": {
+            "address": { "type": "object", "properties": { "street": { "type": "string" } } },
+            "billing": ${ref("#/components/schemas/Shop/definitions/address")},
+            "shipping": ${ref("#/components/schemas/Shop/\$defs/Address")}
+          },
+          "definitions": { "address": { "type": "object", "properties": { "city": { "type": "string" } } } },
+          "${'$'}defs": { "Address": { "type": "object", "properties": { "zip": { "type": "string" } } } }
+        }"""
+        val model = resolve(Ping, schemas(shop), "Shop").component("Shop")
+        fun context(nested: NamingContext.Nested) = NamingContext(NamingContext.Reference("Shop", SchemaContext.Null), listOf(nested))
+        assertEquals(context(NamingContext.ObjectProperty("address")), assertIs<Model.Object>(model.property("address")).context)
+        val billing = assertIs<Model.Reference>(model.property("billing"))
+        val shipping = assertIs<Model.Reference>(model.property("shipping"))
+        assertEquals(context(NamingContext.Definition("address2")), billing.context)
+        assertEquals(context(NamingContext.Definition("Address3")), shipping.context)
+        assertEquals(setOf(billing.context, shipping.context), model.definitions.mapTo(mutableSetOf()) { (it as Model.ContextHolder).context })
+    }
+
+    test("A2: a property that is named as the definition it points to declares no class: the definition has that name") {
+        val team = """"Team": { "type": "object",
+          "properties": { "role": ${ref("#/components/schemas/Team/\$defs/role")} },
+          "${'$'}defs": { "role": { "type": "string", "enum": ["admin", "member"] } }
+        }"""
+        val model = resolve(Ping, schemas(team), "Team").component("Team")
+        val role = assertIs<Model.Enum>(model.definitions.single())
+        assertEquals(NamingContext(NamingContext.Reference("Team", SchemaContext.Null), listOf(NamingContext.Definition("role"))), role.context)
+        assertEquals(role.asReference(), model.property("role"))
+    }
+
+    test("A2: a definition next to allOf is a class of the merged schema, and a definition can refer to itself") {
+        val node = """"Node": {
+          "allOf": [ { "type": "object", "properties": { "name": { "type": "string" } } } ],
+          "properties": { "first": ${ref("#/components/schemas/Node/definitions/link")} },
+          "definitions": { "link": { "type": "object", "properties": {
+            "next": ${ref("#/components/schemas/Node/definitions/link")},
+            "owner": ${ref("#/components/schemas/Node")}
+          } } }
+        }"""
+        val model = resolve(Ping, schemas(node), "Node").component("Node")
+        val link = assertIs<Model.Object>(model.definitions.single())
+        assertEquals(NamingContext(NamingContext.Reference("Node", SchemaContext.Null), listOf(NamingContext.Definition("link"))), link.context)
+        assertEquals(link.asReference(), model.property("first"))
+        assertEquals(link.asReference(), link.property("next"))
+        assertEquals(NamingContext.reference("Node", SchemaContext.Null), assertIs<Model.Reference>(link.property("owner")).context)
+    }
+
     // Recursion.
 
     test("a pointer into the component that is being expanded resolves to the class of its target (nexmo `channel`)") {
@@ -313,16 +505,36 @@ val JsonPointerReferenceSpec by testSuite {
         )
     }
 
-    test("A2: a pointer into `definitions`, which the parser does not keep, fails naming the reference") {
-        val user = $$""""User": { "type": "object",
-          "properties": { "address": { "$ref": "#/components/schemas/User/definitions/address" } },
-          "definitions": { "address": { "type": "object", "properties": { "city": { "type": "string" } } } }
-        }"""
-        val failure = assertFailsWith<IllegalStateException> { resolve(Ping, schemas(user), "User") }
+    test("A2: a pointer to a definition that is not there fails naming the reference and what is there") {
+        val user = """"User": { "type": "object", "definitions": { "address": { "type": "string" } } }"""
+        val missing = assertFailsWith<IllegalStateException> {
+            resolve(Ping, schemas(user, holderOf("#/components/schemas/User/definitions/nope")), "Holder")
+        }
         assertEquals(
-            "Schema reference #/components/schemas/User/definitions/address at #/components/schemas/User/properties/address " +
-                "does not resolve: #/components/schemas/User is a Schema Object without 'definitions' " +
-                "(`definitions` and `\$defs` are not read yet).",
+            "Schema reference #/components/schemas/User/definitions/nope at #/components/schemas/Holder/properties/use " +
+                "does not resolve: #/components/schemas/User/definitions is a map without 'nope'.",
+            missing.message,
+        )
+        val none = assertFailsWith<IllegalStateException> {
+            resolve(Ping, schemas(user, holderOf("#/components/schemas/User/\$defs/address")), "Holder")
+        }
+        assertEquals(
+            "Schema reference #/components/schemas/User/\$defs/address at #/components/schemas/Holder/properties/use " +
+                "does not resolve: #/components/schemas/User is a Schema Object without '\$defs'.",
+            none.message,
+        )
+    }
+
+    test("A2: a pointer to a definition of a schema that is no object, which has no class to declare it in, fails saying so") {
+        val roles = """"Roles": { "type": "string", "enum": ["admin", "member"],
+          "definitions": { "scope": { "type": "object", "properties": { "name": { "type": "string" } } } } }"""
+        val failure = assertFailsWith<IllegalStateException> {
+            resolve(Ping, schemas(roles, holderOf("#/components/schemas/Roles/definitions/scope")), "Holder")
+        }
+        assertEquals(
+            "Schema reference #/components/schemas/Roles/definitions/scope at #/components/schemas/Holder/properties/use " +
+                "points to a definition that generates a type, in a schema that generates no class to declare it in " +
+                "(it is no object, or it is merged into another type): not supported yet.",
             failure.message,
         )
     }
@@ -375,17 +587,19 @@ val JsonPointerReferenceSpec by testSuite {
 
     // Not supported yet: each fails with the reference, where it stands and why.
 
-    test("B1: a pointer to a schema inside paths that generates a type fails saying so") {
+    test("B1: a pointer to a schema inside the request body of an operation that generates a type fails saying so") {
+        val body = """{ "content": { "application/json": { "schema": $Person } } }"""
         val failure = assertFailsWith<IllegalStateException> {
             resolve(
-                $$""""/users/{id}": { "get": { "responses": { "200": $${json("""{ "type": "object", "properties": { "name": { "type": "string" } } }""")} } } },
-                "/me": { "get": { "responses": { "200": $${json($$"""{ "$ref": "#/paths/~1users~1%7Bid%7D/get/responses/200/content/application~1json/schema" }""")} } } }"""
+                """"/users": { "post": { "requestBody": $body, "responses": { "204": { "description": "ok" } } } },
+                "/me": { "get": { "responses": { "200": ${json(ref("#/paths/~1users/post/requestBody/content/application~1json/schema"))} } } }"""
             )
         }
         assertEquals(
-            "Schema reference #/paths/~1users~1%7Bid%7D/get/responses/200/content/application~1json/schema at " +
+            "Schema reference #/paths/~1users/post/requestBody/content/application~1json/schema at " +
                 "#/paths/~1me/get/responses/200/content/application~1json/schema points to a schema inside `paths` that " +
-                "generates a type. Sharing the type of an operation is not supported yet.",
+                "generates a type, and not inside the body of a response. Sharing that type of an operation is not " +
+                "supported yet.",
             failure.message,
         )
     }
@@ -423,7 +637,47 @@ private fun Model.property(name: String): Model = (this as Model.Object).propert
 private fun Model.asReference(): Model.Reference =
     Model.Reference((this as Model.ContextHolder).context, description, isNullable, title)
 
-private const val Ping = """"/ping": { "get": { "responses": { "204": { "description": "ok" } } } }"""
+private fun Route.response(status: HttpStatusCode): Model =
+    returns.responses.getValue(status).types.getValue(ContentType.Application.Json)
+
+/** The name of the JSON body of the response [status] of this operation, which a reference leads into. */
+private fun Route.bodyContext(status: String, isTarget: Boolean): NamingContext =
+    NamingContext.path(segments, method).nest(NamingContext.ResponseBody(status, "application/json", isTarget))
+
+/** The name of every body of a response of this operation that no reference leads into. */
+private fun Route.unsharedContext(): NamingContext = NamingContext.path(segments, method).nest(NamingContext.Response)
+
+private fun customerContext(vararg nested: NamingContext.Nested): NamingContext =
+    NamingContext(NamingContext.Reference("Customer", SchemaContext.Null), nested.toList())
+
+/** `home` is `definitions.address` and `id` is the primitive `$defs.id`; nothing refers to `definitions.unused`. */
+private const val Customer = """"Customer": { "type": "object",
+  "properties": {
+    "id": { "${'$'}ref": "#/components/schemas/Customer/${'$'}defs/id" },
+    "home": { "${'$'}ref": "#/components/schemas/Customer/definitions/address" }
+  },
+  "definitions": {
+    "address": { "type": "object", "properties": {
+      "city": { "type": "string" },
+      "geo": { "type": "object", "properties": { "lat": { "type": "number" } } }
+    } },
+    "unused": { "type": "object", "properties": { "x": { "type": "string" } } }
+  },
+  "${'$'}defs": {
+    "id": { "type": "integer", "format": "int64", "minimum": 1 },
+    "role": { "type": "string", "enum": ["admin", "member"] }
+  }
+}"""
+
+private const val UsersGet ="#/paths/~1users~1%7Bid%7D/get"
+
+private const val Person = """{ "type": "object", "properties": { "name": { "type": "string" } } }"""
+
+private const val Problem = """{ "type": "object", "properties": { "message": { "type": "string" } } }"""
+
+private fun ref(pointer: String): String = """{ "${'$'}ref": "$pointer" }"""
+
+private const val Ping =""""/ping": { "get": { "responses": { "204": { "description": "ok" } } } }"""
 
 private const val Limit = """{ "name": "limit", "in": "query", "schema": { "type": "integer", "maximum": 100 } }"""
 

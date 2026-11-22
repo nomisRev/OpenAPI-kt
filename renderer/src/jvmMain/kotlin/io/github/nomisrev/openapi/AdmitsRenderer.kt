@@ -641,6 +641,7 @@ internal fun ApiTree.admitsFormats(): AdmitsFormats {
             is Model.Object -> if (seen.add(this)) {
                 properties.values.forEach { it.model.visit() }
                 (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.visit()
+                definitions.forEach { it.visit() }
             }
             is Model.Union -> if (seen.add(this)) cases.forEach { it.model.visit() }
             is Model.DiscriminatedObject -> if (seen.add(this)) subtypes.forEach { it.visit() }

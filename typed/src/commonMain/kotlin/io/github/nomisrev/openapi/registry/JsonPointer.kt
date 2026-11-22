@@ -76,11 +76,8 @@ internal fun <A : Any> OpenAPI.pointerTarget(
     fun fail(what: String): Nothing = throw failure(referenceFailure(ref, label, what))
     val tokens = ref.localPointerTokens() ?: fail("is not a JSON Pointer into this document.")
     return when (val target = at(tokens)) {
-        is PointerTarget.Missing -> {
-            val notRead = " (`definitions` and `\$defs` are not read yet)"
-                .takeIf { target.found.unwrapped() is Schema && target.token in setOf("definitions", "\$defs") }.orEmpty()
-            fail("does not resolve: ${target.at.toLocalPointer()} is ${target.found.pointerKind()} without '${target.token}'$notRead.")
-        }
+        is PointerTarget.Missing ->
+            fail("does not resolve: ${target.at.toLocalPointer()} is ${target.found.pointerKind()} without '${target.token}'.")
 
         is PointerTarget.Found -> when (val node = target.node) {
             is ReferenceOr.Reference -> node
@@ -106,11 +103,17 @@ private const val MaxLocations = 3
 /** Where a `$ref` with this value stands in the document, as local references. Only asked to report a failure. */
 internal fun OpenAPI.locationsOf(ref: String): List<String> {
     val found = mutableListOf<String>()
+    forEachReference { value, path -> if (value == ref) found += path.toLocalPointer() }
+    return found
+}
+
+/** Every `$ref` of the document that a pointer can lead to, with the reference tokens of where it stands. */
+internal fun OpenAPI.forEachReference(block: (ref: String, path: List<String>) -> Unit) {
     fun visit(node: Any?, path: List<String>) {
         when (node) {
             null -> Unit
             is ReferenceOr.Reference -> {
-                if (node.ref == ref) found += path.toLocalPointer()
+                block(node.ref, path)
                 visit(node.siblings, path)
             }
 
@@ -118,14 +121,77 @@ internal fun OpenAPI.locationsOf(ref: String): List<String> {
             is Map<*, *> -> node.forEach { [key, value] -> visit(value, path + key.toString()) }
             is List<*> -> node.forEachIndexed { index, value -> visit(value, path + index.toString()) }
             else -> {
-                if (node is PathItem && node.ref == ref) found += path.toLocalPointer()
+                if (node is PathItem) node.ref?.let { block(it, path) }
                 node.members().forEach { [key, value] -> visit(value, path + key) }
             }
         }
     }
     visit(this, emptyList())
-    return found
 }
+
+/**
+ * The reference tokens of what a local reference leads to in the end: a target that is a `$ref` itself is followed.
+ * `null` for a reference that is no pointer into this document, that does not resolve, or that leads back to itself.
+ */
+internal fun OpenAPI.finalPointerTokens(ref: String): List<String>? {
+    val visited = mutableSetOf<String>()
+    var current = ref
+    while (visited.add(current)) {
+        val tokens = current.localPointerTokens() ?: return null
+        val node = (at(tokens) as? PointerTarget.Found)?.node ?: return null
+        current = (node as? ReferenceOr.Reference)?.ref ?: return tokens
+    }
+    return null
+}
+
+private const val DefsKeyword = "\$defs"
+
+/** Whether these reference tokens lead to a schema under `definitions` or `$defs`, or into one. */
+internal fun List<String>.isInDefinition(): Boolean = "definitions" in this || DefsKeyword in this
+
+/**
+ * A schema under `definitions` or `$defs` that a `$ref` leads to or into: the schema that [holder]s it, its [key] and
+ * the definition itself.
+ */
+internal class ReferencedDefinition(val holder: Schema, val key: String, val schema: ReferenceOr<Schema>)
+
+/**
+ * The definitions of the document that a `$ref` leads to or into, each once: in the order of `definitions` before
+ * `$defs`, and of their keys as they are written. A definition no reference leads to is not one of them.
+ */
+internal fun OpenAPI.referencedDefinitions(): List<ReferencedDefinition> {
+    val found = mutableListOf<ReferencedDefinition>()
+    forEachReference { ref, _ ->
+        val tokens = finalPointerTokens(ref)?.takeIf { it.isInDefinition() } ?: return@forEachReference
+        tokens.forEachIndexed { index, token ->
+            if ((token != "definitions" && token != DefsKeyword) || index + 1 >= tokens.size) return@forEachIndexed
+            // `properties/definitions` is a property with that name: what holds it is a map, not a schema.
+            val holder = (at(tokens.take(index)) as? PointerTarget.Found)?.node?.unwrapped() as? Schema ?: return@forEachIndexed
+            val definitions = if (token == DefsKeyword) holder.defs else holder.definitions
+            val definition = definitions?.get(tokens[index + 1]) ?: return@forEachIndexed
+            if (found.none { it.schema === definition }) found += ReferencedDefinition(holder, tokens[index + 1], definition)
+        }
+    }
+    fun Schema.order(definition: ReferencedDefinition): Int {
+        val all = definitions.orEmpty().values + defs.orEmpty().values
+        return all.indexOfFirst { it === definition.schema }
+    }
+    return found.sortedBy { it.holder.order(it) }
+}
+
+/** The number of tokens of a pointer to the schema of a response: [isInResponseBody]. */
+internal const val ResponseBodyPointerSize = 8
+
+/**
+ * Whether these reference tokens lead to the schema of a response of an operation of `paths`, or into it:
+ * `paths`, the path, the method, `responses`, the status, `content`, the media type, `schema`.
+ */
+@Suppress("MagicNumber")
+internal fun List<String>.isInResponseBody(): Boolean =
+    size >= ResponseBodyPointerSize && this[0] == "paths" && this[2] in OperationKeys && this[3] == "responses" &&
+        this[5] == "content" && this[7] == "schema"
+
+private val OperationKeys = setOf("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
 private fun Any.unwrapped(): Any = if (this is ReferenceOr.Value<*>) (value ?: this) else this
 
@@ -180,12 +246,15 @@ private fun Any.members(): Map<String, Any?> = when (this) {
         "then" to then,
         "else" to `else`,
         "contentSchema" to contentSchema,
+        "definitions" to definitions,
+        DefsKeyword to defs,
     )
 
     else -> emptyMap()
 }
 
-private fun StatusCodeOrRange.token(): String = when (this) {
+/** The key of a response in the Responses Object, as a reference token: `200`, `4XX`. */
+internal fun StatusCodeOrRange.token(): String = when (this) {
     is StatusCodeOrRange.Code -> value.toString()
     is StatusCodeOrRange.Range -> value
 }

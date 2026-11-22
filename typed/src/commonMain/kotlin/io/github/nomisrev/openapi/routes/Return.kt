@@ -9,6 +9,7 @@ import io.github.nomisrev.openapi.parser.Response
 import io.github.nomisrev.openapi.parser.StatusCodeOrRange
 import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.resolveComponent
+import io.github.nomisrev.openapi.registry.token
 import io.github.nomisrev.openapi.registry.toModel
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
@@ -24,24 +25,30 @@ suspend fun resolveReturns(
     val exactResponses = operation.responses.responses.filterKeys { it is StatusCodeOrRange.Code }
     val responseRanges = operation.responses.responses.filterKeys { it is StatusCodeOrRange.Range }
     return Route.Returns(
-        default = operation.responses.default?.resolve()?.toReturnType(path, segments, method),
+        default = operation.responses.default?.resolve()?.toReturnType(path, segments, method, "default"),
         responses = exactResponses.entries.associate { entry ->
             val statusCode = (entry.key as StatusCodeOrRange.Code).value
-            HttpStatusCode.fromValue(statusCode) to entry.value.resolve().toReturnType(path, segments, method)
+            HttpStatusCode.fromValue(statusCode) to entry.value.resolve().toReturnType(path, segments, method, entry.key.token())
         },
         responseRanges = responseRanges.entries.associate { entry ->
             val range = entry.key as StatusCodeOrRange.Range
-            range to entry.value.resolve().toReturnType(path, segments, method)
+            range to entry.value.resolve().toReturnType(path, segments, method, range.token())
         },
         extensions = operation.responses.extensions
     )
 }
 
+/**
+ * The models of the content of a response. [status] is the key the operation declares the response under (`200`,
+ * `4XX`, `default`): a body that a `$ref` that is a JSON Pointer leads into is named after it
+ * ([Registry.responseBodyName]), every other one is `Response`.
+ */
 context(ctx: Registry)
 private suspend fun Response.toReturnType(
     path: String,
     segments: List<PathSegment>,
     method: HttpMethod,
+    status: String,
 ): Route.ReturnType {
     val name = NamingContext.path(segments, method).nest(NamingContext.Response)
     return Route.ReturnType(
@@ -49,7 +56,10 @@ private suspend fun Response.toReturnType(
             val parsed = ContentType.parse(contentType)
             val schema = mediaType.schema
             when {
-                schema != null -> Pair(parsed, schema.toModel(name, SchemaContext.Read))
+                schema != null -> {
+                    val body = NamingContext.path(segments, method).nest(ctx.responseBodyName(path, method, status, contentType))
+                    Pair(parsed, schema.toModel(body, SchemaContext.Read))
+                }
                 // Only `itemSchema`: the content is a stream of items, described by [Route.ReturnType.streams].
                 mediaType.itemSchema != null -> null
                 // Neither: the media type alone says how the content is read. `example` and `examples` never do.

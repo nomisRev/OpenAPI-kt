@@ -123,6 +123,7 @@ private fun Model.Object.normalizedForContextComparison(splitNames: Set<String>)
         is Model.Object.AdditionalProperties.Schema ->
             Model.Object.AdditionalProperties.Schema(additional.value.normalizedForContextComparison(splitNames))
     },
+    definitions = definitions.map { it.normalizedForContextComparison(splitNames) },
 )
 
 private fun Model.OneOf.normalizedForContextComparison(splitNames: Set<String>): Model = copy(

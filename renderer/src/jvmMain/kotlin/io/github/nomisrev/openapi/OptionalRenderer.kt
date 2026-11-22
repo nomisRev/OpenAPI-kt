@@ -87,6 +87,7 @@ internal fun Model.collectOptionalPackages(config: RenderConfig, into: MutableSe
             (additionalProperties as? Model.Object.AdditionalProperties.Schema)
                 ?.value
                 ?.collectOptionalPackages(config, into)
+            definitions.forEach { it.collectOptionalPackages(config, into) }
         }
 
         is Model.Collection -> inner.collectOptionalPackages(config, into)

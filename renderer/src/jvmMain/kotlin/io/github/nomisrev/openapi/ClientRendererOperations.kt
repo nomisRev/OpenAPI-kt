@@ -43,7 +43,7 @@ private fun PropertySpec.Builder.addDeprecatedIfNeeded() = apply {
     if (route.deprecated) addAnnotation(deprecatedAnnotation())
 }
 
-private fun methodTypeName(method: HttpMethod): String =
+internal fun methodTypeName(method: HttpMethod): String =
     method.value.lowercase().replaceFirstChar { it.uppercase() }
 
 internal fun Route.toOperationPropertySpec(
@@ -76,14 +76,7 @@ internal fun Route.toOperationTypeSpec(
         internal = flattenedBody != null,
     )
     val routeInlineParameterModels = routeSpecificInlineParameterModels(sharedInlineParameterKeys)
-    val inlineModelScope = operationInlineModelScope(
-        config = config,
-        methodClassName = methodClassName,
-        // A type of a parameter the operations of the path share is declared around this class, and is named in it.
-        methodTypeNames = inlineParameterModels().mapTo(mutableSetOf()) { it.simpleName } +
-            flattenedBody?.publicTypeSpecs.orEmpty().mapNotNull { it.name } +
-            listOfNotNull(inlineBodyTypeSpec?.name),
-    )
+    val inlineModelScope = inlineModelScope(config, methodClassName, flattenedBody, inlineBodyTypeSpec)
 
     return TypeSpec.classBuilder(methodTypeName(method))
         .addDeprecatedIfNeeded()
@@ -105,6 +98,33 @@ internal fun Route.toOperationTypeSpec(
             )
         }
         .build()
+}
+
+private fun Route.inlineModelScope(
+    config: RenderConfig,
+    methodClassName: ClassName,
+    flattenedBody: FlattenedBodyRendering?,
+    inlineBodyTypeSpec: TypeSpec?,
+): OperationInlineModelScope =
+    operationInlineModelScope(
+        config = config,
+        methodClassName = methodClassName,
+        // A type of a parameter the operations of the path share is declared around this class, and is named in it.
+        methodTypeNames = inlineParameterModels().mapTo(mutableSetOf()) { it.simpleName } +
+            flattenedBody?.publicTypeSpecs.orEmpty().mapNotNull { it.name } +
+            listOfNotNull(inlineBodyTypeSpec?.name),
+    )
+
+/** The inline types of this operation, as its class [methodClassName] declares them ([toOperationTypeSpec]). */
+internal fun Route.inlineModelScope(config: RenderConfig, methodClassName: ClassName): OperationInlineModelScope {
+    val flattenedBody = flattenedBodyRendering(config, methodClassName)
+    val inlineBodyTypeSpec = body?.inlineBodyTypeSpec(
+        config = config,
+        ownerClassName = methodClassName,
+        externalTypeNames = flattenedBody?.externalTypeNames.orEmpty(),
+        internal = flattenedBody != null,
+    )
+    return inlineModelScope(config, methodClassName, flattenedBody, inlineBodyTypeSpec)
 }
 
 private fun operationConstructorArgs(accumulatedParams: List<AccumulatedParam>): CodeBlock =

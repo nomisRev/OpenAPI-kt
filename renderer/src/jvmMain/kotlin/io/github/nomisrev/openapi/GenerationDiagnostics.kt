@@ -114,6 +114,7 @@ private fun Model.collectModels(into: MutableList<Model>) {
         is Model.Object -> {
             properties.values.forEach { it.model.collectModels(into) }
             (additionalProperties as? Model.Object.AdditionalProperties.Schema)?.value?.collectModels(into)
+            definitions.forEach { it.collectModels(into) }
         }
 
         is Model.Collection -> inner.collectModels(into)

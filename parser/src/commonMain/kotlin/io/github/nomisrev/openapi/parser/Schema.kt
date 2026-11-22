@@ -108,6 +108,13 @@ public data class Schema(
     /** JSON Schema 2020-12: the schema of the decoded string contents, see [contentMediaType]. */
     val contentSchema: ReferenceOr<Schema>? = null,
     /**
+     * JSON Schema draft 4 to 7: schemas that are declared for a `$ref` to point to
+     * (`#/components/schemas/User/definitions/address`). They say nothing about the instance.
+     */
+    val definitions: Map<String, ReferenceOr<Schema>>? = null,
+    /** JSON Schema 2019-09 and later: [definitions] under their new name. */
+    @SerialName("\$defs") val defs: Map<String, ReferenceOr<Schema>>? = null,
+    /**
      * Any additional external documentation for this schema. The key is the name of the extension (beginning with
      * x-), and the value is the data. The value can be a [kotlinx.serialization.json.JsonNull], [JsonPrimitive],
      * [JsonArray] or [JsonObject].

@@ -90,8 +90,22 @@ private fun Model.containsInlineNonDiscriminatedUnion(): Boolean =
         is Model.Uuid -> false
     }
 
+/**
+ * Whether the model is a type an operation declares. A [Model.Reference] to such a type, the target of a `$ref` that
+ * is a JSON Pointer into the response of an operation, is declared by that operation only.
+ */
 internal fun Model.isRouteInlineModel(): Boolean =
-    this is Model.ContextHolder && context.head is NamingContext.Path
+    this is Model.ContextHolder && this !is Model.Reference && context.head is NamingContext.Path
+
+/**
+ * Whether the case of a response with this body is the body itself (`data class Ok(val name: String) : Response`),
+ * and not a case that holds it (`Ok(value: OkBody)`). A body that is the target of a `$ref` that is a JSON Pointer
+ * ([NamingContext.ResponseBody.isTarget]) is a class of its own, so that a reference to it never has the type of a
+ * case of the result of another operation.
+ */
+internal fun Model.isInlineResponseCase(): Boolean =
+    isRouteInlineModel() &&
+        ((this as Model.ContextHolder).context.nested.singleOrNull() as? NamingContext.ResponseBody)?.isTarget != true
 
 internal fun Model.toInlineOperationTypeSpecOrNull(
     config: RenderConfig,

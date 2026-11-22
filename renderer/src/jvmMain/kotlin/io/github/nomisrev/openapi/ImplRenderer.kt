@@ -655,7 +655,7 @@ private fun Route.addMultiContentTypeSealedResponseStatusCases(
             val caseClassName = responseClassName.nestedClass(statusCode.toCaseName())
             if (model is Model.Primitive.Unit) {
                 code.addStatement("%L -> %T", statusCode.value, caseClassName)
-            } else if (model.isRouteInlineModel() && model !is Model.Collection) {
+            } else if (model.isInlineResponseCase()) {
                 code.addStatement("%L -> response.%M<%T>()", statusCode.value, BodyMember, caseClassName)
             } else {
                 code.addStatement(
@@ -868,7 +868,7 @@ private fun buildResponseCaseExpression(
 ): CodeBlock =
     when {
         model == null || model is Model.Primitive.Unit -> CodeBlock.of("%T", caseClassName)
-        model.isRouteInlineModel() && model !is Model.Collection ->
+        model.isInlineResponseCase() ->
             CodeBlock.of("response.%M<%T>()", BodyMember, caseClassName)
 
         else -> CodeBlock.of("%T(%L)", caseClassName, responseBody(model, contentType))

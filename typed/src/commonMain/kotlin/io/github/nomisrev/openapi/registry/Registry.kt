@@ -2,7 +2,9 @@ package io.github.nomisrev.openapi.registry
 
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
+import io.github.nomisrev.openapi.PathSegment
 import io.github.nomisrev.openapi.routes.SchemaContext
+import io.github.nomisrev.openapi.routes.operationSegments
 import io.github.nomisrev.openapi.parser.AdditionalProperties
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.parser.ReferenceOr
@@ -12,6 +14,7 @@ import io.github.nomisrev.openapi.transformers.describe
 import io.github.nomisrev.openapi.transformers.isTopLevel
 import io.github.nomisrev.openapi.transformers.merge
 import io.ktor.client.HttpClient
+import io.ktor.http.HttpMethod
 import kotlinx.coroutines.yield
 
 inline fun <A> registry(
@@ -212,6 +215,79 @@ class Registry(
         return recorded
     }
 
+    private val referencedDefinitions: List<ReferencedDefinition> by lazy { openAPI.referencedDefinitions() }
+
+    /**
+     * The schemas under `definitions` and `$defs` of [holder], a schema of the document, that a `$ref` leads to or
+     * into, by their key: the definitions the type of [holder] declares ([withDefinitions]). A definition without a
+     * reference generates nothing.
+     */
+    internal fun referencedDefinitions(holder: Schema): List<Pair<String, ReferenceOr<Schema>>> =
+        referencedDefinitions.filter { it.holder === holder }.map { it.key to it.schema }
+
+    /**
+     * The schemas of the responses of the operations of `paths` that a `$ref` leads into, by the reference tokens of
+     * the schema ([isInResponseBody]), and whether a reference points to that schema itself rather than to a schema
+     * inside it. Read from every `$ref` of the document once: an operation names such a body after its status
+     * ([responseBodyName]) before the references to it are resolved, and a use and the body agree on that name.
+     */
+    private val pointedResponseBodies: Map<List<String>, Boolean> by lazy {
+        val bodies = mutableMapOf<List<String>, Boolean>()
+        openAPI.forEachReference { ref, _ ->
+            val tokens = openAPI.finalPointerTokens(ref)?.takeIf { it.isInResponseBody() } ?: return@forEachReference
+            val body = tokens.take(ResponseBodyPointerSize)
+            bodies[body] = bodies[body] == true || tokens.size == ResponseBodyPointerSize
+        }
+        bodies
+    }
+
+    /**
+     * What the body of the response [status] (`200`, `4XX`, `default`) with the media type [mediaType] of the
+     * operation [method] of [path] is named in that operation: [NamingContext.Response], as every body is, unless a
+     * `$ref` that is a JSON Pointer leads into it. Then it is a [NamingContext.ResponseBody], which says which body it
+     * is, so that a reference to it, or to a type it declares, names one type.
+     */
+    fun responseBodyName(path: String, method: HttpMethod, status: String, mediaType: String): NamingContext.Nested {
+        val body = listOf("paths", path, method.value.lowercase(), "responses", status, "content", mediaType, "schema")
+        val isTarget = pointedResponseBodies[body] ?: return NamingContext.Response
+        return NamingContext.ResponseBody(status, mediaType, isTarget)
+    }
+
+    /** The segments the operations that are pointed into are named by, by their path and method. */
+    private val segmentsByOperation: MutableMap<Pair<String, HttpMethod>, List<PathSegment>?> = mutableMapOf()
+
+    /** As [declaredNames], for the schema of a response of an operation, by its reference tokens. */
+    private val responseBodyNames: MutableMap<List<String>, List<Pair<Schema, NamingContext>>> = mutableMapOf()
+
+    /**
+     * The names the inline schemas of the body of a response are modelled under in its operation, by the reference
+     * tokens of the body ([isInResponseBody]): found like [declaredNames], by modelling the body once as its
+     * operation does. `null` when the pointer does not lead to a body of an operation of this document.
+     */
+    @Suppress("MagicNumber")
+    private suspend fun responseBodyNames(body: List<String>): List<Pair<Schema, NamingContext>>? {
+        responseBodyNames[body]?.let { return it }
+        val schema = (openAPI.at(body) as? PointerTarget.Found)?.node as? ReferenceOr.Value<*> ?: return null
+        val method = HttpMethod.parse(body[2].uppercase())
+        val operation = Pair(body[1], method)
+        val segments = if (operation in segmentsByOperation) segmentsByOperation[operation] else {
+            // Until they are known: a parameter of the operation that points into its own response has no name.
+            segmentsByOperation[operation] = null
+            with(this) { openAPI.operationSegments(body[1], method) }.also { segmentsByOperation[operation] = it }
+        } ?: return null
+        val name = NamingContext.path(segments, method).nest(responseBodyName(body[1], method, body[4], body[6]))
+        val recorded = mutableListOf<Pair<Schema, NamingContext>>()
+        val scope = ScopeImpl(null, emptySet(), recorder = recorded, discovering = true)
+        @Suppress("RETURN_VALUE_NOT_USED", "UNCHECKED_CAST")
+        with(scope) {
+            (schema as ReferenceOr<Schema>).resolve(name, SchemaContext.Read) { inner, resolved ->
+                engine.transform(inner, this@Registry, resolved, SchemaContext.Read, true)
+            }
+        }
+        responseBodyNames[body] = recorded
+        return recorded
+    }
+
     /**
      * The name the schema [target], at the end of the pointer [tokens], is modelled under where it is declared, or
      * why it has none that a use of it can refer to ([PointerUse.unshared]).
@@ -219,9 +295,17 @@ class Registry(
     private suspend fun declaredName(tokens: List<String>, target: Schema, context: SchemaContext): Pair<NamingContext?, String?> {
         val section = tokens.take(2).toLocalPointer()
         val component = tokens.take(3).toLocalPointer()
+        if (tokens.isInResponseBody()) {
+            val body = tokens.take(ResponseBodyPointerSize)
+            val name = responseBodyNames(body)?.firstOrNull { it.first === target }?.second
+            return name to (
+                "points to a schema that generates a type, but not one of its own inside the body of the response " +
+                    "${body.toLocalPointer()} (it is merged into another type): not supported yet."
+                ).takeIf { name == null }
+        }
         if (tokens.firstOrNull() != "components") {
-            return null to "points to a schema inside `${tokens.firstOrNull()}` that generates a type. Sharing the " +
-                "type of an operation is not supported yet."
+            return null to "points to a schema inside `${tokens.firstOrNull()}` that generates a type, and not inside " +
+                "the body of a response. Sharing that type of an operation is not supported yet."
         }
         if (section != "#/components/schemas") {
             return null to "points to a schema inside $component that generates a type. That type is declared by every " +
@@ -230,10 +314,16 @@ class Registry(
         // The item of a component that is a list is renamed after it is modelled ([collection]).
         val name = if (tokens.getOrNull(3) == "items") null
         else declaredNames(tokens[2], context).firstOrNull { it.first === target }?.second?.takeUnless { it.isTopLevel() }
-        return name to (
-            "points to a schema that generates a type, but not one of its own inside $component (it is merged into " +
-                "another type, or it is the item of a component that is a list): not supported yet."
-            ).takeIf { name == null }
+        val unshared = when {
+            name != null -> null
+            // Only the type of an object declares its definitions ([withDefinitions]).
+            tokens.isInDefinition() -> "points to a definition that generates a type, in a schema that generates no " +
+                "class to declare it in (it is no object, or it is merged into another type): not supported yet."
+
+            else -> "points to a schema that generates a type, but not one of its own inside $component (it is merged " +
+                "into another type, or it is the item of a component that is a list): not supported yet."
+        }
+        return name to unshared
     }
 
     suspend fun NamingContext.Reference.toModel(): Model =
@@ -386,7 +476,9 @@ class Registry(
             }
             val pointer = tokens.toLocalPointer()
             expandingPointers[pointer]?.let { return block(this@ScopeImpl, ResolvedSchema.Recursive(it, peeked)) }
-            val resolved = if (discovering) ResolvedSchema.Value(name, peeked) else {
+            // While the names are found, the use is a reference too, to no declared type: what holds it is modelled as
+            // it is when the names are known, with no inline type for this use.
+            val resolved = if (discovering) ResolvedSchema.Value(name, peeked, PointerUse(ref)) else {
                 val schema = (target as ReferenceOr.Value<Schema>).value
                 val [declared, unshared] = declaredName(tokens, schema, context)
                 ResolvedSchema.Value(declared ?: name, peeked, PointerUse(ref, unshared))
