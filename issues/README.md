@@ -247,6 +247,7 @@ are documents that show the cause; a document can show several.
 | [two-inline-bodies-of-different-media-types-share-one-class](two-inline-bodies-of-different-media-types-share-one-class.md) (new) | JSON `{a}` next to XML `{b}` is one `Body` with `a`; the other schema is dropped without a diagnostic | 0 reach it; 2 have it and stop in typed |
 | [enum-default-not-in-enum](enum-default-not-in-enum.md) | `default: "no"` where the member is `" no"` was matched by name: the client sent `%20no` by default (ticketmaster.com:discovery `includeTest`). Fixed in `a9f9fe6b`: a default that is no member is ignored with a warning | 1 seen |
 | [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A scalar `default` on an array becomes a one-element list without a warning (art19.com) | 1 seen |
+| [request-type-enum-merges-bodies-of-different-kinds](request-type-enum-merges-bodies-of-different-kinds.md) (new) | A form body and a multipart body with the same fields share one `invoke`; `requestType` is not read and the form is always sent. In our own golden `client/optional-request-bodies` | not counted |
 
 ### Fails to compile (46, and microsoft.com:graph)
 
@@ -267,7 +268,8 @@ are documents that show the cause; a document can show several.
 | [overloaded-body-union-case-not-remapped](overloaded-body-union-case-not-remapped.md) (new) | A union case of an overloaded body was declared as `Post.MMS` and referred to as `Post.Body.MMS`. Fixed in `4a435e0a`; nexmo.com:messages-olympus compiles | 0 (was 1) |
 | [additional-properties-type-under-renamed-owner](additional-properties-type-under-renamed-owner.md) (new) | The inline type of `additionalProperties` kept its owner's raw name. Fixed in `ee92aadd`; appcenter.ms still fails on its array body | 0 (was 1) |
 | [server-variable-enum-names](server-variable-enum-names.md) | A server variable default outside its enum | 1 |
-| [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md), [multipart-field-required-nullable](multipart-field-required-nullable.md), [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) | Unchanged | 1 each |
+| [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md) | Fixed in `4503a795`: bodies with one JVM signature are a method per media type; sakari.io compiles | 0 (was 1) |
+| [multipart-field-required-nullable](multipart-field-required-nullable.md), [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) | Unchanged | 1 each |
 | microsoft.com:graph | A class-file name of 258 bytes; moving operation classes by `operationId` was discussed and parked on 2026-11-22 | 1 |
 
 ### Fails in typed (67)

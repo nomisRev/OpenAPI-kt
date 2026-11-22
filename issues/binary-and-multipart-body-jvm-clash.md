@@ -6,6 +6,22 @@
 **Impact:** 1 of 1,547 documents (sakari.io); no excluded errors
 **Source spec valid:** yes — two media types for one request body (OAS 3.0.3 §4.7.13)
 
+## Fixed on 2026-11-22 (`4503a795`)
+
+The overloads of an operation are compared by the erased types of their parameters (`jvmParameterSignature`, `ContentTypeStrategy.kt`); those that share a signature become methods named after their media type, every other overload stays `invoke` (`addBodyVariantFunctions`, `ClientRendererOperations.kt`). Proved by `BodyJvmSignatureClashSpec` (golden `client/body-jvm-signature-clash`) and `BodyJvmSignatureClashRuntimeTest`; sakari.io compiles with `octetStream(body: ByteArray)` and `multipartFormData(media: ByteArray? = null)`.
+
+Where this differs from the sections below:
+
+- No strategy "one method per content type" existed for request bodies; `ClashingWithEnum` would have sent the bytes under `multipart/form-data` without a part. The methods are new rendering.
+- The multipart method is `multipartFormData`, not `formData`: the name `contentTypeMethodNameBase` already gives the `RequestType` constant and the response methods. Open decision: keep it, or `formData`.
+- `toKotlinSignaturePart` does not include the field name; the description of the cause below is wrong on that point.
+
+Left open:
+
+- Two bodies whose only difference is the nullability of a generated regular class are not detected (a generated type may be a value class, whose `V` and `V?` do not clash).
+- The no-body `invoke()` and the `RequestType` overload are not compared with the others.
+- `ClashingWithEnum` merges bodies of different kinds and does not read `requestType`: `issues/request-type-enum-merges-bodies-of-different-kinds.md`.
+
 ## Status on 2026-11-22
 
 Still reproduces, on the reduced spec and in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`). No fix was attempted.
