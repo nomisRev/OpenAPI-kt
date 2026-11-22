@@ -252,8 +252,10 @@ private fun Model.directOverloadedBodyCandidateOrNull(
     val contextHolder = this as? Model.ContextHolder ?: return null
     if (contextHolder.context.head !is NamingContext.Path) return null
     return when (this) {
+        // Every case `directInlineTypeSpecs` declares in the operation: a case that is itself a union is one of them.
         is Model.Object,
-        is Model.Enum -> {
+        is Model.Enum,
+        is Model.Union -> {
             val sourceClassName = contextHolder.context.toClassName(config)
             OperationInlineModelCandidate(
                 kind = InlineCandidateKind.OverloadedRoot,
