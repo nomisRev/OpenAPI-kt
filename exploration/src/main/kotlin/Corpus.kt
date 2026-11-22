@@ -70,6 +70,12 @@ internal data class CorpusOptions(
     val filter: String = "",
     val jobs: Int = 2,
     val timeout: Long = 120,
+    /**
+     * A worker or compiler that ran out of memory or of time with `-Xmx1g` and [timeout] is run once more with this
+     * heap and [retryTimeout], one at a time: a few documents are too large for limits that suit [jobs] at once.
+     */
+    val retryHeap: String? = null,
+    val retryTimeout: Long = 900,
     val skipCompile: Boolean = false,
     val fetchOnly: Boolean = false,
     /** 1-based part of the selection to check, out of [shards]: every [shards]th entry, starting at entry [shard]. */
@@ -91,6 +97,8 @@ internal fun parseOptions(args: Array<String>): CorpusOptions {
             "--filter" -> options = options.copy(filter = value(flag))
             "--jobs" -> options = options.copy(jobs = value(flag).toInt())
             "--timeout" -> options = options.copy(timeout = value(flag).toLong())
+            "--retry-heap" -> options = options.copy(retryHeap = value(flag))
+            "--retry-timeout" -> options = options.copy(retryTimeout = value(flag).toLong())
             "--skip-compile" -> options = options.copy(skipCompile = true)
             "--fetch-only" -> options = options.copy(fetchOnly = true)
             "--output" -> options = options.copy(output = File(value(flag)))
@@ -141,6 +149,26 @@ internal fun runProcess(command: List<String>, directory: File, label: String, t
     }
 }
 
+private val retryLock = Any()
+
+/**
+ * Runs `java -Xmx1g` with [arguments]. With [CorpusOptions.retryHeap], a run that timed out or ran out of memory is
+ * [prepared][prepare] and run again with that heap and [CorpusOptions.retryTimeout], while no other retry runs.
+ */
+private fun runJava(
+    arguments: List<String>, directory: File, label: String, options: CorpusOptions, prepare: () -> Unit = {},
+): String {
+    val first = runProcess(listOf("java", "-Xmx1g") + arguments, directory, label, options.timeout)
+    val log = directory.resolve("$label.log")
+    val exhausted = first == "timeout" || first == "fail" && log.exists() && "java.lang.OutOfMemoryError" in log.readText()
+    val heap = options.retryHeap
+    if (!exhausted || heap == null) return first
+    return synchronized(retryLock) {
+        prepare()
+        runProcess(listOf("java", "-Xmx$heap") + arguments, directory, label, options.retryTimeout)
+    }
+}
+
 private data class Runner(val runtime: String, val compiler: String, val plugin: String)
 private fun readArray(file: File): JsonArray = if (file.exists()) Json.parseToJsonElement(file.readText()).jsonArray else JsonArray(emptyList())
 
@@ -171,8 +199,8 @@ private suspend fun checkEntry(client: HttpClient, entry: JsonObject, options: C
     check(!directory.exists() || directory.deleteRecursively()) { "Cannot clear $directory" }
     check(directory.mkdirs()) { "Cannot create $directory" }
     val runtime = requireNotNull(runner).runtime
-    put("worker", runProcess(listOf("java", "-Xmx1g", "-cp", runtime, "exploration.CorpusWorkerKt",
-        document.path, directory.path), directory, "worker", options.timeout))
+    put("worker", runJava(listOf("-cp", runtime, "exploration.CorpusWorkerKt", document.path, directory.path),
+        directory, "worker", options) { directory.listFiles().orEmpty().forEach { it.deleteRecursively() } })
     result["phases"] = readArray(directory.resolve("phases.json"))
     put("last_phase", directory.resolve("active-phase.txt").takeIf { it.exists() }?.readText() ?: "startup")
     result["diagnostics"] = readArray(directory.resolve("diagnostics.json"))
@@ -185,8 +213,8 @@ private suspend fun checkEntry(client: HttpClient, entry: JsonObject, options: C
             "-Xplugin=${runner.plugin}", "-d", directory.resolve("classes").path) + sources.map { it.path }
         val argfile = directory.resolve("compiler.args")
         argfile.writeText(arguments.joinToString("\n") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" })
-        put("compile", runProcess(listOf("java", "-Xmx1g", "-cp", runner.compiler,
-            "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "@${argfile.path}"), directory, "compile", options.timeout))
+        put("compile", runJava(listOf("-cp", runner.compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+            "@${argfile.path}"), directory, "compile", options) { directory.resolve("classes").deleteRecursively() })
     }
     return JsonObject(result)
 }
@@ -285,6 +313,8 @@ fun main(args: Array<String>) = runBlocking {
             --filter TEXT      Substring of API ID
             --jobs N           Concurrent documents (default: 2)
             --timeout N        Seconds per worker/compiler process (default: 120)
+            --retry-heap SIZE  Run a process that ran out of memory (1g) or of time once more with this heap, e.g. 16g
+            --retry-timeout N  Seconds for such a second run (default: 900)
             --skip-compile     Only generate sources
             --fetch-only       Only download documents
             --output PATH      Artifact directory (default: exploration/build/corpus)
