@@ -15,6 +15,8 @@ import io.github.nomisrev.openapi.render
  * - `Event`: two cases with one tag and the same shape: the first declared.
  * - `Grade`: the tag is an integer.
  * - `Run`: one case does not require the tag (GitHub's check runs): an object without it is that case.
+ * - `Cargo`: one case has a tag and one inline case has none: a tag no case has is no case, as an object the case
+ *   without a tag does not admit is.
  * - `Slot`: a tag spelled `null`, which is the string `"null"` and not the JSON `null`.
  * - `FelineOrCanine`: no discriminator of its own, but its cases are the subtypes of one discriminated base: by the
  *   tag of the base, not by the optional keys of each (`issues/review-allof-oneof-anyof-2026-11-21.md`, 6).
@@ -26,7 +28,7 @@ val unionDecisionTaggedSpec by testSuite {
     ) { apiTree, config -> apiTree.render(config) }
 }
 
-private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade", "Run", "FelineOrCanine", "Slot")
+private val unionNames = listOf("Node", "Message", "Pet", "Event", "Grade", "Run", "FelineOrCanine", "Slot", "Cargo")
 
 private val unionDecisionTaggedPaths = unionNames.joinToString(",\n") { name ->
     $$"""
@@ -71,6 +73,11 @@ private val unionDecisionTaggedDocument = $$"""
                 { "$ref": "#/components/schemas/Cat" },
                 { "type": "object", "required": ["barks"], "properties": { "barks": { "type": "boolean" } } },
                 { "type": "object", "required": ["sings"], "properties": { "sings": { "type": "boolean" } } }
+              ], "discriminator": { "propertyName": "type" } },
+              "Crate": $${tagged(""""crate"""", "", """, "label": { "type": "string" }""")},
+              "Cargo": { "oneOf": [
+                { "$ref": "#/components/schemas/Crate" },
+                { "type": "object", "required": ["weight"], "properties": { "weight": { "type": "number" } } }
               ], "discriminator": { "propertyName": "type" } },
               "Sent": $${tagged(""""message"""", "", """, "text": { "type": "string" }""")},
               "Received": $${tagged(""""message"""", "", """, "text": { "type": "string" }""")},

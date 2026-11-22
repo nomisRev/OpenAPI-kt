@@ -29,6 +29,8 @@ public class Api internal constructor(
 
   public val slots: Slots = Slots(__client)
 
+  public val cargos: Cargos = Cargos(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

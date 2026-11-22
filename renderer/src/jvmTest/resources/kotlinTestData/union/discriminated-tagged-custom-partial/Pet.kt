@@ -59,7 +59,10 @@ public sealed interface Pet {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["type"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "cat" -> json.decodeCase("Pet", "Cat", Cat.serializer(), value)
-        else -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
+        else -> when {
+          "type" !in value || admitsPet_Barks(value, json) -> json.decodeCase("Pet", "Barks", Barks.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected 'type' to be one of [cat]")
+        }
       }
     }
 

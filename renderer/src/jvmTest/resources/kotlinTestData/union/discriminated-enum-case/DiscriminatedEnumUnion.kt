@@ -57,7 +57,10 @@ public sealed interface DiscriminatedEnumUnion {
         value !is JsonObject -> json.decodeCase("DiscriminatedEnumUnion", "AscOrDesc", AscOrDesc.serializer(), value)
         else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "manual" -> json.decodeCase("DiscriminatedEnumUnion", "Manual", Manual.serializer(), value)
-          else -> json.decodeCase("DiscriminatedEnumUnion", "AscOrDesc", AscOrDesc.serializer(), value)
+          else -> when {
+            "kind" !in value || admitsDiscriminatedEnumUnion_AscOrDesc(value, json) -> json.decodeCase("DiscriminatedEnumUnion", "AscOrDesc", AscOrDesc.serializer(), value)
+            else -> throw UnionSerializationException(value, "expected 'kind' to be one of [manual]")
+          }
         }
       }
     }

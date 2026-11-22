@@ -60,7 +60,10 @@ public sealed interface Shape {
       if (value !is JsonObject) throw UnionSerializationException(value, "expected an object")
       return when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
         "circle" -> json.decodeCase("Shape", "Circle", Circle.serializer(), value)
-        else -> json.decodeCase("Shape", "Unknown", Unknown.serializer(), value)
+        else -> when {
+          "kind" !in value || admitsShape_Unknown(value, json) -> json.decodeCase("Shape", "Unknown", Unknown.serializer(), value)
+          else -> throw UnionSerializationException(value, "expected 'kind' to be one of [circle]")
+        }
       }
     }
 

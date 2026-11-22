@@ -1,5 +1,6 @@
 package io.github.nomisrev.render
 
+import io.github.nomisrev.render.test.client.union.decision.tagged.Cargo
 import io.github.nomisrev.render.test.client.union.decision.tagged.Slot
 import io.github.nomisrev.render.test.client.union.decision.tagged.Animal
 import io.github.nomisrev.render.test.client.union.decision.tagged.Api
@@ -93,6 +94,17 @@ class UnionDecisionTaggedRuntimeTest {
         assertEquals(vacant, api("{\"type\":\"null\",\"since\":\"s\"}").slots.get())
         assertDecodes<Slot>("{\"type\":\"null\",\"since\":\"s\"}", vacant)
         assertNoCase<Slot>("{\"type\":null,\"since\":\"s\"}", "expected 'type' to be one of [null, vacant, unset]")
+    }
+
+    /** A tag no case has, next to one case without a tag: no case, said by the union, not the error of that case. */
+    @Test
+    fun anUnknownTagNextToOneCaseWithoutATagIsNoCase(): Unit = runBlocking {
+        assertEquals(Cargo.CaseElse(1.5), api("{\"weight\":1.5}").cargos.get())
+        assertDecodes<Cargo>("{\"type\":\"crate\",\"label\":\"l\"}", Cargo.Crate(Cargo.Crate.Type.Crate, "l"))
+        assertNoCase<Cargo>("{\"type\":\"barrel\",\"weight\":1.5}", "expected 'type' to be one of [crate]")
+        assertNoCase<Cargo>("{\"type\":\"barrel\"}", "expected 'type' to be one of [crate]")
+        // Without a tag it is the case without one, and what is wrong with it is that case's error.
+        assertCaseError<Cargo>("{\"weight\":\"heavy\"}", "heavy")
     }
 
     @Test

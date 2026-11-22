@@ -354,6 +354,11 @@ private fun branchesSelection(
 private class Otherwise(
     /** The cases of the enclosing fallbacks, tried after its own by a node rendered as `attemptDeserialize`. */
     val fallbackCases: List<Int>,
+    /**
+     * The code for an object whose tag no case has, given the tags expected, where that is not [code]: next to one
+     * case without a tag, see the rendering of a [Fallback].
+     */
+    val unknownTag: ((expected: String) -> CodeBlock)? = null,
     /** The code for such a value, given what the node expected. Ends with a newline. */
     val code: (expected: String) -> CodeBlock,
 )
@@ -522,7 +527,23 @@ private class DecisionRenderer(
             is ByKey -> byKey(node, kind, otherwise, at, guard)
             is Fallback -> {
                 val fallback = expression(node.fallback, kind, otherwise, at)
-                val inner = Otherwise(node.fallback.selectableCases() + otherwise.fallbackCases) { fallback }
+                val tags = node.decision as? ByTag
+                val untagged = (node.fallback as? Case)?.case
+                // A tag no case has, next to one case without a tag: that case when it admits the object (it may
+                // declare the property itself), otherwise no case, which the union says with the tags it expects.
+                // An object without the property is the case without a tag.
+                val unknownTag: ((String) -> CodeBlock)? = if (tags == null || untagged == null || !at.isValue) null else { expected ->
+                    whenOf(
+                        listOf(
+                            Branch(
+                                CodeBlock.of("%S !in %L || %L", tags.property, at.name, caseAdmits(untagged)),
+                                fallback,
+                            )
+                        ),
+                        otherwise.code(expected),
+                    )
+                }
+                val inner = Otherwise(node.fallback.selectableCases() + otherwise.fallbackCases, unknownTag) { fallback }
                 expression(node.decision, kind, inner, at, guard)
             }
             is ByEnum -> enumCheckOrNull(node, kind, at)?.let {
@@ -1170,7 +1191,7 @@ private class DecisionRenderer(
                     add("%L -> ", tags.map { CodeBlock.of("%S", it) }.joinToCode(", "))
                     add(expression(decision, JsonTokenKind.Object, otherwise, at))
                 }
-                add("else -> ").add(otherwise.code(expected))
+                add("else -> ").add((otherwise.unknownTag ?: otherwise.code)(expected))
             }
             .unindent()
             .add("}\n")

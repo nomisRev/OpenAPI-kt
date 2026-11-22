@@ -56,7 +56,10 @@ public sealed interface Expr {
         value !is JsonObject -> CaseExprList(json.decodeCase("Expr", "CaseExprList", ListSerializer(Expr.serializer()), value))
         else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
           "lit" -> json.decodeCase("Expr", "Lit", Lit.serializer(), value)
-          else -> CaseExprList(json.decodeCase("Expr", "CaseExprList", ListSerializer(Expr.serializer()), value))
+          else -> when {
+            "kind" !in value || (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true -> CaseExprList(json.decodeCase("Expr", "CaseExprList", ListSerializer(Expr.serializer()), value))
+            else -> throw UnionSerializationException(value, "expected 'kind' to be one of [lit]")
+          }
         }
       }
     }
@@ -76,7 +79,10 @@ internal fun admitsExpr(`value`: JsonElement, json: Json): Boolean {
     value !is JsonObject -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
     else -> when ((value["kind"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content) {
       "lit" -> admitsExpr_Lit(value, json)
-      else -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
+      else -> when {
+        "kind" !in value || (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true -> (value as? JsonArray)?.all { item -> admitsExpr(item, json) } == true
+        else -> false
+      }
     }
   }
 }
