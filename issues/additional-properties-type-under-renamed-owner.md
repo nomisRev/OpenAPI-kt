@@ -2,7 +2,7 @@
 
 Found 2026-11-22 (census `exploration/build/census-2026-11-22-exact`, at `5e51e36d`).
 
-**Status:** open
+**Status:** fixed in `ee92aadd`: the property, both serializer calls and the admits check (`AdmitsRenderer.kt`, `objectAdmits`, a third site found by the request-body twin) get the remap of the owner. Proved by `AdditionalPropertiesRenamedOwnerSpec` (golden `client/additional-properties-renamed-owner`: array item, response case, `oneOf` body case) and `AdditionalPropertiesRenamedOwnerRuntimeTest`. appcenter.ms goes from 26 errors to 2, both `issues/inline-array-body-flattened-as-object.md`. Left open: `serializerClassName` applies the two remaps in the other order than `renderProperty`; no case where that differs is known.
 
 Stage: compile. 1 of 1,547 documents (appcenter.ms, at 2 operations; all its errors but one). An inline object with `properties` and a typed `additionalProperties` gets a nested class `AdditionalProperties`. When the owner is rendered under a name other than its context name (the item of a response array, named after its properties; a response case such as `Ok`), the nested class is declared under the new name, but the `additional` property and the custom serializer still name it under the old one. The source document is valid. `issues/discriminated-case-additional-properties-not-inherited.md` is about something else.
 

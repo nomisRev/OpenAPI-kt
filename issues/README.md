@@ -265,7 +265,7 @@ are documents that show the cause; a document can show several.
 | [several-media-types-inline-body-not-declared](several-media-types-inline-body-not-declared.md) (new) | With several media types, an inline or union body that is not the default one is not declared | 2 |
 | [response-collection-inline-element-not-declared](response-collection-inline-element-not-declared.md) (new) | A response that is a map of an inline type or a list of an inline union refers to an undeclared `Response` | 2 |
 | [overloaded-body-union-case-not-remapped](overloaded-body-union-case-not-remapped.md) (new) | A union case of an overloaded body was declared as `Post.MMS` and referred to as `Post.Body.MMS`. Fixed in `4a435e0a`; nexmo.com:messages-olympus compiles | 0 (was 1) |
-| [additional-properties-type-under-renamed-owner](additional-properties-type-under-renamed-owner.md) (new) | The inline type of `additionalProperties` keeps its owner's raw name | 1 |
+| [additional-properties-type-under-renamed-owner](additional-properties-type-under-renamed-owner.md) (new) | The inline type of `additionalProperties` kept its owner's raw name. Fixed in `ee92aadd`; appcenter.ms still fails on its array body | 0 (was 1) |
 | [server-variable-enum-names](server-variable-enum-names.md) | A server variable default outside its enum | 1 |
 | [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md), [multipart-field-required-nullable](multipart-field-required-nullable.md), [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) | Unchanged | 1 each |
 | microsoft.com:graph | A class-file name of 258 bytes; moving operation classes by `operationId` was discussed and parked on 2026-11-22 | 1 |
