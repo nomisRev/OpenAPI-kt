@@ -247,7 +247,7 @@ are documents that show the cause; a document can show several.
 | [two-inline-bodies-of-different-media-types-share-one-class](two-inline-bodies-of-different-media-types-share-one-class.md) (new) | JSON `{a}` next to XML `{b}` is one `Body` with `a`; the other schema is dropped without a diagnostic | 0 reach it; 2 have it and stop in typed |
 | [enum-default-not-in-enum](enum-default-not-in-enum.md) | `default: "no"` where the member is `" no"` was matched by name: the client sent `%20no` by default (ticketmaster.com:discovery `includeTest`). Fixed in `a9f9fe6b`: a default that is no member is ignored with a warning | 1 seen |
 | [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A scalar `default` on an array becomes a one-element list without a warning (art19.com) | 1 seen |
-| [request-type-enum-merges-bodies-of-different-kinds](request-type-enum-merges-bodies-of-different-kinds.md) (new) | A form body and a multipart body with the same fields share one `invoke`; `requestType` is not read and the form is always sent. In our own golden `client/optional-request-bodies` | not counted |
+| [request-type-enum-merges-bodies-of-different-kinds](request-type-enum-merges-bodies-of-different-kinds.md) (new) | A form body and a multipart body with the same fields shared one `invoke`; `requestType` was not read and the form was always sent. Fixed in `dc260879`: a method per media type | not counted |
 
 ### Fails to compile (46, and microsoft.com:graph)
 

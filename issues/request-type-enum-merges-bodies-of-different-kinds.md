@@ -2,7 +2,13 @@
 
 Found 2026-11-22, while fixing `issues/binary-and-multipart-body-jvm-clash.md`.
 
-**Status:** open
+**Status:** fixed in `dc260879`. Decided 2026-11-22: option 1, a method per media type for bodies that are sent differently. Bodies are merged under `requestType` only when they are of the same kind in the typed model (`sentAs()`, `ContentTypeStrategy.kt`). Proved by `OptionalRequestBodiesRuntimeTest` (it failed with `expected: <multipart/form-data> but was: <application/x-www-form-urlencoded>`), `BodyKindClashSpec` (golden `client/body-kind-clash`) and `BodyKindClashRuntimeTest`. The second shape was run: `post("a b", RequestType.XWwwFormUrlencoded)` sent `a b` where `text=a+b` is asked for.
+
+Left open:
+
+- Two form-urlencoded bodies, or two multipart bodies, under different media types (`; charset=utf-8`, `multipart/*`) still merge into `invoke(..., requestType)` and do not read it (read in `addBodyCode`, not generated).
+- An operation has one `RequestType`. With two groups of same-kind bodies only the first keeps `requestType`; the bodies of the second are named methods. Open decision: that, or an enum per group. No test covers it.
+- A form and a multipart body with the same field types in another order count as one signature (`toKotlinSignature` sorts them) and become named methods; not covered by a test.
 
 Stage: none fails; the client compiles and is wrong. Documents affected: not counted. When two request bodies of an operation have the same Kotlin signature, they are merged into one overload with a `requestType: RequestType` argument (`RequestBodyStrategy.ClashingWithEnum`). The overload is built from the first body alone. For bodies of the same kind (two media types that both send the serialized value) the argument selects the content type. For bodies of different kinds it is never read: the request is always sent as the first body.
 
