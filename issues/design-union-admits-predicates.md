@@ -98,7 +98,8 @@ return when {
    `[1]` for `string[] | any[]` is the strings under a lenient `Json` (it is the free-form array under the default one).
 2. **A value no case admits:** the case the tree selects is decoded, so that the error is that case's own, and says
    which union and case it was. It is one decode of a case that is known to fail, for the message.
-3. `UnionSerializationException.errors`, its constructor and `deserializationPriority` are not deleted for now.
+3. `UnionSerializationException.errors`, its constructor and `deserializationPriority` were left for a while, and
+   are deleted in `851fc673` (see "The leftovers").
 4. Where the fast path ends is decided from the measurements (see "Measurements"). Decided after slice 3's trial:
    correctness is favoured, so a case that a key selects, or that is selected next to a free-form case, is always
    asked (about a fifth more decode time for microsoft.com:graph).
@@ -326,10 +327,20 @@ removed from the renderer. The comments that described nodes as `attemptDeserial
 `UnionDecisionRenderer`, `UnionDecisionDeserializerSpec`) say that their cases are asked. A test scans every golden:
 none mentions the helper, and none decodes in a `try`.
 
-Left as they are (decision 3): `UnionSerializationException.errors`, which is always empty now, the constructor that
-fills it, and `deserializationPriority`, which nothing calls. The helper file is still named `AttemptDeserialize.kt`:
-renaming it renames a file in every generated client, and is not decided. `SerializerSpec` in `typed` has a helper
-of the same name of its own, which is no generated code.
+`SerializerSpec` in `typed` has a helper of the same name of its own, which is no generated code.
+
+## The leftovers (2026-11-22, `851fc673`)
+
+Decided after slice 4: `UnionSerializationException.errors`, which was always empty, and the constructor that filled
+it are deleted, so the error has one constructor: the value and what the union expected. `deserializationPriority`
+and its constants, which nothing called, are deleted. The helper file `AttemptDeserialize.kt` is
+`SerializationSupport.kt`; a schema or a client of that name is renamed as one named `AttemptDeserialize` was. A test
+scans every golden for the old file name and the old property.
+
+A client whose generated sources are kept (the three of `integration-tests`) keeps the old file next to the new one
+until it is deleted by hand, and does not compile with both: `generateOpenApi` does not delete the files of an
+earlier run (open in [client-name-from-info-title-not-an-identifier](client-name-from-info-title-not-an-identifier.md)).
+Gradle's build cache then holds the directory with both files, and restores both.
 
 ## Exact first (2026-11-22, `5e51e36d`)
 

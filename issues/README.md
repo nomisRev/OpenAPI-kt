@@ -147,7 +147,15 @@ Not reported yet, seen in that census:
   client class, and a type nested in the operation with the name of one nested in the step (left as two members).
 - Fixed in `8272a0cc`: the root client class is named from a title with `:` (8 documents).
 - A form body that is a `$ref` to a schema with inline enum fields refers to `Post.Body.<Enum>` (6 documents).
-- discourse.local: a generated class name longer than a file name can be (`…And…And….class`, permission denied).
+- discourse.local and formapi.io: a generated class name longer than a file name can be (`…And…And….class`,
+  permission denied). Fixed 2026-11-22: the items of an array are named from their place when the joined names of
+  their properties are 90 characters or more; both compile.
+- microsoft.com:graph: generating needs 1.5 GB (15 s) and compiling its 61 MB more than 4 GB (4 minutes with 24 GB),
+  so the census, with 1 GB and 120 s, reported it as out of memory at render. With `--retry-heap 16g` it generates and
+  fails to compile on one class: the response body of `/drives/{id}/items/{id}/workbook/worksheets/{id}/charts/{id}/image(width=…,height=…,fittingMode=…)`
+  is 20 classes deep, and its
+  `…$Status2XXBody$Companion.class` is 270 bytes (30 more class files are 225 bytes or longer). Open: no limit on the
+  depth of the classes of a path. docusign.net and gsmtasks.com, which timed out compiling, compile with the retry.
 
 A twelfth census after `dadbcc06`, `5ff2e4f4` and `8272a0cc` (`exploration/build/census-2026-11-15g/`): 1,322 generate
 and compile, 49 fail to compile, 94 fail in typed, 28 fail at emit, 41 fail at render. 30 documents newly compile, none
@@ -318,7 +326,7 @@ Counts are documents affected; see each report for how they were counted.
   [review-allof-oneof-anyof-2026-11-21](review-allof-oneof-anyof-2026-11-21.md) (19 findings, all fixed but one
   minor; among them [anyof-of-objects-read-as-oneof](anyof-of-objects-read-as-oneof.md)).
 - Completing the union deserializers (decided 2026-11-22; with the findings of an independent review; slice 1, the
-  checks, is in `9de4a448`, slice 2, asking the cases where the decision does not tell them apart, in `68468a17`, slice 3, a free-form case only when no other case admits the value and a key as no proof of its case, in `b26ee5ec`, slice 4, without `attemptDeserialize`, in `f55bc285`, and a value two cases admit as the case it is written as in `5e51e36d`; `errors` and `deserializationPriority` are not deleted yet): [design-union-admits-predicates](design-union-admits-predicates.md).
+  checks, is in `9de4a448`, slice 2, asking the cases where the decision does not tell them apart, in `68468a17`, slice 3, a free-form case only when no other case admits the value and a key as no proof of its case, in `b26ee5ec`, slice 4, without `attemptDeserialize`, in `f55bc285`, a value two cases admit as the case it is written as in `5e51e36d`, and `errors`, `deserializationPriority` and the name `AttemptDeserialize.kt` deleted in `851fc673`): [design-union-admits-predicates](design-union-admits-predicates.md).
 - Unions:
   [allof-next-to-oneof-drops-the-branches](allof-next-to-oneof-drops-the-branches.md) (1, fixed in `6d1f6a1d`).
 - Gradle plugin:
