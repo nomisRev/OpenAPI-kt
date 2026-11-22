@@ -247,6 +247,63 @@ val enumJsonTypesSpec by testSuite {
         assertEquals("Enum value \"two\" at GET /test is not a Integer.", e.message)
     }
 
+    test("an enum default that is no member is ignored, with a warning naming the schema, the default and the members") {
+        fun strings(vararg values: String): List<JsonElement> = values.map(::JsonPrimitive)
+        suspend fun ignored(members: List<JsonElement>, default: String, warning: String) {
+            val [model, warnings] = modelWithWarnings(
+                Schema(type = Schema.Type.Basic.String, enum = members, default = JsonPrimitive(default))
+            )
+            assertEquals(null, assertIs<Model.Enum>(model).default)
+            assertEquals(listOf(warning), warnings)
+        }
+        ignored(
+            strings("FULL", "SOURCE_FILES"),
+            "predicted",
+            "Default value \"predicted\" at GET /test is not a member of the enum [\"FULL\", \"SOURCE_FILES\"] and is ignored.",
+        )
+        // Membership is by value: `no` is not ` no`, whatever Kotlin name the two would have.
+        ignored(
+            strings("yes", " no"),
+            "no",
+            "Default value \"no\" at GET /test is not a member of the enum [\"yes\", \" no\"] and is ignored.",
+        )
+        ignored(
+            strings("a", " b"),
+            "",
+            "Default value \"\" at GET /test is not a member of the enum [\"a\", \" b\"] and is ignored.",
+        )
+        val [integer, integerWarnings] = modelWithWarnings(
+            Schema(type = Schema.Type.Basic.Integer, enum = ints(1, 2), default = JsonPrimitive(3))
+        )
+        assertEquals(null, assertIs<Model.Enum>(integer).default)
+        assertEquals(
+            listOf("Default value 3 at GET /test is not a member of the enum [1, 2] and is ignored."),
+            integerWarnings,
+        )
+    }
+
+    test("an enum default that is a member is that member, without a warning") {
+        val [string, stringWarnings] = modelWithWarnings(
+            Schema(
+                type = Schema.Type.Basic.String,
+                enum = listOf(JsonPrimitive("yes"), JsonPrimitive(" no")),
+                default = JsonPrimitive(" no"),
+            )
+        )
+        assertEquals(Model.Default.Value(Model.EnumValue.String(" no")), assertIs<Model.Enum>(string).default)
+        assertEquals(emptyList(), stringWarnings)
+        // A number is a member by its value, whatever its spelling: the default `1.0` is the member `1`.
+        val [number, numberWarnings] = modelWithWarnings(
+            Schema(
+                type = Schema.Type.Basic.Number,
+                enum = listOf(JsonPrimitive(1), JsonPrimitive(1.5)),
+                default = JsonPrimitive(1.0),
+            )
+        )
+        assertEquals(Model.Default.Value(Model.EnumValue.Double(1.0, "1")), assertIs<Model.Enum>(number).default)
+        assertEquals(emptyList(), numberWarnings)
+    }
+
     // A YAML scalar keeps its quoting: `'1'` is the string 1 and `1` the number, as in JSON.
     test("YAML integer enum reads a quoted number as the number, with a warning for each quoted member") {
         val [model, warnings] = modelWithWarnings(Schema.fromYaml("type: integer\nenum: ['1', 2, \"3\"]"))

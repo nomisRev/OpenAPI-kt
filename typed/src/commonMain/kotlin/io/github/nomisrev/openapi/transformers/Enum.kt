@@ -81,7 +81,7 @@ suspend fun ResolvedSchema.toClosedEnum(context: SchemaContext, enum: List<JsonE
         if (declared == null) innerSchema.copy(type = members.inferredType()) else innerSchema
     ).let { ctx.registry().engine.transform(ctx, ctx.registry(), it, context, false) }
     val enumValues = members.map { inner.toEnumValue(it, this) }
-    val enumDefault = enumDefault(inner, nestedNull)
+    val enumDefault = enumDefault(inner, enumValues, members, nestedNull)
     return Model.Enum(name, inner, enumValues, enumDefault, description(), schema.title, isNullable || hasNullMember)
 }
 
@@ -194,12 +194,32 @@ private fun Model.toEnumValue(member: JsonElement, schema: ResolvedSchema): Mode
     }
 }
 
+/**
+ * The `default` of an enum is the member of its value ([memberKey]): never a value the enum does not have, whatever
+ * Kotlin name it would get. A default that is no member is ignored, with a warning naming the schema, the default and
+ * the members.
+ */
 context(ctx: Registry.Scope)
-private fun ResolvedSchema.enumDefault(inner: Model, permitsNull: Boolean): Model.Default<Model.EnumValue>? =
+private fun ResolvedSchema.enumDefault(
+    inner: Model,
+    values: List<Model.EnumValue>,
+    members: List<JsonElement>,
+    permitsNull: Boolean,
+): Model.Default<Model.EnumValue>? =
     when (val defaultValue = schema.default) {
         null -> null
         JsonNull -> nullDefault(permitsNull)
-        is JsonPrimitive -> Model.Default.Value(inner.toEnumValue(defaultValue, this))
+        is JsonPrimitive -> {
+            val key = inner.toEnumValue(defaultValue, this).memberKey()
+            val member = values.firstOrNull { it.memberKey() == key }
+            if (member == null) {
+                ctx.registry().warn(
+                    "Default value $defaultValue at ${name.describe()} is not a member of the enum " +
+                        "${members.joinToString(", ", "[", "]")} and is ignored."
+                )
+            }
+            member?.let { Model.Default.Value(it) }
+        }
         // OpenAI sometimes has empty list for default where inapplicable sometimes
         is JsonArray if defaultValue.isEmpty() -> null
         else -> throw IllegalArgumentException(
