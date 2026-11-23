@@ -76,17 +76,29 @@ internal fun RenderConfig.withResponseBodyClassNames(tree: ApiTree): RenderConfi
 internal fun ApiTree.forEachOperation(
     config: RenderConfig,
     visit: (method: HttpMethod, route: Route, pathClassName: () -> ClassName) -> Unit,
+) = forEachPath(config) { operations, _, pathClassName ->
+    operations.forEach { [method, route] -> visit(method, route, pathClassName) }
+}
+
+/**
+ * [visit] with the operations of each path of this tree, the class of that path, which is only found when it is asked
+ * for, and the steps that lead to it: each segment below the root with the class of its step, the path's own last.
+ */
+internal fun ApiTree.forEachPath(
+    config: RenderConfig,
+    visit: (operations: Map<HttpMethod, Route>, steps: List<Pair<PathSegment, ClassName>>, pathClassName: () -> ClassName) -> Unit,
 ) {
     val packageName = config.apiPackage.toPackageName()
-    fun visit(nodes: List<PathNode>, operations: Set<HttpMethod>, parent: ClassName?) {
+    fun visit(nodes: List<PathNode>, operations: Set<HttpMethod>, parent: ClassName?, above: List<Pair<PathSegment, ClassName>>) {
         nodes.zip(nodes.uniqueNames(operations, topLevel = parent == null)).forEach { [node, name] ->
             val className = parent?.nestedClass(name.simpleName) ?: ClassName(packageName, name.simpleName)
-            node.operations.forEach { [method, route] -> visit(method, route) { className } }
-            visit(node.children, node.operations.keys, className)
+            val steps = above + Pair(node.segment, className)
+            visit(node.operations, steps) { className }
+            visit(node.children, node.operations.keys, className, steps)
         }
     }
-    operations.forEach { [method, route] -> visit(method, route) { ClassName(packageName, rootClassName(config).simpleName) } }
-    visit(children, operations.keys, null)
+    visit(operations, emptyList()) { ClassName(packageName, rootClassName(config).simpleName) }
+    visit(children, operations.keys, null, emptyList())
 }
 
 /**

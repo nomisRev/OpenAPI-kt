@@ -67,9 +67,10 @@ data class RenderConfig(
      */
     val responseBodyClassNames: Map<NamingContext, ClassName> = emptyMap(),
     /**
-     * The public class an operation of the rendered [ApiTree] declares for a schema of its request body that a `$ref`
-     * that is a JSON Pointer refers to, by the context of that schema: a [Model.Reference] to it is that class. Only
-     * the targets that have such a class: any other reference into a request body is the type its own place declares.
+     * The public class an operation of the rendered [ApiTree] declares for a schema of its request body, or of one of
+     * its parameters, that a `$ref` that is a JSON Pointer refers to, by the context of that schema: a
+     * [Model.Reference] to it is that class. Only the targets that have such a class: any other reference into a
+     * request body or a parameter is the type its own place declares.
      * [generateModels] and [generateClient] fill it ([sharingRequestBodyTypes]).
      */
     val requestBodyClassNames: Map<NamingContext, ClassName> = emptyMap(),

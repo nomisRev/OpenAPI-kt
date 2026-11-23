@@ -1,6 +1,7 @@
 package io.github.nomisrev.openapi
 
 import com.squareup.kotlinpoet.ClassName
+import io.github.nomisrev.openapi.parser.Parameter
 import io.github.nomisrev.openapi.registry.declaredAt
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.transformers.nestedOrNull
@@ -12,52 +13,110 @@ import io.github.nomisrev.openapi.transformers.nestedOrNull
  * public class for the target (a body it takes as `body: Body`, the `Item` of a body that is a list, the class of an
  * argument of a body it takes as arguments), the reference has that class and declares nothing: decided here, once
  * for the rendered tree, from what the operation declares.
+ *
+ * The same holds for a `$ref` into the schema of a parameter of an operation ([ApiTree.parameterUses]): the operation,
+ * the class of its path or the class of the step of a path parameter declares a public class for an enum, an object
+ * or a union of a parameter, and the reference has that class. A path parameter that is an enum is a step per value
+ * and has no class: the reference is the type its own place declares.
  */
 
-/** A public class the operation of a request body declares: for the [model] that is named [context]. */
+/** A public class the operation of a request body or of a parameter declares: for the [model] that is named [context]. */
 internal class DeclaredRequestBodyType(val context: NamingContext, val model: Model, val className: ClassName)
 
 /**
- * This tree with every use of a schema of a request body ([ApiTree.requestBodyUses]) for whose target an operation
- * declares a public class replaced by a [Model.Reference] to that target, and the config with those classes
- * ([RenderConfig.requestBodyClassNames]). Every other use stays the type it is where it stands. The uses are decided
- * once: the tree that is returned lists none.
+ * This tree with every use of a schema of a request body ([ApiTree.requestBodyUses]) or of a parameter
+ * ([ApiTree.parameterUses]) for whose target an operation declares a public class replaced by a [Model.Reference] to
+ * that target, and the config with those classes ([RenderConfig.requestBodyClassNames]). Every other use stays the
+ * type it is where it stands. The uses are decided once: the tree that is returned lists none.
  *
  * A use is only replaced when it is the model the class is declared for, under another name: a response that points
  * to a body with a `readOnly` property is another type than that body.
  */
 internal fun ApiTree.sharingRequestBodyTypes(config: RenderConfig): Pair<ApiTree, RenderConfig> {
-    if (requestBodyUses.isEmpty()) return Pair(this, config)
+    if (requestBodyUses.isEmpty() && parameterUses.isEmpty()) return Pair(this, config)
     val rendered = renderableTree()
     val resolved = config.withResolvedNames(rendered)
-    val owners = requestBodyUses.values.mapTo(mutableSetOf()) { it.head }
-    val declared = mutableMapOf<NamingContext.Head, List<DeclaredRequestBodyType>?>()
-    rendered.forEachOperation(resolved) { method, route, pathClassName ->
-        val owner = NamingContext.path(route.segments, route.method).head
-        if (owner !in owners) return@forEachOperation
-        // An operation that is rendered once per value of a path parameter declares its types once per value.
-        declared[owner] =
-            if (owner in declared) null
-            else route.declaredRequestBodyTypes(resolved, pathClassName().nestedClass(methodTypeName(method)))
+    val bodyOwners = requestBodyUses.values.mapTo(mutableSetOf()) { it.head }
+    val parameterOwners = parameterUses.values.mapTo(mutableSetOf()) { it.head }
+    // An operation that is rendered once per value of a path parameter declares its types once per value: `null`.
+    val bodies = mutableMapOf<NamingContext.Head, List<DeclaredRequestBodyType>?>()
+    val parameters = mutableMapOf<NamingContext.Head, List<DeclaredRequestBodyType>?>()
+    rendered.forEachPath(resolved) { operations, steps, pathClassName ->
+        val sharedInlineParameterKeys by lazy {
+            operations.entries.sortedBy { it.key.value }.map { it.value }.sharedInlineParameterModels()
+                .mapTo(mutableSetOf(), InlineParameterModel::sharingKey)
+        }
+        operations.forEach { [method, route] ->
+            val owner = NamingContext.path(route.segments, route.method).head
+            if (owner in bodyOwners) {
+                bodies[owner] =
+                    if (owner in bodies) null
+                    else route.declaredRequestBodyTypes(resolved, pathClassName().nestedClass(methodTypeName(method)))
+            }
+            if (parameterOwners.isEmpty()) return@forEach
+            val methodClassName by lazy { pathClassName().nestedClass(methodTypeName(method)) }
+            route.parameters.groupBy { it.type.inlineParameterContextOrNull()?.head }.forEach { [head, inputs] ->
+                if (head == null || head !in parameterOwners) return@forEach
+                parameters[head] =
+                    if (head in parameters) null
+                    else inputs.mapNotNull { it.declaredType(pathClassName(), methodClassName, sharedInlineParameterKeys, steps) }
+            }
+        }
     }
     val shared = linkedMapOf<NamingContext, DeclaredRequestBodyType>()
     val tree = mapModels { model ->
         model.replacing { use ->
             val name = (use as? Model.ContextHolder)?.takeUnless { it is Model.Reference }?.context ?: return@replacing null
-            val target = requestBodyUses[name] ?: return@replacing null
-            val type = declared[target.head].orEmpty().typeAt(target, resolved) ?: return@replacing null
+            val body = requestBodyUses[name]
+            val target = body ?: parameterUses[name] ?: return@replacing null
+            val declared = if (body != null) bodies[target.head] else parameters[target.head]
+            val type = declared.orEmpty().typeAt(target, resolved) ?: return@replacing null
             if (use.renamed(name, target) != type.model.with(use.description, use.isNullable, use.title)) return@replacing null
             shared[target] = type
             Model.Reference(target, use.description, use.isNullable, use.title)
         }
     }
     return Pair(
-        tree.copy(requestBodyUses = emptyMap()),
+        tree.copy(requestBodyUses = emptyMap(), parameterUses = emptyMap()),
         config.copy(
             requestBodyClassNames = config.requestBodyClassNames + shared.mapValues { it.value.className },
             requestBodyModels = config.requestBodyModels + shared.mapValues { it.value.model },
         ),
     )
+}
+
+/** The inline type of a parameter of this type that a class is declared for: an object, an enum or a union. */
+private fun Model.inlineParameterTypeOrNull(): Model? =
+    nestedOrNull()?.takeIf { it.contextOrNull()?.head is NamingContext.Path && (it is Model.Object || it is Model.Enum || it is Model.Union) }
+
+private fun Model.inlineParameterContextOrNull(): NamingContext? = inlineParameterTypeOrNull()?.contextOrNull()
+
+private fun Model.contextOrNull(): NamingContext? = (this as? Model.ContextHolder)?.context
+
+/**
+ * The public class that is declared for the inline type of this parameter of an operation:
+ * - of a path parameter, by the class of its step ([pathParameterTypeName]), which declares the type of the segment:
+ *   only when that is the type of this parameter, for an operation of another method can declare another;
+ * - of any other parameter, by the class of the path when its operations share the type, or by [methodClassName].
+ */
+private fun Route.Input.declaredType(
+    pathClassName: ClassName,
+    methodClassName: ClassName,
+    sharedInlineParameterKeys: Set<String>,
+    steps: List<Pair<PathSegment, ClassName>>,
+): DeclaredRequestBodyType? {
+    val inline = type.inlineParameterTypeOrNull() ?: return null
+    val context = inline.contextOrNull() ?: return null
+    if (input != Parameter.Input.Path) {
+        val className = inlineParameterClassName(pathClassName, methodClassName, sharedInlineParameterKeys) ?: return null
+        return DeclaredRequestBodyType(context, inline, className)
+    }
+    val [segment, stepClassName] = steps.lastOrNull { [segment, _] -> segment is PathSegment.Parameter && segment.name == name }
+        ?: return null
+    val declared = (segment as PathSegment.Parameter).model.inlinePathParameterTypeOrNull() ?: return null
+    val declaredContext = declared.contextOrNull() ?: return null
+    if (declared.renamed(declaredContext, context) != inline) return null
+    return DeclaredRequestBodyType(context, inline, stepClassName.inlinePathParameterClassName(name))
 }
 
 /** The config whose named models include the types of request bodies that references refer to ([resolve]). */

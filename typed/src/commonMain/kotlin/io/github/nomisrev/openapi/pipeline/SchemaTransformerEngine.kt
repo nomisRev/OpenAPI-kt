@@ -31,7 +31,7 @@ import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.ResolvedSchema
 import io.github.nomisrev.openapi.registry.description
 import io.github.nomisrev.openapi.registry.isNullableModel
-import io.github.nomisrev.openapi.registry.usedThrough
+import io.github.nomisrev.openapi.registry.usedThroughPointer
 import io.github.nomisrev.openapi.registry.withDefinitions
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.transformers.discriminatedSubtypeOrNull
@@ -56,8 +56,7 @@ class SchemaTransformerEngine internal constructor(
                 .withDefinitions(schema, context)
         }
         // The target of a `$ref` that is a JSON Pointer: the use refers to the types the target declares.
-        val pointer = (schema as? ResolvedSchema.Value)?.pointer ?: return model
-        return model.usedThrough(pointer, registry.openAPI)
+        return if ((schema as? ResolvedSchema.Value)?.pointer == null) model else model.usedThroughPointer()
     }
 
     /**

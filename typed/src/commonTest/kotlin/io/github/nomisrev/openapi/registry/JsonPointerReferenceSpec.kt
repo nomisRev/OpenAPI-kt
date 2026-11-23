@@ -32,6 +32,11 @@ import kotlin.test.assertIs
  *   was written there: a body that is one JSON object is taken as arguments and declares no type to refer to. The
  *   registry records that the model is a use of that target ([Registry.requestBodyUses]), so that a renderer whose
  *   operation does declare a type for it uses that type.
+ * - A target that generates a type its place does not declare as a type of its own is modelled where the reference
+ *   stands too: a member of an `allOf`, which is merged into its parent, the item of a component that is a list, a
+ *   schema inside a response, a parameter or a request body component, which every operation that uses the component
+ *   declares for itself, and the schema of a parameter inside `paths`. For the last the registry records the use
+ *   ([Registry.parameterUses]), as for the body of a request.
  * - A parameter, a response or a request body inside `paths` or a component is used as if it was written in place.
  * - A pointer that does not resolve, or resolves to another kind of object, fails naming the reference, where the
  *   `$ref` stands and what is there.
@@ -41,7 +46,9 @@ val JsonPointerReferenceSpec by testSuite {
         val routes: List<Route>,
         private val models: Map<String, Model>,
         val requestBodyUses: Map<NamingContext, NamingContext>,
+        val parameterUses: Map<NamingContext, NamingContext>,
     ) {
+        fun model(name: String): Model = models.getValue(name)
         fun route(path: String): Route = routes.single { it.path == path }
         fun component(name: String): Model.Object = assertIs<Model.Object>(models.getValue(name))
     }
@@ -52,7 +59,7 @@ val JsonPointerReferenceSpec by testSuite {
             with(registry) {
                 val routes = api.toRoutes()
                 val models = generated.associateWith { NamingContext.Reference(it, SchemaContext.Null).toModel() }
-                Resolved(routes, models, registry.requestBodyUses())
+                Resolved(routes, models, registry.requestBodyUses(), registry.parameterUses())
             }
         }
     }
@@ -629,20 +636,6 @@ val JsonPointerReferenceSpec by testSuite {
         )
     }
 
-    test("A2: a pointer to a definition of a schema that is no object, which has no class to declare it in, fails saying so") {
-        val roles = """"Roles": { "type": "string", "enum": ["admin", "member"],
-          "definitions": { "scope": { "type": "object", "properties": { "name": { "type": "string" } } } } }"""
-        val failure = assertFailsWith<IllegalStateException> {
-            resolve(Ping, schemas(roles, holderOf("#/components/schemas/Roles/definitions/scope")), "Holder")
-        }
-        assertEquals(
-            "Schema reference #/components/schemas/Roles/definitions/scope at #/components/schemas/Holder/properties/use " +
-                "points to a definition that generates a type, in a schema that generates no class to declare it in " +
-                "(it is no object, or it is merged into another type): not supported yet.",
-            failure.message,
-        )
-    }
-
     test("X: a schema reference to a response component fails naming both ends, not a truncated name") {
         val failure = assertFailsWith<IllegalStateException> {
             resolve(
@@ -689,49 +682,132 @@ val JsonPointerReferenceSpec by testSuite {
         )
     }
 
-    // Not supported yet: each fails with the reference, where it stands and why.
+    // A target that generates a type, but not one its place declares as its own: the schema is read where the `$ref` stands.
 
-    test("a pointer to the schema of a parameter inside paths that generates a type fails saying so") {
-        val sort = """{ "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"] } }"""
-        val failure = assertFailsWith<IllegalStateException> {
-            resolve(
-                """"/users": { "get": { "parameters": [ $sort ], "responses": { "204": { "description": "ok" } } } },
-                "/me": { "get": { "responses": { "200": ${json(ref("#/paths/~1users/get/parameters/0/schema"))} } } }"""
-            )
-        }
-        assertEquals(
-            "Schema reference #/paths/~1users/get/parameters/0/schema at " +
-                "#/paths/~1me/get/responses/200/content/application~1json/schema points to a schema inside `paths` that " +
-                "generates a type, and not inside the body of a request or of a response. Sharing that type of an " +
-                "operation is not supported yet.",
-            failure.message,
+    test("B6: a pointer to the schema of a parameter of an operation that generates a type is modelled where it stands") {
+        val users = """"/users": { "get": { "parameters": [ $Sort, $Fields ], "responses": { "204": { "description": "ok" } } } }"""
+        fun me(schema: String) = """"/me": { "get": { "responses": { "200": ${json(schema)} } } }"""
+        val sort = "#/paths/~1users/get/parameters/0/schema"
+        val field = "#/paths/~1users/get/parameters/1/schema/items"
+        val resolved = resolve(
+            "$users, ${me(ref(sort))}",
+            schemas(holderOf(sort), """"Column": { "type": "object", "properties": { "field": ${ref(field)} } }"""),
+            "Holder", "Column",
         )
+        val inPlace = resolve("$users, ${me(Direction)}", schemas(holding(Direction)), "Holder")
+        assertEquals(inPlace.route("/me"), resolved.route("/me"))
+        assertEquals(inPlace.component("Holder"), resolved.component("Holder"))
+        // The operation that has the parameter is modelled as it is without the references.
+        assertEquals(resolve(users).route("/users"), resolved.route("/users"))
+        val response = assertIs<Model.Enum>(resolved.route("/me").response(HttpStatusCode.OK))
+        assertEquals(resolved.route("/me").unsharedContext(), response.context)
+        val use = assertIs<Model.Enum>(resolved.use())
+        val column = assertIs<Model.Enum>(resolved.component("Column").property("field"))
+        // Each is recorded as a use of the type the operation names for its parameter.
+        val parameters = resolved.route("/users").parameters
+        val declared = assertIs<Model.Enum>(parameters.first().type)
+        val item = assertIs<Model.Enum>(assertIs<Model.Collection>(parameters.last().type).inner)
+        assertEquals(
+            mapOf(response.context to declared.context, use.context to declared.context, column.context to item.context),
+            resolved.parameterUses,
+        )
+        assertEquals(emptyMap(), resolve(users).parameterUses)
     }
 
-    test("A3: a pointer to a schema inside another component that generates a type fails saying so") {
-        val failure = assertFailsWith<IllegalStateException> {
-            resolve(
-                $$""""/again": { "get": { "responses": { "200": $${json($$"""{ "$ref": "#/components/responses/Status/content/application~1json/schema" }""")} } } }""",
-                """"responses": { "Status": ${json("""{ "type": "object", "properties": { "ok": { "type": "boolean" } } }""")} }""",
-            )
-        }
-        assertEquals(
-            "Schema reference #/components/responses/Status/content/application~1json/schema at " +
-                "#/paths/~1again/get/responses/200/content/application~1json/schema points to a schema inside " +
-                "#/components/responses/Status that generates a type. That type is declared by every operation that uses " +
-                "the component, so there is no one type to share: not supported yet.",
-            failure.message,
-        )
+    test("B6: a pointer to the schema of a parameter of a path item, which every operation of it declares, is modelled where it stands") {
+        val users = """"/users": { "parameters": [ $Sort ],
+          "get": { "responses": { "204": { "description": "ok" } } },
+          "delete": { "responses": { "204": { "description": "ok" } } } }"""
+        val pointer = "#/paths/~1users/parameters/0/schema"
+        val resolved = resolve(users, schemas(holderOf(pointer)), "Holder")
+        assertEquals(resolve(users, schemas(holding(Direction)), "Holder").component("Holder"), resolved.component("Holder"))
+        assertEquals(resolve(users).routes, resolved.routes)
+        assertEquals(emptyMap(), resolved.parameterUses)
     }
 
-    test("A1: a pointer to an allOf member that is merged into its component, and declares no type, fails saying so") {
-        val failure = assertFailsWith<IllegalStateException> { holder("#/components/schemas/Admin/allOf/1") }
-        assertEquals(
-            "Schema reference #/components/schemas/Admin/allOf/1 at #/components/schemas/Holder/properties/use points " +
-                "to a schema that generates a type, but not one of its own inside #/components/schemas/Admin (it is " +
-                "merged into another type, or it is the item of a component that is a list): not supported yet.",
-            failure.message,
+    test("A3: a pointer to a schema inside a response, parameter or request body component that generates a type is modelled where it stands") {
+        val components = """
+          "responses": { "Status": ${json(Problem)} },
+          "parameters": { "Sort": $Sort },
+          "requestBodies": { "Create": { "required": true, "content": { "application/json": { "schema": $Person } } } }"""
+        val users = """"/status": { "post": {
+          "parameters": [ ${ref("#/components/parameters/Sort")} ],
+          "requestBody": ${ref("#/components/requestBodies/Create")},
+          "responses": { "404": ${ref("#/components/responses/Status")} }
+        } }"""
+        fun uses(status: String, sort: String, create: String) = """
+          "/again": { "get": { "responses": { "200": ${json(status)} } } },
+          "/sorted": { "get": { "responses": { "200": ${json(sort)} } } },
+          ${post("/created", create)}"""
+        val resolved = resolve(
+            users + ", " + uses(
+                ref("#/components/responses/Status/content/application~1json/schema"),
+                ref("#/components/parameters/Sort/schema"),
+                ref("#/components/requestBodies/Create/content/application~1json/schema"),
+            ),
+            components,
         )
+        val inPlace = resolve(users + ", " + uses(Problem, Direction, Person), components)
+        listOf("/again", "/sorted", "/created").forEach { path -> assertEquals(inPlace.route(path), resolved.route(path), path) }
+        val again = resolved.route("/again")
+        assertEquals(again.unsharedContext(), assertIs<Model.Object>(again.response(HttpStatusCode.OK)).context)
+        // The operation that uses the components is modelled as it is without the references.
+        assertEquals(resolve(users, components).route("/status"), resolved.route("/status"))
+        assertEquals(emptyMap(), resolved.parameterUses)
+        assertEquals(emptyMap(), resolved.requestBodyUses)
+    }
+
+    test("A1: a pointer to an allOf member, which is merged into its component, is modelled where it stands") {
+        val resolved = holder("#/components/schemas/Admin/allOf/1")
+        val inPlace = resolve(Ping, schemas(User, Admin, holding(Office)), "User", "Admin", "Holder")
+        assertEquals(inPlace.component("Holder"), resolved.component("Holder"))
+        val use = assertIs<Model.Object>(resolved.use())
+        val holder = NamingContext(NamingContext.Reference("Holder", SchemaContext.Null), listOf(NamingContext.ObjectProperty("use")))
+        assertEquals(holder, use.context)
+        assertEquals(holder.nest(NamingContext.ObjectProperty("office")), assertIs<Model.Object>(use.property("office")).context)
+        // The component that merges the member is modelled as it is without the reference.
+        assertEquals(inPlace.component("Admin"), resolved.component("Admin"))
+    }
+
+    test("A1: a pointer to the item of a component that is a list is modelled where it stands") {
+        val tags = """"Tags": { "type": "array", "items": $Person }"""
+        val resolved = resolve(Ping, schemas(tags, holderOf("#/components/schemas/Tags/items")), "Tags", "Holder")
+        val inPlace = resolve(Ping, schemas(tags, holding(Person)), "Tags", "Holder")
+        assertEquals(inPlace.component("Holder"), resolved.component("Holder"))
+        assertEquals(inPlace.model("Tags"), resolved.model("Tags"))
+    }
+
+    test("B1: a pointer to an allOf member of the body of a response, which is merged into the body, is modelled where it stands") {
+        val users = """"/users": { "get": { "responses": { "200": ${json("""{ "allOf": [ $Person, $Office ] }""")} } } }"""
+        val pointer = "#/paths/~1users/get/responses/200/content/application~1json/schema/allOf/1"
+        val resolved = resolve(users, schemas(holderOf(pointer)), "Holder")
+        assertEquals(resolve(users, schemas(holding(Office)), "Holder").component("Holder"), resolved.component("Holder"))
+    }
+
+    test("A2: a pointer to a definition of a schema that is no object, which has no class to declare it in, is modelled where it stands") {
+        val roles = """"Roles": { "type": "string", "enum": ["admin", "member"], "definitions": { "scope": $Person } }"""
+        val resolved = resolve(Ping, schemas(roles, holderOf("#/components/schemas/Roles/definitions/scope")), "Roles", "Holder")
+        val inPlace = resolve(Ping, schemas(roles, holding(Person)), "Roles", "Holder")
+        assertEquals(inPlace.component("Holder"), resolved.component("Holder"))
+        assertEquals(inPlace.model("Roles"), resolved.model("Roles"))
+    }
+
+    test("a union case that points to a schema that is modelled where it stands is the case of the schema written there") {
+        val paths = """"/users": { "get": { "parameters": [ $Filter ], "responses": { "404": ${ref("#/components/responses/Status")} } } }"""
+        val responses = """"responses": { "Status": ${json(Problem)} }"""
+        fun pick(case: String) = """"Pick": { "oneOf": [ $case, { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } } ] }"""
+        listOf(
+            "#/components/schemas/Admin/allOf/1" to Office,
+            "#/components/responses/Status/content/application~1json/schema" to Problem,
+            "#/paths/~1users/get/parameters/0/schema" to Person,
+        ).forEach { [pointer, schema] ->
+            val resolved = resolve(paths, "$responses, ${schemas(User, Admin, pick(ref(pointer)))}", "Pick")
+            val inPlace = resolve(paths, "$responses, ${schemas(User, Admin, pick(schema))}", "Pick")
+            val case = assertIs<Model.Union>(resolved.model("Pick")).cases.first()
+            assertIs<Model.Object>(case.model, pointer)
+            // Only the case: the other one is named `CaseElse` next to a `$ref`, whatever the `$ref` is.
+            assertEquals(assertIs<Model.Union>(inPlace.model("Pick")).cases.first(), case, pointer)
+        }
     }
 }
 
@@ -820,10 +896,25 @@ private const val User = """"User": { "type": "object", "properties": {
   ] }
 } }"""
 
+/** The inline member of the `allOf` of [Admin]. */
+private const val Office = """{ "type": "object", "properties": { "office": { "type": "object", "properties": { "floor": { "type": "integer" } } } } }"""
+
 private const val Admin = """"Admin": { "allOf": [
   { "${'$'}ref": "#/components/schemas/User" },
-  { "type": "object", "properties": { "office": { "type": "object", "properties": { "floor": { "type": "integer" } } } } }
+  $Office
 ] }"""
+
+/** `Holder.use` is [schema], written in place. */
+private fun holding(schema: String): String = """"Holder": { "type": "object", "properties": { "use": $schema } }"""
+
+private const val Direction = """{ "type": "string", "enum": ["asc", "desc"] }"""
+
+private const val Sort = """{ "name": "sort", "in": "query", "schema": $Direction }"""
+
+private const val Fields = """{ "name": "fields", "in": "query", "schema": { "type": "array", "items": { "type": "string", "enum": ["id", "name"] } } }"""
+
+/** A query parameter that is an object: `deepObject`. */
+private const val Filter = """{ "name": "filter", "in": "query", "style": "deepObject", "explode": true, "schema": $Person }"""
 
 private fun holderOf(pointer: String): String =
     """"Holder": { "type": "object", "properties": { "use": { "${'$'}ref": "$pointer" } } }"""

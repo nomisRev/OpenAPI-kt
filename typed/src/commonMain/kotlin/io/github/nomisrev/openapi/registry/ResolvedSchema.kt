@@ -37,14 +37,13 @@ sealed interface ResolvedSchema {
 /**
  * A use of a schema through a `$ref` that is a JSON Pointer to it (`#/components/schemas/User/properties/address`),
  * not a component. The reference is transparent: the use is what the target generates at its own place
- * ([usedThrough]).
+ * ([usedThroughPointer]): the schema is modelled under the name it has where it is declared, so the types it generates
+ * are the ones its component declares, and the use refers to them. A target that has no such name is no such use: it
+ * is modelled where the reference stands, as a schema written there.
  *
- * @property ref the reference, for messages.
- * @property unshared `null` when the schema is modelled under the name it has where it is declared, so the types it
- * generates are the ones its component declares, and the use refers to them. Otherwise why there is no such name:
- * the use can only be a model that generates no type.
+ * @property ref the reference.
  */
-data class PointerUse(val ref: String, val unshared: String? = null)
+data class PointerUse(val ref: String)
 
 /**
  * Type to peek at a schema, and now its origin, without

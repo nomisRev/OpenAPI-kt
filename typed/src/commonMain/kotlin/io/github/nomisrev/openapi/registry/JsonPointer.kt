@@ -203,6 +203,19 @@ internal fun List<String>.isInRequestBody(): Boolean =
     size >= RequestBodyPointerSize && this[0] == "paths" && this[2] in OperationKeys && this[3] == "requestBody" &&
         this[4] == "content" && this[6] == "schema"
 
+/** The number of tokens of a pointer to the schema of a parameter of an operation: [isInParameter]. */
+internal const val ParameterSchemaPointerSize = 6
+
+/**
+ * Whether these reference tokens lead to the schema of a parameter of an operation of `paths`, or into it: `paths`,
+ * the path, the method, `parameters`, the index, `schema`. A parameter of a path item is none: every operation of the
+ * path item declares it.
+ */
+@Suppress("MagicNumber")
+internal fun List<String>.isInParameter(): Boolean =
+    size >= ParameterSchemaPointerSize && this[0] == "paths" && this[2] in OperationKeys && this[3] == "parameters" &&
+        this[5] == "schema"
+
 private val OperationKeys = setOf("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
 private fun Any.unwrapped(): Any = if (this is ReferenceOr.Value<*>) (value ?: this) else this

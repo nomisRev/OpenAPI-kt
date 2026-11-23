@@ -2,7 +2,6 @@ package io.github.nomisrev.openapi.registry
 
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
-import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.transformers.isTopLevel
 import io.github.nomisrev.openapi.transformers.nestedOrNull
@@ -12,18 +11,14 @@ import io.github.nomisrev.openapi.transformers.nestedOrNull
  * inside its component (`User.Address`) is not declared again, the use is a [Model.Reference] to it, also as the item
  * of a list or the value of a map. What declares no type (a primitive, a list of them, a component) is used as it is.
  *
- * A target that has no name of its own ([PointerUse.unshared]) can only be used when it declares no type.
  */
-internal fun Model.usedThrough(pointer: PointerUse, document: OpenAPI): Model = when (this) {
-    is Model.Collection -> copy(inner = inner.usedThrough(pointer, document))
-    is Model.Dictionary -> copy(inner = inner.usedThrough(pointer, document))
+internal fun Model.usedThroughPointer(): Model = when (this) {
+    is Model.Collection -> copy(inner = inner.usedThroughPointer())
+    is Model.Dictionary -> copy(inner = inner.usedThroughPointer())
     is Model.Reference -> this
-    is Model.ContextHolder -> when {
-        // A component, or any JSON object: neither is declared where the target is.
-        context.isTopLevel() || nestedOrNull() == null -> this
-        pointer.unshared == null -> Model.Reference(context, description, isNullable, title)
-        else -> error(document.referenceFailure(pointer.ref, "Schema", pointer.unshared))
-    }
+    // A component, or any JSON object: neither is declared where the target is.
+    is Model.ContextHolder ->
+        if (context.isTopLevel() || nestedOrNull() == null) this else Model.Reference(context, description, isNullable, title)
 
     else -> this
 }
