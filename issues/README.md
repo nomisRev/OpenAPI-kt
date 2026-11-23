@@ -234,6 +234,27 @@ Against the census at `5e51e36d`: discourse.local and formapi.io compile (`0adf4
 gsmtasks.com compile on the retry, and microsoft.com:graph generates 1,464 files and fails to compile on a class-file
 name of 258 bytes (parked). No other document changed its outcome or its file count.
 
+A census at `49a36263` on 2026-11-23 (`exploration/build/census-2026-11-23`, full table in `results-full.jsonl`):
+
+| Outcome | At `c366f1b5` | At `065d42f1` | At `49a36263` |
+| --- | ---: | ---: | ---: |
+| Generates and compiles | 1,382 | 1,451 | 1,481 |
+| Generates, fails to compile | 47 | 38 | 14 |
+| Stopped by an error diagnostic | 46 | 0 | 0 |
+| Fails in typed transformation | 67 | 51 | 45 |
+| Fails in parse | 0 | 1 | 1 |
+| Fails while files are written | 0 | 1 | 1 |
+| Passes every phase, emits no files | 5 | 5 | 5 |
+| Not fetched | 1 | 1 | 1 |
+
+Against `065d42f1`: 24 documents went from failing to compile to compiling and 6 from typed to compiling; no document
+that compiled stopped compiling. The 14 that fail to compile: amazonaws.com:s3 and wiremock.org:admin
+(`flattened-body-hoisted-type-name-collision`), anchore.io, art19.com, shutterstock.com and twitter.com:current
+(`inline-enum-list-default-qualifier`), brainbi.net, orthanc-server.com and rapidapi.com:idealspot-geodata
+(`parameter-name-empty-or-not-an-identifier`), atlassian.com:jira, nordigen.com, telnyx.com, vtex.local:VTEX_TEMPLATE
+(one report each) and microsoft.com:graph (class-file name, parked). The 45 in typed are documents with a fault of
+their own, except rebilly.com.
+
 A census at `065d42f1`, after the fixes of the day (`exploration/build/census-2026-11-22-fixes`; the full table is
 `results-full.jsonl`, because a later run with `--filter` replaces `results.jsonl`):
 
