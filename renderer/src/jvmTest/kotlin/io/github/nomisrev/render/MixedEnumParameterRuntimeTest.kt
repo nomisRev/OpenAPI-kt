@@ -43,19 +43,19 @@ class MixedEnumParameterRuntimeTest {
 
     @Test
     fun aQueryParameterIsTheTextOfTheMember(): Unit = runBlocking {
-        api.sms.fast.post(delivered = Sms.Fast.Post.Delivered.True)
+        api.sms.fast.post(delivered = Sms.Mode.Post.Delivered.True)
         assertEquals("delivered=true", request.url.encodedQuery)
 
-        api.sms.fast.post(delivered = Sms.Fast.Post.Delivered.`0`)
+        api.sms.fast.post(delivered = Sms.Mode.Post.Delivered.`0`)
         assertEquals("delivered=0", request.url.encodedQuery)
     }
 
     @Test
     fun aPathHeaderAndCookieParameterAreTheTextOfTheMember(): Unit = runBlocking {
         api.sms._1.post(
-            delivered = Sms.`1`.Post.Delivered.False,
-            xDelivered = Sms.`1`.Post.XDelivered.True,
-            deliveredCookie = Sms.`1`.Post.DeliveredCookie.`0`,
+            delivered = Sms.Mode.Post.Delivered.False,
+            xDelivered = Sms.Mode.Post.XDelivered.True,
+            deliveredCookie = Sms.Mode.Post.DeliveredCookie.`0`,
         )
 
         assertEquals("/sms/1", request.url.encodedPath)
@@ -66,7 +66,7 @@ class MixedEnumParameterRuntimeTest {
 
     @Test
     fun aStringMemberIsSentWithoutJsonQuotes(): Unit = runBlocking {
-        api.sms.fast.post(delivered = Sms.Fast.Post.Delivered.`1`)
+        api.sms.fast.post(delivered = Sms.Mode.Post.Delivered.`1`)
 
         assertEquals("/sms/fast", request.url.encodedPath)
     }

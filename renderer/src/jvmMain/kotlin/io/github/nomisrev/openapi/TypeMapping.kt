@@ -82,9 +82,9 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
             }
             val segmentNames = root.segments.flatMap(PathSegment::toSteps)
                 .mapIndexed { index, step -> step.segment.routeSegmentSimpleName(topLevel = index == 0) }
-            // The classes the nodes of this operation really have, when one of them is renamed among its siblings.
+            // The classes that really declare the class of this operation, which are not always its segments: one of
+            // them is renamed among its siblings, or is no class at all (a trailing slash, the path `/`).
             val nodeNames = config.pathClassNames[root.segments.pathClassKey() to root.method.value]
-                ?.takeIf { it.size == segmentNames.size }
             val rootSegmentNames = (nodeNames ?: segmentNames).ifEmpty { listOf("Root") }
             val methodName = root.method.value.lowercase().replaceFirstChar { it.uppercase() }
             val simpleNames = rootSegmentNames.toMutableList()

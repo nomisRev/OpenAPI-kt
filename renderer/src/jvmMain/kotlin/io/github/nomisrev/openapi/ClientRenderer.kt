@@ -43,10 +43,12 @@ internal fun ApiTree.generateClientFiles(
     val rootClassName = ClassName(config.apiPackage, rootName)
 
     val childFiles = mutableListOf<FileSpec>()
-    for ([child, name] in children.zip(children.uniqueNames(operations.keys, topLevel = true))) {
+    val typeHolders = PathTypeHolderSpecs()
+    val childNames = children.uniqueNames(operations.keys, topLevel = true)
+    for ([child, name] in children.zip(childNames)) {
         val childSimpleName = name.simpleName
         val childClassName = ClassName(config.apiPackage, childSimpleName)
-        val childTypeSpec = child.toTypeSpec(config, childClassName, emptyList())
+        val childTypeSpec = child.toTypeSpec(config, childClassName, emptyList(), typeHolders)
 
         val fileBuilder = FileSpec.builder(config.apiPackage, childSimpleName)
             .addType(childTypeSpec)
@@ -54,6 +56,10 @@ internal fun ApiTree.generateClientFiles(
             fileBuilder.addImport("io.ktor.client.request", method)
         }
         childFiles.add(fileBuilder.build())
+    }
+    // The holder of an enum path parameter that is the first segment of its path is a class of the client package.
+    typeHolders.holdersOf(emptyList(), childNames.mapTo(mutableSetOf()) { it.simpleName } + rootName).forEach { holder ->
+        childFiles.add(FileSpec.builder(config.apiPackage, requireNotNull(holder.name)).addType(holder).build())
     }
 
     val rootFileBuilder = FileSpec.builder(config.apiPackage, rootName)
@@ -162,6 +168,7 @@ private fun PathNode.toTypeSpec(
     config: RenderConfig,
     className: ClassName,
     parentAccumulatedParams: List<AccumulatedParam>,
+    typeHolders: PathTypeHolderSpecs,
 ): TypeSpec {
     val currentAccumulatedParams = accumulatedParams(parentAccumulatedParams, className)
     val builder = TypeSpec.classBuilder(className.simpleName)
@@ -174,17 +181,14 @@ private fun PathNode.toTypeSpec(
             ?.let(builder::addType)
     }
     val orderedOperations = operations.entries.sortedBy { it.key.value }
-    val sharedInlineParameterModels = orderedOperations
-        .map { it.value }
-        .sharedInlineParameterModels()
-    val sharedInlineParameterKeys = sharedInlineParameterModels
-        .map(InlineParameterModel::sharingKey)
-        .toSet()
-
-    sharedInlineParameterModels.forEach { inline ->
-        inline.model
-            .toInlineParameterTypeSpec(config, className, inline.simpleName)
-            ?.let(builder::addType)
+    // The operations of a value of an enum path parameter declare their types in the holder of that parameter.
+    val sharedInlineParameterModels = operations.sharedInlineParameterModelsByOwner(config, className)
+    sharedInlineParameterModels.forEach { [owner, shared] ->
+        shared.forEach { inline ->
+            inline.model.toInlineParameterTypeSpec(config, owner, inline.simpleName)?.let { type ->
+                if (owner == className) builder.addType(type) else typeHolders.add(owner, type)
+            }
+        }
     }
 
     val namedChildren = children.zip(children.uniqueNames(operations.keys, topLevel = false))
@@ -192,20 +196,24 @@ private fun PathNode.toTypeSpec(
     // are one member: `get()` is the operation and `get.post()` is the step, as the paths read.
     val operationSteps = mutableMapOf<PathNode, TypeSpec>()
     for ([method, route] in orderedOperations) {
-        val operationTypeSpec = route.toOperationTypeSpec(
+        val typeOwner = route.typeOwnerClassName(method, config, className)
+        val declaredOperationTypeSpec = route.toOperationTypeSpec(
             method = method,
             config = config,
-            pathClassName = className,
-            sharedInlineParameterKeys = sharedInlineParameterKeys,
+            pathClassName = typeOwner,
+            sharedInlineParameterKeys = sharedInlineParameterModels.getValue(typeOwner).mapTo(mutableSetOf(), InlineParameterModel::sharingKey),
             accumulatedParams = currentAccumulatedParams,
         )
+        val operationTypeSpec =
+            if (typeOwner == className) declaredOperationTypeSpec
+            else typeHolders.hold(typeOwner.nestedClass(methodTypeName(method)), declaredOperationTypeSpec)
         builder.addProperty(route.toOperationPropertySpec(method, className, currentAccumulatedParams))
         val step = namedChildren.firstOrNull { [child, name] ->
             (child.segment is PathSegment.Literal || child.segment is PathSegment.FixedValue) &&
                 name.simpleName == operationTypeSpec.name && name.memberName.unescapeBackticks() == method.value.lowercase()
         }
         val merged = step?.let { [child, name] ->
-            child.toTypeSpec(config, className.nestedClass(name.simpleName), currentAccumulatedParams)
+            child.toTypeSpec(config, className.nestedClass(name.simpleName), currentAccumulatedParams, typeHolders)
                 .withOperation(operationTypeSpec)
         }
         if (step != null && merged != null) operationSteps[step.first] = merged
@@ -224,8 +232,11 @@ private fun PathNode.toTypeSpec(
             parentClassName = className,
             config = config,
         )
-        builder.addType(child.toTypeSpec(config, childClassName, currentAccumulatedParams))
+        builder.addType(child.toTypeSpec(config, childClassName, currentAccumulatedParams, typeHolders))
     }
+    // Every operation below this class has given its types by now: the holders of the parameters below it.
+    typeHolders.holdersOf(className.simpleNames, builder.typeSpecs.mapNotNullTo(mutableSetOf()) { it.name })
+        .forEach(builder::addType)
 
     return builder.buildChecked(className)
 }

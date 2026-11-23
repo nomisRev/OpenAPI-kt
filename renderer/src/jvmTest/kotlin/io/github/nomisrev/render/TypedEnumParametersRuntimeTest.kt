@@ -43,9 +43,9 @@ class TypedEnumParametersRuntimeTest {
     fun pathQueryAndHeaderParametersAreTheNumbersText() = runBlocking {
         api.meters._600.get(
             speed = Baudrate.`1200`,
-            scale = Meters.`600`.Get.Scale.`15`,
-            on = Meters.`600`.Get.On.False,
-            xLevel = Meters.`600`.Get.XLevel.`5000000000`,
+            scale = Meters.Rate.Get.Scale.`15`,
+            on = Meters.Rate.Get.On.False,
+            xLevel = Meters.Rate.Get.XLevel.`5000000000`,
         )
 
         assertEquals("/meters/600", request.url.encodedPath)

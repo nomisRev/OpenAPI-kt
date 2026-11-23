@@ -8500,8 +8500,8 @@ public class Orgs internal constructor(
                   maxTimestamp: String? = null,
                   page: Long? = 1L,
                   perPage: Long? = 30L,
-                  direction: Direction? = Direction.Desc,
-                  sort: List<Sort>? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
                   val response = __client.get("orgs/${this._org.encodeURLParameter()}/insights/api/route-stats/installation/${this._actorId}") {
@@ -8525,36 +8525,6 @@ public class Orgs internal constructor(
                   }
                   if (response.status.value != 200) throw ResponseException(response, "")
                   return response.body()
-                }
-
-                @Serializable
-                public enum class Direction(
-                  public val `value`: String,
-                ) {
-                  @SerialName("asc")
-                  Asc("asc"),
-                  @SerialName("desc")
-                  Desc("desc"),
-                  ;
-                }
-
-                @Serializable
-                public enum class Sort(
-                  public val `value`: String,
-                ) {
-                  @SerialName("last_rate_limited_timestamp")
-                  LastRateLimitedTimestamp("last_rate_limited_timestamp"),
-                  @SerialName("last_request_timestamp")
-                  LastRequestTimestamp("last_request_timestamp"),
-                  @SerialName("rate_limited_request_count")
-                  RateLimitedRequestCount("rate_limited_request_count"),
-                  @SerialName("http_method")
-                  HttpMethod("http_method"),
-                  @SerialName("api_route")
-                  ApiRoute("api_route"),
-                  @SerialName("total_request_count")
-                  TotalRequestCount("total_request_count"),
-                  ;
                 }
               }
             }
@@ -8583,8 +8553,8 @@ public class Orgs internal constructor(
                   maxTimestamp: String? = null,
                   page: Long? = 1L,
                   perPage: Long? = 30L,
-                  direction: Direction? = Direction.Desc,
-                  sort: List<Sort>? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
                   val response = __client.get("orgs/${this._org.encodeURLParameter()}/insights/api/route-stats/classic_pat/${this._actorId}") {
@@ -8608,36 +8578,6 @@ public class Orgs internal constructor(
                   }
                   if (response.status.value != 200) throw ResponseException(response, "")
                   return response.body()
-                }
-
-                @Serializable
-                public enum class Direction(
-                  public val `value`: String,
-                ) {
-                  @SerialName("asc")
-                  Asc("asc"),
-                  @SerialName("desc")
-                  Desc("desc"),
-                  ;
-                }
-
-                @Serializable
-                public enum class Sort(
-                  public val `value`: String,
-                ) {
-                  @SerialName("last_rate_limited_timestamp")
-                  LastRateLimitedTimestamp("last_rate_limited_timestamp"),
-                  @SerialName("last_request_timestamp")
-                  LastRequestTimestamp("last_request_timestamp"),
-                  @SerialName("rate_limited_request_count")
-                  RateLimitedRequestCount("rate_limited_request_count"),
-                  @SerialName("http_method")
-                  HttpMethod("http_method"),
-                  @SerialName("api_route")
-                  ApiRoute("api_route"),
-                  @SerialName("total_request_count")
-                  TotalRequestCount("total_request_count"),
-                  ;
                 }
               }
             }
@@ -8666,8 +8606,8 @@ public class Orgs internal constructor(
                   maxTimestamp: String? = null,
                   page: Long? = 1L,
                   perPage: Long? = 30L,
-                  direction: Direction? = Direction.Desc,
-                  sort: List<Sort>? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
                   val response = __client.get("orgs/${this._org.encodeURLParameter()}/insights/api/route-stats/fine_grained_pat/${this._actorId}") {
@@ -8691,36 +8631,6 @@ public class Orgs internal constructor(
                   }
                   if (response.status.value != 200) throw ResponseException(response, "")
                   return response.body()
-                }
-
-                @Serializable
-                public enum class Direction(
-                  public val `value`: String,
-                ) {
-                  @SerialName("asc")
-                  Asc("asc"),
-                  @SerialName("desc")
-                  Desc("desc"),
-                  ;
-                }
-
-                @Serializable
-                public enum class Sort(
-                  public val `value`: String,
-                ) {
-                  @SerialName("last_rate_limited_timestamp")
-                  LastRateLimitedTimestamp("last_rate_limited_timestamp"),
-                  @SerialName("last_request_timestamp")
-                  LastRequestTimestamp("last_request_timestamp"),
-                  @SerialName("rate_limited_request_count")
-                  RateLimitedRequestCount("rate_limited_request_count"),
-                  @SerialName("http_method")
-                  HttpMethod("http_method"),
-                  @SerialName("api_route")
-                  ApiRoute("api_route"),
-                  @SerialName("total_request_count")
-                  TotalRequestCount("total_request_count"),
-                  ;
                 }
               }
             }
@@ -8749,8 +8659,8 @@ public class Orgs internal constructor(
                   maxTimestamp: String? = null,
                   page: Long? = 1L,
                   perPage: Long? = 30L,
-                  direction: Direction? = Direction.Desc,
-                  sort: List<Sort>? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
                   val response = __client.get("orgs/${this._org.encodeURLParameter()}/insights/api/route-stats/oauth_app/${this._actorId}") {
@@ -8774,36 +8684,6 @@ public class Orgs internal constructor(
                   }
                   if (response.status.value != 200) throw ResponseException(response, "")
                   return response.body()
-                }
-
-                @Serializable
-                public enum class Direction(
-                  public val `value`: String,
-                ) {
-                  @SerialName("asc")
-                  Asc("asc"),
-                  @SerialName("desc")
-                  Desc("desc"),
-                  ;
-                }
-
-                @Serializable
-                public enum class Sort(
-                  public val `value`: String,
-                ) {
-                  @SerialName("last_rate_limited_timestamp")
-                  LastRateLimitedTimestamp("last_rate_limited_timestamp"),
-                  @SerialName("last_request_timestamp")
-                  LastRequestTimestamp("last_request_timestamp"),
-                  @SerialName("rate_limited_request_count")
-                  RateLimitedRequestCount("rate_limited_request_count"),
-                  @SerialName("http_method")
-                  HttpMethod("http_method"),
-                  @SerialName("api_route")
-                  ApiRoute("api_route"),
-                  @SerialName("total_request_count")
-                  TotalRequestCount("total_request_count"),
-                  ;
                 }
               }
             }
@@ -8832,8 +8712,8 @@ public class Orgs internal constructor(
                   maxTimestamp: String? = null,
                   page: Long? = 1L,
                   perPage: Long? = 30L,
-                  direction: Direction? = Direction.Desc,
-                  sort: List<Sort>? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
                   val response = __client.get("orgs/${this._org.encodeURLParameter()}/insights/api/route-stats/github_app_user_to_server/${this._actorId}") {
@@ -8858,7 +8738,13 @@ public class Orgs internal constructor(
                   if (response.status.value != 200) throw ResponseException(response, "")
                   return response.body()
                 }
+              }
+            }
+          }
 
+          public object ActorType {
+            public object ActorIdPath {
+              public object Get {
                 @Serializable
                 public enum class Direction(
                   public val `value`: String,
@@ -11739,31 +11625,15 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(): Response {
+            public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
               val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/npm/${this._packageName.encodeURLParameter()}")
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+                401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -11791,35 +11661,19 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _packageName: String,
             ) {
-              public suspend operator fun invoke(token: String? = null): Response {
+              public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
                 val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/npm/${this._packageName.encodeURLParameter()}/restore") {
                   if (token != null) {
                     this.url.encodedParameters.append("token", token.encodeURLParameter())
                   }
                 }
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
           }
@@ -11841,8 +11695,8 @@ public class Orgs internal constructor(
               public suspend operator fun invoke(
                 page: Long? = 1L,
                 perPage: Long? = 30L,
-                state: State? = State.Active,
-              ): Response {
+                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+              ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/npm/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -11855,41 +11709,12 @@ public class Orgs internal constructor(
                   }
                 }
                 return when (response.status.value) {
-                  200 -> Response.Ok(response.body())
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                  401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              @Serializable
-              public enum class State(
-                public val `value`: String,
-              ) {
-                @SerialName("active")
-                Active("active"),
-                @SerialName("deleted")
-                Deleted("deleted"),
-                ;
-              }
-
-              public sealed interface Response {
-                public data class Ok(
-                  public val `value`: List<PackageVersion>,
-                ) : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -11911,31 +11736,15 @@ public class Orgs internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                   val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
 
@@ -11966,31 +11775,15 @@ public class Orgs internal constructor(
                   private val _packageName: String,
                   private val _packageVersionId: Long,
                 ) {
-                  public suspend operator fun invoke(): Response {
+                  public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                     val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                     return when (response.status.value) {
-                      204 -> Response.NoContent
-                      401 -> Response.Unauthorized(response.body())
-                      403 -> Response.Forbidden(response.body())
-                      404 -> Response.NotFound(response.body())
+                      204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                      401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                      403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                      404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                       else -> throw ResponseException(response, "")
                     }
-                  }
-
-                  public sealed interface Response {
-                    public data object NoContent : Response
-
-                    public data class Unauthorized(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class Forbidden(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class NotFound(
-                      public val `value`: BasicError,
-                    ) : Response
                   }
                 }
               }
@@ -12023,31 +11816,15 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(): Response {
+            public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
               val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/maven/${this._packageName.encodeURLParameter()}")
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+                401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -12075,35 +11852,19 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _packageName: String,
             ) {
-              public suspend operator fun invoke(token: String? = null): Response {
+              public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
                 val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/maven/${this._packageName.encodeURLParameter()}/restore") {
                   if (token != null) {
                     this.url.encodedParameters.append("token", token.encodeURLParameter())
                   }
                 }
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
           }
@@ -12125,8 +11886,8 @@ public class Orgs internal constructor(
               public suspend operator fun invoke(
                 page: Long? = 1L,
                 perPage: Long? = 30L,
-                state: State? = State.Active,
-              ): Response {
+                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+              ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/maven/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -12139,41 +11900,12 @@ public class Orgs internal constructor(
                   }
                 }
                 return when (response.status.value) {
-                  200 -> Response.Ok(response.body())
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                  401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              @Serializable
-              public enum class State(
-                public val `value`: String,
-              ) {
-                @SerialName("active")
-                Active("active"),
-                @SerialName("deleted")
-                Deleted("deleted"),
-                ;
-              }
-
-              public sealed interface Response {
-                public data class Ok(
-                  public val `value`: List<PackageVersion>,
-                ) : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -12195,31 +11927,15 @@ public class Orgs internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                   val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
 
@@ -12250,31 +11966,15 @@ public class Orgs internal constructor(
                   private val _packageName: String,
                   private val _packageVersionId: Long,
                 ) {
-                  public suspend operator fun invoke(): Response {
+                  public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                     val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                     return when (response.status.value) {
-                      204 -> Response.NoContent
-                      401 -> Response.Unauthorized(response.body())
-                      403 -> Response.Forbidden(response.body())
-                      404 -> Response.NotFound(response.body())
+                      204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                      401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                      403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                      404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                       else -> throw ResponseException(response, "")
                     }
-                  }
-
-                  public sealed interface Response {
-                    public data object NoContent : Response
-
-                    public data class Unauthorized(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class Forbidden(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class NotFound(
-                      public val `value`: BasicError,
-                    ) : Response
                   }
                 }
               }
@@ -12307,31 +12007,15 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(): Response {
+            public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
               val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/rubygems/${this._packageName.encodeURLParameter()}")
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+                401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -12359,35 +12043,19 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _packageName: String,
             ) {
-              public suspend operator fun invoke(token: String? = null): Response {
+              public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
                 val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/rubygems/${this._packageName.encodeURLParameter()}/restore") {
                   if (token != null) {
                     this.url.encodedParameters.append("token", token.encodeURLParameter())
                   }
                 }
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
           }
@@ -12409,8 +12077,8 @@ public class Orgs internal constructor(
               public suspend operator fun invoke(
                 page: Long? = 1L,
                 perPage: Long? = 30L,
-                state: State? = State.Active,
-              ): Response {
+                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+              ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/rubygems/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -12423,41 +12091,12 @@ public class Orgs internal constructor(
                   }
                 }
                 return when (response.status.value) {
-                  200 -> Response.Ok(response.body())
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                  401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              @Serializable
-              public enum class State(
-                public val `value`: String,
-              ) {
-                @SerialName("active")
-                Active("active"),
-                @SerialName("deleted")
-                Deleted("deleted"),
-                ;
-              }
-
-              public sealed interface Response {
-                public data class Ok(
-                  public val `value`: List<PackageVersion>,
-                ) : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -12479,31 +12118,15 @@ public class Orgs internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                   val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
 
@@ -12534,31 +12157,15 @@ public class Orgs internal constructor(
                   private val _packageName: String,
                   private val _packageVersionId: Long,
                 ) {
-                  public suspend operator fun invoke(): Response {
+                  public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                     val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                     return when (response.status.value) {
-                      204 -> Response.NoContent
-                      401 -> Response.Unauthorized(response.body())
-                      403 -> Response.Forbidden(response.body())
-                      404 -> Response.NotFound(response.body())
+                      204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                      401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                      403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                      404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                       else -> throw ResponseException(response, "")
                     }
-                  }
-
-                  public sealed interface Response {
-                    public data object NoContent : Response
-
-                    public data class Unauthorized(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class Forbidden(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class NotFound(
-                      public val `value`: BasicError,
-                    ) : Response
                   }
                 }
               }
@@ -12591,31 +12198,15 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(): Response {
+            public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
               val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/docker/${this._packageName.encodeURLParameter()}")
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+                401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -12643,35 +12234,19 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _packageName: String,
             ) {
-              public suspend operator fun invoke(token: String? = null): Response {
+              public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
                 val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/docker/${this._packageName.encodeURLParameter()}/restore") {
                   if (token != null) {
                     this.url.encodedParameters.append("token", token.encodeURLParameter())
                   }
                 }
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
           }
@@ -12693,8 +12268,8 @@ public class Orgs internal constructor(
               public suspend operator fun invoke(
                 page: Long? = 1L,
                 perPage: Long? = 30L,
-                state: State? = State.Active,
-              ): Response {
+                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+              ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/docker/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -12707,41 +12282,12 @@ public class Orgs internal constructor(
                   }
                 }
                 return when (response.status.value) {
-                  200 -> Response.Ok(response.body())
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                  401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              @Serializable
-              public enum class State(
-                public val `value`: String,
-              ) {
-                @SerialName("active")
-                Active("active"),
-                @SerialName("deleted")
-                Deleted("deleted"),
-                ;
-              }
-
-              public sealed interface Response {
-                public data class Ok(
-                  public val `value`: List<PackageVersion>,
-                ) : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -12763,31 +12309,15 @@ public class Orgs internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                   val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
 
@@ -12818,31 +12348,15 @@ public class Orgs internal constructor(
                   private val _packageName: String,
                   private val _packageVersionId: Long,
                 ) {
-                  public suspend operator fun invoke(): Response {
+                  public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                     val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                     return when (response.status.value) {
-                      204 -> Response.NoContent
-                      401 -> Response.Unauthorized(response.body())
-                      403 -> Response.Forbidden(response.body())
-                      404 -> Response.NotFound(response.body())
+                      204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                      401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                      403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                      404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                       else -> throw ResponseException(response, "")
                     }
-                  }
-
-                  public sealed interface Response {
-                    public data object NoContent : Response
-
-                    public data class Unauthorized(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class Forbidden(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class NotFound(
-                      public val `value`: BasicError,
-                    ) : Response
                   }
                 }
               }
@@ -12875,31 +12389,15 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(): Response {
+            public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
               val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/nuget/${this._packageName.encodeURLParameter()}")
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+                401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -12927,35 +12425,19 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _packageName: String,
             ) {
-              public suspend operator fun invoke(token: String? = null): Response {
+              public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
                 val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/nuget/${this._packageName.encodeURLParameter()}/restore") {
                   if (token != null) {
                     this.url.encodedParameters.append("token", token.encodeURLParameter())
                   }
                 }
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
           }
@@ -12977,8 +12459,8 @@ public class Orgs internal constructor(
               public suspend operator fun invoke(
                 page: Long? = 1L,
                 perPage: Long? = 30L,
-                state: State? = State.Active,
-              ): Response {
+                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+              ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/nuget/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -12991,41 +12473,12 @@ public class Orgs internal constructor(
                   }
                 }
                 return when (response.status.value) {
-                  200 -> Response.Ok(response.body())
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                  401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              @Serializable
-              public enum class State(
-                public val `value`: String,
-              ) {
-                @SerialName("active")
-                Active("active"),
-                @SerialName("deleted")
-                Deleted("deleted"),
-                ;
-              }
-
-              public sealed interface Response {
-                public data class Ok(
-                  public val `value`: List<PackageVersion>,
-                ) : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -13047,31 +12500,15 @@ public class Orgs internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                   val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
 
@@ -13102,31 +12539,15 @@ public class Orgs internal constructor(
                   private val _packageName: String,
                   private val _packageVersionId: Long,
                 ) {
-                  public suspend operator fun invoke(): Response {
+                  public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                     val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                     return when (response.status.value) {
-                      204 -> Response.NoContent
-                      401 -> Response.Unauthorized(response.body())
-                      403 -> Response.Forbidden(response.body())
-                      404 -> Response.NotFound(response.body())
+                      204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                      401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                      403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                      404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                       else -> throw ResponseException(response, "")
                     }
-                  }
-
-                  public sealed interface Response {
-                    public data object NoContent : Response
-
-                    public data class Unauthorized(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class Forbidden(
-                      public val `value`: BasicError,
-                    ) : Response
-
-                    public data class NotFound(
-                      public val `value`: BasicError,
-                    ) : Response
                   }
                 }
               }
@@ -13159,31 +12580,15 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(): Response {
+            public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
               val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/container/${this._packageName.encodeURLParameter()}")
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+                401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -13211,35 +12616,19 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _packageName: String,
             ) {
-              public suspend operator fun invoke(token: String? = null): Response {
+              public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
                 val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/container/${this._packageName.encodeURLParameter()}/restore") {
                   if (token != null) {
                     this.url.encodedParameters.append("token", token.encodeURLParameter())
                   }
                 }
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
           }
@@ -13261,8 +12650,8 @@ public class Orgs internal constructor(
               public suspend operator fun invoke(
                 page: Long? = 1L,
                 perPage: Long? = 30L,
-                state: State? = State.Active,
-              ): Response {
+                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+              ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/container/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -13275,41 +12664,12 @@ public class Orgs internal constructor(
                   }
                 }
                 return when (response.status.value) {
-                  200 -> Response.Ok(response.body())
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                  401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              @Serializable
-              public enum class State(
-                public val `value`: String,
-              ) {
-                @SerialName("active")
-                Active("active"),
-                @SerialName("deleted")
-                Deleted("deleted"),
-                ;
-              }
-
-              public sealed interface Response {
-                public data class Ok(
-                  public val `value`: List<PackageVersion>,
-                ) : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -13331,31 +12691,15 @@ public class Orgs internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                   val response = __client.delete("orgs/${this._org.encodeURLParameter()}/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
 
@@ -13386,17 +12730,116 @@ public class Orgs internal constructor(
                   private val _packageName: String,
                   private val _packageVersionId: Long,
                 ) {
-                  public suspend operator fun invoke(): Response {
+                  public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                     val response = __client.post("orgs/${this._org.encodeURLParameter()}/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                     return when (response.status.value) {
-                      204 -> Response.NoContent
-                      401 -> Response.Unauthorized(response.body())
-                      403 -> Response.Forbidden(response.body())
-                      404 -> Response.NotFound(response.body())
+                      204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                      401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                      403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                      404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                       else -> throw ResponseException(response, "")
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
 
+      public object PackageType {
+        public object PackageNamePath {
+          public object Delete {
+            public sealed interface Response {
+              public data object NoContent : Response
+
+              public data class Unauthorized(
+                public val `value`: BasicError,
+              ) : Response
+
+              public data class Forbidden(
+                public val `value`: BasicError,
+              ) : Response
+
+              public data class NotFound(
+                public val `value`: BasicError,
+              ) : Response
+            }
+          }
+
+          public object Restore {
+            public object Post {
+              public sealed interface Response {
+                public data object NoContent : Response
+
+                public data class Unauthorized(
+                  public val `value`: BasicError,
+                ) : Response
+
+                public data class Forbidden(
+                  public val `value`: BasicError,
+                ) : Response
+
+                public data class NotFound(
+                  public val `value`: BasicError,
+                ) : Response
+              }
+            }
+          }
+
+          public object Versions {
+            public object Get {
+              @Serializable
+              public enum class State(
+                public val `value`: String,
+              ) {
+                @SerialName("active")
+                Active("active"),
+                @SerialName("deleted")
+                Deleted("deleted"),
+                ;
+              }
+
+              public sealed interface Response {
+                public data class Ok(
+                  public val `value`: List<PackageVersion>,
+                ) : Response
+
+                public data class Unauthorized(
+                  public val `value`: BasicError,
+                ) : Response
+
+                public data class Forbidden(
+                  public val `value`: BasicError,
+                ) : Response
+
+                public data class NotFound(
+                  public val `value`: BasicError,
+                ) : Response
+              }
+            }
+
+            public object PackageVersionIdPath {
+              public object Delete {
+                public sealed interface Response {
+                  public data object NoContent : Response
+
+                  public data class Unauthorized(
+                    public val `value`: BasicError,
+                  ) : Response
+
+                  public data class Forbidden(
+                    public val `value`: BasicError,
+                  ) : Response
+
+                  public data class NotFound(
+                    public val `value`: BasicError,
+                  ) : Response
+                }
+              }
+
+              public object Restore {
+                public object Post {
                   public sealed interface Response {
                     public data object NoContent : Response
 
@@ -16904,51 +16347,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/secret_scanning/enable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/secret_scanning/enable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -16966,51 +16384,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/secret_scanning/disable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/secret_scanning/disable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18335,51 +17728,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependency_graph/enable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependency_graph/enable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18397,51 +17765,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependency_graph/disable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependency_graph/disable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18468,51 +17811,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependabot_alerts/enable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependabot_alerts/enable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18530,51 +17848,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependabot_alerts/disable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependabot_alerts/disable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18601,51 +17894,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependabot_security_updates/enable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependabot_security_updates/enable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18663,51 +17931,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependabot_security_updates/disable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/dependabot_security_updates/disable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18734,51 +17977,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/advanced_security/enable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/advanced_security/enable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18796,51 +18014,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/advanced_security/disable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/advanced_security/disable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18867,51 +18060,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/code_scanning_default_setup/enable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/code_scanning_default_setup/enable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -18929,51 +18097,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/code_scanning_default_setup/disable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/code_scanning_default_setup/disable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -19000,51 +18143,26 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/secret_scanning_push_protection/enable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/secret_scanning_push_protection/enable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
-          }
-
-          @Serializable
-          public enum class QuerySuite(
-            public val `value`: String,
-          ) {
-            @SerialName("default")
-            Default("default"),
-            @SerialName("extended")
-            Extended("extended"),
-            ;
-          }
-
-          @OptIn(ExperimentalSerializationApi::class)
-          @Serializable
-          internal data class Body(
-            @SerialName("query_suite")
-            @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val querySuite: QuerySuite? = null,
-          )
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data object UnprocessableEntity : Response
           }
         }
       }
@@ -19062,28 +18180,34 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/secret_scanning_push_protection/disable_all")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
 
           @Deprecated("Deprecated by the API provider")
-          public suspend operator fun invoke(querySuite: QuerySuite? = null): Response {
+          public suspend operator fun invoke(querySuite: SecurityProduct.Enablement.Post.QuerySuite? = null): SecurityProduct.Enablement.Post.Response {
             val response = __client.post("orgs/${this._org.encodeURLParameter()}/secret_scanning_push_protection/disable_all") {
               contentType(ContentType.Application.Json)
-              setBody(Body(querySuite = querySuite))
+              setBody(SecurityProduct.Enablement.Post.Body(querySuite = querySuite))
             }
             return when (response.status.value) {
-              204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity
+              204 -> SecurityProduct.Enablement.Post.Response.NoContent
+              422 -> SecurityProduct.Enablement.Post.Response.UnprocessableEntity
               else -> throw ResponseException(response, "")
             }
           }
+        }
+      }
+    }
 
+    public object SecurityProduct {
+      public object Enablement {
+        public object Post {
           @Serializable
           public enum class QuerySuite(
             public val `value`: String,

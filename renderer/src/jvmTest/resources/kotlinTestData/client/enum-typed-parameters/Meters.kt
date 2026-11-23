@@ -58,9 +58,9 @@ public class Meters internal constructor(
     ) {
       public suspend operator fun invoke(
         speed: Baudrate? = null,
-        scale: Scale? = null,
-        on: On? = null,
-        xLevel: XLevel? = null,
+        scale: Rate.Get.Scale? = null,
+        on: Rate.Get.On? = null,
+        xLevel: Rate.Get.XLevel? = null,
       ) {
         val response = __client.get("meters/300") {
           if (speed != null) {
@@ -78,78 +78,6 @@ public class Meters internal constructor(
         }
         if (response.status.value != 200) throw ResponseException(response, "")
       }
-
-      @Serializable(with = Scale.Serializer::class)
-      public enum class Scale(
-        public val `value`: Double,
-      ) {
-        `05`(0.5),
-        `15`(1.5),
-        ;
-
-        internal object Serializer : KSerializer<Scale> {
-          override val descriptor: SerialDescriptor =
-              PrimitiveSerialDescriptor("Scale", PrimitiveKind.DOUBLE)
-
-          override fun serialize(encoder: Encoder, `value`: Scale) {
-            encoder.encodeDouble(value.value)
-          }
-
-          override fun deserialize(decoder: Decoder): Scale {
-            val value = decoder.decodeDouble()
-            val member = Scale.entries.firstOrNull { it.value == value }
-            return member ?: throw SerializationException("""Scale has no member with value $value""")
-          }
-        }
-      }
-
-      @Serializable(with = On.Serializer::class)
-      public enum class On(
-        public val `value`: Boolean,
-      ) {
-        True(true),
-        False(false),
-        ;
-
-        internal object Serializer : KSerializer<On> {
-          override val descriptor: SerialDescriptor =
-              PrimitiveSerialDescriptor("On", PrimitiveKind.BOOLEAN)
-
-          override fun serialize(encoder: Encoder, `value`: On) {
-            encoder.encodeBoolean(value.value)
-          }
-
-          override fun deserialize(decoder: Decoder): On {
-            val value = decoder.decodeBoolean()
-            val member = On.entries.firstOrNull { it.value == value }
-            return member ?: throw SerializationException("""On has no member with value $value""")
-          }
-        }
-      }
-
-      @Serializable(with = XLevel.Serializer::class)
-      public enum class XLevel(
-        public val `value`: Long,
-      ) {
-        `1`(1L),
-        `5000000000`(5_000_000_000L),
-        ;
-
-        internal object Serializer : KSerializer<XLevel> {
-          override val descriptor: SerialDescriptor =
-              PrimitiveSerialDescriptor("XLevel", PrimitiveKind.LONG)
-
-          override fun serialize(encoder: Encoder, `value`: XLevel) {
-            encoder.encodeLong(value.value)
-          }
-
-          override fun deserialize(decoder: Decoder): XLevel {
-            val value = decoder.decodeLong()
-            val member = XLevel.entries.firstOrNull { it.value == value }
-            return member ?: throw SerializationException("""XLevel has no member with value $value""")
-          }
-        }
-      }
     }
   }
 
@@ -163,9 +91,9 @@ public class Meters internal constructor(
     ) {
       public suspend operator fun invoke(
         speed: Baudrate? = null,
-        scale: Scale? = null,
-        on: On? = null,
-        xLevel: XLevel? = null,
+        scale: Rate.Get.Scale? = null,
+        on: Rate.Get.On? = null,
+        xLevel: Rate.Get.XLevel? = null,
       ) {
         val response = __client.get("meters/600") {
           if (speed != null) {
@@ -183,78 +111,6 @@ public class Meters internal constructor(
         }
         if (response.status.value != 200) throw ResponseException(response, "")
       }
-
-      @Serializable(with = Scale.Serializer::class)
-      public enum class Scale(
-        public val `value`: Double,
-      ) {
-        `05`(0.5),
-        `15`(1.5),
-        ;
-
-        internal object Serializer : KSerializer<Scale> {
-          override val descriptor: SerialDescriptor =
-              PrimitiveSerialDescriptor("Scale", PrimitiveKind.DOUBLE)
-
-          override fun serialize(encoder: Encoder, `value`: Scale) {
-            encoder.encodeDouble(value.value)
-          }
-
-          override fun deserialize(decoder: Decoder): Scale {
-            val value = decoder.decodeDouble()
-            val member = Scale.entries.firstOrNull { it.value == value }
-            return member ?: throw SerializationException("""Scale has no member with value $value""")
-          }
-        }
-      }
-
-      @Serializable(with = On.Serializer::class)
-      public enum class On(
-        public val `value`: Boolean,
-      ) {
-        True(true),
-        False(false),
-        ;
-
-        internal object Serializer : KSerializer<On> {
-          override val descriptor: SerialDescriptor =
-              PrimitiveSerialDescriptor("On", PrimitiveKind.BOOLEAN)
-
-          override fun serialize(encoder: Encoder, `value`: On) {
-            encoder.encodeBoolean(value.value)
-          }
-
-          override fun deserialize(decoder: Decoder): On {
-            val value = decoder.decodeBoolean()
-            val member = On.entries.firstOrNull { it.value == value }
-            return member ?: throw SerializationException("""On has no member with value $value""")
-          }
-        }
-      }
-
-      @Serializable(with = XLevel.Serializer::class)
-      public enum class XLevel(
-        public val `value`: Long,
-      ) {
-        `1`(1L),
-        `5000000000`(5_000_000_000L),
-        ;
-
-        internal object Serializer : KSerializer<XLevel> {
-          override val descriptor: SerialDescriptor =
-              PrimitiveSerialDescriptor("XLevel", PrimitiveKind.LONG)
-
-          override fun serialize(encoder: Encoder, `value`: XLevel) {
-            encoder.encodeLong(value.value)
-          }
-
-          override fun deserialize(decoder: Decoder): XLevel {
-            val value = decoder.decodeLong()
-            val member = XLevel.entries.firstOrNull { it.value == value }
-            return member ?: throw SerializationException("""XLevel has no member with value $value""")
-          }
-        }
-      }
     }
   }
 
@@ -268,9 +124,9 @@ public class Meters internal constructor(
     ) {
       public suspend operator fun invoke(
         speed: Baudrate? = null,
-        scale: Scale? = null,
-        on: On? = null,
-        xLevel: XLevel? = null,
+        scale: Rate.Get.Scale? = null,
+        on: Rate.Get.On? = null,
+        xLevel: Rate.Get.XLevel? = null,
       ) {
         val response = __client.get("meters/1200") {
           if (speed != null) {
@@ -288,7 +144,11 @@ public class Meters internal constructor(
         }
         if (response.status.value != 200) throw ResponseException(response, "")
       }
+    }
+  }
 
+  public object Rate {
+    public object Get {
       @Serializable(with = Scale.Serializer::class)
       public enum class Scale(
         public val `value`: Double,

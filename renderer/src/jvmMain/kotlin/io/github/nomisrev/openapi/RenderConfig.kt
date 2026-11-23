@@ -35,9 +35,12 @@ data class RenderConfig(
      */
     val optionalTypeName: String? = null,
     /**
-     * The classes of the path nodes down to each operation of the rendered [ApiTree], by the operation's path template
-     * and method. A node's class is not always named after its segment alone ([uniqueNames] renames a sibling with a
-     * name already taken), and a type declared inline in an operation is nested in these classes.
+     * The classes down to the one that declares the class of each operation of the rendered [ApiTree], by the path
+     * template of the operation as the document writes it and its method. They are not always the segments of the
+     * path: [uniqueNames] renames a sibling with a name already taken, a trailing slash is a class only next to the
+     * same path without it, the operations of `/` are those of the client, and the types of an operation that is
+     * generated per value of an enum path parameter are declared in the holder of that parameter ([pathTypeOwners]).
+     * A type declared inline in an operation is nested in these classes.
      * [generateModels] and [generateClient] fill it when it is empty.
      */
     val pathClassNames: Map<Pair<String, String>, List<String>> = emptyMap(),
@@ -143,14 +146,10 @@ internal fun RenderConfig.withPathClassNames(tree: ApiTree): RenderConfig =
     if (pathClassNames.isNotEmpty()) this
     else copy(
         pathClassNames = buildMap {
-            fun visit(nodes: List<PathNode>, operations: Set<HttpMethod>, parents: List<String>) {
-                nodes.zip(nodes.uniqueNames(operations, topLevel = parents.isEmpty())).forEach { [node, name] ->
-                    val classes = parents + name.simpleName
-                    node.operations.forEach { [method, route] -> put(route.segments.pathClassKey() to method.value, classes) }
-                    visit(node.children, node.operations.keys, classes)
-                }
-            }
-            visit(tree.children, tree.operations.keys, emptyList())
+            // The path `/` has no class of its own: its operations are those of the client.
+            val rootName = tree.rootClassName(this@withPathClassNames).simpleName
+            tree.operations.forEach { [method, route] -> put(route.segments.pathClassKey() to method.value, listOf(rootName)) }
+            putAll(tree.pathTypeOwners(this@withPathClassNames).classNames)
         }
     )
 

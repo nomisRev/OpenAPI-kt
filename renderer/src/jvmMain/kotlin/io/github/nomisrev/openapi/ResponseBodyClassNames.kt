@@ -43,7 +43,8 @@ internal fun RenderConfig.withResponseBodyClassNames(tree: ApiTree): RenderConfi
     val pointed = linkedMapOf<NamingContext, Triple<Route, ClassName, PointedResponseBody>>()
     tree.forEachOperation(this) { method, route, pathClassName ->
         val bodies = route.pointedResponseBodies().ifEmpty { return@forEachOperation }
-        val methodClassName = pathClassName().nestedClass(methodTypeName(method))
+        // The types of an operation of a value of an enum path parameter are those of the holder of the parameter.
+        val methodClassName = route.typeOwnerClassName(method, this, pathClassName()).nestedClass(methodTypeName(method))
         bodies.forEach { body ->
             val context = body.context
             // An operation that is rendered once per value of a path parameter declares the body once per value.

@@ -42,24 +42,25 @@ internal fun ApiTree.sharingRequestBodyTypes(config: RenderConfig): Pair<ApiTree
     val bodies = mutableMapOf<NamingContext.Head, List<DeclaredRequestBodyType>?>()
     val parameters = mutableMapOf<NamingContext.Head, List<DeclaredRequestBodyType>?>()
     rendered.forEachPath(resolved) { operations, steps, pathClassName ->
-        val sharedInlineParameterKeys by lazy {
-            operations.entries.sortedBy { it.key.value }.map { it.value }.sharedInlineParameterModels()
-                .mapTo(mutableSetOf(), InlineParameterModel::sharingKey)
-        }
+        // By the class that declares the types of an operation: the class of the path, or the holder of a parameter.
+        val sharedInlineParameterModels by lazy { operations.sharedInlineParameterModelsByOwner(resolved, pathClassName()) }
         operations.forEach { [method, route] ->
             val owner = NamingContext.path(route.segments, route.method).head
+            val typeOwner by lazy { route.typeOwnerClassName(method, resolved, pathClassName()) }
+            val methodClassName by lazy { typeOwner.nestedClass(methodTypeName(method)) }
             if (owner in bodyOwners) {
                 bodies[owner] =
                     if (owner in bodies) null
-                    else route.declaredRequestBodyTypes(resolved, pathClassName().nestedClass(methodTypeName(method)))
+                    else route.declaredRequestBodyTypes(resolved, methodClassName)
             }
             if (parameterOwners.isEmpty()) return@forEach
-            val methodClassName by lazy { pathClassName().nestedClass(methodTypeName(method)) }
             route.parameters.groupBy { it.type.inlineParameterContextOrNull()?.head }.forEach { [head, inputs] ->
                 if (head == null || head !in parameterOwners) return@forEach
+                val sharedInlineParameterKeys =
+                    sharedInlineParameterModels.getValue(typeOwner).mapTo(mutableSetOf(), InlineParameterModel::sharingKey)
                 parameters[head] =
                     if (head in parameters) null
-                    else inputs.mapNotNull { it.declaredType(pathClassName(), methodClassName, sharedInlineParameterKeys, steps) }
+                    else inputs.mapNotNull { it.declaredType(typeOwner, methodClassName, sharedInlineParameterKeys, steps) }
             }
         }
     }

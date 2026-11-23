@@ -44,7 +44,7 @@ public class Sends internal constructor(
       public suspend operator fun invoke(
         body: Mixed,
         q: Mixed? = null,
-        d: D? = D.`1`,
+        d: Mode.Post.D? = Mode.Post.D.`1`,
         xMixed: Mixed? = null,
         c: Mixed? = null,
       ): Mixed {
@@ -67,44 +67,6 @@ public class Sends internal constructor(
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
-
-      @Serializable(with = D.Serializer::class)
-      public enum class D(
-        public val `value`: JsonPrimitive,
-      ) {
-        A(JsonPrimitive("a")),
-        `1`(JsonPrimitive(1)),
-        ;
-
-        public object Serializer : KSerializer<D> {
-          override val descriptor: SerialDescriptor =
-              PrimitiveSerialDescriptor("D", PrimitiveKind.STRING)
-
-          override fun serialize(encoder: Encoder, `value`: D) {
-            val output = requireNotNull(encoder as? JsonEncoder) { "Enums of JSON values currently only supported for Json" }
-            output.encodeJsonElement(value.value)
-          }
-
-          override fun deserialize(decoder: Decoder): D {
-            val input = requireNotNull(decoder as? JsonDecoder) { "Enums of JSON values currently only supported for Json" }
-            val value = input.decodeJsonElement()
-            val member = (value as? JsonPrimitive)?.let { primitive -> D.entries.firstOrNull { matches(it.value, primitive) } }
-            return member ?: throw SerializationException("D has no member with value " + value + "; its members are \"a\", 1")
-          }
-
-          private fun matches(member: JsonPrimitive, `value`: JsonPrimitive): Boolean = when {
-            member.isString || value.isString -> member.isString == value.isString && member.content == value.content
-            value is JsonNull -> false
-            member.content == value.content -> true
-            else -> {
-              val memberLong = member.longOrNull
-              val valueLong = value.longOrNull
-              if (memberLong != null && valueLong != null) memberLong == valueLong
-              else member.doubleOrNull?.let { it == value.doubleOrNull } == true
-            }
-          }
-        }
-      }
     }
   }
 
@@ -119,7 +81,7 @@ public class Sends internal constructor(
       public suspend operator fun invoke(
         body: Mixed,
         q: Mixed? = null,
-        d: D? = D.`1`,
+        d: Mode.Post.D? = Mode.Post.D.`1`,
         xMixed: Mixed? = null,
         c: Mixed? = null,
       ): Mixed {
@@ -142,7 +104,11 @@ public class Sends internal constructor(
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
+    }
+  }
 
+  public object Mode {
+    public object Post {
       @Serializable(with = D.Serializer::class)
       public enum class D(
         public val `value`: JsonPrimitive,

@@ -61,6 +61,7 @@ internal fun ApiTree.generationDiagnostics(config: RenderConfig): List<Generatio
         rendered.ignoredParameterDiagnostics() + operationsNotGenerated().map(OperationNotGenerated::diagnostic) +
         rendered.renamedArgumentDiagnostics(renderedConfig) +
         rendered.children.renamedPathDiagnostics(parentPath = "", operations = rendered.operations.keys) +
+        rendered.renamedPathTypeHolderDiagnostics(renderedConfig) +
         rendered.renamedServerDiagnostics() + rendered.rootClassNameDiagnostics(config) + rendered.propertyOverrideDiagnostics() +
         rendered.typedWarningDiagnostics() +
         rendered.renamedEnumEntryDiagnostics(renderedConfig) +
@@ -251,6 +252,17 @@ private fun List<PathNode>.renamedPathDiagnostics(
         }
         val renamed = listOfNotNull(reason).map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, "$generatedAs: $it") }
         renamed + node.children.renamedPathDiagnostics(path, node.operations.keys)
+    }
+
+/** A warning for each holder of the types of an enum path parameter that is numbered ([pathTypeOwners]). */
+private fun ApiTree.renamedPathTypeHolderDiagnostics(config: RenderConfig): List<GenerationDiagnostic> =
+    pathTypeOwners(config).holders.filter { it.suffix != null }.map { holder ->
+        GenerationDiagnostic(
+            GenerationDiagnosticSeverity.Warning,
+            "Path '${holder.path}' is generated as a step for each value of '{${holder.parameter}}', and the types of " +
+                "their operations are declared in the class ${holder.classNames.last()}: a path segment or an " +
+                "operation of its parent has the Kotlin name of the parameter.",
+        )
     }
 
 private fun PathSegment.templateText(): String = when (this) {

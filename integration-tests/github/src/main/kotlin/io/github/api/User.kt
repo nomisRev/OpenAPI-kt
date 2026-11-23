@@ -3782,31 +3782,15 @@ public class User internal constructor(
           private val __client: HttpClient,
           private val _packageName: String,
         ) {
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
             val response = __client.delete("user/packages/npm/${this._packageName.encodeURLParameter()}")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              401 -> Response.Unauthorized(response.body())
-              403 -> Response.Forbidden(response.body())
-              404 -> Response.NotFound(response.body())
+              204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+              401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+              403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+              404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
               else -> throw ResponseException(response, "")
             }
-          }
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data class Unauthorized(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class Forbidden(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class NotFound(
-              public val `value`: BasicError,
-            ) : Response
           }
         }
 
@@ -3831,35 +3815,19 @@ public class User internal constructor(
             private val __client: HttpClient,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(token: String? = null): Response {
+            public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/npm/${this._packageName.encodeURLParameter()}/restore") {
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
               }
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
         }
@@ -3879,8 +3847,8 @@ public class User internal constructor(
             public suspend operator fun invoke(
               page: Long? = 1L,
               perPage: Long? = 30L,
-              state: State? = State.Active,
-            ): Response {
+              state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+            ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}/versions") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -3893,41 +3861,12 @@ public class User internal constructor(
                 }
               }
               return when (response.status.value) {
-                200 -> Response.Ok(response.body())
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            @Serializable
-            public enum class State(
-              public val `value`: String,
-            ) {
-              @SerialName("active")
-              Active("active"),
-              @SerialName("deleted")
-              Deleted("deleted"),
-              ;
-            }
-
-            public sealed interface Response {
-              public data class Ok(
-                public val `value`: List<PackageVersion>,
-              ) : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -3947,31 +3886,15 @@ public class User internal constructor(
               private val _packageName: String,
               private val _packageVersionId: Long,
             ) {
-              public suspend operator fun invoke(): Response {
+              public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                 val response = __client.delete("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -3999,31 +3922,15 @@ public class User internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                   val response = __client.post("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
             }
@@ -4053,31 +3960,15 @@ public class User internal constructor(
           private val __client: HttpClient,
           private val _packageName: String,
         ) {
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
             val response = __client.delete("user/packages/maven/${this._packageName.encodeURLParameter()}")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              401 -> Response.Unauthorized(response.body())
-              403 -> Response.Forbidden(response.body())
-              404 -> Response.NotFound(response.body())
+              204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+              401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+              403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+              404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
               else -> throw ResponseException(response, "")
             }
-          }
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data class Unauthorized(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class Forbidden(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class NotFound(
-              public val `value`: BasicError,
-            ) : Response
           }
         }
 
@@ -4102,35 +3993,19 @@ public class User internal constructor(
             private val __client: HttpClient,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(token: String? = null): Response {
+            public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/maven/${this._packageName.encodeURLParameter()}/restore") {
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
               }
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
         }
@@ -4150,8 +4025,8 @@ public class User internal constructor(
             public suspend operator fun invoke(
               page: Long? = 1L,
               perPage: Long? = 30L,
-              state: State? = State.Active,
-            ): Response {
+              state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+            ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}/versions") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -4164,41 +4039,12 @@ public class User internal constructor(
                 }
               }
               return when (response.status.value) {
-                200 -> Response.Ok(response.body())
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            @Serializable
-            public enum class State(
-              public val `value`: String,
-            ) {
-              @SerialName("active")
-              Active("active"),
-              @SerialName("deleted")
-              Deleted("deleted"),
-              ;
-            }
-
-            public sealed interface Response {
-              public data class Ok(
-                public val `value`: List<PackageVersion>,
-              ) : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -4218,31 +4064,15 @@ public class User internal constructor(
               private val _packageName: String,
               private val _packageVersionId: Long,
             ) {
-              public suspend operator fun invoke(): Response {
+              public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                 val response = __client.delete("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -4270,31 +4100,15 @@ public class User internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                   val response = __client.post("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
             }
@@ -4324,31 +4138,15 @@ public class User internal constructor(
           private val __client: HttpClient,
           private val _packageName: String,
         ) {
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
             val response = __client.delete("user/packages/rubygems/${this._packageName.encodeURLParameter()}")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              401 -> Response.Unauthorized(response.body())
-              403 -> Response.Forbidden(response.body())
-              404 -> Response.NotFound(response.body())
+              204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+              401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+              403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+              404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
               else -> throw ResponseException(response, "")
             }
-          }
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data class Unauthorized(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class Forbidden(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class NotFound(
-              public val `value`: BasicError,
-            ) : Response
           }
         }
 
@@ -4373,35 +4171,19 @@ public class User internal constructor(
             private val __client: HttpClient,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(token: String? = null): Response {
+            public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/rubygems/${this._packageName.encodeURLParameter()}/restore") {
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
               }
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
         }
@@ -4421,8 +4203,8 @@ public class User internal constructor(
             public suspend operator fun invoke(
               page: Long? = 1L,
               perPage: Long? = 30L,
-              state: State? = State.Active,
-            ): Response {
+              state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+            ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -4435,41 +4217,12 @@ public class User internal constructor(
                 }
               }
               return when (response.status.value) {
-                200 -> Response.Ok(response.body())
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            @Serializable
-            public enum class State(
-              public val `value`: String,
-            ) {
-              @SerialName("active")
-              Active("active"),
-              @SerialName("deleted")
-              Deleted("deleted"),
-              ;
-            }
-
-            public sealed interface Response {
-              public data class Ok(
-                public val `value`: List<PackageVersion>,
-              ) : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -4489,31 +4242,15 @@ public class User internal constructor(
               private val _packageName: String,
               private val _packageVersionId: Long,
             ) {
-              public suspend operator fun invoke(): Response {
+              public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                 val response = __client.delete("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -4541,31 +4278,15 @@ public class User internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                   val response = __client.post("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
             }
@@ -4595,31 +4316,15 @@ public class User internal constructor(
           private val __client: HttpClient,
           private val _packageName: String,
         ) {
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
             val response = __client.delete("user/packages/docker/${this._packageName.encodeURLParameter()}")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              401 -> Response.Unauthorized(response.body())
-              403 -> Response.Forbidden(response.body())
-              404 -> Response.NotFound(response.body())
+              204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+              401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+              403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+              404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
               else -> throw ResponseException(response, "")
             }
-          }
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data class Unauthorized(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class Forbidden(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class NotFound(
-              public val `value`: BasicError,
-            ) : Response
           }
         }
 
@@ -4644,35 +4349,19 @@ public class User internal constructor(
             private val __client: HttpClient,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(token: String? = null): Response {
+            public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/docker/${this._packageName.encodeURLParameter()}/restore") {
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
               }
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
         }
@@ -4692,8 +4381,8 @@ public class User internal constructor(
             public suspend operator fun invoke(
               page: Long? = 1L,
               perPage: Long? = 30L,
-              state: State? = State.Active,
-            ): Response {
+              state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+            ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}/versions") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -4706,41 +4395,12 @@ public class User internal constructor(
                 }
               }
               return when (response.status.value) {
-                200 -> Response.Ok(response.body())
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            @Serializable
-            public enum class State(
-              public val `value`: String,
-            ) {
-              @SerialName("active")
-              Active("active"),
-              @SerialName("deleted")
-              Deleted("deleted"),
-              ;
-            }
-
-            public sealed interface Response {
-              public data class Ok(
-                public val `value`: List<PackageVersion>,
-              ) : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -4760,31 +4420,15 @@ public class User internal constructor(
               private val _packageName: String,
               private val _packageVersionId: Long,
             ) {
-              public suspend operator fun invoke(): Response {
+              public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                 val response = __client.delete("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -4812,31 +4456,15 @@ public class User internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                   val response = __client.post("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
             }
@@ -4866,31 +4494,15 @@ public class User internal constructor(
           private val __client: HttpClient,
           private val _packageName: String,
         ) {
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
             val response = __client.delete("user/packages/nuget/${this._packageName.encodeURLParameter()}")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              401 -> Response.Unauthorized(response.body())
-              403 -> Response.Forbidden(response.body())
-              404 -> Response.NotFound(response.body())
+              204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+              401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+              403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+              404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
               else -> throw ResponseException(response, "")
             }
-          }
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data class Unauthorized(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class Forbidden(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class NotFound(
-              public val `value`: BasicError,
-            ) : Response
           }
         }
 
@@ -4915,35 +4527,19 @@ public class User internal constructor(
             private val __client: HttpClient,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(token: String? = null): Response {
+            public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/nuget/${this._packageName.encodeURLParameter()}/restore") {
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
               }
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
         }
@@ -4963,8 +4559,8 @@ public class User internal constructor(
             public suspend operator fun invoke(
               page: Long? = 1L,
               perPage: Long? = 30L,
-              state: State? = State.Active,
-            ): Response {
+              state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+            ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -4977,41 +4573,12 @@ public class User internal constructor(
                 }
               }
               return when (response.status.value) {
-                200 -> Response.Ok(response.body())
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            @Serializable
-            public enum class State(
-              public val `value`: String,
-            ) {
-              @SerialName("active")
-              Active("active"),
-              @SerialName("deleted")
-              Deleted("deleted"),
-              ;
-            }
-
-            public sealed interface Response {
-              public data class Ok(
-                public val `value`: List<PackageVersion>,
-              ) : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
 
@@ -5031,31 +4598,15 @@ public class User internal constructor(
               private val _packageName: String,
               private val _packageVersionId: Long,
             ) {
-              public suspend operator fun invoke(): Response {
+              public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
                 val response = __client.delete("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
                 return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
+                  204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
-              }
-
-              public sealed interface Response {
-                public data object NoContent : Response
-
-                public data class Unauthorized(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class Forbidden(
-                  public val `value`: BasicError,
-                ) : Response
-
-                public data class NotFound(
-                  public val `value`: BasicError,
-                ) : Response
               }
             }
 
@@ -5083,31 +4634,15 @@ public class User internal constructor(
                 private val _packageName: String,
                 private val _packageVersionId: Long,
               ) {
-                public suspend operator fun invoke(): Response {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
                   val response = __client.post("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
                   return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
-                }
-
-                public sealed interface Response {
-                  public data object NoContent : Response
-
-                  public data class Unauthorized(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class Forbidden(
-                    public val `value`: BasicError,
-                  ) : Response
-
-                  public data class NotFound(
-                    public val `value`: BasicError,
-                  ) : Response
                 }
               }
             }
@@ -5137,31 +4672,15 @@ public class User internal constructor(
           private val __client: HttpClient,
           private val _packageName: String,
         ) {
-          public suspend operator fun invoke(): Response {
+          public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
             val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}")
             return when (response.status.value) {
-              204 -> Response.NoContent
-              401 -> Response.Unauthorized(response.body())
-              403 -> Response.Forbidden(response.body())
-              404 -> Response.NotFound(response.body())
+              204 -> PackageType.PackageNamePath.Delete.Response.NoContent
+              401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
+              403 -> PackageType.PackageNamePath.Delete.Response.Forbidden(response.body())
+              404 -> PackageType.PackageNamePath.Delete.Response.NotFound(response.body())
               else -> throw ResponseException(response, "")
             }
-          }
-
-          public sealed interface Response {
-            public data object NoContent : Response
-
-            public data class Unauthorized(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class Forbidden(
-              public val `value`: BasicError,
-            ) : Response
-
-            public data class NotFound(
-              public val `value`: BasicError,
-            ) : Response
           }
         }
 
@@ -5186,35 +4705,19 @@ public class User internal constructor(
             private val __client: HttpClient,
             private val _packageName: String,
           ) {
-            public suspend operator fun invoke(token: String? = null): Response {
+            public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/container/${this._packageName.encodeURLParameter()}/restore") {
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
               }
               return when (response.status.value) {
-                204 -> Response.NoContent
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                204 -> PackageType.PackageNamePath.Restore.Post.Response.NoContent
+                401 -> PackageType.PackageNamePath.Restore.Post.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Restore.Post.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Restore.Post.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
-            }
-
-            public sealed interface Response {
-              public data object NoContent : Response
-
-              public data class Unauthorized(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class Forbidden(
-                public val `value`: BasicError,
-              ) : Response
-
-              public data class NotFound(
-                public val `value`: BasicError,
-              ) : Response
             }
           }
         }
@@ -5234,8 +4737,8 @@ public class User internal constructor(
             public suspend operator fun invoke(
               page: Long? = 1L,
               perPage: Long? = 30L,
-              state: State? = State.Active,
-            ): Response {
+              state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+            ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}/versions") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -5248,14 +4751,126 @@ public class User internal constructor(
                 }
               }
               return when (response.status.value) {
-                200 -> Response.Ok(response.body())
-                401 -> Response.Unauthorized(response.body())
-                403 -> Response.Forbidden(response.body())
-                404 -> Response.NotFound(response.body())
+                200 -> PackageType.PackageNamePath.Versions.Get.Response.Ok(response.body())
+                401 -> PackageType.PackageNamePath.Versions.Get.Response.Unauthorized(response.body())
+                403 -> PackageType.PackageNamePath.Versions.Get.Response.Forbidden(response.body())
+                404 -> PackageType.PackageNamePath.Versions.Get.Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
               }
             }
+          }
 
+          public class PackageVersionIdPath internal constructor(
+            private val __client: HttpClient,
+            private val _packageName: String,
+            private val _packageVersionId: Long,
+          ) {
+            public val delete: Delete = Delete(__client, _packageName, _packageVersionId)
+
+            public val `get`: Get = Get(__client, _packageName, _packageVersionId)
+
+            public val restore: Restore = Restore(__client, _packageName, _packageVersionId)
+
+            public class Delete internal constructor(
+              private val __client: HttpClient,
+              private val _packageName: String,
+              private val _packageVersionId: Long,
+            ) {
+              public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
+                val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                return when (response.status.value) {
+                  204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
+                  401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
+                  403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Forbidden(response.body())
+                  404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NotFound(response.body())
+                  else -> throw ResponseException(response, "")
+                }
+              }
+            }
+
+            public class Get internal constructor(
+              private val __client: HttpClient,
+              private val _packageName: String,
+              private val _packageVersionId: Long,
+            ) {
+              public suspend operator fun invoke(): PackageVersion {
+                val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                if (response.status.value != 200) throw ResponseException(response, "")
+                return response.body()
+              }
+            }
+
+            public class Restore internal constructor(
+              private val __client: HttpClient,
+              private val _packageName: String,
+              private val _packageVersionId: Long,
+            ) {
+              public val post: Post = Post(__client, _packageName, _packageVersionId)
+
+              public class Post internal constructor(
+                private val __client: HttpClient,
+                private val _packageName: String,
+                private val _packageVersionId: Long,
+              ) {
+                public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
+                  val response = __client.post("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
+                  return when (response.status.value) {
+                    204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
+                    401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
+                    403 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Forbidden(response.body())
+                    404 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NotFound(response.body())
+                    else -> throw ResponseException(response, "")
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    public object PackageType {
+      public object PackageNamePath {
+        public object Delete {
+          public sealed interface Response {
+            public data object NoContent : Response
+
+            public data class Unauthorized(
+              public val `value`: BasicError,
+            ) : Response
+
+            public data class Forbidden(
+              public val `value`: BasicError,
+            ) : Response
+
+            public data class NotFound(
+              public val `value`: BasicError,
+            ) : Response
+          }
+        }
+
+        public object Restore {
+          public object Post {
+            public sealed interface Response {
+              public data object NoContent : Response
+
+              public data class Unauthorized(
+                public val `value`: BasicError,
+              ) : Response
+
+              public data class Forbidden(
+                public val `value`: BasicError,
+              ) : Response
+
+              public data class NotFound(
+                public val `value`: BasicError,
+              ) : Response
+            }
+          }
+        }
+
+        public object Versions {
+          public object Get {
             @Serializable
             public enum class State(
               public val `value`: String,
@@ -5286,33 +4901,8 @@ public class User internal constructor(
             }
           }
 
-          public class PackageVersionIdPath internal constructor(
-            private val __client: HttpClient,
-            private val _packageName: String,
-            private val _packageVersionId: Long,
-          ) {
-            public val delete: Delete = Delete(__client, _packageName, _packageVersionId)
-
-            public val `get`: Get = Get(__client, _packageName, _packageVersionId)
-
-            public val restore: Restore = Restore(__client, _packageName, _packageVersionId)
-
-            public class Delete internal constructor(
-              private val __client: HttpClient,
-              private val _packageName: String,
-              private val _packageVersionId: Long,
-            ) {
-              public suspend operator fun invoke(): Response {
-                val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
-                return when (response.status.value) {
-                  204 -> Response.NoContent
-                  401 -> Response.Unauthorized(response.body())
-                  403 -> Response.Forbidden(response.body())
-                  404 -> Response.NotFound(response.body())
-                  else -> throw ResponseException(response, "")
-                }
-              }
-
+          public object PackageVersionIdPath {
+            public object Delete {
               public sealed interface Response {
                 public data object NoContent : Response
 
@@ -5330,41 +4920,8 @@ public class User internal constructor(
               }
             }
 
-            public class Get internal constructor(
-              private val __client: HttpClient,
-              private val _packageName: String,
-              private val _packageVersionId: Long,
-            ) {
-              public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
-                if (response.status.value != 200) throw ResponseException(response, "")
-                return response.body()
-              }
-            }
-
-            public class Restore internal constructor(
-              private val __client: HttpClient,
-              private val _packageName: String,
-              private val _packageVersionId: Long,
-            ) {
-              public val post: Post = Post(__client, _packageName, _packageVersionId)
-
-              public class Post internal constructor(
-                private val __client: HttpClient,
-                private val _packageName: String,
-                private val _packageVersionId: Long,
-              ) {
-                public suspend operator fun invoke(): Response {
-                  val response = __client.post("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
-                  return when (response.status.value) {
-                    204 -> Response.NoContent
-                    401 -> Response.Unauthorized(response.body())
-                    403 -> Response.Forbidden(response.body())
-                    404 -> Response.NotFound(response.body())
-                    else -> throw ResponseException(response, "")
-                  }
-                }
-
+            public object Restore {
+              public object Post {
                 public sealed interface Response {
                   public data object NoContent : Response
 
