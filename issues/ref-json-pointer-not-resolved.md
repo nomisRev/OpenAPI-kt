@@ -50,6 +50,14 @@ Interpreted, not decided: a body with only a nested target keeps its case, so th
 
 Fails as an exception and not as a diagnostic, untested: a reference into an operation that is expanded per enum path value, into an operation the renderer drops, or into a body the operation declares no class for.
 
+Decided 2026-11-23 and done in `cae13524`: a target that generates a type without a class of its own to share (an inline `allOf` member, the item of a list component, a definition in a schema that is no object, a schema inside a response, parameter or request body component, a parameter schema inside `paths`) is modelled where the reference stands, under the name of that place. Where the owner declares one public class and the shapes are equal, the reference is that class: the enum of a query or header parameter (`Users.Get.Sort`), the class a path class shares between two methods, the class of a list-typed path step. A closed enum path parameter has no class (it is one step per value) and is a copy. Proved by eight more tests in the typed `JsonPointerReferenceSpec`, `JsonPointerCopiedSchemaSpec` (golden `client/json-pointer-copied-schema`) and `JsonPointerCopiedSchemaRuntimeTest`, each shape also as a union case.
+
+Documents at `cae13524`: nexmo.com:subaccounts and conjur.local compile. digitalocean.com passes typed and stops in render: its `GET /v2/volumes` is not generated (a query parameter that is a pointer reference to an enum inside a response body has no supported serialization), and a reference into the body of that operation then throws `declares no type of its own`. enode.io stops on a schema `$ref` to a Parameter Object (`…/parameters/1` where `…/parameters/1/schema` is meant: the document is wrong; with that one reference corrected it compiles). dnd5eapi.co and [f2241f987ecc68b32e34] stop on a `$ref` on the way of the pointer.
+
+Open after this: a `$ref` on the way of a pointer is not followed; a parameter whose schema is a pointer reference to a type declared elsewhere has no supported serialization, so its operation is left out; a reference into the body of an operation that is not generated throws in render where it should be a diagnostic; a union case next to a pointer case is named `CaseElse` where the same document with the schema in place names it after its property (`Union.kt`, `isNonReferenceCaseInRefPattern`).
+
+The shapes as they were put, before the decision:
+
 Not decided, each stops with the full message:
 
 - A final target that is an inline `allOf` member or the item of a component that is a list: it generates no class of its own.

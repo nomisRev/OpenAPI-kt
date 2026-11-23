@@ -312,7 +312,7 @@ are documents that show the cause; a document can show several.
 
 | Report | Document or generator | Docs |
 | --- | --- | ---: |
-| [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md) | Generator: every reference resolves by hand as a JSON Pointer. Fixed in `c8679ea2` and `0af4488f` (resolved in place: `User.Address`, `Response.OkBody`, definitions as nested classes). Of 35 documents with such a reference or `definitions`, 19 compile; a request body inside `paths` and two smaller shapes are open decisions | 11 (was 26) |
+| [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md) | Generator: every reference resolves by hand as a JSON Pointer. Fixed in `c8679ea2`, `0af4488f`, `be5b5967` and `cae13524`: resolved in place (`User.Address`, `Response.OkBody`, definitions as nested classes), a copy where the target has no class of its own. Still stopping: a `$ref` on the way of a pointer (2), a schema `$ref` to another kind of object (rumble.run, rev.ai, enode.io), digitalocean.com in render | 6 (was 26) |
 | [allof-property-ref-next-to-union-ref-rejected](allof-property-ref-next-to-union-ref-rejected.md) (new) | Generator: the document is valid and satisfiable (rebilly.com) | 1 |
 | [malformed-media-type-key-crash](malformed-media-type-key-crash.md) | Document; all but loket.nl readable | 12 |
 | [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md) | 4 valid (stripe.com, notion.com), 6 undefined by the specification | 10 |
