@@ -18,49 +18,56 @@ import io.github.nomisrev.openapi.transformers.nestedOrNull
  * the class of its path or the class of the step of a path parameter declares a public class for an enum, an object
  * or a union of a parameter, and the reference has that class. A path parameter that is an enum is a step per value
  * and has no class: the reference is the type its own place declares.
+ *
+ * And for a `$ref` into the body of a response of an operation ([ApiTree.responseBodyUses]): the operation declares a
+ * public class for the body it reads ([RenderConfig.responseBodyClassNames]), and the reference has that class. The
+ * body of a media type the operation does not read has none, and neither has the body of an operation that is not
+ * generated: the reference is the type its own place declares.
+ *
+ * An operation below a path parameter that is an enum is generated once per value, and declares its types once, in
+ * the holder of the parameter ([pathTypeOwners]): a reference into it has the class of the holder.
  */
 
 /** A public class the operation of a request body or of a parameter declares: for the [model] that is named [context]. */
 internal class DeclaredRequestBodyType(val context: NamingContext, val model: Model, val className: ClassName)
 
 /**
- * This tree with every use of a schema of a request body ([ApiTree.requestBodyUses]) or of a parameter
- * ([ApiTree.parameterUses]) for whose target an operation declares a public class replaced by a [Model.Reference] to
- * that target, and the config with those classes ([RenderConfig.requestBodyClassNames]). Every other use stays the
- * type it is where it stands. The uses are decided once: the tree that is returned lists none.
+ * This tree with every use of a schema of a request body ([ApiTree.requestBodyUses]), of a parameter
+ * ([ApiTree.parameterUses]) or of the body of a response ([ApiTree.responseBodyUses]) for whose target an operation
+ * declares a public class replaced by a [Model.Reference] to that target, and the config with those classes
+ * ([RenderConfig.requestBodyClassNames]; the class of the body of a response is found for the tree that is returned,
+ * [RenderConfig.responseBodyClassNames]). Every other use stays the type it is where it stands. The uses are decided
+ * once: the tree that is returned lists none.
  *
  * A use is only replaced when it is the model the class is declared for, under another name: a response that points
  * to a body with a `readOnly` property is another type than that body.
  */
 internal fun ApiTree.sharingRequestBodyTypes(config: RenderConfig): Pair<ApiTree, RenderConfig> {
-    if (requestBodyUses.isEmpty() && parameterUses.isEmpty()) return Pair(this, config)
+    if (requestBodyUses.isEmpty() && parameterUses.isEmpty() && responseBodyUses.isEmpty()) return Pair(this, config)
     val rendered = renderableTree()
     val resolved = config.withResolvedNames(rendered)
-    val bodyOwners = requestBodyUses.values.mapTo(mutableSetOf()) { it.head }
+    val bodyOwners = requestBodyUses.values.mapNotNullTo(mutableSetOf()) { it.head.operationKey() }
     val parameterOwners = parameterUses.values.mapTo(mutableSetOf()) { it.head }
-    // An operation that is rendered once per value of a path parameter declares its types once per value: `null`.
-    val bodies = mutableMapOf<NamingContext.Head, List<DeclaredRequestBodyType>?>()
+    // `null` for an operation of the document whose types are declared by more than one class.
+    val bodies = mutableMapOf<Pair<String, String>, List<DeclaredRequestBodyType>?>()
     val parameters = mutableMapOf<NamingContext.Head, List<DeclaredRequestBodyType>?>()
     rendered.forEachPath(resolved) { operations, steps, pathClassName ->
         // By the class that declares the types of an operation: the class of the path, or the holder of a parameter.
         val sharedInlineParameterModels by lazy { operations.sharedInlineParameterModelsByOwner(resolved, pathClassName()) }
         operations.forEach { [method, route] ->
-            val owner = NamingContext.path(route.segments, route.method).head
+            val owner = route.segments.sourcePathClassKey() to route.method.value
             val typeOwner by lazy { route.typeOwnerClassName(method, resolved, pathClassName()) }
             val methodClassName by lazy { typeOwner.nestedClass(methodTypeName(method)) }
-            if (owner in bodyOwners) {
-                bodies[owner] =
-                    if (owner in bodies) null
-                    else route.declaredRequestBodyTypes(resolved, methodClassName)
-            }
+            if (owner in bodyOwners) bodies.declare(owner, route.declaredRequestBodyTypes(resolved, methodClassName))
             if (parameterOwners.isEmpty()) return@forEach
             route.parameters.groupBy { it.type.inlineParameterContextOrNull()?.head }.forEach { [head, inputs] ->
                 if (head == null || head !in parameterOwners) return@forEach
                 val sharedInlineParameterKeys =
                     sharedInlineParameterModels.getValue(typeOwner).mapTo(mutableSetOf(), InlineParameterModel::sharingKey)
-                parameters[head] =
-                    if (head in parameters) null
-                    else inputs.mapNotNull { it.declaredType(typeOwner, methodClassName, sharedInlineParameterKeys, steps) }
+                parameters.declare(
+                    head,
+                    inputs.mapNotNull { it.declaredType(typeOwner, methodClassName, sharedInlineParameterKeys, steps) },
+                )
             }
         }
     }
@@ -69,21 +76,56 @@ internal fun ApiTree.sharingRequestBodyTypes(config: RenderConfig): Pair<ApiTree
         model.replacing { use ->
             val name = (use as? Model.ContextHolder)?.takeUnless { it is Model.Reference }?.context ?: return@replacing null
             val body = requestBodyUses[name]
-            val target = body ?: parameterUses[name] ?: return@replacing null
-            val declared = if (body != null) bodies[target.head] else parameters[target.head]
+            val response = responseBodyUses[name]
+            val target = body ?: response ?: parameterUses[name] ?: return@replacing null
+            val declared = when {
+                body != null -> target.head.operationKey()?.let { bodies[it] }
+                response != null -> listOfNotNull(resolved.declaredResponseBodyType(target))
+                else -> parameters[target.head]
+            }
             val type = declared.orEmpty().typeAt(target, resolved) ?: return@replacing null
             if (use.renamed(name, target) != type.model.with(use.description, use.isNullable, use.title)) return@replacing null
-            shared[target] = type
+            // The class of the body of a response is found with the classes of the tree, where its operation declares it.
+            if (response == null) shared[target] = type
             Model.Reference(target, use.description, use.isNullable, use.title)
         }
     }
     return Pair(
-        tree.copy(requestBodyUses = emptyMap(), parameterUses = emptyMap()),
+        tree.copy(requestBodyUses = emptyMap(), parameterUses = emptyMap(), responseBodyUses = emptyMap()),
         config.copy(
             requestBodyClassNames = config.requestBodyClassNames + shared.mapValues { it.value.className },
             requestBodyModels = config.requestBodyModels + shared.mapValues { it.value.model },
         ),
     )
+}
+
+/**
+ * The operation of the document whose types are named by this head: its path as it is written and its method. The
+ * operations of the values of an enum path parameter are one operation of the document, and name their types by it.
+ */
+private fun NamingContext.Head.operationKey(): Pair<String, String>? =
+    (this as? NamingContext.Path)?.let { it.segments.sourcePathClassKey() to it.method.value }
+
+/**
+ * Records [declared], the types an operation declares, as those of [key]. The operations of the values of an enum
+ * path parameter declare the same classes, those of the holder of the parameter, and are recorded once. Operations
+ * that declare other classes under one key leave it without any: no one class can be shared.
+ */
+private fun <K> MutableMap<K, List<DeclaredRequestBodyType>?>.declare(key: K, declared: List<DeclaredRequestBodyType>) {
+    fun List<DeclaredRequestBodyType>.classes() = map { it.context to it.className }
+    this[key] = if (key !in this) declared else this[key]?.takeIf { it.classes() == declared.classes() }
+}
+
+/**
+ * The public class the operation of the body of a response declares for it, as this config found it for the rendered
+ * tree ([withResponseBodyClassNames]), when [target] is that body or a schema inside it. `null` for a body without a
+ * class: of a media type its operation does not read, or of an operation that is not rendered.
+ */
+private fun RenderConfig.declaredResponseBodyType(target: NamingContext): DeclaredRequestBodyType? {
+    val body = NamingContext(target.head, target.nested.take(1))
+    val className = responseBodyClassNames[body] ?: return null
+    val model = namedModels[body] ?: return null
+    return DeclaredRequestBodyType(body, model, className)
 }
 
 /** The inline type of a parameter of this type that a class is declared for: an object, an enum or a union. */

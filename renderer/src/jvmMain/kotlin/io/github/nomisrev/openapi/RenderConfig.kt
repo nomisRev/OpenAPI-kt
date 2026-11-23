@@ -65,7 +65,8 @@ data class RenderConfig(
     /**
      * The class of each response body of the rendered [ApiTree] that a `$ref` that is a JSON Pointer leads into, by the
      * context of that body (a path, a method and a [NamingContext.ResponseBody]): where its operation declares it,
-     * which depends on the responses of the operation. A reference to the body, or to a type inside it, is that class.
+     * which depends on the responses of the operation. A reference to the body, or to a type inside it, is that class;
+     * a body its operation declares no class for has no entry, and nothing refers to it ([sharingRequestBodyTypes]).
      * [generateModels] and [generateClient] fill it when it is empty ([withResponseBodyClassNames]).
      */
     val responseBodyClassNames: Map<NamingContext, ClassName> = emptyMap(),

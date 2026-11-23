@@ -34,6 +34,11 @@ data class ApiTree(
      * inside it ([Registry.parameterUses]).
      */
     val parameterUses: Map<NamingContext, NamingContext> = emptyMap(),
+    /**
+     * As [requestBodyUses], for the inline types that are the schema of a response of an operation, or a schema
+     * inside it ([Registry.responseBodyUses]).
+     */
+    val responseBodyUses: Map<NamingContext, NamingContext> = emptyMap(),
 )
 
 /**
@@ -110,6 +115,7 @@ suspend fun OpenAPI.toApiTree(
                 warningCategories = registry.warningCategories(),
                 requestBodyUses = registry.requestBodyUses(),
                 parameterUses = registry.parameterUses(),
+                responseBodyUses = registry.responseBodyUses(),
             )
     }
 }

@@ -137,7 +137,7 @@ val unionAdmitsSpec by testSuite {
         )
         assertEquals(listOf("Branch", "Leaf", "Tree"), tree.checkedNames())
     }
-    test("what a reference that is a JSON Pointer points to is checked: a type inside a schema, a definition, a response body") {
+    test("what a reference that is a JSON Pointer points to is checked: a type inside a schema, a definition, the copy of a response body") {
         val body = "#/paths/~1projects/get/responses/200/content/application~1json/schema"
         fun pointer(pointer: String): String = $$"""{ "$ref": "$$pointer" }"""
         val named = obj(listOf("name"), """"name": { "type": "string" }""")
@@ -181,8 +181,10 @@ val unionAdmitsSpec by testSuite {
                 }
             }).joinToString(".")
         }.sorted()
+        // A pointer into the body of a response is modelled where it stands (`Holder.project`, `Holder.owner`): the
+        // renderer makes it the class of the operation where that operation declares one.
         assertEquals(
-            listOf("Customer.address", "GET /projects.200", "GET /projects.200.owner", "Holder", "Other", "User.address"),
+            listOf("Customer.address", "Holder", "Holder.owner", "Holder.project", "Holder.project.owner", "Other", "User.address"),
             checked,
         )
     }

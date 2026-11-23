@@ -86,7 +86,8 @@ data class NamingContext(val head: Head, val nested: List<Nested>) {
      * The body of one response of an operation that a `$ref` that is a JSON Pointer leads into
      * (`#/paths/~1users/get/responses/200/content/application~1json/schema`, or a schema below it). It stands where
      * [Response] stands for any other body: every response of an operation has that one name, which does not say
-     * which body a reference means.
+     * which body a reference means. A body that is itself such a `$ref` into the body of another response has this
+     * name too, so that it is known which body it is a use of.
      *
      * @property status the key of the response: `200`, `4XX` or `default`.
      * @property mediaType the key of the content, as it is written.

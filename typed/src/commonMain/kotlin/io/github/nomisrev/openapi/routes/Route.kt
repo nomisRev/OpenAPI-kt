@@ -557,10 +557,8 @@ private fun List<PathSegment>.replaceAt(index: Int, segment: PathSegment): List<
 context(ctx: Registry)
 private suspend fun Model.closedEnumOrNull(): Model.Enum? = when (this) {
     is Model.Enum -> this
-    is Model.Reference -> {
-        val reference = context.head as? NamingContext.Reference ?: return null
-        with(ctx) { reference.toModel() as? Model.Enum }
-    }
+    // The enum a reference names: a component, or a type a component declares inside (a `$ref` that is a JSON Pointer).
+    is Model.Reference -> formModel() as? Model.Enum
 
     is Model.ByteArray,
     is Model.RawResponse,

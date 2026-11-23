@@ -23,9 +23,11 @@ import kotlin.test.assertIs
  * - A target inside a component schema that generates a type (an object, an enum, a union) is that type: the
  *   reference is a [Model.Reference] to the context the target has in its component (`User.Address`), so nothing is
  *   declared a second time.
- * - A target inside the body of a response of an operation (`paths`) that generates a type is that type too: the body
- *   is named by a [NamingContext.ResponseBody], which says which response it is, and the reference is a
- *   [Model.Reference] to that name. An operation no reference leads into is modelled as before.
+ * - A target inside the body of a response of an operation (`paths`) that generates a type is modelled where the
+ *   reference stands, as if it was written there: the operation may declare no class for that body, or may not be
+ *   generated at all. The body is named by a [NamingContext.ResponseBody], which says which response it is, and the
+ *   registry records that the model is a use of that target ([Registry.responseBodyUses]), so that a renderer whose
+ *   operation declares one class for it uses that class. An operation no reference leads into is modelled as before.
  * - A target under `definitions` or `$defs` is a type of the object that holds it ([Model.Object.definitions]), named
  *   after its key ([NamingContext.Definition]); a definition nothing refers to is not modelled.
  * - A target inside the body of a request of an operation (`paths`) is modelled where the reference stands, as if it
@@ -47,6 +49,7 @@ val JsonPointerReferenceSpec by testSuite {
         private val models: Map<String, Model>,
         val requestBodyUses: Map<NamingContext, NamingContext>,
         val parameterUses: Map<NamingContext, NamingContext>,
+        val responseBodyUses: Map<NamingContext, NamingContext>,
     ) {
         fun model(name: String): Model = models.getValue(name)
         fun route(path: String): Route = routes.single { it.path == path }
@@ -59,7 +62,7 @@ val JsonPointerReferenceSpec by testSuite {
             with(registry) {
                 val routes = api.toRoutes()
                 val models = generated.associateWith { NamingContext.Reference(it, SchemaContext.Null).toModel() }
-                Resolved(routes, models, registry.requestBodyUses(), registry.parameterUses())
+                Resolved(routes, models, registry.requestBodyUses(), registry.parameterUses(), registry.responseBodyUses())
             }
         }
     }
@@ -250,21 +253,27 @@ val JsonPointerReferenceSpec by testSuite {
 
     // Slice 4: a schema inside the body of a response of an operation (`paths`) that generates a type.
 
-    test("B1: a pointer to the body of the one response of an operation is a reference to that body") {
-        val resolved = resolve(
-            $$""""/users/{id}": { "get": { "responses": { "200": $${json(Person)} } } },
-            "/me": { "get": { "responses": { "200": $${json(ref("$UsersGet/responses/200/content/application~1json/schema"))} } } }""",
-            schemas(holderOf("#/paths/~1users~1%7Bid%7D/get/responses/200/content/application~1json/schema")),
-            "Holder",
-        )
-        val users = resolved.route("/users/{id}")
-        val target = assertIs<Model.Object>(users.response(HttpStatusCode.OK))
-        assertEquals(users.bodyContext("200", isTarget = true), target.context)
-        assertEquals(target.asReference(), resolved.route("/me").response(HttpStatusCode.OK))
-        assertEquals(target.asReference(), resolved.use())
+    test("B1: a pointer to the body of the one response of an operation is that schema in place, a use of that body") {
+        val pointer = "$UsersGet/responses/200/content/application~1json/schema"
+        val users = """"/users/{id}": { "get": { "responses": { "200": ${json(Person)} } } }"""
+        fun me(schema: String) = """"/me": { "get": { "responses": { "200": ${json(schema)} } } }"""
+        val resolved = resolve("$users, ${me(ref(pointer))}", schemas(holderOf(pointer)), "Holder")
+        val inPlace = resolve("$users, ${me(Person)}", schemas(holding(Person)), "Holder")
+        // The operation names its body as the target of a reference: it declares it as a type of its own.
+        val target = assertIs<Model.Object>(resolved.route("/users/{id}").response(HttpStatusCode.OK))
+        assertEquals(resolved.route("/users/{id}").bodyContext("200", isTarget = true), target.context)
+        // The response that refers has the schema, under a name that says which of its bodies it is.
+        val me = resolved.route("/me")
+        val response = assertIs<Model.Object>(me.response(HttpStatusCode.OK))
+        assertEquals(me.bodyContext("200", isTarget = false), response.context)
+        assertEquals(inPlace.route("/me").response(HttpStatusCode.OK).property("name"), response.property("name"))
+        val use = assertIs<Model.Object>(resolved.use())
+        assertEquals(inPlace.component("Holder"), resolved.component("Holder"))
+        assertEquals(mapOf(response.context to target.context, use.context to target.context), resolved.responseBodyUses)
+        assertEquals(emptyMap(), inPlace.responseBodyUses)
     }
 
-    test("B1: a pointer to a body of an operation with several responses is a reference to that body, of its status") {
+    test("B1: a pointer to a body of an operation with several responses is a use of that body, of its status") {
         val body = "content/application~1json/schema"
         val resolved = resolve(
             $$""""/users/{id}": { "get": { "responses": { "200": $${json(Person)}, "404": $${json(Problem)}, "4XX": $${json(Problem)}, "default": $${json(Problem)} } } },
@@ -278,53 +287,79 @@ val JsonPointerReferenceSpec by testSuite {
         val me = resolved.route("/me")
         val ok = assertIs<Model.Object>(users.response(HttpStatusCode.OK))
         assertEquals(users.bodyContext("200", isTarget = true), ok.context)
-        assertEquals(ok.asReference(), me.response(HttpStatusCode.OK))
         val range = assertIs<Model.Object>(users.returns.responseRanges.values.single().types.values.single())
         assertEquals(users.bodyContext("4XX", isTarget = true), range.context)
-        assertEquals(range.asReference(), me.response(HttpStatusCode.NotFound))
         val default = assertIs<Model.Object>(requireNotNull(users.returns.default).types.values.single())
         assertEquals(users.bodyContext("default", isTarget = true), default.context)
-        assertEquals(default.asReference(), requireNotNull(me.returns.default).types.values.single())
+        // Each response that refers is named after its own status, so each is the use of one body.
+        val okUse = assertIs<Model.Object>(me.response(HttpStatusCode.OK))
+        val notFoundUse = assertIs<Model.Object>(me.response(HttpStatusCode.NotFound))
+        val defaultUse = assertIs<Model.Object>(requireNotNull(me.returns.default).types.values.single())
+        assertEquals(setOf("name"), okUse.properties.keys)
+        assertEquals(setOf("message"), notFoundUse.properties.keys)
+        assertEquals(
+            mapOf(
+                me.bodyContext("200", isTarget = false) to ok.context,
+                me.bodyContext("404", isTarget = false) to range.context,
+                me.bodyContext("default", isTarget = false) to default.context,
+            ),
+            resolved.responseBodyUses,
+        )
+        assertEquals(
+            listOf("200", "404", "default").map { me.bodyContext(it, isTarget = false) },
+            listOf(okUse.context, notFoundUse.context, defaultUse.context),
+        )
         // The body of `404` is not pointed to: it is named as every body was.
         assertEquals(users.unsharedContext(), assertIs<Model.Object>(users.response(HttpStatusCode.NotFound)).context)
     }
 
-    test("B1: a pointer below the body of a response is a reference to the type the body declares for it") {
+    test("B1: a pointer below the body of a response is a use of the type the body declares for it") {
         val schema = "$UsersGet/responses/200/content/application~1json/schema"
+        val company = """{ "type": "object", "properties": { "name": { "type": "string" } } }"""
+        val tag = """{ "type": "object", "properties": { "label": { "type": "string" } } }"""
+        val office = """{ "type": "object", "properties": { "floor": { "type": "integer" } } }"""
         val person = """{ "allOf": [
-          { "type": "object", "properties": {
-            "company": { "type": "object", "properties": { "name": { "type": "string" } } },
-            "tags": { "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" } } } }
-          } },
-          { "type": "object", "properties": { "office": { "type": "object", "properties": { "floor": { "type": "integer" } } } } }
+          { "type": "object", "properties": { "company": $company, "tags": { "type": "array", "items": $tag } } },
+          { "type": "object", "properties": { "office": $office } }
         ] }"""
-        val uses = """{ "type": "object", "properties": {
-          "company": ${ref("$schema/allOf/0/properties/company")},
-          "tag": ${ref("$schema/allOf/0/properties/tags/items")},
-          "tags": ${ref("$schema/allOf/0/properties/tags")},
-          "office": ${ref("$schema/allOf/1/properties/office")}
-        } }"""
+        fun uses(company: String, tag: String, tags: String, office: String) = """"/uses": { "get": { "responses": { "200": ${
+            json("""{ "type": "object", "properties": { "company": $company, "tag": $tag, "tags": $tags, "office": $office } }""")
+        } } } }"""
+        val users = """"/users/{id}": { "get": { "responses": { "200": ${json(person)}, "404": ${json(Problem)} } } }"""
         val resolved = resolve(
-            """"/users/{id}": { "get": { "responses": { "200": ${json(person)}, "404": ${json(Problem)} } } },
-            "/uses": { "get": { "responses": { "200": ${json(uses)} } } }""",
+            users + ", " + uses(
+                ref("$schema/allOf/0/properties/company"),
+                ref("$schema/allOf/0/properties/tags/items"),
+                ref("$schema/allOf/0/properties/tags"),
+                ref("$schema/allOf/1/properties/office"),
+            ),
         )
-        val users = resolved.route("/users/{id}")
-        val body = assertIs<Model.Object>(users.response(HttpStatusCode.OK))
+        val inPlace = resolve(users + ", " + uses(company, tag, """{ "type": "array", "items": $tag }""", office))
+        val route = resolved.route("/users/{id}")
+        val body = assertIs<Model.Object>(route.response(HttpStatusCode.OK))
         // No reference points to the body itself.
-        val context = users.bodyContext("200", isTarget = false)
+        val context = route.bodyContext("200", isTarget = false)
         assertEquals(context, body.context)
-        val used = resolved.route("/uses").response(HttpStatusCode.OK)
-        val company = assertIs<Model.Object>(body.property("company"))
-        assertEquals(context.nest(NamingContext.ObjectProperty("company")), company.context)
-        assertEquals(company.asReference(), used.property("company"))
-        val tags = assertIs<Model.Collection>(body.property("tags"))
-        assertEquals(context.nest(NamingContext.ObjectProperty("tags")), assertIs<Model.Object>(tags.inner).context)
-        assertEquals(tags.inner.asReference(), used.property("tag"))
-        assertEquals(tags.copy(inner = tags.inner.asReference()), used.property("tags"))
-        assertEquals(assertIs<Model.Object>(body.property("office")).asReference(), used.property("office"))
+        // What refers is modelled as the schemas written there.
+        assertEquals(inPlace.route("/uses"), resolved.route("/uses"))
+        val declaredCompany = assertIs<Model.Object>(body.property("company"))
+        assertEquals(context.nest(NamingContext.ObjectProperty("company")), declaredCompany.context)
+        val declaredTag = assertIs<Model.Object>(assertIs<Model.Collection>(body.property("tags")).inner)
+        assertEquals(context.nest(NamingContext.ObjectProperty("tags")), declaredTag.context)
+        val declaredOffice = assertIs<Model.Object>(body.property("office"))
+        fun use(property: String) = resolved.route("/uses").unsharedContext().nest(NamingContext.ObjectProperty(property))
+        assertEquals(
+            mapOf(
+                use("company") to declaredCompany.context,
+                use("tag") to declaredTag.context,
+                use("tags") to declaredTag.context,
+                use("office") to declaredOffice.context,
+            ),
+            resolved.responseBodyUses,
+        )
     }
 
-    test("B1: a pointer to a body that is a list of objects, and to its items, refers to the type of the item") {
+    test("B1: a pointer to a body that is a list of objects, and to its items, is a use of the type of the item") {
         val schema = "#/paths/~1tags/get/responses/200/content/application~1json/schema"
         val tagList = """{ "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" } } } }"""
         val resolved = resolve(
@@ -336,8 +371,48 @@ val JsonPointerReferenceSpec by testSuite {
         val list = assertIs<Model.Collection>(tags.response(HttpStatusCode.OK))
         val item = assertIs<Model.Object>(list.inner)
         assertEquals(tags.bodyContext("200", isTarget = true), item.context)
-        assertEquals(list.copy(inner = item.asReference()), resolved.route("/all").response(HttpStatusCode.OK))
-        assertEquals(item.asReference(), resolved.route("/first").response(HttpStatusCode.OK))
+        val all = resolved.route("/all")
+        val allItem = assertIs<Model.Object>(assertIs<Model.Collection>(all.response(HttpStatusCode.OK)).inner)
+        assertEquals(all.bodyContext("200", isTarget = false), allItem.context)
+        val first = resolved.route("/first")
+        val firstItem = assertIs<Model.Object>(first.response(HttpStatusCode.OK))
+        assertEquals(first.bodyContext("200", isTarget = false), firstItem.context)
+        assertEquals(item.properties, allItem.properties)
+        assertEquals(item.properties, firstItem.properties)
+        assertEquals(mapOf(allItem.context to item.context, firstItem.context to item.context), resolved.responseBodyUses)
+    }
+
+    test("B1: a schema of the body of a response that points to the body is a reference to it, and a copy of the body refers to itself") {
+        val schema = "#/paths/~1nodes/get/responses/200/content/application~1json/schema"
+        val node = """{ "type": "object", "properties": { "name": { "type": "string" }, "children": { "type": "array", "items": ${ref(schema)} } } }"""
+        val resolved = resolve(""""/nodes": { "get": { "responses": { "200": ${json(node)} } } }""", schemas(holderOf(schema)), "Holder")
+        val nodes = resolved.route("/nodes")
+        val body = assertIs<Model.Object>(nodes.response(HttpStatusCode.OK))
+        assertEquals(nodes.bodyContext("200", isTarget = true), body.context)
+        assertEquals(body.asReference(), assertIs<Model.Collection>(body.property("children")).inner)
+        // The copy is one type too: its children are of the copy.
+        val use = assertIs<Model.Object>(resolved.use())
+        assertEquals(use.asReference(), assertIs<Model.Collection>(use.property("children")).inner)
+        assertEquals(mapOf(use.context to body.context), resolved.responseBodyUses)
+    }
+
+    test("B1: a request body and a parameter that point into the body of a response are that schema in place") {
+        val schema = "#/paths/~1volumes/get/responses/200/content/application~1json/schema"
+        val region = """{ "type": "string", "enum": ["ams", "nyc"] }"""
+        val volume = """{ "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "region": $region } }"""
+        val volumes = """"/volumes": { "get": { "responses": { "200": ${json(volume)} } } }"""
+        fun uses(body: String, parameter: String) = """${post("/volumes/new", body)},
+          "/regions": { "get": { "parameters": [ { "name": "region", "in": "query", "schema": $parameter } ], "responses": { "204": { "description": "ok" } } } }"""
+        val resolved = resolve("$volumes, ${uses(ref(schema), ref("$schema/properties/region"))}")
+        val inPlace = resolve("$volumes, ${uses(volume, region)}")
+        // The body of a request has the shape of a request: without the read-only property of the response.
+        assertEquals(inPlace.route("/volumes/new"), resolved.route("/volumes/new"))
+        assertEquals(setOf("region"), assertIs<Model.Object>(resolved.route("/volumes/new").requestBody()).properties.keys)
+        // The parameter is the enum, sent by its value, and its operation is one the client can send.
+        assertEquals(inPlace.route("/regions"), resolved.route("/regions"))
+        val parameter = resolved.route("/regions").parameters.single()
+        assertIs<Model.Enum>(parameter.type)
+        assertEquals(true, parameter.isSupported)
     }
 
     test("B1: an operation no reference points into is modelled as it was") {
@@ -792,6 +867,37 @@ val JsonPointerReferenceSpec by testSuite {
         assertEquals(inPlace.model("Roles"), resolved.model("Roles"))
     }
 
+    // A parameter or a form field whose schema is a pointer to a type: serialized as the schema written there.
+
+    test("a parameter and a form field that point to a type of a component are sent as that type written in place") {
+        val prefix = "#/components/schemas/Criteria/properties"
+        val resolved = resolve(
+            "$Volumes, ${sent(ref("$prefix/status"), ref("$prefix/range"), ref("$prefix/kinds"))}",
+            schemas(Criteria),
+            "Criteria",
+        )
+        val inPlace = resolve("$Volumes, ${sent(Status, Range, Kinds)}", schemas(Criteria), "Criteria")
+        // The enum of the path is a step per value, the reference is the type the component declares.
+        assertEquals(inPlace.routes.map { it.path }, resolved.routes.map { it.path })
+        assertEquals(inPlace.routes.map { it.serialization() }, resolved.routes.map { it.serialization() })
+        resolved.routes.forEach { route -> assertEquals(emptyList(), route.unsupported(), route.path) }
+        val criteria = resolved.component("Criteria")
+        val search = resolved.route("/search").parameters.associate { it.name to it.type }
+        assertEquals(criteria.property("status").asReference(), search.getValue("status"))
+        assertEquals(criteria.property("range").asReference(), search.getValue("range"))
+        assertEquals(criteria.property("range").asReference(), search.getValue("X-Range"))
+        val kinds = assertIs<Model.Collection>(criteria.property("kinds"))
+        assertEquals(kinds.copy(inner = kinds.inner.asReference()), search.getValue("kinds"))
+    }
+
+    test("a parameter and a form field that point to a type of the body of a response are sent as that type written in place") {
+        val prefix = "#/paths/~1volumes/get/responses/200/content/application~1json/schema/properties"
+        val resolved = resolve("$Volumes, ${sent(ref("$prefix/status"), ref("$prefix/range"), ref("$prefix/kinds"))}")
+        val inPlace = resolve("$Volumes, ${sent(Status, Range, Kinds)}")
+        resolved.routes.forEach { route -> assertEquals(emptyList(), route.unsupported(), route.path) }
+        assertEquals(inPlace.routes.filter { it.path != "/volumes" }, resolved.routes.filter { it.path != "/volumes" })
+    }
+
     test("a union case that points to a schema that is modelled where it stands is the case of the schema written there") {
         val paths = """"/users": { "get": { "parameters": [ $Filter ], "responses": { "404": ${ref("#/components/responses/Status")} } } }"""
         val responses = """"responses": { "Status": ${json(Problem)} }"""
@@ -903,6 +1009,56 @@ private const val Admin = """"Admin": { "allOf": [
   { "${'$'}ref": "#/components/schemas/User" },
   $Office
 ] }"""
+
+private const val Status = """{ "type": "string", "enum": ["active", "archived"] }"""
+
+private const val Range = """{ "type": "object", "properties": { "from": { "type": "integer" }, "to": { "type": "integer" } } }"""
+
+private const val Kinds = """{ "type": "array", "items": { "type": "string", "enum": ["a", "b"] } }"""
+
+private const val CriteriaSchema = """{ "type": "object", "properties": { "status": $Status, "range": $Range, "kinds": $Kinds } }"""
+
+private const val Criteria = """"Criteria": $CriteriaSchema"""
+
+private val Volumes = """"/volumes": { "get": { "responses": { "200": ${json(CriteriaSchema)} } } }"""
+
+private const val NoContent = """"responses": { "204": { "description": "ok" } }"""
+
+/**
+ * Operations that send an enum, an object and a list of an enum, as [status], [range] and [kinds] write them: as query
+ * parameters (the object as `deepObject` and as `form`), as headers, as path parameters and as fields of a form.
+ */
+private fun sent(status: String, range: String, kinds: String): String = """
+  "/search": { "get": { "parameters": [
+    { "name": "status", "in": "query", "schema": $status },
+    { "name": "range", "in": "query", "style": "deepObject", "explode": true, "schema": $range },
+    { "name": "window", "in": "query", "schema": $range },
+    { "name": "kinds", "in": "query", "schema": $kinds },
+    { "name": "X-Status", "in": "header", "schema": $status },
+    { "name": "X-Range", "in": "header", "schema": $range },
+    { "name": "X-Kinds", "in": "header", "schema": $kinds }
+  ], $NoContent } },
+  "/by/{status}": { "get": { "parameters": [ { "name": "status", "in": "path", "required": true, "schema": $status } ], $NoContent } },
+  "/items/{kinds}": { "get": { "parameters": [ { "name": "kinds", "in": "path", "required": true, "schema": $kinds } ], $NoContent } },
+  "/form": { "post": {
+    "requestBody": { "required": true, "content": { "application/x-www-form-urlencoded": {
+      "schema": { "type": "object", "properties": { "status": $status, "range": $range, "window": $range, "kinds": $kinds } },
+      "encoding": { "range": { "style": "deepObject", "explode": true }, "window": { "style": "form", "explode": true } }
+    } } },
+    $NoContent
+  } }"""
+
+/** The parameters and the form fields of this operation that the client cannot send. */
+private fun Route.unsupported(): List<String> =
+    parameters.filterNot { it.isSupported }.map { it.name } +
+        body?.types?.values.orEmpty().filterIsInstance<Route.Body.FormUrlEncoded>().flatMap { it.unsupportedFields }
+
+/** How each parameter and form field of this operation is sent. */
+private fun Route.serialization(): List<String> =
+    parameters.map { "${it.input} ${it.name} ${it.style} ${it.explode} ${it.isSupported}" } +
+        body?.types?.values.orEmpty().filterIsInstance<Route.Body.FormUrlEncoded>().flatMap { form ->
+            form.parameters.map { "form ${it.name} ${form.styleOf(it)}" } + form.unsupportedFields.map { "unsupported $it" }
+        }
 
 /** `Holder.use` is [schema], written in place. */
 private fun holding(schema: String): String = """"Holder": { "type": "object", "properties": { "use": $schema } }"""

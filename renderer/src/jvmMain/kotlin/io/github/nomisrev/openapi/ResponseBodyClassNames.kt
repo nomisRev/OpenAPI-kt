@@ -10,9 +10,10 @@ import io.ktor.http.HttpStatusCode
 
 /*
  * A `$ref` that is a JSON Pointer into the body of a response of an operation is the type that operation declares
- * for its target (`Orders.Get.Response.OkBody`, `Users.Id.Get.Response.Company`). The body is named by a
- * [NamingContext.ResponseBody], which says which body it is but not where its class stands: that depends on the
- * responses of the operation, and is found here once for the rendered tree ([RenderConfig.responseBodyClassNames]).
+ * for its target (`Orders.Get.Response.OkBody`, `Users.Id.Get.Response.Company`), where it declares one
+ * ([sharingRequestBodyTypes]). The body is named by a [NamingContext.ResponseBody], which says which body it is but
+ * not where its class stands: that depends on the responses of the operation, and is found here once for the rendered
+ * tree ([RenderConfig.responseBodyClassNames]).
  */
 
 /** The body of a response that a reference leads into: the model of the response and the type it declares. */
@@ -36,25 +37,28 @@ private sealed interface ResponseSlot {
 /**
  * This config with the class of every response body of [tree] that a reference leads into, and with those bodies as
  * named models, so that a [Model.Reference] to one resolves ([resolve]). A body whose operation declares no class
- * for it has no entry: a reference to it fails ([responseBodyClassName]).
+ * for it has no entry: what refers to it is the type its own place declares ([sharingRequestBodyTypes]).
+ *
+ * The operations of the values of an enum path parameter are one operation of the document, and declare the body
+ * once, in the holder of the parameter ([typeOwnerClassName]). A body that operations declare in more than one class
+ * has no entry either.
  */
 internal fun RenderConfig.withResponseBodyClassNames(tree: ApiTree): RenderConfig {
     if (responseBodyClassNames.isNotEmpty()) return this
     val pointed = linkedMapOf<NamingContext, Triple<Route, ClassName, PointedResponseBody>>()
+    val declaredTwice = mutableSetOf<NamingContext>()
     tree.forEachOperation(this) { method, route, pathClassName ->
         val bodies = route.pointedResponseBodies().ifEmpty { return@forEachOperation }
         // The types of an operation of a value of an enum path parameter are those of the holder of the parameter.
         val methodClassName = route.typeOwnerClassName(method, this, pathClassName()).nestedClass(methodTypeName(method))
         bodies.forEach { body ->
             val context = body.context
-            // An operation that is rendered once per value of a path parameter declares the body once per value.
-            check(context !in pointed) {
-                "The body of the response ${context.nested.single()} of ${method.value} ${route.path} is the " +
-                    "target of a reference, and is declared by several operations: there is no one type to share."
-            }
-            pointed[context] = Triple(route, methodClassName, body)
+            val declared = pointed[context]
+            if (declared == null) pointed[context] = Triple(route, methodClassName, body)
+            else if (declared.second != methodClassName) declaredTwice += context
         }
     }
+    declaredTwice.forEach { pointed -= it }
     if (pointed.isEmpty()) return this
     val named = copy(namedModels = namedModels + pointed.mapValues { [_, body] -> body.third.type })
     // Finding the class of one body renders types of its operation, which may refer to another body: every body has
@@ -103,16 +107,14 @@ internal fun ApiTree.forEachPath(
 }
 
 /**
- * The class of the response body a reference with this context refers to, or of a type that body declares. It fails
- * when the operation declares no class for that body: the reference has no type then.
+ * The class of the response body a reference with this context refers to, or of a type that body declares. `null`
+ * for any other context, and for a body its operation declares no class for: no reference is made to one
+ * ([sharingRequestBodyTypes]).
  */
 internal fun NamingContext.responseBodyClassName(config: RenderConfig): ClassName? {
     val body = nested.firstOrNull() as? NamingContext.ResponseBody ?: return null
     val path = head as? NamingContext.Path ?: return null
-    val declared = checkNotNull(config.responseBodyClassNames[NamingContext(path, listOf(body))]) {
-        "A reference points into the body of the response ${body.status} (${body.mediaType}) of ${path.method.value} " +
-            "/${path.segments.joinToString("/") { it.name }}, for which that operation declares no type of its own."
-    }
+    val declared = config.responseBodyClassNames[NamingContext(path, listOf(body))] ?: return null
     return (1 until nested.size).fold(declared) { owner, index -> owner.nestedClass(sanitizeSimpleName(simpleNameAt(index, config))) }
 }
 

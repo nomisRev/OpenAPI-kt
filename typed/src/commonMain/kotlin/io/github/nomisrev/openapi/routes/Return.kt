@@ -40,8 +40,8 @@ suspend fun resolveReturns(
 
 /**
  * The models of the content of a response. [status] is the key the operation declares the response under (`200`,
- * `4XX`, `default`): a body that a `$ref` that is a JSON Pointer leads into is named after it
- * ([Registry.responseBodyName]), every other one is `Response`.
+ * `4XX`, `default`): a body that a `$ref` that is a JSON Pointer leads into, or that is such a `$ref` into the body of
+ * another response, is named after it ([Registry.responseBodyName]), every other one is `Response`.
  */
 context(ctx: Registry)
 private suspend fun Response.toReturnType(
@@ -57,7 +57,7 @@ private suspend fun Response.toReturnType(
             val schema = mediaType.schema
             when {
                 schema != null -> {
-                    val body = NamingContext.path(segments, method).nest(ctx.responseBodyName(path, method, status, contentType))
+                    val body = NamingContext.path(segments, method).nest(ctx.responseBodyName(path, method, status, contentType, schema))
                     Pair(parsed, schema.toModel(body, SchemaContext.Read))
                 }
                 // Only `itemSchema`: the content is a stream of items, described by [Route.ReturnType.streams].

@@ -247,12 +247,24 @@ class Registry(
      * What the body of the response [status] (`200`, `4XX`, `default`) with the media type [mediaType] of the
      * operation [method] of [path] is named in that operation: [NamingContext.Response], as every body is, unless a
      * `$ref` that is a JSON Pointer leads into it. Then it is a [NamingContext.ResponseBody], which says which body it
-     * is, so that a reference to it, or to a type it declares, names one type.
+     * is, so that a use of it, or of a type it declares, names one type ([responseBodyUses]).
+     *
+     * A body whose [schema] is itself such a `$ref` into the body of a response is a use of that body, and is named
+     * by a [NamingContext.ResponseBody] too: the responses of one operation that each refer to another body are then
+     * each the use of one.
      */
-    fun responseBodyName(path: String, method: HttpMethod, status: String, mediaType: String): NamingContext.Nested {
+    fun responseBodyName(
+        path: String,
+        method: HttpMethod,
+        status: String,
+        mediaType: String,
+        schema: ReferenceOr<Schema>? = null,
+    ): NamingContext.Nested {
         val body = listOf("paths", path, method.value.lowercase(), "responses", status, "content", mediaType, "schema")
-        val isTarget = pointedResponseBodies[body] ?: return NamingContext.Response
-        return NamingContext.ResponseBody(status, mediaType, isTarget)
+        val isTarget = pointedResponseBodies[body]
+        if (isTarget != null) return NamingContext.ResponseBody(status, mediaType, isTarget)
+        val refersToBody = schema is ReferenceOr.Reference && openAPI.finalPointerTokens(schema.ref)?.isInResponseBody() == true
+        return if (refersToBody) NamingContext.ResponseBody(status, mediaType, isTarget = false) else NamingContext.Response
     }
 
     private val requestBodyUses: MutableMap<NamingContext, NamingContext> = linkedMapOf()
@@ -276,6 +288,17 @@ class Registry(
      * is a step per value).
      */
     fun parameterUses(): Map<NamingContext, NamingContext> = parameterUses.toMap()
+
+    private val responseBodyUses: MutableMap<NamingContext, NamingContext> = linkedMapOf()
+
+    /**
+     * As [requestBodyUses], for the schema of a response of an operation of `paths`, or a schema inside it: the name
+     * each use is modelled under, with the name its target has in the operation that declares the response
+     * ([responseBodyName]). The operation may declare a public class for it, or none (the body of a media type it
+     * does not read), and a renderer may leave the operation out: the use is the schema written where it stands,
+     * and a renderer whose operation declares one class for the target uses that class.
+     */
+    fun responseBodyUses(): Map<NamingContext, NamingContext> = responseBodyUses.toMap()
 
     /** The segments the operations that are pointed into are named by, by their path and method. */
     private val segmentsByOperation: MutableMap<Pair<String, HttpMethod>, List<PathSegment>?> = mutableMapOf()
@@ -369,14 +392,12 @@ class Registry(
      * - a definition of a schema that is no object has no type to be declared in ([withDefinitions]);
      * - a schema inside a component that is no schema (a response, a parameter, a request body) is declared by every
      *   operation that uses the component;
-     * - a schema inside `paths` that is not in the body of a response is declared by its operation, as arguments or as
-     *   a type of a request ([requestBodyUses], [parameterUses]).
+     * - a schema inside `paths` is declared by its operation, as arguments, as a type of a request or of a response, or
+     *   not at all: an operation declares no class for every body, and may not be generated ([requestBodyUses],
+     *   [parameterUses], [responseBodyUses]).
      * A use of such a target is the schema written where the `$ref` stands.
      */
     private suspend fun declaredName(tokens: List<String>, target: Schema, context: SchemaContext): NamingContext? = when {
-        tokens.isInResponseBody() ->
-            responseBodyNames(tokens.take(ResponseBodyPointerSize))?.firstOrNull { it.first === target }?.second
-
         tokens.take(2) != listOf("components", "schemas") || tokens.getOrNull(SchemaPointerSize) == "items" -> null
         else -> declaredNames(tokens[2], context).firstOrNull { it.first === target }?.second?.takeUnless { it.isTopLevel() }
     }
@@ -509,8 +530,10 @@ class Registry(
          * there: under the name of the use, with the types it generates declared again. A pointer to a schema that
          * is being expanded through it is recursive.
          *
-         * A target in the body of a request, or in the schema of a parameter, of an operation is modelled where it is
-         * used too, and recorded as a use of that target ([requestBodyUses], [parameterUses]).
+         * A target in the body of a request or of a response, or in the schema of a parameter, of an operation is
+         * modelled where it is used too, and recorded as a use of that target ([requestBodyUses], [parameterUses],
+         * [responseBodyUses]). Only a schema of the body of a response that points to a schema that holds it (a
+         * node whose children are nodes) is a reference to that type: it is used where it is declared.
          */
         private suspend fun <A> ReferenceOr.Reference.resolvePointer(
             peeked: Schema,
@@ -544,6 +567,17 @@ class Registry(
                     requestBodyNames(tokens.take(RequestBodyPointerSize))?.firstOrNull { it.first === schema }?.second
                         ?.let { declared -> requestBodyUses[name] = declared }
                     ResolvedSchema.Value(name, peeked)
+                }
+
+                tokens.isInResponseBody() -> {
+                    val declared =
+                        responseBodyNames(tokens.take(ResponseBodyPointerSize))?.firstOrNull { it.first === schema }?.second
+                    // A schema of the body that points to what holds it is that type, which is declared where it stands.
+                    if (declared != null && declared.holds(name)) ResolvedSchema.Value(declared, peeked, PointerUse(ref))
+                    else {
+                        declared?.let { responseBodyUses[name] = it }
+                        ResolvedSchema.Value(name, peeked)
+                    }
                 }
 
                 tokens.isInParameter() -> {
@@ -646,6 +680,10 @@ class Registry(
         }
     }
 }
+
+/** Whether [name] is this name, or the name of a schema inside the schema this names. */
+private fun NamingContext.holds(name: NamingContext): Boolean =
+    head == name.head && nested.size <= name.nested.size && nested == name.nested.take(nested.size)
 
 private const val SchemasPrefix = "#/components/schemas/"
 
