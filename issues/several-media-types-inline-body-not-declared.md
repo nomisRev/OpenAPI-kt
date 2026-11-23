@@ -6,6 +6,11 @@ Found 2026-11-22 (census `exploration/build/census-2026-11-22-exact`, at `5e51e3
 
 Stage: compile. 2 of 1,547 documents (influxdata.com, mist.com). When a request body has several media types, every media type gets an `invoke` overload typed with the context name `<Method>.Body`, but the declarations are computed from the default body alone and by the rules of the single-body rendering. Two variants: (A) the default JSON body is an inline union, which the single-body rendering never names; (B) an inline object sits under a media type that is not the default. In both, `Post.Body` is referenced and not declared. The source documents are valid. `issues/form-body-inline-types-missing-next-to-json.md` (open) describes the same "only the default body declares" decision for form bodies; it does not cover a `SetBody` or a union.
 
+
+## Partly fixed on 2026-11-23 (`eb36cee9`)
+
+With a method per media type, a `oneOf` body is an overload per case under the method of its media type (`json(body: Query)`, `json(body: InfluxQLQuery)`, `vndFlux(body: String)`), so no union type is needed: influxdata.com compiles. Still open: an inline case, or an inline body under a media type that is not the default one, whose type is not declared. Decided the same day for that: equal inline types are declared once, different ones are named after their media type (`JsonBody`, `XmlBody`, `FormBody`, `MultipartBody`).
+
 ## Status on 2026-11-23
 
 Still reproduces at `8383c7f1`; no fix was attempted. Two more documents fail on variant A, both stopped by an error diagnostic until `347f754e` (the census at `065d42f1` lists them as "not reduced yet"):

@@ -254,6 +254,10 @@ telnyx.com; not reduced yet). Of the 16 that left typed, 12 compile, 2 fail to c
 vtex.local:Profile-System), codat.io:accounting stops in parse and one (KYC API) fails while files are written.
 The tables below carry the counts of the census at `c366f1b5`, with the fixes noted per row.
 
+Decided 2026-11-23 and done in `eb36cee9`: an operation with several request media types has a method per media type
+(`json(body)`, `xml(body)`, `form(...)`, `multipart(...)`), never a `RequestType` argument. The committed GitHub and
+OpenAI clients change in six files (`Markdown.kt`: `textPlain(body)`, `textXMarkdown(body)`).
+
 The nine documents that the fixes of 2026-11-22 let get further, each reduced on 2026-11-23 at `8383c7f1` (all valid
 unless said otherwise):
 

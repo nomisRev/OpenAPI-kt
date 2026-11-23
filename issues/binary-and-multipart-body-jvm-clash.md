@@ -6,6 +6,11 @@
 **Impact:** 1 of 1,547 documents (sakari.io); no excluded errors
 **Source spec valid:** yes — two media types for one request body (OAS 3.0.3 §4.7.13)
 
+
+## Superseded on 2026-11-23 (`eb36cee9`)
+
+Decided by the project owner: an operation with several request media types has a method per media type, always (`json(body)`, `xml(body)`, `form(...)`, `multipart(...)`, `octetStream(body)`), and no `RequestType`. The code the sections below describe (`RequestBodyStrategy`, `detectSignatureClashes`, `sentAs`, `jvmParameterSignature`, `addBodyVariantFunctions`) is removed; `Bodies.mediaTypeMethods()` in `ContentTypeStrategy.kt` and `addMediaTypeMethods` in `ClientRendererOperations.kt` replace it. The open points recorded below about a `requestType` that is not read, an operation with two groups of bodies, and bodies that differ in nullability only no longer exist. Proved by `RequestMediaTypeMethodsSpec` (golden `client/request-media-type-methods`; no generated file contains `RequestType`) and `RequestMediaTypeMethodsRuntimeTest`.
+
 ## Fixed on 2026-11-22 (`4503a795`)
 
 The overloads of an operation are compared by the erased types of their parameters (`jvmParameterSignature`, `ContentTypeStrategy.kt`); those that share a signature become methods named after their media type, every other overload stays `invoke` (`addBodyVariantFunctions`, `ClientRendererOperations.kt`). Proved by `BodyJvmSignatureClashSpec` (golden `client/body-jvm-signature-clash`) and `BodyJvmSignatureClashRuntimeTest`; sakari.io compiles with `octetStream(body: ByteArray)` and `multipartFormData(media: ByteArray? = null)`.

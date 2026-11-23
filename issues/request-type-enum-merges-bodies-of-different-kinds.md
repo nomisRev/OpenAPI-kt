@@ -12,6 +12,11 @@ Left open:
 
 Stage: none fails; the client compiles and is wrong. Documents affected: not counted. When two request bodies of an operation have the same Kotlin signature, they are merged into one overload with a `requestType: RequestType` argument (`RequestBodyStrategy.ClashingWithEnum`). The overload is built from the first body alone. For bodies of the same kind (two media types that both send the serialized value) the argument selects the content type. For bodies of different kinds it is never read: the request is always sent as the first body.
 
+
+## Superseded on 2026-11-23 (`eb36cee9`)
+
+Decided by the project owner: an operation with several request media types has a method per media type, always (`json(body)`, `xml(body)`, `form(...)`, `multipart(...)`, `octetStream(body)`), and no `RequestType`. The code the sections below describe (`RequestBodyStrategy`, `detectSignatureClashes`, `sentAs`, `jvmParameterSignature`, `addBodyVariantFunctions`) is removed; `Bodies.mediaTypeMethods()` in `ContentTypeStrategy.kt` and `addMediaTypeMethods` in `ClientRendererOperations.kt` replace it. The open points recorded below about a `requestType` that is not read, an operation with two groups of bodies, and bodies that differ in nullability only no longer exist. Proved by `RequestMediaTypeMethodsSpec` (golden `client/request-media-type-methods`; no generated file contains `RequestType`) and `RequestMediaTypeMethodsRuntimeTest`.
+
 ## Reproducer
 
 The committed golden `renderer/src/jvmTest/resources/kotlinTestData/client/optional-request-bodies/FormOrMultipart.kt`: `application/x-www-form-urlencoded` and `multipart/form-data` with the fields `name` (required) and `note`.
