@@ -1152,7 +1152,7 @@ val clientSpec by testSuite {
     )
 
     // A form body is sent as `application/x-www-form-urlencoded`, with the parameters the spec declares on it, not as
-    // the `text/plain` Ktor labels a bare `String` body with: for a single form body, the form overload next to a
+    // the `text/plain` Ktor labels a bare `String` body with: for a single form body, the `form` method next to a
     // JSON body, and a form declared with `charset=utf-8`.
     renderSpec(
         $$"""
@@ -3949,8 +3949,9 @@ val clientSpec by testSuite {
     // A binary body declared under a media type range that admits neither `application/octet-stream` nor
     // `text/plain` (`image/*`, `video/*`, `font/*`) is sent verbatim with the concrete media type the caller passes:
     // only the caller knows whether its bytes are a PNG or a JPEG. The supplied media type is checked against the
-    // declared range(s) before the request is sent. Binary bodies under several such ranges share one overload, and
-    // the argument is renamed when an operation parameter already takes the name `contentType`.
+    // declared range before the request is sent. Binary bodies under several such ranges are a method per range, as
+    // every other body of several media types is, and the argument is renamed when an operation parameter already
+    // takes the name `contentType`.
     renderSpec(
         $$"""
         {
@@ -4098,7 +4099,7 @@ val clientSpec by testSuite {
                 "application/x-www-form-urlencoded" to schema,
             )
         ).toApiTree().generateClient(wildcardConfig).joinToString("\n") { it.toString() }
-        assertTrue("suspend fun multipartFormData(title: String)" in code, code)
+        assertTrue("suspend fun multipart(title: String)" in code, code)
         assertTrue("spec-boundary" !in code, code)
     }
 
@@ -4302,7 +4303,7 @@ val clientSpec by testSuite {
         )
     }
 
-    test("ambiguous form overload emits warning and is omitted when json body is available") {
+    test("ambiguous form body emits warning and is omitted when json body is available") {
         val json = """
         {
           "openapi": "3.1.0",
@@ -4364,7 +4365,7 @@ val clientSpec by testSuite {
 
         assertEquals(1, result.diagnostics.size)
         assertEquals(GenerationDiagnosticSeverity.Warning, result.diagnostics.single().severity)
-        assertTrue(result.diagnostics.single().message.contains("Skipping unsupported form overload"))
+        assertTrue(result.diagnostics.single().message.contains("Skipping unsupported form body"))
     }
 
     test("ambiguous form-only request body is not generated") {

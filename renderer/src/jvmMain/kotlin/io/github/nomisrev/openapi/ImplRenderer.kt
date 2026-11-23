@@ -311,7 +311,6 @@ internal fun Route.buildOperationBody(
     selectedBody: Route.Body? = body?.defaultOrNull(),
     bodyExpr: CodeBlock? = null,
     contentType: ContentType? = null,
-    requestType: RequestTypeArgument? = null,
 ): CodeBlock {
     val accept = contentType ?: returns.rawResponseContentTypeOrNull()
     return if (returns.needsSealedInterface()) {
@@ -324,7 +323,6 @@ internal fun Route.buildOperationBody(
                 includeBody = includeBody,
                 selectedBody = selectedBody,
                 bodyExpr = bodyExpr,
-                requestType = requestType,
                 arguments = arguments,
             )
         } else {
@@ -336,7 +334,6 @@ internal fun Route.buildOperationBody(
                 selectedBody,
                 bodyExpr,
                 accept,
-                requestType,
                 arguments,
             )
         }
@@ -348,7 +345,6 @@ internal fun Route.buildOperationBody(
             selectedBody,
             bodyExpr,
             accept,
-            requestType,
             arguments,
         )
     }
@@ -406,7 +402,6 @@ private fun CodeBlock.Builder.addRequestInvocation(
     selectedBody: Route.Body?,
     bodyExpr: CodeBlock?,
     acceptContentType: ContentType?,
-    requestType: RequestTypeArgument?,
     arguments: OperationArguments,
 ) {
     if (!request.needsRequestConfig) {
@@ -439,7 +434,6 @@ private fun CodeBlock.Builder.addRequestInvocation(
         bodyMayBeNull = request.bodyMayBeNull,
         bodyExpr = bodyExpr,
         acceptContentType = acceptContentType,
-        requestType = requestType,
         arguments = arguments,
     )
 
@@ -454,7 +448,6 @@ private fun Route.buildSealedOperationBody(
     selectedBody: Route.Body?,
     bodyExpr: CodeBlock?,
     contentType: ContentType?,
-    requestType: RequestTypeArgument?,
     arguments: OperationArguments,
 ): CodeBlock {
     val code = CodeBlock.builder()
@@ -469,7 +462,6 @@ private fun Route.buildSealedOperationBody(
         selectedBody = selectedBody,
         bodyExpr = bodyExpr,
         acceptContentType = contentType,
-        requestType = requestType,
         arguments = arguments,
     )
 
@@ -490,7 +482,6 @@ private fun Route.buildMultiContentTypeSealedOperationBody(
     includeBody: Boolean,
     selectedBody: Route.Body?,
     bodyExpr: CodeBlock?,
-    requestType: RequestTypeArgument?,
     arguments: OperationArguments,
 ): CodeBlock {
     val code = CodeBlock.builder()
@@ -505,7 +496,6 @@ private fun Route.buildMultiContentTypeSealedOperationBody(
         selectedBody = selectedBody,
         bodyExpr = bodyExpr,
         acceptContentType = contentType,
-        requestType = requestType,
         arguments = arguments,
     )
 
@@ -530,7 +520,6 @@ private fun Route.buildDirectOperationBody(
     selectedBody: Route.Body?,
     bodyExpr: CodeBlock?,
     contentType: ContentType?,
-    requestType: RequestTypeArgument?,
     arguments: OperationArguments,
 ): CodeBlock {
     val code = CodeBlock.builder()
@@ -552,7 +541,6 @@ private fun Route.buildDirectOperationBody(
         selectedBody = selectedBody,
         bodyExpr = bodyExpr,
         acceptContentType = contentType,
-        requestType = requestType,
         arguments = arguments,
     )
 
@@ -929,7 +917,6 @@ private fun Route.addRequestConfigCode(
     bodyMayBeNull: Boolean = includeBody && body?.required != true,
     bodyExpr: CodeBlock? = null,
     acceptContentType: ContentType? = null,
-    requestType: RequestTypeArgument? = null,
     arguments: OperationArguments,
 ) {
     val nonPathParams = parameters.filter { it.input != Parameter.Input.Path }
@@ -970,8 +957,7 @@ private fun Route.addRequestConfigCode(
             body = selectedBody,
             bodyMayBeNull = bodyMayBeNull,
             bodyExpr = bodyExpr,
-            requestType = requestType,
-            callerContentType = callerContentTypeArgumentOrNull(config, selectedBody, arguments),
+            callerContentType = callerContentTypeArgumentOrNull(selectedBody, arguments),
             sentContentType = body?.variants()?.firstOrNull { it.body === selectedBody }?.sentContentType,
             callerBlock = if (selectedBody is Route.Body.CallerSet) arguments.block else null,
             arguments = arguments,
@@ -1063,7 +1049,6 @@ private fun addBodyCode(
     body: Route.Body,
     bodyMayBeNull: Boolean,
     bodyExpr: CodeBlock? = null,
-    requestType: RequestTypeArgument? = null,
     callerContentType: CallerContentTypeArgument? = null,
     sentContentType: ContentType? = null,
     callerBlock: String? = null,
@@ -1077,21 +1062,16 @@ private fun addBodyCode(
         )
 
         is Route.Body.SetBody -> {
-            val contentType = requestType?.contentTypeCode
-                ?: callerContentType?.let { CodeBlock.of("%N", it.name) }
+            val contentType = callerContentType?.let { CodeBlock.of("%N", it.name) }
                 ?: body.contentType.toContentTypeCodeBlock()
             val check = callerContentType?.requireCode()
             code.addSetLikeBodyCode(contentType, arguments.body, bodyExpr, bodyMayBeNull, check) { value ->
-                if (requestType == null) {
-                    addStatement("%M(%L)", SetBodyMember, setBodyArgument(body.type, body.contentType, value))
-                } else {
-                    addRequestTypeSetBody(requestType, value)
-                }
+                addStatement("%M(%L)", SetBodyMember, setBodyArgument(body.type, body.contentType, value))
             }
         }
 
         is Route.Body.OverloadedBody -> {
-            val contentType = requestType?.contentTypeCode ?: body.contentType.toContentTypeCodeBlock()
+            val contentType = body.contentType.toContentTypeCodeBlock()
             code.addSetLikeBodyCode(contentType, arguments.body, bodyExpr, bodyMayBeNull, contentTypeCheck = null) { value ->
                 addStatement("%M(%L)", SetBodyMember, value)
             }
@@ -1147,26 +1127,6 @@ private fun CodeBlock.Builder.addCallerSetBodyCode(
     endControlFlow()
 }
 
-/**
- * `setBody(…)` for a body whose content type is chosen at runtime through `requestType`: the clashing variants share
- * one Kotlin signature, but a `String` must still become a JSON string for the JSON media types among them.
- */
-private fun CodeBlock.Builder.addRequestTypeSetBody(requestType: RequestTypeArgument, value: String) {
-    val arguments = requestType.variants.map { variant ->
-        val model = (variant.body as? Route.Body.SetBody)?.type
-        setBodyArgument(model, variant.sentContentType, value)
-    }
-    if (arguments.distinct().size == 1) {
-        addStatement("%M(%L)", SetBodyMember, arguments.first())
-        return
-    }
-    beginControlFlow("when (%L)", requestType.name)
-    for ([name, argument] in requestType.constantNames.zip(arguments)) {
-        addStatement("%T.%N -> %M(%L)", requestType.enumClassName, name, SetBodyMember, argument)
-    }
-    endControlFlow()
-}
-
 @Suppress("CanBeNonNullable")
 private fun CodeBlock.Builder.addSetLikeBodyCode(
     contentType: CodeBlock,
@@ -1197,8 +1157,7 @@ private fun CodeBlock.Builder.addSetLikeBodyCode(
 /**
  * A form body is the `String` of `formUrlEncode`, which Ktor sends as `TextContent` labelled with the request's
  * `Content-Type`, and `text/plain` when none is set; so the media type the form is declared under is set, parameters
- * included, as for any other body. It is the form's own media type, never `requestType.contentType`: a form shares
- * its signature with a `multipart/form-data` body of the same fields, which Ktor labels itself.
+ * included, as for any other body.
  *
  * `formUrlEncode` serializes UTF-8 `application/x-www-form-urlencoded`: a space is `+` and every byte outside
  * `A-Z a-z 0-9 - . _ ~` is percent-encoded, so values with `&`, `=`, `+` or non-ASCII characters decode back to

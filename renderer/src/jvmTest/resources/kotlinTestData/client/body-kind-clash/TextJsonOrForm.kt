@@ -19,18 +19,23 @@ public class TextJsonOrForm internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: String, requestType: RequestType) {
+    public suspend fun textPlain(body: String) {
       val response = __client.post("text-json-or-form") {
-        contentType(requestType.contentType)
-        when (requestType) {
-          RequestType.TextPlain -> setBody(body)
-          RequestType.Json -> setBody(JsonPrimitive(body))
-        }
+        contentType(ContentType.Text.Plain)
+        setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun xWwwFormUrlencoded(text: String) {
+    public suspend fun json(body: String) {
+      val response = __client.post("text-json-or-form") {
+        contentType(ContentType.Application.Json)
+        setBody(JsonPrimitive(body))
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun form(text: String) {
       val response = __client.post("text-json-or-form") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {
@@ -38,14 +43,6 @@ public class TextJsonOrForm internal constructor(
         }.formUrlEncode())
       }
       if (response.status.value != 204) throw ResponseException(response, "")
-    }
-
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      TextPlain(ContentType.Text.Plain),
-      Json(ContentType.Application.Json),
-      ;
     }
   }
 }

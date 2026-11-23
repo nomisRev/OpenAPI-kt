@@ -34,16 +34,27 @@ public class V1 internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(
-        body: Service.Post.Body,
-        requestType: Service.Post.RequestType,
-        sort: Service.Post.Sort? = null,
-      ): Service.Post.Response {
+      public suspend fun json(body: Service.Post.Body, sort: Service.Post.Sort? = null): Service.Post.Response {
         val response = __client.post("v1/payments") {
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
           }
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(body)
+        }
+        return when (response.status.value) {
+          200 -> Service.Post.Response.Ok(response.body())
+          404 -> Service.Post.Response.NotFound(response.body())
+          else -> throw ResponseException(response, "")
+        }
+      }
+
+      public suspend fun xml(body: Service.Post.Body, sort: Service.Post.Sort? = null): Service.Post.Response {
+        val response = __client.post("v1/payments") {
+          if (sort != null) {
+            this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
+          }
+          contentType(ContentType.Application.Xml)
           setBody(body)
         }
         return when (response.status.value) {
@@ -63,16 +74,27 @@ public class V1 internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(
-        body: Service.Post.Body,
-        requestType: Service.Post.RequestType,
-        sort: Service.Post.Sort? = null,
-      ): Service.Post.Response {
+      public suspend fun json(body: Service.Post.Body, sort: Service.Post.Sort? = null): Service.Post.Response {
         val response = __client.post("v1/bulk") {
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
           }
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(body)
+        }
+        return when (response.status.value) {
+          200 -> Service.Post.Response.Ok(response.body())
+          404 -> Service.Post.Response.NotFound(response.body())
+          else -> throw ResponseException(response, "")
+        }
+      }
+
+      public suspend fun xml(body: Service.Post.Body, sort: Service.Post.Sort? = null): Service.Post.Response {
+        val response = __client.post("v1/bulk") {
+          if (sort != null) {
+            this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
+          }
+          contentType(ContentType.Application.Xml)
           setBody(body)
         }
         return when (response.status.value) {
@@ -136,14 +158,6 @@ public class V1 internal constructor(
         public data class NotFound(
           public val `value`: NotFoundBody,
         ) : Response
-      }
-
-      public enum class RequestType(
-        public val contentType: ContentType,
-      ) {
-        Json(ContentType.Application.Json),
-        Xml(ContentType.Application.Xml),
-        ;
       }
     }
   }

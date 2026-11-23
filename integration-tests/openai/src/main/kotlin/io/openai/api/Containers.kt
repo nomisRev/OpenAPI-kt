@@ -168,7 +168,7 @@ public class Containers internal constructor(
         private val __client: HttpClient,
         private val _containerId: String,
       ) {
-        public suspend operator fun invoke(body: CreateContainerFileBody): ContainerFileResource {
+        public suspend fun json(body: CreateContainerFileBody): ContainerFileResource {
           val response = __client.post("containers/${this._containerId.encodeURLParameter()}/files") {
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -177,7 +177,7 @@ public class Containers internal constructor(
           return response.body()
         }
 
-        public suspend operator fun invoke(fileId: String? = null, `file`: ByteArray? = null): ContainerFileResource {
+        public suspend fun multipart(fileId: String? = null, `file`: ByteArray? = null): ContainerFileResource {
           val response = __client.post("containers/${this._containerId.encodeURLParameter()}/files") {
             setBody(MultiPartFormDataContent(formData {
               if (fileId != null) {

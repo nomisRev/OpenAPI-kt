@@ -80,12 +80,11 @@ class JsonPointerPathHolderRuntimeTest {
         requests.clear()
         // One value of each through the steps of two values.
         val found = ok("""{"id":"1","owner":{"name":"o"}}""")
-        val json = V1.Service.Post.RequestType.Json
-        assertEquals(V1.Service.Post.Response.Ok(desk.receipt!!), found.v1.payments.post(desk.body!!, json, sort = desk.sort))
-        assertEquals(V1.Service.Post.Response.Ok(desk.receipt!!), found.v1.bulk.post(desk.body!!, json, sort = desk.sort))
+        assertEquals(V1.Service.Post.Response.Ok(desk.receipt!!), found.v1.payments.post.json(desk.body!!, sort = desk.sort))
+        assertEquals(V1.Service.Post.Response.Ok(desk.receipt!!), found.v1.bulk.post.json(desk.body!!, sort = desk.sort))
         val missing = api("""{"message":"gone"}""", HttpStatusCode.NotFound)
-        assertEquals(V1.Service.Post.Response.NotFound(desk.problem!!), missing.v1.payments.post(desk.body!!, json))
-        assertEquals(V1.Service.Post.Response.NotFound(desk.problem!!), missing.v1.bulk.post(desk.body!!, json))
+        assertEquals(V1.Service.Post.Response.NotFound(desk.problem!!), missing.v1.payments.post.json(desk.body!!))
+        assertEquals(V1.Service.Post.Response.NotFound(desk.problem!!), missing.v1.bulk.post.json(desk.body!!))
         val sentBody = """{"item":"i","recipient":{"name":"r"}}"""
         assertEquals(
             listOf<Pair<String, String?>>(

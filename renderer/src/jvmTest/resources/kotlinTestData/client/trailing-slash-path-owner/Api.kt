@@ -53,10 +53,25 @@ public class Api internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Body? = null, requestType: RequestType) {
+    public suspend operator fun invoke() {
+      val response = __client.post("")
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun json(body: Body? = null) {
       val response = __client.post("") {
         body?.let {
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(it)
+        }
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun xml(body: Body? = null) {
+      val response = __client.post("") {
+        body?.let {
+          contentType(ContentType.Application.Xml)
           setBody(it)
         }
       }
@@ -69,13 +84,5 @@ public class Api internal constructor(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val a: String? = null,
     )
-
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      Json(ContentType.Application.Json),
-      Xml(ContentType.Application.Xml),
-      ;
-    }
   }
 }

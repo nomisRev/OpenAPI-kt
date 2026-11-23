@@ -1,7 +1,6 @@
 package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.parameter.name.collisions.Api
-import io.github.nomisrev.render.test.client.parameter.name.collisions.Variants
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -174,12 +173,8 @@ class ParameterNameCollisionRuntimeTest {
     }
 
     @Test
-    fun aQueryParameterNamedRequestTypeKeepsItsNameAndTheChoiceOfBodyIsPrefixed() = runBlocking {
-        api.variants.post(
-            body = listOf("x"),
-            bodyRequestType = Variants.Post.RequestType.Json,
-            requestType = "r",
-        )
+    fun aQueryParameterNamedRequestTypeKeepsItsNameNextToABodyOfTwoMediaTypes() = runBlocking {
+        api.variants.post.json(body = listOf("x"), requestType = "r")
 
         assertEquals("requestType=r", request.url.encodedQuery)
         assertEquals("application/json", request.body.contentType?.withoutParameters()?.toString())

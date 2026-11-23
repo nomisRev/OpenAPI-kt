@@ -42,9 +42,18 @@ public class Shops internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(body: Kind.Items.IdPath.Put.Body, requestType: Kind.Items.IdPath.Put.RequestType): Kind.Items.IdPath.Put.Response {
+          public suspend fun json(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
             val response = __client.put("shops/retail/items/${this._id.encodeURLParameter()}") {
-              contentType(requestType.contentType)
+              contentType(ContentType.Application.Json)
+              setBody(body)
+            }
+            if (response.status.value != 200) throw ResponseException(response, "")
+            return response.body()
+          }
+
+          public suspend fun xml(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
+            val response = __client.put("shops/retail/items/${this._id.encodeURLParameter()}") {
+              contentType(ContentType.Application.Xml)
               setBody(body)
             }
             if (response.status.value != 200) throw ResponseException(response, "")
@@ -75,9 +84,18 @@ public class Shops internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(body: Kind.Items.IdPath.Put.Body, requestType: Kind.Items.IdPath.Put.RequestType): Kind.Items.IdPath.Put.Response {
+          public suspend fun json(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
             val response = __client.put("shops/wholesale/items/${this._id.encodeURLParameter()}") {
-              contentType(requestType.contentType)
+              contentType(ContentType.Application.Json)
+              setBody(body)
+            }
+            if (response.status.value != 200) throw ResponseException(response, "")
+            return response.body()
+          }
+
+          public suspend fun xml(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
+            val response = __client.put("shops/wholesale/items/${this._id.encodeURLParameter()}") {
+              contentType(ContentType.Application.Xml)
               setBody(body)
             }
             if (response.status.value != 200) throw ResponseException(response, "")
@@ -115,14 +133,6 @@ public class Shops internal constructor(
               Used("used"),
               ;
             }
-          }
-
-          public enum class RequestType(
-            public val contentType: ContentType,
-          ) {
-            Json(ContentType.Application.Json),
-            Xml(ContentType.Application.Xml),
-            ;
           }
         }
       }

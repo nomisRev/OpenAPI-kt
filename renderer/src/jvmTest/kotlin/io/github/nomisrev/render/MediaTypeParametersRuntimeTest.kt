@@ -1,7 +1,6 @@
 package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.media.type.parameters.Api
-import io.github.nomisrev.render.test.client.media.type.parameters.Labels
 import io.github.nomisrev.render.test.client.media.type.parameters.Pet
 import io.github.nomisrev.render.test.client.media.type.parameters.Problem
 import io.github.nomisrev.render.test.client.media.type.parameters.Reports
@@ -117,12 +116,12 @@ class MediaTypeParametersRuntimeTest {
     }
 
     @Test
-    fun bodyChosenAtRuntimeIsSentWithItsDeclaredCharset() = bothClients { api, request ->
-        api.labels.post("café", Labels.Post.RequestType.TextCsv)
+    fun theMethodOfAMediaTypeSendsItsDeclaredCharset() = bothClients { api, request ->
+        api.labels.post.textCsv("café")
         assertEquals("text/csv; charset=iso-8859-1", request().contentType)
         assertContentEquals("café".toByteArray(latin1), request().bytes)
 
-        api.labels.post("café", Labels.Post.RequestType.TextPlain)
+        api.labels.post.textPlain("café")
         assertEquals("text/plain; charset=utf-8", request().contentType)
         assertContentEquals("café".encodeToByteArray(), request().bytes)
     }

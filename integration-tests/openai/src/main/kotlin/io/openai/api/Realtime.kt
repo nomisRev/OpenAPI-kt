@@ -45,7 +45,7 @@ public class Realtime internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(sdp: String, session: RealtimeSessionCreateRequestGA? = null): String {
+      public suspend fun multipart(sdp: String, session: RealtimeSessionCreateRequestGA? = null): String {
         val response = __client.post("realtime/calls") {
           setBody(MultiPartFormDataContent(formData {
             append("sdp", sdp, headersOf(HttpHeaders.ContentType, "application/sdp"))
@@ -58,7 +58,7 @@ public class Realtime internal constructor(
         return response.body()
       }
 
-      public suspend operator fun invoke(body: String): String {
+      public suspend fun sdp(body: String): String {
         val response = __client.post("realtime/calls") {
           contentType(ContentType("application", "sdp"))
           setBody(body)

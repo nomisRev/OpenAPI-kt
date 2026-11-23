@@ -5,8 +5,9 @@ import de.infix.testBalloon.framework.core.testSuite
 /**
  * An operation with a single inline JSON object body takes its properties as arguments and keeps `Body` internal. Next
  * to another request body (a form, a multipart form, plain text, or a second JSON-like media type sharing its schema)
- * the JSON body is not flattened: its overload takes `Body` itself, so `Body` and the inline types nested in it are
- * public. `InlineJsonBodyOverloadsRuntimeTest` sends each body through that overload.
+ * the JSON body is not flattened: each body is a method named after its media type, and the JSON one takes `Body`
+ * itself, so `Body` and the inline types nested in it are public. `InlineJsonBodyOverloadsRuntimeTest` sends each body
+ * through its method.
  */
 val inlineJsonBodyOverloadsSpec by testSuite {
     clientTest(INLINE_JSON_BODY_OVERLOADS_API.trimIndent(), "client/inline-json-body-overloads")

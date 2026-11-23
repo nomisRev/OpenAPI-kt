@@ -100,7 +100,7 @@ class JsonPointerRequestBodyRuntimeTest {
     fun theBodyOfTwoMediaTypesAndTheUnionAreShared(): Unit = runBlocking {
         val api = api()
         val report = Reports.Post.Body("Q1")
-        api.reports.post(report, Reports.Post.RequestType.Json)
+        api.reports.post.json(report)
         api.reports.copy.post(report)
         val circle: Shapes.Post.Body = Shapes.Post.Body.Circle(1.5)
         api.shapes.post(circle)

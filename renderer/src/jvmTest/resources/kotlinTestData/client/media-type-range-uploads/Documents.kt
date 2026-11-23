@@ -16,7 +16,7 @@ public class Documents internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Pet) {
+    public suspend fun json(body: Pet) {
       val response = __client.post("documents") {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -24,7 +24,7 @@ public class Documents internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(body: ByteArray, contentType: ContentType) {
+    public suspend fun imageUnnamed(body: ByteArray, contentType: ContentType) {
       val response = __client.post("documents") {
         require(contentType.match(ContentType("image", "*")) && contentType.contentSubtype != "*") {
           "contentType must be a media type in image/*, but was $contentType"

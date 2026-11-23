@@ -21,9 +21,17 @@ public class JsonTypes internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: List<Item>, requestType: RequestType) {
+    public suspend fun json(body: List<Item>) {
       val response = __client.post("jsonTypes") {
-        contentType(requestType.contentType)
+        contentType(ContentType.Application.Json)
+        setBody(body)
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun vndApiJson(body: List<Item>) {
+      val response = __client.post("jsonTypes") {
+        contentType(ContentType("application", "vnd.api+json"))
         setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
@@ -35,13 +43,5 @@ public class JsonTypes internal constructor(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val a: String? = null,
     )
-
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      Json(ContentType.Application.Json),
-      VndApiJson(ContentType("application", "vnd.api+json")),
-      ;
-    }
   }
 }

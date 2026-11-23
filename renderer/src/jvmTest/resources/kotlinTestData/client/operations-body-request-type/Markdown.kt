@@ -21,32 +21,44 @@ public class Markdown internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun json(body: String, requestType: RequestType): String {
+    public suspend fun jsonTextPlain(body: String): String {
       val response = __client.post("markdown") {
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
-        contentType(requestType.contentType)
+        contentType(ContentType.Text.Plain)
         setBody(body)
       }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") }
     }
 
-    public suspend fun xml(body: String, requestType: RequestType): String {
+    public suspend fun jsonTextXMarkdown(body: String): String {
+      val response = __client.post("markdown") {
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        contentType(ContentType("text", "x-markdown"))
+        setBody(body)
+      }
+      if (response.status.value != 200) throw ResponseException(response, "")
+      return response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") }
+    }
+
+    public suspend fun xmlTextPlain(body: String): String {
       val response = __client.post("markdown") {
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
-        contentType(requestType.contentType)
+        contentType(ContentType.Text.Plain)
         setBody(body)
       }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }
 
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      TextPlain(ContentType.Text.Plain),
-      TextXMarkdown(ContentType("text", "x-markdown")),
-      ;
+    public suspend fun xmlTextXMarkdown(body: String): String {
+      val response = __client.post("markdown") {
+        `header`(HttpHeaders.Accept, ContentType.Application.Xml)
+        contentType(ContentType("text", "x-markdown"))
+        setBody(body)
+      }
+      if (response.status.value != 200) throw ResponseException(response, "")
+      return response.body()
     }
   }
 }

@@ -27,9 +27,17 @@ public class V1 internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(body: Service.Post.Body, requestType: Service.Post.RequestType) {
+      public suspend fun json(body: Service.Post.Body) {
         val response = __client.post("v1/payments") {
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(body)
+        }
+        if (response.status.value != 204) throw ResponseException(response, "")
+      }
+
+      public suspend fun xml(body: Service.Post.Body) {
+        val response = __client.post("v1/payments") {
+          contentType(ContentType.Application.Xml)
           setBody(body)
         }
         if (response.status.value != 204) throw ResponseException(response, "")
@@ -45,9 +53,17 @@ public class V1 internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(body: Service.Post.Body, requestType: Service.Post.RequestType) {
+      public suspend fun json(body: Service.Post.Body) {
         val response = __client.post("v1/bulk") {
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(body)
+        }
+        if (response.status.value != 204) throw ResponseException(response, "")
+      }
+
+      public suspend fun xml(body: Service.Post.Body) {
+        val response = __client.post("v1/bulk") {
+          contentType(ContentType.Application.Xml)
           setBody(body)
         }
         if (response.status.value != 204) throw ResponseException(response, "")
@@ -63,14 +79,6 @@ public class V1 internal constructor(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         public val a: String? = null,
       )
-
-      public enum class RequestType(
-        public val contentType: ContentType,
-      ) {
-        Json(ContentType.Application.Json),
-        Xml(ContentType.Application.Xml),
-        ;
-      }
     }
   }
 }

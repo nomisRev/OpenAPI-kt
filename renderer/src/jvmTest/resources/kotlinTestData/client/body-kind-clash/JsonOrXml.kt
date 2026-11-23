@@ -15,20 +15,20 @@ public class JsonOrXml internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Pet, requestType: RequestType) {
+    public suspend fun json(body: Pet) {
       val response = __client.post("json-or-xml") {
-        contentType(requestType.contentType)
+        contentType(ContentType.Application.Json)
         setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      Json(ContentType.Application.Json),
-      Xml(ContentType.Application.Xml),
-      ;
+    public suspend fun xml(body: Pet) {
+      val response = __client.post("json-or-xml") {
+        contentType(ContentType.Application.Xml)
+        setBody(body)
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
     }
   }
 }

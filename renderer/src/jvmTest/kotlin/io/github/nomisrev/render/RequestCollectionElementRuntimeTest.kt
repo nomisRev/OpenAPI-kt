@@ -102,22 +102,22 @@ class RequestCollectionElementRuntimeTest {
 
     @Test
     fun anArrayUnderTwoMediaTypesIsSentAsTheOneAsked(): Unit = runBlocking {
-        api().mediaTypes.post(listOf(MediaTypes.Post.Item("x")), MediaTypes.Post.RequestType.Json)
+        api().mediaTypes.post.json(listOf(MediaTypes.Post.Item("x")))
         assertEquals("""[{"a":"x"}]""", sent())
         requests.clear()
-        api().jsonTypes.post(listOf(JsonTypes.Post.Item("x")), JsonTypes.Post.RequestType.Json)
+        api().jsonTypes.post.json(listOf(JsonTypes.Post.Item("x")))
         assertEquals("""[{"a":"x"}]""", sent())
         requests.clear()
-        api().jsonTypes.post(listOf(JsonTypes.Post.Item("x")), JsonTypes.Post.RequestType.VndApiJson)
+        api().jsonTypes.post.vndApiJson(listOf(JsonTypes.Post.Item("x")))
         assertEquals("""[{"a":"x"}]""", sent(ContentType("application", "vnd.api+json")))
     }
 
     @Test
     fun anArrayNextToAFormIsSentAsAnArrayAndTheFormAsAForm(): Unit = runBlocking {
-        api().withForm.post(listOf(WithForm.Post.Item("x")))
+        api().withForm.post.json(listOf(WithForm.Post.Item("x")))
         assertEquals("""[{"a":"x"}]""", sent())
         requests.clear()
-        api().withForm.post(a = "x")
+        api().withForm.post.form(a = "x")
         assertEquals("a=x", sent(ContentType.Application.FormUrlEncoded))
     }
 

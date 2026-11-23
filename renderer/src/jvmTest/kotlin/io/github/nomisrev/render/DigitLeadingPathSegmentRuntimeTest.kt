@@ -54,10 +54,7 @@ class DigitLeadingPathSegmentRuntimeTest {
 
     @Test
     fun aBodyWithTwoMediaTypesBelowTheSegment() = runBlocking {
-        api._20100401.accounts.post(
-            body = _20100401.Accounts.Post.Body(name = "a"),
-            requestType = _20100401.Accounts.Post.RequestType.Json,
-        )
+        api._20100401.accounts.post.json(body = _20100401.Accounts.Post.Body(name = "a"))
 
         assertEquals(HttpMethod.Post, request.method)
         assertEquals("/2010-04-01/Accounts", request.url.encodedPath)

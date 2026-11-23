@@ -127,7 +127,7 @@ val operationsDroppedOnErrorsSpec by testSuite {
         )
         assertEquals(
             1,
-            result.warnings().count { "Skipping unsupported form overload for POST /mixed" in it },
+            result.warnings().count { "Skipping unsupported form body for POST /mixed" in it },
             "warnings: ${result.warnings()}",
         )
         assertEquals(result.diagnostics.distinct(), result.diagnostics, "no diagnostic is reported twice")

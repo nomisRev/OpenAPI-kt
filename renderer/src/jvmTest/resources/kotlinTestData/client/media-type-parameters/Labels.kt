@@ -16,20 +16,20 @@ public class Labels internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: String, requestType: RequestType) {
+    public suspend fun textPlain(body: String) {
       val response = __client.post("labels") {
-        contentType(requestType.contentType)
+        contentType(ContentType.Text.Plain.withParameter("charset", "utf-8"))
         setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      TextPlain(ContentType.Text.Plain.withParameter("charset", "utf-8")),
-      TextCsv(ContentType("text", "csv").withParameter("charset", "iso-8859-1")),
-      ;
+    public suspend fun textCsv(body: String) {
+      val response = __client.post("labels") {
+        contentType(ContentType("text", "csv").withParameter("charset", "iso-8859-1"))
+        setBody(body)
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
     }
   }
 }

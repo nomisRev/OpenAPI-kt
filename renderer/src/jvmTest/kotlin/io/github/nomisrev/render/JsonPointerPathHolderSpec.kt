@@ -72,8 +72,9 @@ val jsonPointerPathHolderSpec by testSuite {
         assertContains(v1, "public object Service {")
         listOf("data class Body(", "data class Recipient(", "enum class Sort(", "data class OkBody(", "data class Owner(", "data class NotFoundBody(")
             .forEach { type -> assertEquals(1, all.count("public $type"), type) }
-        assertEquals(2, v1.count("body: Service.Post.Body,"), v1)
-        assertEquals(2, v1.count("sort: Service.Post.Sort? = null"), v1)
+        // A method per media type, for each of the two values.
+        assertEquals(2, v1.count("fun json(body: Service.Post.Body, sort: Service.Post.Sort? = null)"), v1)
+        assertEquals(2, v1.count("fun xml(body: Service.Post.Body, sort: Service.Post.Sort? = null)"), v1)
     }
 
     test("a response and a request body that point into such an operation return and take the class of the holder") {

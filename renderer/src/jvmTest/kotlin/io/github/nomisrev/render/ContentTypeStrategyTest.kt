@@ -1,35 +1,23 @@
 package io.github.nomisrev.render
 
-import com.squareup.kotlinpoet.BYTE_ARRAY
-import com.squareup.kotlinpoet.ClassName
-import com.squareup.kotlinpoet.INT
-import com.squareup.kotlinpoet.LIST
-import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
-import com.squareup.kotlinpoet.STRING
-import com.squareup.kotlinpoet.TypeName
 import io.github.nomisrev.openapi.KmpTarget
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
-import io.github.nomisrev.openapi.RequestBodyStrategy
 import io.github.nomisrev.openapi.RenderConfig
-import io.github.nomisrev.openapi.UnionDispatch
 import io.github.nomisrev.openapi.classifyErrorStatus
 import io.github.nomisrev.openapi.contentTypeToIdentifier
 import io.github.nomisrev.openapi.contentTypeToMethodName
 import io.github.nomisrev.openapi.contentTypeStrategy
-import io.github.nomisrev.openapi.detectSignatureClashes
-import io.github.nomisrev.openapi.jvmParameterSignature
+import io.github.nomisrev.openapi.mediaTypeMethods
 import io.github.nomisrev.openapi.preferredContentType
 import io.github.nomisrev.openapi.preferredModel
-import io.github.nomisrev.openapi.toKotlinSignature
-import io.github.nomisrev.openapi.toTypeName
+import io.github.nomisrev.openapi.requestBodyMethodName
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 
 class ContentTypeStrategyTest {
     private val config = RenderConfig(
@@ -157,117 +145,42 @@ class ContentTypeStrategyTest {
     }
 
     @Test
-    fun `request body signatures are based on kotlin type names`() {
-        val setBody = setBody(ContentType.Application.Json, stringModel())
-        assertEquals(stringModel().toTypeName(config).toString(), setBody.toKotlinSignature(config))
-
-        val formA = formUrlEncoded(
-            formData("name", stringModel()),
-            formData("count", intModel()),
-        )
-        val formB = formUrlEncoded(
-            formData("count", intModel()),
-            formData("name", stringModel()),
-        )
-        assertEquals("kotlin.Int|kotlin.String", formA.toKotlinSignature(config))
-        assertEquals(formA.toKotlinSignature(config), formB.toKotlinSignature(config))
-
-        val multipartA = multipartValue(
-            formData("name", stringModel()),
-            formData("user", referenceModel("User")),
-        )
-        val multipartB = multipartValue(
-            formData("user", referenceModel("User")),
-            formData("name", stringModel()),
-        )
-        assertEquals(multipartA.toKotlinSignature(config), multipartB.toKotlinSignature(config))
-
-        val overloaded = overloadedBody()
-        assertEquals(overloaded.type.toTypeName(config).toString(), overloaded.toKotlinSignature(config))
-    }
-
-    @Test
-    fun `request body clash detection splits single overloads and clashing signatures`() {
-        val singleBodies = bodies(
-            ContentType.Application.Json to setBody(ContentType.Application.Json, stringModel()),
-        )
-        assertEquals(
-            RequestBodyStrategy.Single(singleBodies.variants().single()),
-            singleBodies.detectSignatureClashes(config),
-        )
-
-        val separateBodies = bodies(
-            ContentType.Application.Json to setBody(ContentType.Application.Json, stringModel()),
-            ContentType.parse("application/xml") to setBody(ContentType.parse("application/xml"), intModel()),
-        )
-        assertEquals(
-            RequestBodyStrategy.SeparateOverloads(separateBodies.variants()),
-            separateBodies.detectSignatureClashes(config),
-        )
-
-        val clashingBodies = bodies(
+    fun `request bodies of several media types are named after their media type`() {
+        val form = formUrlEncoded(formData("name", stringModel()))
+        val charset = ContentType.Application.FormUrlEncoded.withParameter("charset", "utf-8")
+        val bodies = bodies(
+            ContentType.Application.Json to setBody(ContentType.Application.Json, referenceModel("User")),
+            ContentType.Application.Xml to setBody(ContentType.Application.Xml, referenceModel("User")),
             ContentType.Text.Plain to setBody(ContentType.Text.Plain, stringModel()),
             ContentType.parse("text/x-markdown") to setBody(ContentType.parse("text/x-markdown"), stringModel()),
-            ContentType.Application.Json to setBody(ContentType.Application.Json, referenceModel("User")),
+            ContentType.Application.OctetStream to setBody(ContentType.Application.OctetStream, stringModel()),
+            ContentType.parse("application/vnd.flux") to setBody(ContentType.parse("application/vnd.flux"), stringModel()),
+            ContentType.parse("application/merge-patch+json") to
+                setBody(ContentType.parse("application/merge-patch+json"), referenceModel("User")),
+            ContentType.Application.FormUrlEncoded to form,
+            charset to formUrlEncoded(formData("name", stringModel())),
+            ContentType.MultiPart.FormData to multipartValue(formData("name", stringModel())),
+            ContentType.parse("multipart/mixed") to multipartValue(formData("name", stringModel())),
+            ContentType.parse("application/json; charset=utf-8") to
+                setBody(ContentType.parse("application/json; charset=utf-8"), referenceModel("User")),
         )
-        val clashingVariants = clashingBodies.variants()
+
+        val methods = bodies.mediaTypeMethods()
+        assertEquals(bodies.variants(), methods.map { it.first })
         assertEquals(
-            RequestBodyStrategy.ClashingWithEnum(
-                clashing = listOf(
-                    clashingVariants[0],
-                    clashingVariants[1],
-                ),
-                unique = listOf(clashingVariants[2]),
+            listOf(
+                "json", "xml", "textPlain", "textXMarkdown", "octetStream", "vndFlux", "mergePatchJson", "form",
+                "form2", "multipart", "multipartMixed", "json2",
             ),
-            clashingBodies.detectSignatureClashes(config),
+            methods.map { it.second },
         )
     }
 
     @Test
-    fun `request body clash detection distinguishes optional form fields`() {
-        val requiredBody = formUrlEncoded(
-            formData("name", stringModel(), isRequired = true),
-        )
-        val optionalBody = formUrlEncoded(
-            formData("name", stringModel(), isRequired = false),
-        )
-        val bodies = bodies(
-            ContentType.Application.FormUrlEncoded to requiredBody,
-            ContentType.parse("application/vnd.example.form") to optionalBody,
-        )
-
-        assertNotEquals(
-            requiredBody.toKotlinSignature(config),
-            optionalBody.toKotlinSignature(config),
-        )
-        assertEquals(
-            RequestBodyStrategy.SeparateOverloads(bodies.variants()),
-            bodies.detectSignatureClashes(config),
-        )
-    }
-
-    @Test
-    fun `the JVM signature of parameters drops nullability and type arguments only where the JVM does`() {
-        fun signature(vararg types: TypeName) = types.toList().jvmParameterSignature()
-        val bytes = BYTE_ARRAY
-        val string = STRING
-        val int = INT
-        val generated = ClassName(config.modelPackage, "User")
-
-        // `[B` and `Ljava/lang/String;` whether nullable or not.
-        assertEquals(signature(bytes), signature(bytes.copy(nullable = true)))
-        assertEquals(signature(string), signature(string.copy(nullable = true)))
-        // `I` and `Ljava/lang/Integer;`.
-        assertNotEquals(signature(int), signature(int.copy(nullable = true)))
-        // `Ljava/util/List;` whatever the element.
-        assertEquals(
-            signature(LIST.parameterizedBy(string)),
-            signature(LIST.parameterizedBy(int).copy(nullable = true)),
-        )
-        // A generated type may be a value class, whose nullability is part of the mangled name of the function.
-        assertNotEquals(signature(generated), signature(generated.copy(nullable = true)))
-        // By position.
-        assertNotEquals(signature(string, int), signature(int, string))
+    fun `the method of a request media type follows the method of a response media type`() {
+        assertEquals("form", requestBodyMethodName("invoke", operator = true, mediaTypeMethod = "form"))
+        assertEquals("jsonForm", requestBodyMethodName("json", operator = false, mediaTypeMethod = "form"))
+        assertEquals("xmlOctetStream", requestBodyMethodName("xml", operator = false, mediaTypeMethod = "octetStream"))
     }
 
     private fun stringModel(): Model.Primitive.String =
@@ -282,25 +195,6 @@ class ContentTypeStrategyTest {
             description = null,
             isNullable = false,
             title = null,
-        )
-
-    private fun overloadedBody(): Route.Body.OverloadedBody =
-        Route.Body.OverloadedBody(
-            contentType = ContentType.Application.Json,
-            type = Model.OneOf(
-                context = NamingContext.reference("Choice", SchemaContext.Null),
-                cases = listOf(
-                    Model.Union.Case(stringModel(), emptySet()),
-                    Model.Union.Case(intModel(), emptySet()),
-                ),
-                default = null,
-                description = null,
-                title = null,
-                dispatch = UnionDispatch.Structural,
-                isNullable = false,
-            ),
-            description = null,
-            extensions = emptyMap(),
         )
 
     private fun setBody(contentType: ContentType, model: Model): Route.Body.SetBody =

@@ -26,7 +26,7 @@ public class TextOrForm internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun xWwwFormUrlencoded(text: String) {
+    public suspend fun form(text: String) {
       val response = __client.post("text-or-form") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

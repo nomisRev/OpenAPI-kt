@@ -18,7 +18,7 @@ public class Count internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Int) {
+    public suspend fun json(body: Int) {
       val response = __client.post("count") {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -26,7 +26,7 @@ public class Count internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(count: Int? = null) {
+    public suspend fun form(count: Int? = null) {
       val response = __client.post("count") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

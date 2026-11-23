@@ -16,15 +16,23 @@ public class Scans internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: ByteArray, requestType: RequestType) {
+    public suspend fun octetStream(body: ByteArray) {
       val response = __client.post("scans") {
-        contentType(requestType.contentType)
+        contentType(ContentType.Application.OctetStream)
         setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(body: ByteArray, contentType: ContentType) {
+    public suspend fun pdf(body: ByteArray) {
+      val response = __client.post("scans") {
+        contentType(ContentType.Application.Pdf)
+        setBody(body)
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun imageUnnamed(body: ByteArray, contentType: ContentType) {
       val response = __client.post("scans") {
         require(contentType.match(ContentType("image", "*")) && contentType.contentSubtype != "*") {
           "contentType must be a media type in image/*, but was $contentType"
@@ -33,14 +41,6 @@ public class Scans internal constructor(
         setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
-    }
-
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      OctetStream(ContentType.Application.OctetStream),
-      Pdf(ContentType.Application.Pdf),
-      ;
     }
   }
 }

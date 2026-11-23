@@ -18,7 +18,7 @@ public class JsonOrForm internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Pet) {
+    public suspend fun json(body: Pet) {
       val response = __client.post("json-or-form") {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -26,7 +26,7 @@ public class JsonOrForm internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(name: String) {
+    public suspend fun form(name: String) {
       val response = __client.post("json-or-form") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

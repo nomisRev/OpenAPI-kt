@@ -91,8 +91,8 @@ class FormUrlEncodedBodyRuntimeTest {
     }
 
     @Test
-    fun formOverloadNextToAJsonBodyIsSentAsFormUrlEncoded() = bothClients { api, request ->
-        api.search.post("kotlin coroutines")
+    fun formMethodNextToAJsonBodyIsSentAsFormUrlEncoded() = bothClients { api, request ->
+        api.search.post.form("kotlin coroutines")
 
         assertEquals("application/x-www-form-urlencoded", request().contentType)
         assertEquals("query=kotlin+coroutines", request().body)

@@ -52,9 +52,9 @@ val expandedPathParameterTypesSpec by testSuite {
         val code = result().code("V1")
         assertContains(code, "public object Service {")
         assertEquals(1, code.count("public data class Body("), code)
-        assertEquals(1, code.count("public enum class RequestType("), code)
         // Written from the class of each value: `V1.Service.Post.Body`.
-        assertEquals(2, code.count("invoke(body: Service.Post.Body, requestType: Service.Post.RequestType)"), code)
+        assertEquals(2, code.count("fun json(body: Service.Post.Body)"), code)
+        assertEquals(2, code.count("fun xml(body: Service.Post.Body)"), code)
         assertFalse("ServicePath" in code, code)
     }
 
@@ -84,11 +84,8 @@ val expandedPathParameterTypesSpec by testSuite {
         assertContains(code, "public object Kind {")
         assertEquals(1, code.count("public data class Body("), code)
         assertEquals(1, code.count("public data class Response("), code)
-        assertEquals(
-            2,
-            code.count("invoke(body: Kind.Items.IdPath.Put.Body, requestType: Kind.Items.IdPath.Put.RequestType): Kind.Items.IdPath.Put.Response"),
-            code,
-        )
+        assertEquals(2, code.count("fun json(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response"), code)
+        assertEquals(2, code.count("fun xml(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response"), code)
         assertFalse("KindPath" in code, code)
     }
 
@@ -112,7 +109,8 @@ val expandedPathParameterTypesSpec by testSuite {
         val code = result.code("Taken")
         assertContains(code, "public class Service internal constructor(")
         assertContains(code, "public object Service2 {")
-        assertEquals(2, code.count("invoke(body: Service2.Post.Body, requestType: Service2.Post.RequestType)"), code)
+        assertEquals(2, code.count("fun json(body: Service2.Post.Body)"), code)
+        assertEquals(2, code.count("fun xml(body: Service2.Post.Body)"), code)
         assertTrue(
             result.diagnostics.any { "'/taken/{service}'" in it.message && "Service2" in it.message },
             result.diagnostics.toString(),
@@ -143,11 +141,8 @@ val expandedPathParameterTypesSpec by testSuite {
         val code = result().code("V2")
         assertContains(code, "public object PaymentService {\n    public object PaymentProduct {\n      public object Post {")
         assertEquals(1, code.count("public data class Body("), code)
-        assertEquals(
-            4,
-            code.count("invoke(body: PaymentService.PaymentProduct.Post.Body, requestType: PaymentService.PaymentProduct.Post.RequestType)"),
-            code,
-        )
+        assertEquals(4, code.count("fun json(body: PaymentService.PaymentProduct.Post.Body)"), code)
+        assertEquals(4, code.count("fun xml(body: PaymentService.PaymentProduct.Post.Body)"), code)
     }
 
     test("the step for the values of a union that are not of its enum refers to the types of the holder") {
@@ -155,13 +150,15 @@ val expandedPathParameterTypesSpec by testSuite {
         assertContains(code, "public fun id(id: Long): IdPath = IdPath(__client, id)")
         assertContains(code, "public object Id {")
         assertEquals(1, code.count("public data class Body("), code)
-        assertEquals(3, code.count("invoke(body: Id.Post.Body, requestType: Id.Post.RequestType)"), code)
+        assertEquals(3, code.count("fun json(body: Id.Post.Body)"), code)
+        assertEquals(3, code.count("fun xml(body: Id.Post.Body)"), code)
     }
 
     test("an operation below a parameter that is not an enum declares its own types") {
         val code = result().code("Users")
         assertContains(code, "public class IdPath internal constructor(")
-        assertContains(code, "invoke(body: Body, requestType: RequestType)")
+        assertContains(code, "fun json(body: Body)")
+        assertContains(code, "fun xml(body: Body)")
         assertEquals(1, code.count("public data class Body("), code)
         assertFalse("object" in code, code)
     }

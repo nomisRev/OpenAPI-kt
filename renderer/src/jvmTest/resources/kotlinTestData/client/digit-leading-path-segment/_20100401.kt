@@ -68,9 +68,17 @@ public class _20100401 internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(body: Body, requestType: RequestType) {
+      public suspend fun json(body: Body) {
         val response = __client.post("2010-04-01/Accounts") {
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(body)
+        }
+        if (response.status.value != 204) throw ResponseException(response, "")
+      }
+
+      public suspend fun xml(body: Body) {
+        val response = __client.post("2010-04-01/Accounts") {
+          contentType(ContentType.Application.Xml)
           setBody(body)
         }
         if (response.status.value != 204) throw ResponseException(response, "")
@@ -82,14 +90,6 @@ public class _20100401 internal constructor(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         public val name: String? = null,
       )
-
-      public enum class RequestType(
-        public val contentType: ContentType,
-      ) {
-        Json(ContentType.Application.Json),
-        Xml(ContentType.Application.Xml),
-        ;
-      }
     }
 
     public class SidPath internal constructor(

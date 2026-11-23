@@ -16,9 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Runtime check for the `client/body-jvm-signature-clash` golden: each of two request bodies with the same JVM
- * signature is sent by the method named after its media type, as that media type; bodies whose JVM signatures differ
- * are each sent by `invoke`.
+ * Runtime check for the `client/body-jvm-signature-clash` golden: each of two request bodies, whether their JVM
+ * signatures are the same or differ, is sent by the method named after its media type, as that media type.
  */
 class BodyJvmSignatureClashRuntimeTest {
     private class Recorded(val contentType: String?, val body: ByteArray?)
@@ -71,13 +70,13 @@ class BodyJvmSignatureClashRuntimeTest {
 
     @Test
     fun theFieldIsSentAsAMultipartPart(): Unit = runBlocking {
-        api.sharefile.post.multipartFormData(media = bytes)
+        api.sharefile.post.multipart(media = bytes)
         assertMultipart(listOf("media" to bytes), request())
     }
 
     @Test
     fun theMultipartFormWithoutItsOptionalFieldHasNoPart(): Unit = runBlocking {
-        api.sharefile.post.multipartFormData()
+        api.sharefile.post.multipart()
         assertMultipart(emptyList(), request())
     }
 
@@ -86,7 +85,7 @@ class BodyJvmSignatureClashRuntimeTest {
         api.sharefileOptional.post.octetStream(bytes)
         assertBytes(bytes, request())
 
-        api.sharefileOptional.post.multipartFormData(media = bytes)
+        api.sharefileOptional.post.multipart(media = bytes)
         assertMultipart(listOf("media" to bytes), request())
 
         api.sharefileOptional.post()
@@ -104,7 +103,7 @@ class BodyJvmSignatureClashRuntimeTest {
             assertEquals("a b", it.body?.decodeToString())
         }
 
-        api.note.post.xWwwFormUrlencoded(text = "a b")
+        api.note.post.form(text = "a b")
         request().let {
             assertEquals("application/x-www-form-urlencoded", it.contentType)
             assertEquals("text=a+b", it.body?.decodeToString())
@@ -112,14 +111,14 @@ class BodyJvmSignatureClashRuntimeTest {
     }
 
     @Test
-    fun bodiesWithDifferentJvmSignaturesAreBothInvoke(): Unit = runBlocking {
-        api.count.post(3)
+    fun bodiesWithDifferentJvmSignaturesAreMethodsToo(): Unit = runBlocking {
+        api.count.post.json(3)
         request().let {
             assertEquals("application/json", it.contentType)
             assertEquals("3", it.body?.decodeToString())
         }
 
-        api.count.post(count = 3)
+        api.count.post.form(count = 3)
         request().let {
             assertEquals("application/x-www-form-urlencoded", it.contentType)
             assertEquals("count=3", it.body?.decodeToString())

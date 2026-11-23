@@ -1,9 +1,7 @@
 package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.body.kind.clash.Api
-import io.github.nomisrev.render.test.client.body.kind.clash.JsonOrXml
 import io.github.nomisrev.render.test.client.body.kind.clash.Pet
-import io.github.nomisrev.render.test.client.body.kind.clash.TextJsonOrForm
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -21,9 +19,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Runtime check for the `client/body-kind-clash` golden: request bodies of one Kotlin signature that are sent
- * differently are each sent by the method named after their media type, as that media type; `requestType` only
- * chooses among bodies that are sent the same way, and sets their `Content-Type`.
+ * Runtime check for the `client/body-kind-clash` golden: request bodies of one Kotlin signature, whether they are sent
+ * differently or the same way, are each sent by the method named after their media type, as that media type.
  */
 class BodyKindClashRuntimeTest {
     private class Recorded(val contentType: String?, val body: ByteArray?)
@@ -70,25 +67,25 @@ class BodyKindClashRuntimeTest {
 
     @Test
     fun theFormAndTheMultipartFormOfTheSameFieldsAreSentAsTheirMediaTypes(): Unit = runBlocking {
-        api.formOrMultipart.post.xWwwFormUrlencoded("a b", note = "hi")
+        api.formOrMultipart.post.form("a b", note = "hi")
         assertSent("application/x-www-form-urlencoded", "name=a+b&note=hi", request())
 
-        api.formOrMultipart.post.xWwwFormUrlencoded("a b")
+        api.formOrMultipart.post.form("a b")
         assertSent("application/x-www-form-urlencoded", "name=a+b", request())
 
-        api.formOrMultipart.post.multipartFormData("a b", note = "hi")
+        api.formOrMultipart.post.multipart("a b", note = "hi")
         assertMultipart(listOf("name" to "a b", "note" to "hi"), request())
 
-        api.formOrMultipart.post.multipartFormData("a b")
+        api.formOrMultipart.post.multipart("a b")
         assertMultipart(listOf("name" to "a b"), request())
     }
 
     @Test
     fun theOptionalBodyIsSentAsEitherMediaTypeOrLeftOut(): Unit = runBlocking {
-        api.formOrMultipartOptional.post.xWwwFormUrlencoded("a b", note = "hi")
+        api.formOrMultipartOptional.post.form("a b", note = "hi")
         assertSent("application/x-www-form-urlencoded", "name=a+b&note=hi", request())
 
-        api.formOrMultipartOptional.post.multipartFormData("a b", note = "hi")
+        api.formOrMultipartOptional.post.multipart("a b", note = "hi")
         assertMultipart(listOf("name" to "a b", "note" to "hi"), request())
 
         api.formOrMultipartOptional.post()
@@ -103,37 +100,37 @@ class BodyKindClashRuntimeTest {
         api.textOrForm.post.textPlain("a b")
         assertSent("text/plain", "a b", request())
 
-        api.textOrForm.post.xWwwFormUrlencoded("a b")
+        api.textOrForm.post.form("a b")
         assertSent("application/x-www-form-urlencoded", "text=a+b", request())
     }
 
     @Test
-    fun requestTypeChoosesTheMediaTypeOfOneSchema(): Unit = runBlocking {
-        api.jsonOrXml.post(Pet("Rex"), JsonOrXml.Post.RequestType.Json)
+    fun oneSchemaIsSentAsTheMediaTypeOfItsMethod(): Unit = runBlocking {
+        api.jsonOrXml.post.json(Pet("Rex"))
         assertSent("application/json", """{"name":"Rex"}""", request())
 
-        api.jsonOrXml.post(Pet("Rex"), JsonOrXml.Post.RequestType.Xml)
+        api.jsonOrXml.post.xml(Pet("Rex"))
         assertSent("application/xml", """{"name":"Rex"}""", request())
     }
 
     @Test
-    fun bodiesWithDifferentSignaturesAreBothInvoke(): Unit = runBlocking {
-        api.jsonOrForm.post(Pet("Rex"))
+    fun bodiesWithDifferentSignaturesAreMethodsToo(): Unit = runBlocking {
+        api.jsonOrForm.post.json(Pet("Rex"))
         assertSent("application/json", """{"name":"Rex"}""", request())
 
-        api.jsonOrForm.post("a b")
+        api.jsonOrForm.post.form("a b")
         assertSent("application/x-www-form-urlencoded", "name=a+b", request())
     }
 
     @Test
-    fun twoStringsShareRequestTypeAndTheFormIsItsOwnMethod(): Unit = runBlocking {
-        api.textJsonOrForm.post("a b", TextJsonOrForm.Post.RequestType.TextPlain)
+    fun twoStringsAndTheFormAreAMethodEach(): Unit = runBlocking {
+        api.textJsonOrForm.post.textPlain("a b")
         assertSent("text/plain", "a b", request())
 
-        api.textJsonOrForm.post("a b", TextJsonOrForm.Post.RequestType.Json)
+        api.textJsonOrForm.post.json("a b")
         assertSent("application/json", "\"a b\"", request())
 
-        api.textJsonOrForm.post.xWwwFormUrlencoded("a b")
+        api.textJsonOrForm.post.form("a b")
         assertSent("application/x-www-form-urlencoded", "text=a+b", request())
     }
 }

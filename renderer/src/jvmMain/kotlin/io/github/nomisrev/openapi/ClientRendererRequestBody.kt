@@ -3,12 +3,10 @@ package io.github.nomisrev.openapi
 
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
-import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
-import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.joinToCode
@@ -58,30 +56,19 @@ private data class FlattenedBodyOverloadContext(
     val arguments: OperationArguments,
 )
 
-/** The `requestType` argument choosing among request bodies whose Kotlin signatures clash. */
-internal data class RequestTypeArgument(
-    val name: String,
-    val enumClassName: ClassName,
-    val variants: List<Route.Bodies.Variant>,
-) {
-    val contentTypeCode: CodeBlock get() = CodeBlock.of("%L.contentType", name)
-    val constantNames: List<String> get() = requestTypeConstantNames(variants)
-}
-
 /**
- * The `contentType` argument of an overload sending bytes declared under a media type range the client cannot pick a
+ * The `contentType` argument of a function sending bytes declared under a media type range the client cannot pick a
  * concrete media type from ([Route.Body.SetBody.callerContentTypeRange], such as the range of every `image` subtype):
- * the caller passes the media type the bytes are, which must be in one of [ranges] and must not be a range itself. It
- * has no default: when the client knows a media type in the range it can send bytes as, `typed` already sends them as
- * it.
+ * the caller passes the media type the bytes are, which must be in [range] and must not be a range itself. It has no
+ * default: when the client knows a media type in the range it can send bytes as, `typed` already sends them as it.
  *
- * The ranges are matched without their parameters, and their parameters are not added to the supplied media type: a
+ * The range is matched without its parameters, and its parameters are not added to the supplied media type: a
  * parameter of a range is not defined for every media type in it, and the media type the caller passes, parameters
  * included, is the one its bytes are.
  */
 internal data class CallerContentTypeArgument(
     val name: String,
-    val ranges: List<ContentType>,
+    val range: ContentType,
     val nullable: Boolean,
 ) {
     val parameterSpec: ParameterSpec
@@ -89,23 +76,20 @@ internal data class CallerContentTypeArgument(
             if (nullable) defaultValue(CodeBlock.of("null"))
         }.build()
 
-    /** `require(…) { … }` rejecting a missing media type, one outside [ranges], or a range, before the request is sent. */
+    /** `require(…) { … }` rejecting a missing media type, one outside [range], or a range, before the request is sent. */
     fun requireCode(): CodeBlock {
-        val matches = ranges
-            .map { range -> CodeBlock.of("%N.match(%L)", name, range.toContentTypeCodeBlock()) }
-            .joinToCode(separator = "·||·")
-            .let { if (ranges.size > 1) CodeBlock.of("(%L)", it) else it }
+        val matches = CodeBlock.of("%N.match(%L)", name, range.toContentTypeCodeBlock())
         val conditions = listOfNotNull(
             CodeBlock.of("%N·!=·null", name).takeIf { nullable },
             matches,
             CodeBlock.of("%N.contentSubtype·!=·%S", name, "*"),
         ).joinToCode(separator = "·&&·")
         // A string template naming the argument, with `·` so that KotlinPoet never wraps the line inside the literal.
-        val rangesText = ranges.joinToString(" or ")
+        val rangeText = range.toString()
             .replace("\\", "\\\\")
             .replace("\"", "\\\"")
             .replace("$", "\\$")
-        val message = "$name must be a media type in $rangesText, but was \$$name"
+        val message = "$name must be a media type in $rangeText, but was \$$name"
         return CodeBlock.builder()
             .beginControlFlow("require(%L)", conditions)
             .addStatement("%L", "\"${message.replace(' ', '·')}\"")
@@ -114,49 +98,34 @@ internal data class CallerContentTypeArgument(
     }
 }
 
-/** The ranges the caller supplies the media type of [selectedBody] in, and whether the argument is optional. */
-private data class CallerContentTypeShape(val ranges: List<ContentType>, val nullable: Boolean)
+/** The range the caller supplies the media type of [selectedBody] in, and whether the argument is optional. */
+private data class CallerContentTypeShape(val range: ContentType, val nullable: Boolean)
 
-private fun Route.callerContentTypeShapeOrNull(config: RenderConfig, selectedBody: Route.Body?): CallerContentTypeShape? {
-    if (selectedBody is Route.Body.CallerSet) {
+private fun Route.callerContentTypeShapeOrNull(selectedBody: Route.Body?): CallerContentTypeShape? {
+    val range = when (selectedBody) {
         // The caller builds the body, so the media type is the declared one, set before the caller's block: unless
-        // the body is declared under several media types, or one that is a range, which the caller then chooses.
-        val declared = body?.types?.values.orEmpty().filterIsInstance<Route.Body.CallerSet>()
-            .map { it.contentType.withoutParameters() }.distinct()
-        if (declared.size == 1 && !declared.single().isWildcard()) return null
-        return CallerContentTypeShape(declared, nullable = body?.required != true)
-    }
-    if ((selectedBody as? Route.Body.SetBody)?.callerContentTypeRange == null) return null
-    val signature = selectedBody.toKotlinSignature(config)
-    val ranges = body?.types?.values.orEmpty()
-        .filter { other -> other.toKotlinSignature(config) == signature }
-        .mapNotNull { other -> (other as? Route.Body.SetBody)?.callerContentTypeRange?.withoutParameters() }
-        .distinct()
-    return CallerContentTypeShape(ranges, nullable = body?.required != true)
+        // it is a range, in which the caller then chooses.
+        is Route.Body.CallerSet -> selectedBody.contentType.takeIf { it.isWildcard() }
+        is Route.Body.SetBody -> selectedBody.callerContentTypeRange
+        else -> null
+    } ?: return null
+    return CallerContentTypeShape(range.withoutParameters(), nullable = body?.required != true)
 }
 
-/**
- * The [CallerContentTypeArgument] of the overload sending [selectedBody], which the body variants of this route with
- * the same Kotlin signature share (see [detectSignatureClashes]), named by [arguments].
- */
+/** The [CallerContentTypeArgument] of the function sending [selectedBody], named by [arguments]. */
 internal fun Route.callerContentTypeArgumentOrNull(
-    config: RenderConfig,
     selectedBody: Route.Body?,
     arguments: OperationArguments,
 ): CallerContentTypeArgument? =
-    callerContentTypeShapeOrNull(config, selectedBody)?.let { shape ->
-        CallerContentTypeArgument(arguments.contentType, shape.ranges, shape.nullable)
+    callerContentTypeShapeOrNull(selectedBody)?.let { shape ->
+        CallerContentTypeArgument(arguments.contentType, shape.range, shape.nullable)
     }
 
 /**
- * The arguments, other than the parameters of the operation, of the overload sending [selectedBody]: the arguments
- * [OperationArguments] names. [requestType] is whether the overload chooses its body with `requestType`.
+ * The arguments, other than the parameters of the operation, of the function sending [selectedBody]: the arguments
+ * [OperationArguments] names.
  */
-internal fun Route.bodyArguments(
-    config: RenderConfig,
-    selectedBody: Route.Body?,
-    requestType: Boolean = false,
-): List<BodyArgument> {
+internal fun Route.bodyArguments(selectedBody: Route.Body?): List<BodyArgument> {
     val fields = when (selectedBody) {
         is Route.Body.FormUrlEncoded -> selectedBody.parameters.map { BodyArgument.Field(it.name) }
         is Route.Body.Multipart.Value -> selectedBody.parameters.map { BodyArgument.Field(it.name) }
@@ -167,8 +136,7 @@ internal fun Route.bodyArguments(
         null -> emptyList()
     }
     return fields +
-        listOfNotNull(BodyArgument.RequestType.takeIf { requestType }) +
-        listOfNotNull(BodyArgument.MediaType.takeIf { callerContentTypeShapeOrNull(config, selectedBody) != null }) +
+        listOfNotNull(BodyArgument.MediaType.takeIf { callerContentTypeShapeOrNull(selectedBody) != null }) +
         listOfNotNull(BodyArgument.RequestBlock.takeIf { selectedBody is Route.Body.CallerSet })
 }
 
@@ -190,42 +158,10 @@ internal val Route.Bodies.Variant.sentContentType: ContentType
         )
     }
 
-private fun requestTypeConstantNames(clashingVariants: List<Route.Bodies.Variant>): List<String> {
-    val emittedNames = mutableSetOf<String>()
-    return clashingVariants.map { variant ->
-        contentTypeToIdentifier(variant.contentType, emittedNames).also(emittedNames::add)
-    }
-}
-
-internal fun buildRequestTypeEnum(clashingVariants: List<Route.Bodies.Variant>): TypeSpec {
-    val builder = TypeSpec.enumBuilder("RequestType")
-        .primaryConstructor(
-            FunSpec.constructorBuilder()
-                .addParameter("contentType", ContentTypeType)
-                .build()
-        )
-        .addProperty(
-            PropertySpec.builder("contentType", ContentTypeType)
-                .initializer("contentType")
-                .build()
-        )
-
-    for ([variant, enumName] in clashingVariants.zip(requestTypeConstantNames(clashingVariants))) {
-        builder.addEnumConstant(
-            enumName,
-            TypeSpec.anonymousClassBuilder()
-                .addSuperclassConstructorParameter("%L", variant.sentContentType.toContentTypeCodeBlock())
-                .build()
-        )
-    }
-
-    return builder.build()
-}
-
 /**
  * The overloads taking the properties of an inline JSON object body as arguments, with the inline types they expose
  * hoisted out of `Body`, which only the implementation then constructs and so is `internal`. Only an operation with a
- * single request body is flattened: with several, each body gets an overload of its own, and the JSON one takes the
+ * single request body is flattened: with several, each body gets a method of its own, and the JSON one takes the
  * public `Body` (see [exceedsFlattenedBodyOverloadLimit]).
  */
 internal fun Route.flattenedBodyRendering(

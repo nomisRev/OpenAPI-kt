@@ -167,7 +167,7 @@ class OptionalRequestBodiesRuntimeTest {
 
     @Test
     fun formOrMultipartAskedForMultipartSendsTheParts() = runBlocking {
-        api.formOrMultipart.post.multipartFormData("Ada", note = "hi")
+        api.formOrMultipart.post.multipart("Ada", note = "hi")
         request().let {
             assertEquals("multipart/form-data", it.contentType)
             val body = requireNotNull(it.body)
@@ -177,7 +177,7 @@ class OptionalRequestBodiesRuntimeTest {
 
     @Test
     fun formOrMultipartAskedForAFormSendsThePairs() = runBlocking {
-        api.formOrMultipart.post.xWwwFormUrlencoded("Ada", note = "hi")
+        api.formOrMultipart.post.form("Ada", note = "hi")
         request().let {
             assertEquals("application/x-www-form-urlencoded", it.contentType)
             assertEquals("name=Ada&note=hi", it.body)

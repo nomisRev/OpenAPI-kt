@@ -18,27 +18,26 @@ public class Variants internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(
-      body: List<String>,
-      bodyRequestType: RequestType,
-      requestType: String? = null,
-    ) {
+    public suspend fun json(body: List<String>, requestType: String? = null) {
       val response = __client.post("variants") {
         if (requestType != null) {
           this.url.encodedParameters.append("requestType", requestType.encodeURLParameter())
         }
-        contentType(bodyRequestType.contentType)
+        contentType(ContentType.Application.Json)
         setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      Json(ContentType.Application.Json),
-      Xml(ContentType.Application.Xml),
-      ;
+    public suspend fun xml(body: List<String>, requestType: String? = null) {
+      val response = __client.post("variants") {
+        if (requestType != null) {
+          this.url.encodedParameters.append("requestType", requestType.encodeURLParameter())
+        }
+        contentType(ContentType.Application.Xml)
+        setBody(body)
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
     }
   }
 }

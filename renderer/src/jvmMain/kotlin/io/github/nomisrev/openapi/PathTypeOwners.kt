@@ -8,7 +8,7 @@ import io.ktor.http.HttpMethod
 /*
  * A path parameter that is a closed enum is a step per value (`/v1/{service}` is `api.v1.payments` and `api.v1.bulk`),
  * and its operation is generated once per value. The types that operation declares (its `Body`, the enum of a form
- * field or of a query parameter, its `Response`, its `RequestType`) are the same for every value, and are declared
+ * field or of a query parameter, its `Response`) are the same for every value, and are declared
  * once: in a holder that is named after the parameter, without the `Path` of the class of a parameter step, and
  * stands where that step would, `V1.Service.Post.Body`. The steps below the parameter are holders too
  * (`Shops.Kind.Items.IdPath.Put.Body` for `/shops/{kind}/items/{id}`). The operation of every value refers to these

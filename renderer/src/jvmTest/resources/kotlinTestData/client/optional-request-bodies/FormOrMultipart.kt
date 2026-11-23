@@ -25,7 +25,7 @@ public class FormOrMultipart internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun xWwwFormUrlencoded(name: String, note: String? = null) {
+    public suspend fun form(name: String, note: String? = null) {
       val response = __client.post("form-or-multipart") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {
@@ -38,7 +38,7 @@ public class FormOrMultipart internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun multipartFormData(name: String, note: String? = null) {
+    public suspend fun multipart(name: String, note: String? = null) {
       val response = __client.post("form-or-multipart") {
         setBody(MultiPartFormDataContent(formData {
           append("name", name)

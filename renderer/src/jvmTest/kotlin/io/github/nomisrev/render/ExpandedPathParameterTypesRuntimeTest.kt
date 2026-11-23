@@ -60,10 +60,9 @@ class ExpandedPathParameterTypesRuntimeTest {
     @Test
     fun oneBodyThroughTheStepsOfTwoValues() = runBlocking {
         val body = V1.Service.Post.Body(a = "x")
-        val requestType = V1.Service.Post.RequestType.Json
 
-        api.v1.payments.post(body, requestType)
-        api.v1.bulk.post(body, requestType)
+        api.v1.payments.post.json(body)
+        api.v1.bulk.post.json(body)
 
         assertEquals(listOf(HttpMethod.Post, HttpMethod.Post), requests.map { it.method })
         assertEquals(listOf("/v1/payments", "/v1/bulk"), requests.map { it.url.encodedPath })
@@ -96,10 +95,9 @@ class ExpandedPathParameterTypesRuntimeTest {
     @Test
     fun oneBodyThroughAParameterInTheMiddleOfAPath() = runBlocking {
         val body = Shops.Kind.Items.IdPath.Put.Body(name = "n")
-        val requestType = Shops.Kind.Items.IdPath.Put.RequestType.Json
 
-        val retail: Shops.Kind.Items.IdPath.Put.Response = api.shops.retail.items.id("1").put(body, requestType)
-        val wholesale: Shops.Kind.Items.IdPath.Put.Response = api.shops.wholesale.items.id("2").put(body, requestType)
+        val retail: Shops.Kind.Items.IdPath.Put.Response = api.shops.retail.items.id("1").put.json(body)
+        val wholesale: Shops.Kind.Items.IdPath.Put.Response = api.shops.wholesale.items.id("2").put.json(body)
 
         assertEquals(listOf("/shops/retail/items/1", "/shops/wholesale/items/2"), requests.map { it.url.encodedPath })
         assertEquals(listOf("""{"name":"n"}""", """{"name":"n"}"""), bodies)
@@ -111,8 +109,8 @@ class ExpandedPathParameterTypesRuntimeTest {
     fun aHolderWhoseNameIsTaken() = runBlocking {
         val body = Taken.Service2.Post.Body(a = "x")
 
-        api.taken.payments.post(body, Taken.Service2.Post.RequestType.Json)
-        api.taken.bulk.post(body, Taken.Service2.Post.RequestType.Json)
+        api.taken.payments.post.json(body)
+        api.taken.bulk.post.json(body)
         api.taken.service.get()
 
         assertEquals(listOf("/taken/payments", "/taken/bulk", "/taken/service"), requests.map { it.url.encodedPath })
@@ -142,10 +140,9 @@ class ExpandedPathParameterTypesRuntimeTest {
     @Test
     fun oneBodyThroughTheStepsOfTwoEnumParameters() = runBlocking {
         val body = V2.PaymentService.PaymentProduct.Post.Body(a = "x")
-        val requestType = V2.PaymentService.PaymentProduct.Post.RequestType.Json
 
-        api.v2.payments.sepa.post(body, requestType)
-        api.v2.bulkPayments.target2.post(body, requestType)
+        api.v2.payments.sepa.post.json(body)
+        api.v2.bulkPayments.target2.post.json(body)
 
         assertEquals(listOf("/v2/payments/sepa", "/v2/bulk-payments/target-2"), requests.map { it.url.encodedPath })
         assertEquals(listOf("""{"a":"x"}""", """{"a":"x"}"""), bodies)
@@ -154,11 +151,10 @@ class ExpandedPathParameterTypesRuntimeTest {
     @Test
     fun oneBodyThroughTheValuesOfAUnionParameter() = runBlocking {
         val body = Accounts.Id.Post.Body(a = "x")
-        val requestType = Accounts.Id.Post.RequestType.Json
 
-        api.accounts.me.post(body, requestType)
-        api.accounts.all.post(body, requestType)
-        api.accounts.id(7).post(body, requestType)
+        api.accounts.me.post.json(body)
+        api.accounts.all.post.json(body)
+        api.accounts.id(7).post.json(body)
 
         assertEquals(listOf("/accounts/me", "/accounts/all", "/accounts/7"), requests.map { it.url.encodedPath })
         assertEquals(List(3) { """{"a":"x"}""" }, bodies)
@@ -166,7 +162,7 @@ class ExpandedPathParameterTypesRuntimeTest {
 
     @Test
     fun aParameterThatIsNotAnEnumDeclaresItsOwnTypes() = runBlocking {
-        api.users.id("7").post(body = Users.IdPath.Post.Body(a = "x"), requestType = Users.IdPath.Post.RequestType.Json)
+        api.users.id("7").post.json(body = Users.IdPath.Post.Body(a = "x"))
 
         assertEquals("/users/7", request.url.encodedPath)
         assertEquals("""{"a":"x"}""", bodies.last())

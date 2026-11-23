@@ -21,7 +21,7 @@ public class UploadPair internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: String) {
+    public suspend fun json(body: String) {
       val response = __client.post("upload-pair") {
         contentType(ContentType.Application.Json)
         setBody(JsonPrimitive(body))
@@ -29,7 +29,7 @@ public class UploadPair internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(block: HttpRequestBuilder.() -> Unit) {
+    public suspend fun pdf(block: HttpRequestBuilder.() -> Unit) {
       val response = __client.post("upload-pair") {
         block()
         if (this.body !is EmptyContent && this.contentType() == null && (this.body as? OutgoingContent)?.contentType == null) {

@@ -2,7 +2,6 @@ package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.media.type.range.uploads.Api
 import io.github.nomisrev.render.test.client.media.type.range.uploads.Pet
-import io.github.nomisrev.render.test.client.media.type.range.uploads.Scans
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -121,22 +120,24 @@ class MediaTypeRangeUploadRuntimeTest {
     }
 
     @Test
-    fun bodyUnderSeveralRangesAcceptsAMediaTypeInAnyOfThem() = bothClients { api, requests ->
-        api.media.post(png, ContentType.Image.PNG)
-        api.media.post(png, ContentType.Video.MP4)
+    fun bodyUnderSeveralRangesHasAMethodPerRangeThatAcceptsAMediaTypeInIt() = bothClients { api, requests ->
+        api.media.post.imageUnnamed(png, ContentType.Image.PNG)
+        api.media.post.videoUnnamed(png, ContentType.Video.MP4)
 
         assertEquals(listOf("image/png", "video/mp4"), requests.map { it.contentType })
         requests.forEach { assertContentEquals(png, it.bytes) }
 
-        val error = assertFailsWith<IllegalArgumentException> { api.media.post(png, ContentType.Application.Pdf) }
-        assertEquals("contentType must be a media type in image/* or video/*, but was application/pdf", error.message)
+        val error = assertFailsWith<IllegalArgumentException> { api.media.post.imageUnnamed(png, ContentType.Application.Pdf) }
+        assertEquals("contentType must be a media type in image/*, but was application/pdf", error.message)
+        val other = assertFailsWith<IllegalArgumentException> { api.media.post.videoUnnamed(png, ContentType.Image.PNG) }
+        assertEquals("contentType must be a media type in video/*, but was image/png", other.message)
         assertEquals(2, requests.size)
     }
 
     @Test
-    fun imageOverloadNextToJsonBody() = bothClients { api, requests ->
-        api.documents.post(Pet(name = "Rex"))
-        api.documents.post(png, ContentType.Image.GIF)
+    fun imageMethodNextToJsonBody() = bothClients { api, requests ->
+        api.documents.post.json(Pet(name = "Rex"))
+        api.documents.post.imageUnnamed(png, ContentType.Image.GIF)
 
         assertEquals(listOf("application/json", "image/gif"), requests.map { it.contentType })
         assertEquals("""{"name":"Rex"}""", requests[0].bytes?.decodeToString())
@@ -144,10 +145,10 @@ class MediaTypeRangeUploadRuntimeTest {
     }
 
     @Test
-    fun imageOverloadNextToClashingBinaryBodies() = bothClients { api, requests ->
-        api.scans.post(png, Scans.Post.RequestType.OctetStream)
-        api.scans.post(png, Scans.Post.RequestType.Pdf)
-        api.scans.post(png, ContentType.Image.PNG)
+    fun imageMethodNextToOtherBinaryBodies() = bothClients { api, requests ->
+        api.scans.post.octetStream(png)
+        api.scans.post.pdf(png)
+        api.scans.post.imageUnnamed(png, ContentType.Image.PNG)
 
         assertEquals(listOf("application/octet-stream", "application/pdf", "image/png"), requests.map { it.contentType })
         requests.forEach { assertContentEquals(png, it.bytes) }

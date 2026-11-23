@@ -24,7 +24,7 @@ public class Optional internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(body: Body? = null) {
+    public suspend fun json(body: Body? = null) {
       val response = __client.post("optional") {
         body?.let {
           contentType(ContentType.Application.Json)
@@ -34,7 +34,7 @@ public class Optional internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(name: String) {
+    public suspend fun form(name: String) {
       val response = __client.post("optional") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

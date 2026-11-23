@@ -20,7 +20,7 @@ public class Multipart internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Body) {
+    public suspend fun json(body: Body) {
       val response = __client.post("multipart") {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -28,7 +28,7 @@ public class Multipart internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(`file`: ByteArray) {
+    public suspend fun multipart(`file`: ByteArray) {
       val response = __client.post("multipart") {
         setBody(MultiPartFormDataContent(formData {
           append("file", file)

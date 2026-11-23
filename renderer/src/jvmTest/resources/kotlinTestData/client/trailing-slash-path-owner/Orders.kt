@@ -22,10 +22,25 @@ public class Orders internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Body? = null, requestType: RequestType) {
+    public suspend operator fun invoke() {
+      val response = __client.post("orders")
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun json(body: Body? = null) {
       val response = __client.post("orders") {
         body?.let {
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(it)
+        }
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun xml(body: Body? = null) {
+      val response = __client.post("orders") {
+        body?.let {
+          contentType(ContentType.Application.Xml)
           setBody(it)
         }
       }
@@ -38,14 +53,6 @@ public class Orders internal constructor(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val a: String? = null,
     )
-
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      Json(ContentType.Application.Json),
-      Xml(ContentType.Application.Xml),
-      ;
-    }
   }
 
   public class Slash internal constructor(
@@ -56,10 +63,25 @@ public class Orders internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(body: Body? = null, requestType: RequestType) {
+      public suspend operator fun invoke() {
+        val response = __client.post("orders/")
+        if (response.status.value != 204) throw ResponseException(response, "")
+      }
+
+      public suspend fun json(body: Body? = null) {
         val response = __client.post("orders/") {
           body?.let {
-            contentType(requestType.contentType)
+            contentType(ContentType.Application.Json)
+            setBody(it)
+          }
+        }
+        if (response.status.value != 204) throw ResponseException(response, "")
+      }
+
+      public suspend fun xml(body: Body? = null) {
+        val response = __client.post("orders/") {
+          body?.let {
+            contentType(ContentType.Application.Xml)
             setBody(it)
           }
         }
@@ -72,14 +94,6 @@ public class Orders internal constructor(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         public val b: String? = null,
       )
-
-      public enum class RequestType(
-        public val contentType: ContentType,
-      ) {
-        Json(ContentType.Application.Json),
-        Xml(ContentType.Application.Xml),
-        ;
-      }
     }
   }
 }

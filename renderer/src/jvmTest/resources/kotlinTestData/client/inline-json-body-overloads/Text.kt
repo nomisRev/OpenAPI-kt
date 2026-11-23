@@ -17,7 +17,7 @@ public class Text internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Body) {
+    public suspend fun json(body: Body) {
       val response = __client.post("text") {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -25,7 +25,7 @@ public class Text internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(body: String) {
+    public suspend fun textPlain(body: String) {
       val response = __client.post("text") {
         contentType(ContentType.Text.Plain)
         setBody(body)

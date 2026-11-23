@@ -18,7 +18,7 @@ public class Search internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: SearchQuery) {
+    public suspend fun json(body: SearchQuery) {
       val response = __client.post("search") {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -26,7 +26,7 @@ public class Search internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(query: String) {
+    public suspend fun form(query: String) {
       val response = __client.post("search") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

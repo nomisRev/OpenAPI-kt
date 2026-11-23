@@ -4,8 +4,8 @@ import io.github.nomisrev.openapi.parser.Parameter
 import io.github.nomisrev.openapi.routes.Route
 
 /**
- * An argument of an `invoke` function that is not a parameter of the operation: the request body, what chooses among
- * bodies, and the properties or fields a body is flattened into.
+ * An argument of a function of an operation that is not a parameter of the operation: the request body, and the
+ * properties or fields a body is flattened into.
  */
 internal sealed interface BodyArgument {
     /**
@@ -20,9 +20,6 @@ internal sealed interface BodyArgument {
 
     /** The request body, `body`, then `requestBody`. */
     data object Payload : BodyArgument
-
-    /** What chooses among request bodies of one Kotlin signature, `requestType`, then `bodyRequestType`. */
-    data object RequestType : BodyArgument
 
     /** The media type the caller supplies, `contentType`, then `bodyContentType`. */
     data object MediaType : BodyArgument
@@ -52,8 +49,8 @@ internal data class ArgumentRename(
 )
 
 /**
- * The Kotlin names of every input of one overload of an operation: its parameters, the properties of a flattened body
- * or the fields of a form, `body`, `requestType`, `contentType` and the caller's block ([operationArguments]). The
+ * The Kotlin names of every input of one function of an operation: its parameters, the properties of a flattened body
+ * or the fields of a form, `body`, `contentType` and the caller's block ([operationArguments]). The
  * signature of the function and each piece of generated code that reads an argument ask this one result, so that they
  * cannot disagree. Names are as written in generated code: back-ticked when they are not an identifier.
  */
@@ -69,12 +66,11 @@ internal class OperationArguments(
     fun field(wireName: String): String = fieldNames[wireName] ?: error("$wireName is not an argument")
 
     val body: String get() = generated(BodyArgument.Payload)
-    val requestType: String get() = generated(BodyArgument.RequestType)
     val contentType: String get() = generated(BodyArgument.MediaType)
     val block: String get() = generated(BodyArgument.RequestBlock)
     val additional: String get() = generated(BodyArgument.Additional)
 
-    /** The name of [argument], or the one it is given when nothing else has it, for code of an overload without it. */
+    /** The name of [argument], or the one it is given when nothing else has it, for code of a function without it. */
     private fun generated(argument: BodyArgument): String =
         generatedNames[argument] ?: argument.preferredName()
 }
@@ -113,7 +109,7 @@ internal fun String.escaped(): String = if (isValidParamName()) this else "`$thi
 private fun String.upperFirst(): String = replaceFirstChar(Char::uppercase)
 
 /**
- * The names of the arguments of an overload of this operation, which takes the non-path parameters and [body]. Two
+ * The names of the arguments of a function of this operation, which takes the non-path parameters and [body]. Two
  * inputs that want one Kotlin name are told apart in this order, whatever the order of the spec:
  *
  * 1. A property or field of the body that has the name of a parameter gets the prefix `body` (`ids` is `bodyIds`): the
@@ -187,7 +183,6 @@ internal fun Route.operationArguments(body: List<BodyArgument> = emptyList()): O
 
 private fun BodyArgument.preferredName(): String = when (this) {
     BodyArgument.Payload -> "body"
-    BodyArgument.RequestType -> "requestType"
     BodyArgument.MediaType -> "contentType"
     BodyArgument.RequestBlock -> "block"
     BodyArgument.Additional -> "additional"
@@ -196,7 +191,6 @@ private fun BodyArgument.preferredName(): String = when (this) {
 
 private fun BodyArgument.fallbackName(): String = when (this) {
     BodyArgument.Payload -> "requestBody"
-    BodyArgument.RequestType -> "bodyRequestType"
     BodyArgument.MediaType -> "bodyContentType"
     BodyArgument.RequestBlock -> "requestBlock"
     BodyArgument.Additional -> "bodyAdditional"
@@ -205,7 +199,6 @@ private fun BodyArgument.fallbackName(): String = when (this) {
 
 private fun BodyArgument.describe(): String = when (this) {
     BodyArgument.Payload -> "the request body"
-    BodyArgument.RequestType -> "the request type"
     BodyArgument.MediaType -> "the media type of the request body"
     BodyArgument.RequestBlock -> "the request builder block"
     BodyArgument.Additional -> "the additional properties of the request body"
@@ -213,23 +206,17 @@ private fun BodyArgument.describe(): String = when (this) {
 }
 
 /**
- * The arguments of each overload of this operation that has a request body of its own (see
- * `addOperationInvokeFunctionsForContentType`), for the diagnostics to report what the renderer names.
+ * The arguments of each function of this operation that sends a request body (see
+ * `addOperationInvokeFunctionsForContentType`), for the diagnostics to report what the renderer names: the method of
+ * each media type of an operation with several request media types, else its `invoke`. The overloads of one method
+ * (the cases of a `oneOf` body) have the same arguments.
  */
-internal fun Route.overloadArguments(config: RenderConfig): List<OperationArguments> {
+internal fun Route.requestBodyFunctionArguments(): List<OperationArguments> {
     val bodies = body ?: return listOf(operationArguments())
-    val strategy = if (bodies.variants().size > 1) bodies.detectSignatureClashes(config) else null
-    fun overload(selectedBody: Route.Body?, requestType: Boolean = false) =
-        operationArguments(bodyArguments(config, selectedBody, requestType))
-    return when {
-        strategy is RequestBodyStrategy.ClashingWithEnum ->
-            listOf(overload(strategy.clashing.first().body, requestType = true)) +
-                (strategy.unique + strategy.namedAfterMediaType).map { overload(it.body) }
-
-        strategy is RequestBodyStrategy.SeparateOverloads -> strategy.variants.map { overload(it.body) }
-        strategy is RequestBodyStrategy.Single -> listOf(overload(strategy.variant.body))
-        else -> listOf(
-            flattenedBodyArgumentsOrNull()?.let { operationArguments(it) } ?: overload(bodies.defaultOrNull())
-        )
+    val variants = bodies.variants()
+    return if (variants.size > 1) {
+        variants.map { operationArguments(bodyArguments(it.body)) }
+    } else {
+        listOf(flattenedBodyArgumentsOrNull()?.let { operationArguments(it) } ?: operationArguments(bodyArguments(bodies.defaultOrNull())))
     }
 }

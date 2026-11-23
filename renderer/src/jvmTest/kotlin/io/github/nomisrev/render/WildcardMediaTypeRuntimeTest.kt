@@ -1,7 +1,6 @@
 package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.wildcard.media.types.Api
-import io.github.nomisrev.render.test.client.wildcard.media.types.Labels
 import io.github.nomisrev.render.test.client.wildcard.media.types.Pet
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -112,16 +111,16 @@ class WildcardMediaTypeRuntimeTest {
     }
 
     @Test
-    fun anyStringBodyChosenAtRuntimeIsSentAsPlainText() = bothClients { api, request ->
-        api.labels.post("say \"hi\"", Labels.Post.RequestType.UnnamedUnnamed)
+    fun anyStringBodyNextToAnotherIsSentAsPlainText() = bothClients { api, request ->
+        api.labels.post.unnamedUnnamed("say \"hi\"")
 
         assertEquals("text/plain", request().contentType)
         assertEquals("say \"hi\"", request().body)
     }
 
     @Test
-    fun applicationWildcardStringBodyChosenAtRuntimeIsSentAsJsonString() = bothClients { api, request ->
-        api.labels.post("say \"hi\"", Labels.Post.RequestType.Unnamed)
+    fun applicationWildcardStringBodyNextToAnotherIsSentAsJsonString() = bothClients { api, request ->
+        api.labels.post.unnamed("say \"hi\"")
 
         assertEquals("application/json", request().contentType)
         assertEquals(""""say \"hi\""""", request().body)

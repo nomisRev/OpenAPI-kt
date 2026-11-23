@@ -249,29 +249,33 @@ class MediaTypeWithoutSchemaRuntimeTest {
     }
 
     @Test
-    fun aJsonAndPdfPairHasBothOverloads() = runBlocking {
+    fun aJsonAndPdfPairHasAMethodForEach() = runBlocking {
         reply = { respond("", HttpStatusCode.NoContent) }
 
-        api.uploadPair.post("name")
+        api.uploadPair.post.json("name")
         assertEquals(ContentType.Application.Json, request.body.contentType)
         assertEquals("\"name\"", sentBytes().decodeToString())
 
-        api.uploadPair.post { setBody(pdf) }
+        api.uploadPair.post.pdf { setBody(pdf) }
         assertEquals(ContentType.Application.Pdf, request.body.contentType)
         assertContentEquals(pdf, sentBytes())
     }
 
     @Test
-    fun anOptionalPairKeepsCallingWithoutArgumentsUnambiguous() = runBlocking {
+    fun anOptionalPairIsLeftOutWithoutArguments() = runBlocking {
         reply = { respond("", HttpStatusCode.NoContent) }
 
         api.uploadPairOptional.post()
         assertIs<OutgoingContent.NoContent>(request.body)
+        assertNull(request.body.contentType)
 
-        api.uploadPairOptional.post("name")
+        api.uploadPairOptional.post.json()
+        assertIs<OutgoingContent.NoContent>(request.body)
+
+        api.uploadPairOptional.post.json("name")
         assertEquals("\"name\"", sentBytes().decodeToString())
 
-        api.uploadPairOptional.post { setBody(pdf) }
+        api.uploadPairOptional.post.pdf { setBody(pdf) }
         assertEquals(ContentType.Application.Pdf, request.body.contentType)
     }
 
@@ -288,18 +292,21 @@ class MediaTypeWithoutSchemaRuntimeTest {
     }
 
     @Test
-    fun severalSchemaLessMediaTypesAreOneOverloadWhoseMediaTypeTheCallerChooses() = runBlocking {
+    fun severalSchemaLessMediaTypesAreAMethodEachThatSendsItsMediaType() = runBlocking {
         reply = { respond("", HttpStatusCode.NoContent) }
 
-        api.uploadAny.post(contentType = ContentType.Image.PNG) { setBody(byteArrayOf(1)) }
+        api.uploadAny.post.imagePng { setBody(byteArrayOf(1)) }
         assertEquals(ContentType.Image.PNG, request.body.contentType)
+        assertContentEquals(byteArrayOf(1), sentBytes())
 
-        api.uploadAny.post(block = "q") { setBody(pdf) }
+        api.uploadAny.post.pdf(block = "q") { setBody(pdf) }
         assertEquals("block=q", request.url.encodedQuery)
-        assertNull(request.headers[HttpHeaders.ContentType])
+        assertEquals(ContentType.Application.Pdf, request.body.contentType)
+        assertContentEquals(pdf, sentBytes())
 
-        assertFailsWith<IllegalArgumentException> { api.uploadAny.post(contentType = ContentType.Text.Plain) {} }
-        Unit
+        api.uploadAny.post.pdf()
+        assertIs<OutgoingContent.NoContent>(request.body)
+        assertNull(request.body.contentType)
     }
 
     @Test

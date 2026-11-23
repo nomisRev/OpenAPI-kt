@@ -132,14 +132,14 @@ class JsonStringBodyRuntimeTest {
     }
 
     @Test
-    fun requestTypeChoosesJsonEncodingPerContentType() = runBlocking {
+    fun theMethodOfAMediaTypeChoosesItsJsonEncoding() = runBlocking {
         val jsonFixture = json(HttpStatusCode.NoContent, "")
-        Drafts(jsonFixture.client).post("say \"hi\"", Drafts.Post.RequestType.Json)
+        Drafts(jsonFixture.client).post.json("say \"hi\"")
         assertEquals("application/json", jsonFixture.request.contentType)
         assertEquals(""""say \"hi\""""", jsonFixture.request.body)
 
         val textFixture = json(HttpStatusCode.NoContent, "")
-        Drafts(textFixture.client).post("say \"hi\"", Drafts.Post.RequestType.TextPlain)
+        Drafts(textFixture.client).post.textPlain("say \"hi\"")
         assertEquals("text/plain", textFixture.request.contentType)
         assertEquals("say \"hi\"", textFixture.request.body)
     }

@@ -40,7 +40,6 @@ val parameterNameCollisionWarningsSpec by testSuite {
                 "GET /things/{id}: parameter 'id' (in cookie) is generated as argument 'idCookie': $location",
                 "GET /limits: parameter 'MaxResults' (in query) is generated as argument 'maxResults2': $numbered",
                 "GET /limits: parameter 'max_results' (in query) is generated as argument 'maxResults3': $numbered",
-                "POST /variants: the request type is generated as argument 'bodyRequestType': $generated",
                 "POST /echo: the request body is generated as argument 'requestBody': $generated",
             ).sorted(),
             result.diagnostics.map { it.message }.sorted(),

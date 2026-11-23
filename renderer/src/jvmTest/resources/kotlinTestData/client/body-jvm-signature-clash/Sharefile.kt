@@ -26,7 +26,7 @@ public class Sharefile internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun multipartFormData(media: ByteArray? = null) {
+    public suspend fun multipart(media: ByteArray? = null) {
       val response = __client.post("sharefile") {
         setBody(MultiPartFormDataContent(formData {
           if (media != null) {

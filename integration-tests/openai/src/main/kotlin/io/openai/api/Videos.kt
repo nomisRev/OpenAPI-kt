@@ -74,7 +74,7 @@ public class Videos internal constructor(
       return response.body()
     }
 
-    public suspend operator fun invoke(
+    public suspend fun multipart(
       model: VideoModel? = null,
       prompt: String,
       inputReference: ByteArray? = null,
@@ -106,7 +106,7 @@ public class Videos internal constructor(
       return response.body()
     }
 
-    public suspend operator fun invoke(body: CreateVideoBody? = null): VideoResource {
+    public suspend fun json(body: CreateVideoBody? = null): VideoResource {
       val response = __client.post("videos") {
         body?.let {
           contentType(ContentType.Application.Json)
@@ -213,7 +213,7 @@ public class Videos internal constructor(
           return response.body()
         }
 
-        public suspend operator fun invoke(prompt: String): VideoResource {
+        public suspend fun multipart(prompt: String): VideoResource {
           val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix") {
             setBody(MultiPartFormDataContent(formData {
               append("prompt", prompt)
@@ -223,7 +223,7 @@ public class Videos internal constructor(
           return response.body()
         }
 
-        public suspend operator fun invoke(body: CreateVideoRemixBody? = null): VideoResource {
+        public suspend fun json(body: CreateVideoRemixBody? = null): VideoResource {
           val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix") {
             body?.let {
               contentType(ContentType.Application.Json)

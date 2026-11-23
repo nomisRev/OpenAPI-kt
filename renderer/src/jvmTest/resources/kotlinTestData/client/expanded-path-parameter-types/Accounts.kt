@@ -30,9 +30,17 @@ public class Accounts internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(body: Id.Post.Body, requestType: Id.Post.RequestType) {
+      public suspend fun json(body: Id.Post.Body) {
         val response = __client.post("accounts/me") {
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(body)
+        }
+        if (response.status.value != 204) throw ResponseException(response, "")
+      }
+
+      public suspend fun xml(body: Id.Post.Body) {
+        val response = __client.post("accounts/me") {
+          contentType(ContentType.Application.Xml)
           setBody(body)
         }
         if (response.status.value != 204) throw ResponseException(response, "")
@@ -48,9 +56,17 @@ public class Accounts internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(body: Id.Post.Body, requestType: Id.Post.RequestType) {
+      public suspend fun json(body: Id.Post.Body) {
         val response = __client.post("accounts/all") {
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(body)
+        }
+        if (response.status.value != 204) throw ResponseException(response, "")
+      }
+
+      public suspend fun xml(body: Id.Post.Body) {
+        val response = __client.post("accounts/all") {
+          contentType(ContentType.Application.Xml)
           setBody(body)
         }
         if (response.status.value != 204) throw ResponseException(response, "")
@@ -68,9 +84,17 @@ public class Accounts internal constructor(
       private val __client: HttpClient,
       private val _id: Long,
     ) {
-      public suspend operator fun invoke(body: Id.Post.Body, requestType: Id.Post.RequestType) {
+      public suspend fun json(body: Id.Post.Body) {
         val response = __client.post("accounts/${this._id}") {
-          contentType(requestType.contentType)
+          contentType(ContentType.Application.Json)
+          setBody(body)
+        }
+        if (response.status.value != 204) throw ResponseException(response, "")
+      }
+
+      public suspend fun xml(body: Id.Post.Body) {
+        val response = __client.post("accounts/${this._id}") {
+          contentType(ContentType.Application.Xml)
           setBody(body)
         }
         if (response.status.value != 204) throw ResponseException(response, "")
@@ -86,14 +110,6 @@ public class Accounts internal constructor(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         public val a: String? = null,
       )
-
-      public enum class RequestType(
-        public val contentType: ContentType,
-      ) {
-        Json(ContentType.Application.Json),
-        Xml(ContentType.Application.Xml),
-        ;
-      }
     }
   }
 }

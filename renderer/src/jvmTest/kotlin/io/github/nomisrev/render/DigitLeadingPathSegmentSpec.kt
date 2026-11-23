@@ -53,7 +53,8 @@ val digitLeadingPathSegmentSpec by testSuite {
         // One media type: a form field.
         assertContains(code, "invoke(method: Body.Method? = null)")
         // Two media types: the body.
-        assertContains(code, "invoke(body: Body, requestType: RequestType)")
+        assertContains(code, "fun json(body: Body)")
+        assertContains(code, "fun xml(body: Body)")
         // A nested path.
         assertContains(code, "invoke(status: Body.Status? = null)")
         assertFalse("_20100401." in code, code)

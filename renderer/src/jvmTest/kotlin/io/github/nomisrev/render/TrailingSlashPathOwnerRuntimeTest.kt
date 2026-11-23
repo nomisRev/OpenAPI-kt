@@ -45,7 +45,7 @@ class TrailingSlashPathOwnerRuntimeTest {
 
     @Test
     fun aBodyWithTwoMediaTypesOfAPathThatEndsInASlash() = runBlocking {
-        api.company.post(body = Company.Post.Body(a = "x"), requestType = Company.Post.RequestType.Json)
+        api.company.post.json(body = Company.Post.Body(a = "x"))
 
         assertEquals(HttpMethod.Post, request.method)
         assertEquals("https://example.com/company/", request.url.toString())
@@ -63,12 +63,12 @@ class TrailingSlashPathOwnerRuntimeTest {
 
     @Test
     fun theSlashNextToTheSamePathWithoutIt() = runBlocking {
-        api.orders.post(body = Orders.Post.Body(a = "x"), requestType = Orders.Post.RequestType.Json)
+        api.orders.post.json(body = Orders.Post.Body(a = "x"))
 
         assertEquals("https://example.com/orders", request.url.toString())
         assertEquals("""{"a":"x"}""", bodies.last())
 
-        api.orders.slash.post(body = Orders.Slash.Post.Body(b = "y"), requestType = Orders.Slash.Post.RequestType.Json)
+        api.orders.slash.post.json(body = Orders.Slash.Post.Body(b = "y"))
 
         assertEquals("https://example.com/orders/", request.url.toString())
         assertEquals("""{"b":"y"}""", bodies.last())
@@ -76,7 +76,7 @@ class TrailingSlashPathOwnerRuntimeTest {
 
     @Test
     fun aBodyWithTwoMediaTypesOfTheRootPath() = runBlocking {
-        api.post(body = Api.Post.Body(a = "x"), requestType = Api.Post.RequestType.Json)
+        api.post.json(body = Api.Post.Body(a = "x"))
 
         assertEquals(HttpMethod.Post, request.method)
         assertEquals("https://example.com/", request.url.toString())

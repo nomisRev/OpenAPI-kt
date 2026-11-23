@@ -76,7 +76,7 @@ public class Skills internal constructor(
       return response.body()
     }
 
-    public suspend operator fun invoke(files: CreateSkillBody.Files): SkillResource {
+    public suspend fun multipart(files: CreateSkillBody.Files): SkillResource {
       val response = __client.post("skills") {
         setBody(MultiPartFormDataContent(formData {
           append("files", Json.encodeToString(files))
@@ -86,7 +86,7 @@ public class Skills internal constructor(
       return response.body()
     }
 
-    public suspend operator fun invoke(body: CreateSkillBody? = null): SkillResource {
+    public suspend fun json(body: CreateSkillBody? = null): SkillResource {
       val response = __client.post("skills") {
         body?.let {
           contentType(ContentType.Application.Json)
@@ -144,7 +144,7 @@ public class Skills internal constructor(
         return response.body()
       }
 
-      public suspend operator fun invoke(body: SetDefaultSkillVersionBody? = null): SkillResource {
+      public suspend fun json(body: SetDefaultSkillVersionBody? = null): SkillResource {
         val response = __client.post("skills/${this._skillId.encodeURLParameter()}") {
           body?.let {
             contentType(ContentType.Application.Json)
@@ -155,7 +155,7 @@ public class Skills internal constructor(
         return response.body()
       }
 
-      public suspend operator fun invoke(defaultVersion: String): SkillResource {
+      public suspend fun form(defaultVersion: String): SkillResource {
         val response = __client.post("skills/${this._skillId.encodeURLParameter()}") {
           contentType(ContentType.Application.FormUrlEncoded)
           setBody(Parameters.build {
@@ -240,7 +240,7 @@ public class Skills internal constructor(
           return response.body()
         }
 
-        public suspend operator fun invoke(files: CreateSkillVersionBody.Files, default: Boolean? = null): SkillVersionResource {
+        public suspend fun multipart(files: CreateSkillVersionBody.Files, default: Boolean? = null): SkillVersionResource {
           val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions") {
             setBody(MultiPartFormDataContent(formData {
               append("files", Json.encodeToString(files))
@@ -253,7 +253,7 @@ public class Skills internal constructor(
           return response.body()
         }
 
-        public suspend operator fun invoke(body: CreateSkillVersionBody? = null): SkillVersionResource {
+        public suspend fun json(body: CreateSkillVersionBody? = null): SkillVersionResource {
           val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions") {
             body?.let {
               contentType(ContentType.Application.Json)

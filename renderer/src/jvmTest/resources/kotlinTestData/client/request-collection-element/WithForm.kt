@@ -23,7 +23,7 @@ public class WithForm internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: List<Item>) {
+    public suspend fun json(body: List<Item>) {
       val response = __client.post("withForm") {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -31,7 +31,7 @@ public class WithForm internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend operator fun invoke(a: String) {
+    public suspend fun form(a: String) {
       val response = __client.post("withForm") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

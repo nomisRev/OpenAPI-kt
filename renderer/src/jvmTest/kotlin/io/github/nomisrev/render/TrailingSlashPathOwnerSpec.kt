@@ -39,7 +39,8 @@ val trailingSlashPathOwnerSpec by testSuite {
     test("a body with two media types of a path that ends in a slash is referred to where it is declared") {
         val code = result().code("Company")
         // The class the reference names is the class of the operation, so the reference is written from where it stands.
-        assertContains(code, "invoke(body: Body? = null, requestType: RequestType)")
+        assertContains(code, "fun json(body: Body? = null)")
+        assertContains(code, "fun xml(body: Body? = null)")
         assertFalse("Slash" in code, code)
     }
 
@@ -55,7 +56,8 @@ val trailingSlashPathOwnerSpec by testSuite {
         assertContains(code, "public val slash: Slash = Slash(__client)")
         assertContains(code, "public class Slash internal constructor(")
         // Both operations take the `Body` of their own class.
-        assertEquals(2, Regex("""invoke\(body: Body\? = null, requestType: RequestType\)""").findAll(code).count(), code)
+        assertEquals(2, Regex("""fun json\(body: Body\? = null\)""").findAll(code).count(), code)
+        assertEquals(2, Regex("""fun xml\(body: Body\? = null\)""").findAll(code).count(), code)
         assertEquals(2, Regex("""public data class Body\(""").findAll(code).count(), code)
         assertEquals(emptyList(), result.diagnostics)
     }
@@ -63,7 +65,8 @@ val trailingSlashPathOwnerSpec by testSuite {
     test("a body with two media types of the path '/' is referred to in the class of the client") {
         val result = result()
         val code = result.code("Api")
-        assertContains(code, "invoke(body: Body? = null, requestType: RequestType)")
+        assertContains(code, "fun json(body: Body? = null)")
+        assertContains(code, "fun xml(body: Body? = null)")
         result.files.forEach { file -> assertFalse("Root" in file.toString(), file.toString()) }
     }
 }

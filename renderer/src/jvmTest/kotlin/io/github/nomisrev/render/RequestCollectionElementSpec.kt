@@ -23,8 +23,8 @@ import kotlin.test.assertFalse
  * - `/enums`, `/unions`: an array of an inline enum, and of an inline `oneOf` of two inline objects.
  * - `/refs`: an array of a component, which declares no element.
  * - `/mediaTypes`, `/jsonTypes`: the same array under JSON and XML, and under JSON and a second JSON media type,
- *   told apart by a `RequestType`: one element.
- * - `/withForm`: the array under JSON next to a form, an overload each.
+ *   a method per media type: one element.
+ * - `/withForm`: the array under JSON next to a form, a method each.
  * - `/responseDifferent`: an array body next to a response that is a list of a different inline object: numbered.
  * - `/responseEqual`: an array body next to a response that is a list of an equal inline object.
  * - `/responseSealed`: an array body next to two responses, whose elements the sealed response declares.
@@ -66,14 +66,16 @@ val requestCollectionElementSpec by testSuite {
         val code = generated().files.associate { it.name to it.toString() }
         val mediaTypes = code.getValue("MediaTypes")
         assertEquals(1, Regex("""data class Item\d*\(""").findAll(mediaTypes).count())
-        assertContains(mediaTypes, "invoke(body: List<Item>, requestType: RequestType)")
+        assertContains(mediaTypes, "fun json(body: List<Item>)")
+        assertContains(mediaTypes, "fun xml(body: List<Item>)")
         val jsonTypes = code.getValue("JsonTypes")
         assertEquals(1, Regex("""data class Item\d*\(""").findAll(jsonTypes).count())
-        assertContains(jsonTypes, "invoke(body: List<Item>, requestType: RequestType)")
+        assertContains(jsonTypes, "fun json(body: List<Item>)")
+        assertContains(jsonTypes, "fun vndApiJson(body: List<Item>)")
         val withForm = code.getValue("WithForm")
         assertEquals(1, Regex("""data class Item\d*\(""").findAll(withForm).count())
-        assertContains(withForm, "invoke(body: List<Item>)")
-        assertContains(withForm, "invoke(a: String)")
+        assertContains(withForm, "fun json(body: List<Item>)")
+        assertContains(withForm, "fun form(a: String)")
     }
 
     test("the element of the body and the element of a response never have one name for two types") {

@@ -19,9 +19,17 @@ public class Reports internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Body, requestType: RequestType) {
+    public suspend fun json(body: Body) {
       val response = __client.post("reports") {
-        contentType(requestType.contentType)
+        contentType(ContentType.Application.Json)
+        setBody(body)
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun xml(body: Body) {
+      val response = __client.post("reports") {
+        contentType(ContentType.Application.Xml)
         setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
@@ -31,14 +39,6 @@ public class Reports internal constructor(
     public data class Body(
       public val title: String,
     )
-
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      Json(ContentType.Application.Json),
-      Xml(ContentType.Application.Xml),
-      ;
-    }
   }
 
   public class Copy internal constructor(

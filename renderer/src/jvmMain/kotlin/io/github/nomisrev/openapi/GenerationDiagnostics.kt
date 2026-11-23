@@ -220,7 +220,7 @@ private fun PathNode.renamedArgumentDiagnostics(config: RenderConfig): List<Gene
  * the arguments of the others.
  */
 private fun Route.renamedArgumentDiagnostics(config: RenderConfig): List<GenerationDiagnostic> =
-    withSupportedRequestBodiesOnly().overloadArguments(config)
+    withSupportedRequestBodiesOnly().requestBodyFunctionArguments()
         .flatMap { it.renames }
         .distinct()
         .map { rename ->
@@ -293,7 +293,7 @@ private fun Route.requestBodyDiagnostics(): List<GenerationDiagnostic> {
         diagnostics += bodies.unsendableVariants().map { unsendable ->
             GenerationDiagnostic(
                 severity = GenerationDiagnosticSeverity.Warning,
-                message = "Skipping unsupported ${unsendable.kind} overload for ${method.value} $path " +
+                message = "Skipping unsupported ${unsendable.kind} for ${method.value} $path " +
                     "(${unsendable.contentType})${unsendable.skipped}.",
             )
         }
@@ -329,7 +329,7 @@ private fun Route.Bodies.unsendableVariants(): List<UnsendableVariant> {
         val fieldDescription = formBody.unsupportedFields.sorted().joinToString(", ")
         UnsendableVariant(
             contentType = variant.contentType,
-            kind = "form",
+            kind = "form body",
             refused = "contains form fields [$fieldDescription] that have no supported form serialization for their " +
                 "type and encoding (`style`, `explode`)",
             skipped = " because fields [$fieldDescription] have no supported form serialization for their type and " +
@@ -341,7 +341,7 @@ private fun Route.Bodies.unsendableVariants(): List<UnsendableVariant> {
         val reason =
             "declares a form body in charset $charset, but a form body is percent-encoded as UTF-8, and sending " +
                 "it labelled $charset would make the server decode every non-ASCII character wrongly"
-        UnsendableVariant(variant.contentType, kind = "form", refused = reason, skipped = ", which $reason")
+        UnsendableVariant(variant.contentType, kind = "form body", refused = reason, skipped = ", which $reason")
     }
     val wildcards = unsupportedVariants.mapNotNull { variant ->
         val contentType = variant.body.unsendableWildcardOrNull() ?: return@mapNotNull null

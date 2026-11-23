@@ -17,9 +17,17 @@ public class Patch internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: Body, requestType: RequestType) {
+    public suspend fun json(body: Body) {
       val response = __client.post("patch") {
-        contentType(requestType.contentType)
+        contentType(ContentType.Application.Json)
+        setBody(body)
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun mergePatchJson(body: Body) {
+      val response = __client.post("patch") {
+        contentType(ContentType("application", "merge-patch+json"))
         setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
@@ -29,13 +37,5 @@ public class Patch internal constructor(
     public data class Body(
       public val name: String,
     )
-
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      Json(ContentType.Application.Json),
-      MergePatchJson(ContentType("application", "merge-patch+json")),
-      ;
-    }
   }
 }

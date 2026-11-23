@@ -20,23 +20,36 @@ public class UploadAny internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(
-      block: String? = null,
-      contentType: ContentType? = null,
-      requestBlock: HttpRequestBuilder.() -> Unit = {},
-    ) {
+    public suspend operator fun invoke(block: String? = null) {
       val response = __client.post("upload-any") {
         if (block != null) {
           this.url.encodedParameters.append("block", block.encodeURLParameter())
         }
-        if (contentType != null) {
-          require((contentType.match(ContentType.Application.Pdf) || contentType.match(ContentType.Image.PNG)) && contentType.contentSubtype != "*") {
-            "contentType must be a media type in application/pdf or image/png, but was $contentType"
-          }
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun pdf(block: String? = null, requestBlock: HttpRequestBuilder.() -> Unit = {}) {
+      val response = __client.post("upload-any") {
+        if (block != null) {
+          this.url.encodedParameters.append("block", block.encodeURLParameter())
         }
         requestBlock()
-        if (contentType != null && this.body !is EmptyContent && this.contentType() == null && (this.body as? OutgoingContent)?.contentType == null) {
-          this.contentType(contentType)
+        if (this.body !is EmptyContent && this.contentType() == null && (this.body as? OutgoingContent)?.contentType == null) {
+          this.contentType(ContentType.Application.Pdf)
+        }
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun imagePng(block: String? = null, requestBlock: HttpRequestBuilder.() -> Unit = {}) {
+      val response = __client.post("upload-any") {
+        if (block != null) {
+          this.url.encodedParameters.append("block", block.encodeURLParameter())
+        }
+        requestBlock()
+        if (this.body !is EmptyContent && this.contentType() == null && (this.body as? OutgoingContent)?.contentType == null) {
+          this.contentType(ContentType.Image.PNG)
         }
       }
       if (response.status.value != 204) throw ResponseException(response, "")

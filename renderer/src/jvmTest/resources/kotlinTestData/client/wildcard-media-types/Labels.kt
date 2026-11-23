@@ -17,23 +17,20 @@ public class Labels internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(body: String, requestType: RequestType) {
+    public suspend fun unnamedUnnamed(body: String) {
       val response = __client.post("labels") {
-        contentType(requestType.contentType)
-        when (requestType) {
-          RequestType.UnnamedUnnamed -> setBody(body)
-          RequestType.Unnamed -> setBody(JsonPrimitive(body))
-        }
+        contentType(ContentType.Text.Plain)
+        setBody(body)
       }
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public enum class RequestType(
-      public val contentType: ContentType,
-    ) {
-      UnnamedUnnamed(ContentType.Text.Plain),
-      Unnamed(ContentType.Application.Json),
-      ;
+    public suspend fun unnamed(body: String) {
+      val response = __client.post("labels") {
+        contentType(ContentType.Application.Json)
+        setBody(JsonPrimitive(body))
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
     }
   }
 }

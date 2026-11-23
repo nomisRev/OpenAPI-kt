@@ -23,8 +23,8 @@ import kotlin.test.assertEquals
 
 /**
  * Runtime check for the `inline-json-body-overloads` golden: the inline JSON `Body` of an operation that also declares
- * a form, multipart, plain-text or second JSON-like body is public, and the overload taking it sends it as JSON with
- * its media type, nested inline types included.
+ * a form, multipart, plain-text or second JSON-like body is public, and the method of its media type sends it as JSON
+ * with that media type, nested inline types included.
  */
 class InlineJsonBodyOverloadsRuntimeTest {
     private class Recorded(val contentType: String?, val body: String?)
@@ -67,7 +67,7 @@ class InlineJsonBodyOverloadsRuntimeTest {
 
     @Test
     fun inlineJsonBodyNextToAFormIsSentAsJson() = bothClients { api, request ->
-        api.form.post(Form.Post.Body("Ada", Form.Post.Body.Kind.Large, Form.Post.Body.Address("Ghent")))
+        api.form.post.json(Form.Post.Body("Ada", Form.Post.Body.Kind.Large, Form.Post.Body.Address("Ghent")))
 
         assertEquals("application/json", request().contentType)
         assertEquals("""{"name":"Ada","kind":"large","address":{"city":"Ghent"}}""", request().body)
@@ -75,7 +75,7 @@ class InlineJsonBodyOverloadsRuntimeTest {
 
     @Test
     fun inlineJsonBodyLeavesOutAnAbsentOptionalNestedObject() = bothClients { api, request ->
-        api.form.post(Form.Post.Body("Ada", Form.Post.Body.Kind.Small))
+        api.form.post.json(Form.Post.Body("Ada", Form.Post.Body.Kind.Small))
 
         assertEquals("application/json", request().contentType)
         assertEquals("""{"name":"Ada","kind":"small"}""", request().body)
@@ -83,7 +83,7 @@ class InlineJsonBodyOverloadsRuntimeTest {
 
     @Test
     fun formNextToAnInlineJsonBodyIsSentAsFormUrlEncoded() = bothClients { api, request ->
-        api.form.post("Ada")
+        api.form.post.form("Ada")
 
         assertEquals("application/x-www-form-urlencoded", request().contentType)
         assertEquals("name=Ada", request().body)
@@ -91,7 +91,7 @@ class InlineJsonBodyOverloadsRuntimeTest {
 
     @Test
     fun inlineJsonBodyNextToAMultipartBodyIsSentAsJson() = bothClients { api, request ->
-        api.multipart.post(Multipart.Post.Body("Ada"))
+        api.multipart.post.json(Multipart.Post.Body("Ada"))
 
         assertEquals("application/json", request().contentType)
         assertEquals("""{"name":"Ada"}""", request().body)
@@ -99,7 +99,7 @@ class InlineJsonBodyOverloadsRuntimeTest {
 
     @Test
     fun inlineJsonBodyNextToAPlainTextBodyIsSentAsJson() = bothClients { api, request ->
-        api.text.post(Text.Post.Body("Ada"))
+        api.text.post.json(Text.Post.Body("Ada"))
 
         assertEquals("application/json", request().contentType)
         assertEquals("""{"name":"Ada"}""", request().body)
@@ -107,7 +107,7 @@ class InlineJsonBodyOverloadsRuntimeTest {
 
     @Test
     fun inlineJsonBodySharedByTwoJsonMediaTypesIsSentAsTheChosenOne() = bothClients { api, request ->
-        api.patch.post(Patch.Post.Body("Ada"), Patch.Post.RequestType.MergePatchJson)
+        api.patch.post.mergePatchJson(Patch.Post.Body("Ada"))
 
         assertEquals("application/merge-patch+json", request().contentType)
         assertEquals("""{"name":"Ada"}""", request().body)
@@ -115,7 +115,7 @@ class InlineJsonBodyOverloadsRuntimeTest {
 
     @Test
     fun optionalInlineJsonBodyNextToAFormIsSentAsJson() = bothClients { api, request ->
-        api.optional.post(Optional.Post.Body("Ada"))
+        api.optional.post.json(Optional.Post.Body("Ada"))
 
         assertEquals("application/json", request().contentType)
         assertEquals("""{"name":"Ada"}""", request().body)

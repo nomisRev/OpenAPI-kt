@@ -26,7 +26,7 @@ public class Note internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun xWwwFormUrlencoded(text: String? = null) {
+    public suspend fun form(text: String? = null) {
       val response = __client.post("note") {
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

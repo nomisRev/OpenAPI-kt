@@ -10,8 +10,6 @@ import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.LambdaTypeName
 import com.squareup.kotlinpoet.ParameterSpec
-import com.squareup.kotlinpoet.ParameterizedTypeName
-import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
@@ -206,21 +204,12 @@ private fun TypeSpec.Builder.addOperationResponseType(context: OperationTypeSpec
 private fun TypeSpec.Builder.addOperationInvokeFunctions(context: OperationTypeSpecContext) {
     val bodyVariants = context.route.body?.variants().orEmpty()
     val overloadedBody = context.overloadedBody
-    val requestBodyStrategy = if (bodyVariants.size > 1) {
-        context.route.body!!.detectSignatureClashes(context.config)
-    } else {
-        null
-    }
-    if (requestBodyStrategy is RequestBodyStrategy.ClashingWithEnum) {
-        addType(buildRequestTypeEnum(requestBodyStrategy.clashing))
-    }
     when (val strategy = context.route.returns.contentTypeStrategy()) {
         ContentTypeStrategy.SingleContentType ->
             addOperationInvokeFunctionsForContentType(
                 context = context,
                 bodyVariants = bodyVariants,
                 overloadedBody = overloadedBody,
-                requestBodyStrategy = requestBodyStrategy,
                 contentType = null,
                 functionName = "invoke",
                 operator = true,
@@ -232,7 +221,6 @@ private fun TypeSpec.Builder.addOperationInvokeFunctions(context: OperationTypeS
                     context = context,
                     bodyVariants = bodyVariants,
                     overloadedBody = overloadedBody,
-                    requestBodyStrategy = requestBodyStrategy,
                     contentType = contentType,
                     functionName = contentTypeToMethodName(contentType),
                     operator = false,
@@ -246,7 +234,6 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
     context: OperationTypeSpecContext,
     bodyVariants: List<Route.Bodies.Variant>,
     overloadedBody: Route.Body.OverloadedBody?,
-    requestBodyStrategy: RequestBodyStrategy?,
     contentType: ContentType?,
     functionName: String,
     operator: Boolean,
@@ -266,51 +253,7 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
         )
     }
     when {
-        requestBodyStrategy is RequestBodyStrategy.ClashingWithEnum -> {
-            addFunction(
-                context.route.toInvokeFunSpecWithRequestType(
-                    config = context.config,
-                    pathClassName = context.pathClassName,
-                    methodClassName = context.methodClassName,
-                    sharedInlineParameterKeys = context.sharedInlineParameterKeys,
-                    usesNestedBodyType = false,
-                    inlineModelScope = context.inlineModelScope,
-                    clashingVariants = requestBodyStrategy.clashing,
-                    functionName = functionName,
-                    operator = operator,
-                    contentType = contentType,
-                )
-            )
-            val named = requestBodyStrategy.namedAfterMediaType
-            val separate = bodyVariants.filter { it in requestBodyStrategy.unique || it in named }
-            addBodyVariantFunctions(context, separate, named, contentType, functionName, operator)
-        }
-
-        bodyVariants.size > 1 -> when (val strategy = requestBodyStrategy) {
-            is RequestBodyStrategy.SeparateOverloads ->
-                addBodyVariantFunctions(
-                    context, strategy.variants, strategy.namedAfterMediaType, contentType, functionName, operator,
-                )
-
-            is RequestBodyStrategy.Single -> addFunction(
-                context.route.toInvokeFunSpec(
-                    config = context.config,
-                    pathClassName = context.pathClassName,
-                    methodClassName = context.methodClassName,
-                    sharedInlineParameterKeys = context.sharedInlineParameterKeys,
-                    usesNestedBodyType = false,
-                    inlineModelScope = context.inlineModelScope,
-                    selectedBody = strategy.variant.body,
-                    functionName = functionName,
-                    operator = operator,
-                    contentType = contentType,
-                )
-            )
-
-            is RequestBodyStrategy.ClashingWithEnum -> error("Unreachable")
-
-            null -> error("Unreachable")
-        }
+        bodyVariants.size > 1 -> addMediaTypeMethods(context, contentType, functionName, operator)
 
         context.flattenedBody != null -> context.flattenedBody.overloads.forEach { overload ->
             addFunction(
@@ -338,6 +281,7 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
                             pathClassName = context.pathClassName,
                             methodClassName = context.methodClassName,
                             sharedInlineParameterKeys = context.sharedInlineParameterKeys,
+                            overloadedBody = overloadedBody,
                             bodyTypeName = caseSignature.typeName,
                             bodyJvmName = caseSignature.jvmName,
                             inlineModelScope = context.inlineModelScope,
@@ -366,46 +310,55 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
 }
 
 /**
- * One function for each of [variants], the request bodies of an operation that are told apart by their arguments:
- * an overload of [functionName], unless its parameters have the JVM signature of another's
- * ([jvmParameterSignature]), which does not compile. Those are a method named after the media type of their body
- * each ([requestBodyMethodName]), and so are [namedAfterMediaType], the bodies with the Kotlin signature of a body
- * that is sent differently ([detectSignatureClashes]).
+ * The functions that send the request bodies of an operation with more than one request media type: a method named
+ * after its media type for each ([mediaTypeMethods]), whatever the arguments it takes, so that no two bodies are
+ * overloads of one function. With one media type the operation is [functionName], `invoke` or the method of a
+ * response media type; here that name is only the start of the names after a response media type
+ * ([requestBodyMethodName]). A `oneOf` body is an overload of the method of its media type for each of its cases, as
+ * it is an overload of `invoke` for each when it is the only body.
  */
-@Suppress("LongParameterList")
-private fun TypeSpec.Builder.addBodyVariantFunctions(
+private fun TypeSpec.Builder.addMediaTypeMethods(
     context: OperationTypeSpecContext,
-    variants: List<Route.Bodies.Variant>,
-    namedAfterMediaType: List<Route.Bodies.Variant>,
     contentType: ContentType?,
     functionName: String,
     operator: Boolean,
 ) {
-    fun function(variant: Route.Bodies.Variant, name: String, isOperator: Boolean): FunSpec =
-        context.route.toInvokeFunSpec(
-            config = context.config,
-            pathClassName = context.pathClassName,
-            methodClassName = context.methodClassName,
-            sharedInlineParameterKeys = context.sharedInlineParameterKeys,
-            usesNestedBodyType = false,
-            inlineModelScope = context.inlineModelScope,
-            selectedBody = variant.body,
-            functionName = name,
-            operator = isOperator,
-            contentType = contentType,
-        )
+    for ([variant, mediaTypeMethod] in context.route.body?.mediaTypeMethods().orEmpty()) {
+        val name = requestBodyMethodName(functionName, operator, mediaTypeMethod)
+        when (val body = variant.body) {
+            is Route.Body.OverloadedBody ->
+                body.distinctCaseSignatures(context.config, context.inlineModelScope).forEach { caseSignature ->
+                    addFunction(
+                        context.route.toInvokeFunSpecForOverloadedBodyCase(
+                            config = context.config,
+                            pathClassName = context.pathClassName,
+                            methodClassName = context.methodClassName,
+                            sharedInlineParameterKeys = context.sharedInlineParameterKeys,
+                            overloadedBody = body,
+                            bodyTypeName = caseSignature.typeName,
+                            bodyJvmName = caseSignature.jvmName,
+                            inlineModelScope = context.inlineModelScope,
+                            functionName = name,
+                            operator = false,
+                            contentType = contentType,
+                        )
+                    )
+                }
 
-    val overloads = variants.map { variant -> function(variant, functionName, operator) }
-    val signatures = overloads.map { overload -> overload.parameters.map { it.type }.jvmParameterSignature() }
-    val signatureCounts = signatures.groupingBy { it }.eachCount()
-    val methodNames = mutableSetOf<String>()
-    variants.forEachIndexed { index, variant ->
-        if (signatureCounts.getValue(signatures[index]) == 1 && variant !in namedAfterMediaType) {
-            addFunction(overloads[index])
-        } else {
-            val name = requestBodyMethodName(functionName, operator, variant.contentType, methodNames)
-            methodNames += name
-            addFunction(function(variant, name, isOperator = false))
+            else -> addFunction(
+                context.route.toInvokeFunSpec(
+                    config = context.config,
+                    pathClassName = context.pathClassName,
+                    methodClassName = context.methodClassName,
+                    sharedInlineParameterKeys = context.sharedInlineParameterKeys,
+                    usesNestedBodyType = false,
+                    inlineModelScope = context.inlineModelScope,
+                    selectedBody = body,
+                    functionName = name,
+                    operator = false,
+                    contentType = contentType,
+                )
+            )
         }
     }
 }
@@ -416,14 +369,16 @@ private fun TypeSpec.Builder.addBodyVariantFunctions(
  * or one of an overloaded body's cases always sends it, and keeps the schema's `required` fields required for when it
  * is sent. A `body: T? = null` argument already leaves the body out when `null`. A body without fields takes no
  * arguments, so its overload is the one without a body (a flattened object) or would clash with it (a form).
+ *
+ * With several request media types the functions that send a body are methods named after their media type
+ * ([addMediaTypeMethods]), so none of them is the operation's own function: an optional body then always has that
+ * function, `invoke()`, which sends no body, also next to a method that leaves its body out when `null`.
  */
 private fun OperationTypeSpecContext.needsNoBodyOverload(bodyVariants: List<Route.Bodies.Variant>): Boolean {
     val body = route.body ?: return false
     if (body.required) return false
     return when {
-        bodyVariants.size > 1 ->
-            bodyVariants.any { (it.body.fieldCountOrNull() ?: 0) > 0 } &&
-                bodyVariants.none { it.body.fieldCountOrNull() == 0 }
+        bodyVariants.size > 1 -> true
 
         flattenedBody != null -> flattenedBody.overloads.none(FlattenedBodyOverload::omitsBody)
         overloadedBody != null -> true
@@ -463,8 +418,8 @@ private fun Route.toInvokeFunSpec(
     val requiredParams = nonPathParams.filter { it.isRequired }.sortedBy { it.input.sortOrder() }
     val optionalParams = nonPathParams.filter { !it.isRequired }.sortedBy { it.input.sortOrder() }
 
-    val arguments = operationArguments(bodyArguments(config, selectedBody))
-    val callerContentType = callerContentTypeArgumentOrNull(config, selectedBody, arguments)
+    val arguments = operationArguments(bodyArguments(selectedBody))
+    val callerContentType = callerContentTypeArgumentOrNull(selectedBody, arguments)
     val bodyParams = selectedBody?.toInvokeParameterSpecs(
         arguments = arguments,
         config = config,
@@ -511,9 +466,8 @@ private fun Route.toInvokeFunSpec(
     }
 
     if (selectedBody is Route.Body.CallerSet) {
-        // Last, so that it is the trailing lambda. Optional and alone it defaults to no body at all; next to another
-        // body, that one leaves the body out (`body = null`, or its own overload), and a default here would make a
-        // call without arguments ambiguous.
+        // Last, so that it is the trailing lambda. Optional and alone it defaults to no body at all; next to a body of
+        // another kind, that one leaves the body out (`body = null`, or the function without a body).
         val onlyBlock = body?.required != true && body?.types?.values.orEmpty().all { it is Route.Body.CallerSet }
         val block = ParameterSpec.builder(arguments.block, RequestBuilderBlockType).apply {
             if (onlyBlock) defaultValue(CodeBlock.of("{}"))
@@ -542,92 +496,6 @@ private val RequestBuilderBlockType = LambdaTypeName.get(
     receiver = ClassName("io.ktor.client.request", "HttpRequestBuilder"),
     returnType = UNIT,
 )
-
-@Suppress("LongParameterList")
-private fun Route.toInvokeFunSpecWithRequestType(
-    config: RenderConfig,
-    pathClassName: ClassName,
-    methodClassName: ClassName,
-    sharedInlineParameterKeys: Set<String>,
-    usesNestedBodyType: Boolean,
-    inlineModelScope: OperationInlineModelScope,
-    clashingVariants: List<Route.Bodies.Variant>,
-    functionName: String = "invoke",
-    operator: Boolean = true,
-    contentType: ContentType? = null,
-): FunSpec {
-    val builder = operationFunBuilder(functionName, operator)
-        .addDeprecatedIfNeeded()
-    val signatureTypes = mutableListOf<TypeName>()
-
-    val nonPathParams = parameters.filter { it.input != Parameter.Input.Path }
-    val requiredParams = nonPathParams.filter { it.isRequired }.sortedBy { it.input.sortOrder() }
-    val optionalParams = nonPathParams.filter { !it.isRequired }.sortedBy { it.input.sortOrder() }
-
-    val selectedBody = clashingVariants.first().body
-    val arguments = operationArguments(bodyArguments(config, selectedBody, requestType = true))
-    val bodyParams = selectedBody.toInvokeParameterSpecs(
-        arguments = arguments,
-        config = config,
-        methodClassName = methodClassName,
-        usesNestedBodyType = usesNestedBodyType,
-        inlineModelScope = inlineModelScope,
-        required = body?.required == true,
-    )
-
-    for (input in requiredParams) {
-        val parameter = input.toParameterSpec(
-            argumentName = arguments.parameter(input),
-            config = config,
-            pathClassName = pathClassName,
-            methodClassName = methodClassName,
-            sharedInlineParameterKeys = sharedInlineParameterKeys,
-        )
-        builder.addParameter(parameter)
-        signatureTypes += parameter.type
-    }
-    bodyParams?.forEach { parameter ->
-        builder.addParameter(parameter)
-        signatureTypes += parameter.type
-    }
-
-    val requestTypeParameter = ParameterSpec.builder(arguments.requestType, methodClassName.nestedClass("RequestType")).build()
-    builder.addParameter(requestTypeParameter)
-    signatureTypes += requestTypeParameter.type
-
-    for (input in optionalParams) {
-        val parameter = input.toParameterSpec(
-            argumentName = arguments.parameter(input),
-            config = config,
-            pathClassName = pathClassName,
-            methodClassName = methodClassName,
-            sharedInlineParameterKeys = sharedInlineParameterKeys,
-        )
-        builder.addParameter(parameter)
-        signatureTypes += parameter.type
-    }
-
-    val returnType = invokeReturnType(config, methodClassName, inlineModelScope, contentType)
-    @Suppress("SpreadOperator")
-    return builder.returns(returnType)
-        .addExperimentalUuidOptInIfNeeded(signatureTypes + returnType)
-        .addCode(
-            buildOperationBody(
-                config,
-                method,
-                methodClassName,
-                selectedBody = selectedBody,
-                contentType = contentType,
-                requestType = RequestTypeArgument(
-                    arguments.requestType,
-                    methodClassName.nestedClass("RequestType"),
-                    clashingVariants,
-                ),
-                arguments = arguments,
-            )
-        )
-        .build()
-}
 
 @Suppress("LongParameterList")
 private fun Route.toInvokeFunSpecForFlattenedBody(
@@ -709,6 +577,7 @@ private fun Route.toInvokeFunSpecForOverloadedBodyCase(
     pathClassName: ClassName,
     methodClassName: ClassName,
     sharedInlineParameterKeys: Set<String>,
+    overloadedBody: Route.Body.OverloadedBody,
     bodyTypeName: TypeName,
     bodyJvmName: String?,
     inlineModelScope: OperationInlineModelScope,
@@ -761,14 +630,14 @@ private fun Route.toInvokeFunSpecForOverloadedBodyCase(
     val returnType = invokeReturnType(config, methodClassName, inlineModelScope, contentType)
     builder.returns(returnType)
     builder.addExperimentalUuidOptInIfNeeded(signatureTypes + returnType)
-    val overloadedBody = body?.defaultOrNull() as? Route.Body.OverloadedBody
-    val caseModel = overloadedBody?.cases
-        ?.firstOrNull { inlineModelScope.remapRequestType(it.model, config) == bodyTypeName }
+    val caseModel = overloadedBody.cases
+        .firstOrNull { inlineModelScope.remapRequestType(it.model, config) == bodyTypeName }
         ?.model
-    val bodyExpr = setBodyArgument(caseModel, overloadedBody?.contentType, arguments.body)
+    val bodyExpr = setBodyArgument(caseModel, overloadedBody.contentType, arguments.body)
     builder.addCode(
         buildOperationBody(
             config, method, methodClassName,
+            selectedBody = overloadedBody,
             bodyExpr = bodyExpr,
             contentType = contentType,
             arguments = arguments,

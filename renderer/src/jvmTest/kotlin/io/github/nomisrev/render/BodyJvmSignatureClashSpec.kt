@@ -11,39 +11,43 @@ import kotlin.test.assertContains
 import kotlin.test.assertFalse
 
 /**
- * Request bodies of several media types are one `invoke` overload each, unless two of them have the same JVM
- * signature: the JVM compares the types of the arguments by position, without their names, and without nullability
- * where the nullable type is the same JVM type. Such bodies are a method named after their media type each. The
- * overloads were both `invoke`, a `platform declaration clash`, so the client did not compile.
- * `BodyJvmSignatureClashRuntimeTest` sends each of them.
+ * Request bodies of several media types are a method named after their media type each, so two of them never have
+ * the same JVM signature: the JVM compares the types of the arguments by position, without their names, and without
+ * nullability where the nullable type is the same JVM type. They were `invoke` overloads, a `platform declaration
+ * clash` for the first three operations, so the client did not compile. `BodyJvmSignatureClashRuntimeTest` sends each
+ * of them.
  *
- * - `/sharefile`: bytes, and a multipart form of one binary field: `invoke(body: ByteArray)` and
- *   `invoke(media: ByteArray? = null)` are both `invoke([B)`.
- * - `/sharefile-optional`: the same, the body not required: both `invoke(ByteArray? = null)`.
- * - `/note`: text, and a form of one optional string field: `invoke(body: String)` and `invoke(text: String? = null)`
- *   are both `invoke(Ljava/lang/String;)`.
- * - `/count`: a JSON integer, and a form of one optional integer field: `invoke(body: Int)` is `invoke(I)` and
- *   `invoke(count: Int? = null)` is `invoke(Ljava/lang/Integer;)`, no clash, so both stay `invoke`.
+ * - `/sharefile`: bytes, and a multipart form of one binary field: `octetStream(body: ByteArray)` and
+ *   `multipart(media: ByteArray? = null)`, which were both `invoke([B)`.
+ * - `/sharefile-optional`: the same, the body not required: `octetStream(body: ByteArray? = null)`.
+ * - `/note`: text, and a form of one optional string field: `textPlain(body: String)` and
+ *   `form(text: String? = null)`, which were both `invoke(Ljava/lang/String;)`.
+ * - `/count`: a JSON integer, and a form of one optional integer field: `json(body: Int)` and
+ *   `form(count: Int? = null)`. As `invoke(I)` and `invoke(Ljava/lang/Integer;)` they did not clash; they are methods
+ *   all the same.
  */
 val bodyJvmSignatureClashSpec by testSuite {
     renderSpec(bodyJvmSignatureClashDocument, "client/body-jvm-signature-clash") { apiTree, config ->
         apiTree.render(config)
     }
 
-    test("bodies with the same JVM signature are a method per media type, the others stay invoke") {
+    test("bodies of several media types are a method per media type, whatever their JVM signatures") {
         val result = OpenAPI.fromJson(bodyJvmSignatureClashDocument).toApiTree().generateClientWithDiagnostics(
             RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM)),
         )
         val code = result.files.joinToString("\n") { it.toString() }
         assertContains(code, "suspend fun octetStream(body: ByteArray)")
-        assertContains(code, "suspend fun multipartFormData(media: ByteArray? = null)")
+        assertContains(code, "suspend fun multipart(media: ByteArray? = null)")
         assertContains(code, "suspend fun octetStream(body: ByteArray? = null)")
         assertContains(code, "suspend fun textPlain(body: String)")
-        assertContains(code, "suspend fun xWwwFormUrlencoded(text: String? = null)")
-        assertFalse("invoke(body: ByteArray" in code, "Clashes with the multipart overload:\n$code")
-        assertFalse("invoke(media: ByteArray" in code, "Clashes with the overload of the bytes:\n$code")
-        assertContains(code, "suspend operator fun invoke(body: Int)")
-        assertContains(code, "suspend operator fun invoke(count: Int? = null)")
+        assertContains(code, "suspend fun form(text: String? = null)")
+        assertContains(code, "suspend fun json(body: Int)")
+        assertContains(code, "suspend fun form(count: Int? = null)")
+        // The optional body of `/sharefile-optional` keeps the `invoke()` that sends none; no body is an `invoke`.
+        assertContains(code, "suspend operator fun invoke()")
+        assertFalse("fun invoke(body" in code, code)
+        assertFalse("fun invoke(media" in code, code)
+        assertFalse("fun invoke(count" in code, code)
     }
 }
 
