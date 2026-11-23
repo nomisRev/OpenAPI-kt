@@ -2,10 +2,21 @@
 
 Found 2026-11-22 (census `exploration/build/census-2026-11-22-exact`, at `5e51e36d`).
 
-**Status:** open
+**Status:** fixed in `5787705c`, see below
 
 Stage: compile. 2 of 1,547 documents (influxdata.com, mist.com). When a request body has several media types, every media type gets an `invoke` overload typed with the context name `<Method>.Body`, but the declarations are computed from the default body alone and by the rules of the single-body rendering. Two variants: (A) the default JSON body is an inline union, which the single-body rendering never names; (B) an inline object sits under a media type that is not the default. In both, `Post.Body` is referenced and not declared. The source documents are valid. `issues/form-body-inline-types-missing-next-to-json.md` (open) describes the same "only the default body declares" decision for form bodies; it does not cover a `SetBody` or a union.
 
+
+
+## Decided and fixed on 2026-11-23 (`5787705c`)
+
+Decided by the project owner: one rule for every inline type of the request bodies of an operation with several media types. Equal inline types are declared once (`Body`, `Body.Size`); different ones are each named after the method of their media type (`JsonBody`, `XmlBody`, `FormBody`, `MultipartBody`), never `Body` for the first; a `oneOf` body is an overload per case with every case declared; a form or multipart body whose schema is a `$ref` takes the types of that component. Typed names the bodies (`NamingContext.MediaTypeBody`, `routes/RequestBodyNames.kt`); equal is equality of the models without descriptions and titles, and the target of a reference counts. Proved by `RequestBodyMediaTypeNamesSpec` in typed, `MediaTypeBodyNamesSpec` (golden `client/media-type-body-names`: every type a signature names is declared, no schema is dropped) and `MediaTypeBodyNamesRuntimeTest` (`json` sends `{"a":"x"}`, `xml` sends `{"b":1}`).
+
+remove.bg, clickmeter.com, microsoft.com:cognitiveservices-Training, smart-me.com, here.com:tracking, gerermesaffaires.com, openbankingproject.ch, mist.com and influxdata.com compile. shutterstock.com has 2 errors left, of `issues/inline-enum-list-default-qualifier.md`.
+
+Provisional, not decided: with three media types of which two are equal, the shared type is named after both in alphabetical order (`JsonXmlBody` next to `YamlBody`); a nested type that differing bodies share lives in a namespace `object Body` (`Body.Realm` next to `JsonBody` and `FormBody.Expires`).
+
+Left open: a form that is the only media type and a `$ref` still names its field types by the path (`Post.Body.Protocol`); sharing of nested types is one level deep; a shared nested type in the `Body` namespace is not a target a pointer reference can share; `normalizedForSharingKey` and `normalizedForCompatibility` drop the target of a reference, so two list bodies whose items differ in a `$ref` target only would share one `Item` (read, not run).
 
 ## Partly fixed on 2026-11-23 (`eb36cee9`)
 

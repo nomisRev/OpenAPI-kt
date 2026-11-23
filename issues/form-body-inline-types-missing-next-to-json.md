@@ -1,10 +1,21 @@
 # A form body next to a JSON body references `Post.Body.<Enum>` types that are never generated
 
-**Status:** open
+**Status:** fixed in `5787705c`, see below
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile
 **Impact:** 4 of 1,547 documents (clickmeter.com, microsoft.com:cognitiveservices-Training, remove.bg, smart-me.com). clickmeter also has 2 `conflicting declarations`; all four have other errors from other reports (empty enum name, `url` shadowing, response owner, renamed path class).
 **Source spec valid:** yes — several media types for one request body, each with the same `$ref` schema (OAS 3.0.3 §4.7.13 Request Body Object, `content` map).
+
+
+## Decided and fixed on 2026-11-23 (`5787705c`)
+
+Decided by the project owner: one rule for every inline type of the request bodies of an operation with several media types. Equal inline types are declared once (`Body`, `Body.Size`); different ones are each named after the method of their media type (`JsonBody`, `XmlBody`, `FormBody`, `MultipartBody`), never `Body` for the first; a `oneOf` body is an overload per case with every case declared; a form or multipart body whose schema is a `$ref` takes the types of that component. Typed names the bodies (`NamingContext.MediaTypeBody`, `routes/RequestBodyNames.kt`); equal is equality of the models without descriptions and titles, and the target of a reference counts. Proved by `RequestBodyMediaTypeNamesSpec` in typed, `MediaTypeBodyNamesSpec` (golden `client/media-type-body-names`: every type a signature names is declared, no schema is dropped) and `MediaTypeBodyNamesRuntimeTest` (`json` sends `{"a":"x"}`, `xml` sends `{"b":1}`).
+
+remove.bg, clickmeter.com, microsoft.com:cognitiveservices-Training, smart-me.com, here.com:tracking, gerermesaffaires.com, openbankingproject.ch, mist.com and influxdata.com compile. shutterstock.com has 2 errors left, of `issues/inline-enum-list-default-qualifier.md`.
+
+Provisional, not decided: with three media types of which two are equal, the shared type is named after both in alphabetical order (`JsonXmlBody` next to `YamlBody`); a nested type that differing bodies share lives in a namespace `object Body` (`Body.Realm` next to `JsonBody` and `FormBody.Expires`).
+
+Left open: a form that is the only media type and a `$ref` still names its field types by the path (`Post.Body.Protocol`); sharing of nested types is one level deep; a shared nested type in the `Body` namespace is not a target a pointer reference can share; `normalizedForSharingKey` and `normalizedForCompatibility` drop the target of a reference, so two list bodies whose items differ in a `$ref` target only would share one `Item` (read, not run).
 
 ## Status on 2026-11-23
 
