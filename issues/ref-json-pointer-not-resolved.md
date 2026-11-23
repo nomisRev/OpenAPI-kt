@@ -56,6 +56,12 @@ Documents at `cae13524`: nexmo.com:subaccounts and conjur.local compile. digital
 
 Open after this: a `$ref` on the way of a pointer is not followed; a parameter whose schema is a pointer reference to a type declared elsewhere has no supported serialization, so its operation is left out; a reference into the body of an operation that is not generated throws in render where it should be a diagnostic; a union case next to a pointer case is named `CaseElse` where the same document with the schema in place names it after its property (`Union.kt`, `isNonReferenceCaseInRefPattern`).
 
+Done in `f20a77b9`, three leftovers: a reference into a response body with no class to share (the operation is not generated, or declares no class for that body) threw in the renderer and is now a copy, the response side using the mechanism of the request side (`ApiTree.responseBodyUses`; the renderer shares or keeps the copy); a reference into an operation under an enum path step is the class its holder declares (`V1.Service.Post.Body`, `.Response.OkBody`); a parameter whose schema is a pointer to a type is sent as the schema in place, and a path parameter that points to a closed enum is a step per value (`closedEnumOrNull`, `Route.kt`). Proved by `JsonPointerUnsharedResponseSpec`, `JsonPointerPathHolderSpec`, `JsonPointerParameterSpec` and their MockEngine tests. digitalocean.com, fulfillment.com, exlibrisgroup.com:tasklists, surevoip.co.uk, linode.com and nexmo.com:subaccounts generate and compile; no operation of digitalocean.com is left out.
+
+Sharing now needs an equal shape on the response side too: a request body that points at a response body with `readOnly` properties is a copy without them. A body that points to a schema holding it stays a reference to itself.
+
+Open: several responses of one operation, or several media types of one request body, that point at different request bodies or parameters are recorded under one key, so the last one wins and the others stay copies; `NamingContext.describe()` prints `ResponseBody(status=200, mediaType=application/json, isTarget=false)` raw in warnings; seen in a golden and not run: a 404 with two media types is read as `response.body<Response.NotFound>()`, where `NotFound` is the wrapper of `NotFoundBody` and has no serializer (the same document without references generates the same).
+
 The shapes as they were put, before the decision:
 
 Not decided, each stops with the full message:
