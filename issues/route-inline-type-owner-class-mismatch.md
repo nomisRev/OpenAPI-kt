@@ -7,6 +7,20 @@
 **Source spec valid:** yes — enum path parameters, the path `/`, trailing slashes and paths differing by case are all legal (OAS 3.0.3 §4.7.8 Paths Object, §4.7.12 Parameter Object).
 
 
+
+## Trailing slash, `Root` and the enum path parameter fixed on 2026-11-23 (`54dcbb9d`)
+
+Decided by the project owner, closing the open decision on the copies per value.
+
+- A path that ends in a slash, and `/`: the reference names the class the tree has (`Company.Post.Body`, `Api.Post.Body`); the `pathClassNames` entry is trusted (`NamingContext.toClassName`, `TypeMapping.kt`). With `/orders` next to `/orders/` the slash stays a class.
+- An enum path parameter: the types of its operations are declared once, in an `object` holder named after the parameter without `Path`, at the place of its step (`V1.Service.Post.Body`, `Format.Post.Body.Type`, `V2.PaymentService.PaymentProduct.Post.Body`), and every value step refers to them (`PathTypeOwners.kt`). The sealed `Response` and `RequestType` of the operation are in the holder too: every nested type of an operation is named through one owner. A holder name taken by a sibling step, an operation of the parent or the root class is numbered (`Service2`) with a warning. For a union parameter with an enum case (`oneOf[enum[me, all], integer]`) the step of the other case refers to the holder as well.
+
+Proved by `TrailingSlashPathOwnerSpec` and `ExpandedPathParameterTypesSpec` (goldens `client/trailing-slash-path-owner`, `client/expanded-path-parameter-types`) and their MockEngine tests: one body value is built once and sent through two value steps. Three existing goldens moved their enums into the holder (`enum-typed-parameters/Meters.kt`, `json-primitive-enum/Sends.kt`, `mixed-enum-parameter/Sms.kt`). The committed GitHub client changes in `Orgs.kt`, `User.kt` and `Users.kt` (2,592 lines removed, 885 added): the types of its package operations were declared once per package type.
+
+magento.com, nexmo.com:sms and nexmo.com:verify compile. openbankingproject.ch has no `PaymentServicePath` left and fails on `issues/several-media-types-inline-body-not-declared.md`; remove.bg on `issues/form-body-inline-types-missing-next-to-json.md`; nordigen.com on `issues/multipart-field-required-nullable.md`.
+
+Left open: a pointer reference into an operation with several enum values is still a copy, and one into its response body still throws "declared by several operations", although there is now one class; a first-segment holder (`Format`) is a top-level class of the client package and is not checked against a model of that name when both packages are one; the warning for a numbered holder is emitted even when the holder has no types and is not generated.
+
 ## Digit-leading segment fixed on 2026-11-23 (`b28a93b2`)
 
 Decided by the project owner: a first step that starts with a digit is declared as `_20100401`, the name its member and the references already use (`toPathClassName`, `PathParamUtils.kt`). A digit-leading step below another keeps its back-ticked name, because `_2` is the member of its parent there and a nested class of that name would conflict; the references now use the declared name. Proved by `DigitLeadingPathSegmentSpec` (golden `client/digit-leading-path-segment`) and `DigitLeadingPathSegmentRuntimeTest`. twilio.com:api compiles; twitter.com:current has no unresolved `_2` left and fails on `issues/inline-enum-list-default-qualifier.md`. The other variants of this report (trailing slash, expanded enum path value, `Root`) are open.
