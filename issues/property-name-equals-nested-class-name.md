@@ -6,6 +6,17 @@
 **Impact:** 5 of 1,547 documents fail to compile (vtex.local:Search-API, edrv.io, meraki.com, getpostman.com, alertersystem.com). At least 4 more have the construct and fail before compilation (mist.com, probely.com, box.com, vtex.local:Profile-System).
 **Source spec valid:** yes — property names may start with a digit or a symbol.
 
+
+## Decided and fixed on 2026-11-23 (`b28a93b2`)
+
+Decided by the project owner, closing the open decision on the prefix. The type of a property is always a capitalised name of its own (`nestedTypeNames`, `PropertyNames.kt`): a key that starts with a symbol drops it (`@context` is `Context`, `$template` is `Template`, `{vrrp_group}` is `VrrpGroup`) and spells it when that name is taken (`AtContext`, `DollarTemplate`); a key that starts with a digit takes the name of the class that declares it (`OpeningHours0` in `OpeningHours`, `Ssids14` in `Ssids`); a type that still has the name of a property is numbered. A property name that is taken spells `$` as `dollar`, as `@` as `at`. A class without such a key is generated as before.
+
+Proved by `NestedTypeNamesSpec` (golden `client/nested-type-names`) and `NestedTypeNamesRuntimeTest`, which decodes JSON with every key and encodes it back. edrv.io, meraki.com, vtex.local:Search-API, getpostman.com, alertersystem.com, box.com and vtex.local:Profile-System compile. mist.com has none of this cause left (it fails on the undeclared body of an optional XML request).
+
+getpostman.com and vtex.local:Search-API have a key that is an id of an example (`2a9b8fa8-…`, `"0"` for "Delivery SLA ID"): the document should have a map (`additionalProperties`) there. The client compiles and has one fixed property; no warning says so.
+
+Left open: two properties kept as written that differ in the case of the first letter only (`Foo`, `foo`) clash on the JVM (`getFoo$annotations`); a digit key in the abstract properties of a discriminated base; the type of a property against a definition, the `AdditionalProperties` class and union cases of the same class; a digit key inside the type of a digit key reads like a longer number (`Hours12` for key `2` in key `1`).
+
 ## Status on 2026-11-23
 
 Still reproduces at `8383c7f1`. One more document reaches it; it was stopped by an error diagnostic until `347f754e` and is listed under "Construct present" below:

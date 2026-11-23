@@ -6,6 +6,11 @@
 **Impact:** 6 of 1,547 documents (nexmo.com:verify, nexmo.com:sms, openbankingproject.ch, nexmo.com:messages-olympus, smart-me.com, nordigen.com). Only messages-olympus also has excluded errors (5 `conflicting declarations`).
 **Source spec valid:** yes — enum path parameters, the path `/`, trailing slashes and paths differing by case are all legal (OAS 3.0.3 §4.7.8 Paths Object, §4.7.12 Parameter Object).
 
+
+## Digit-leading segment fixed on 2026-11-23 (`b28a93b2`)
+
+Decided by the project owner: a first step that starts with a digit is declared as `_20100401`, the name its member and the references already use (`toPathClassName`, `PathParamUtils.kt`). A digit-leading step below another keeps its back-ticked name, because `_2` is the member of its parent there and a nested class of that name would conflict; the references now use the declared name. Proved by `DigitLeadingPathSegmentSpec` (golden `client/digit-leading-path-segment`) and `DigitLeadingPathSegmentRuntimeTest`. twilio.com:api compiles; twitter.com:current has no unresolved `_2` left and fails on `issues/inline-enum-list-default-qualifier.md`. The other variants of this report (trailing slash, expanded enum path value, `Root`) are open.
+
 ## Status on 2026-11-22
 
 Still reproduces in the census of 2026-11-22 (`exploration/build/census-2026-11-22-exact`, commit `5e51e36d`), in three of the four original variants and in one new one.
