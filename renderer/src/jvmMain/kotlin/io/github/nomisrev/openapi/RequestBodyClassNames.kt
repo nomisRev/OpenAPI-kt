@@ -170,7 +170,8 @@ internal fun RenderConfig.withRequestBodyModels(): RenderConfig =
  * The public classes this operation declares for its request body, as [toOperationTypeSpec] declares them:
  * - the classes of the arguments of a body that is taken as arguments ([flattenedBodyRendering]), whose `Body` is
  *   internal and so is none of them;
- * - `Body`, of a body that is taken as one argument;
+ * - `Body`, of a body that is taken as one argument, or the class of the body of each of several media types, which
+ *   is named after its media type where the bodies differ (`JsonBody`);
  * - the element of each body that is a list or a map (`Item`, `Value`).
  * The cases of a body that is taken as an overload per case, and the fields of a form, are none of them.
  */
@@ -187,14 +188,23 @@ private fun Route.declaredRequestBodyTypes(config: RenderConfig, methodClassName
         }
     }
     val default = (bodies.defaultOrNull() as? Route.Body.SetBody)?.type
-    val body = default?.takeIf { it.isRouteInlineModel() && bodies.inlineBodyTypeSpec(config, methodClassName) != null }
-        ?.let { DeclaredRequestBodyType((it as Model.ContextHolder).context, it, methodClassName.nestedClass("Body")) }
+    val body = if (bodies.types.size > 1) {
+        // The class of the body of each media type, `Body` or `JsonBody`, as the body itself names it.
+        bodies.mediaTypeBodyClasses(config, methodClassName).map { [model, className] ->
+            DeclaredRequestBodyType((model as Model.ContextHolder).context, model, className)
+        }
+    } else {
+        listOfNotNull(
+            default?.takeIf { it.isRouteInlineModel() && bodies.inlineBodyTypeSpec(config, methodClassName) != null }
+                ?.let { DeclaredRequestBodyType((it as Model.ContextHolder).context, it, methodClassName.nestedClass("Body")) }
+        )
+    }
     val scope = inlineModelScope(config, methodClassName)
     val elements = bodies.types.values.filterIsInstance<Route.Body.SetBody>().mapNotNull { variant ->
         val [element, className] = scope.requestElement(variant.type) ?: return@mapNotNull null
         DeclaredRequestBodyType((element as Model.ContextHolder).context, element, className)
     }
-    return listOfNotNull(body) + elements
+    return body + elements
 }
 
 /**

@@ -67,14 +67,14 @@ internal fun Route.toOperationTypeSpec(
     val methodClassName = pathClassName.nestedClass(methodTypeName(method))
     val overloadedBody = body?.defaultOrNull() as? Route.Body.OverloadedBody
     val flattenedBody = flattenedBodyRendering(config, methodClassName)
-    val inlineBodyTypeSpec = body?.inlineBodyTypeSpec(
+    val inlineBodyTypeSpecs = body?.inlineBodyTypeSpecs(
         config = config,
         ownerClassName = methodClassName,
         externalTypeNames = flattenedBody?.externalTypeNames.orEmpty(),
         internal = flattenedBody != null,
-    )
+    ).orEmpty()
     val routeInlineParameterModels = routeSpecificInlineParameterModels(sharedInlineParameterKeys)
-    val inlineModelScope = inlineModelScope(config, methodClassName, flattenedBody, inlineBodyTypeSpec)
+    val inlineModelScope = inlineModelScope(config, methodClassName, flattenedBody, inlineBodyTypeSpecs)
 
     return TypeSpec.classBuilder(methodTypeName(method))
         .addDeprecatedIfNeeded()
@@ -90,7 +90,7 @@ internal fun Route.toOperationTypeSpec(
                     overloadedBody = overloadedBody,
                     inlineModelScope = inlineModelScope,
                     flattenedBody = flattenedBody,
-                    inlineBodyTypeSpec = inlineBodyTypeSpec,
+                    inlineBodyTypeSpecs = inlineBodyTypeSpecs,
                     routeInlineParameterModels = routeInlineParameterModels,
                 )
             )
@@ -102,7 +102,7 @@ private fun Route.inlineModelScope(
     config: RenderConfig,
     methodClassName: ClassName,
     flattenedBody: FlattenedBodyRendering?,
-    inlineBodyTypeSpec: TypeSpec?,
+    inlineBodyTypeSpecs: List<TypeSpec>,
 ): OperationInlineModelScope =
     operationInlineModelScope(
         config = config,
@@ -110,19 +110,19 @@ private fun Route.inlineModelScope(
         // A type of a parameter the operations of the path share is declared around this class, and is named in it.
         methodTypeNames = inlineParameterModels().mapTo(mutableSetOf()) { it.simpleName } +
             flattenedBody?.publicTypeSpecs.orEmpty().mapNotNull { it.name } +
-            listOfNotNull(inlineBodyTypeSpec?.name),
+            inlineBodyTypeSpecs.mapNotNull { it.name },
     )
 
 /** The inline types of this operation, as its class [methodClassName] declares them ([toOperationTypeSpec]). */
 internal fun Route.inlineModelScope(config: RenderConfig, methodClassName: ClassName): OperationInlineModelScope {
     val flattenedBody = flattenedBodyRendering(config, methodClassName)
-    val inlineBodyTypeSpec = body?.inlineBodyTypeSpec(
+    val inlineBodyTypeSpecs = body?.inlineBodyTypeSpecs(
         config = config,
         ownerClassName = methodClassName,
         externalTypeNames = flattenedBody?.externalTypeNames.orEmpty(),
         internal = flattenedBody != null,
-    )
-    return inlineModelScope(config, methodClassName, flattenedBody, inlineBodyTypeSpec)
+    ).orEmpty()
+    return inlineModelScope(config, methodClassName, flattenedBody, inlineBodyTypeSpecs)
 }
 
 private fun operationConstructorArgs(accumulatedParams: List<AccumulatedParam>): CodeBlock =
@@ -146,7 +146,7 @@ private data class OperationTypeSpecContext(
     val overloadedBody: Route.Body.OverloadedBody?,
     val inlineModelScope: OperationInlineModelScope,
     val flattenedBody: FlattenedBodyRendering?,
-    val inlineBodyTypeSpec: TypeSpec?,
+    val inlineBodyTypeSpecs: List<TypeSpec>,
     val routeInlineParameterModels: List<InlineParameterModel>,
 )
 
@@ -163,12 +163,12 @@ private fun TypeSpec.Builder.addOperationInlineTypes(context: OperationTypeSpecC
             .toInlineParameterTypeSpec(context.config, context.methodClassName, inline.simpleName)
             ?.let(::addType)
     }
-    context.overloadedBody
-        ?.directInlineTypeSpecs(context.config, context.methodClassName, context.inlineModelScope)
-        ?.forEach(::addType)
+    context.route.body?.overloadedBodies().orEmpty()
+        .directInlineTypeSpecs(context.config, context.methodClassName, context.inlineModelScope)
+        .forEach(::addType)
     context.flattenedBody?.publicTypeSpecs?.forEach(::addType)
     context.inlineModelScope.methodTypeSpecs(context.config).forEach(::addType)
-    context.inlineBodyTypeSpec?.let(::addType)
+    context.inlineBodyTypeSpecs.forEach(::addType)
 }
 
 private fun TypeSpec.Builder.addOperationResponseType(context: OperationTypeSpecContext) {
@@ -299,7 +299,7 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
                 pathClassName = context.pathClassName,
                 methodClassName = context.methodClassName,
                 sharedInlineParameterKeys = context.sharedInlineParameterKeys,
-                usesNestedBodyType = context.inlineBodyTypeSpec != null,
+                usesNestedBodyType = context.inlineBodyTypeSpecs.isNotEmpty(),
                 inlineModelScope = context.inlineModelScope,
                 functionName = functionName,
                 operator = operator,

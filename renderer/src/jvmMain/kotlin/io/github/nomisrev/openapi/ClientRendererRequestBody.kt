@@ -513,6 +513,98 @@ private fun Model.flattenedPrimitiveUnionCaseName(): String = when (this) {
     is Model.OneOf -> "Case"
 }
 
+/**
+ * The types this operation declares for its request bodies in [ownerClassName], the class of the operation: of its
+ * only body ([inlineBodyTypeSpec]), or of the body of every media type when it has several ([mediaTypeBodies]).
+ */
+internal fun Route.Bodies.inlineBodyTypeSpecs(
+    config: RenderConfig,
+    ownerClassName: ClassName,
+    externalTypeNames: Map<ClassName, TypeName> = emptyMap(),
+    internal: Boolean = false,
+): List<TypeSpec> =
+    if (types.size > 1) mediaTypeBodyTypeSpecs(config, ownerClassName)
+    else listOfNotNull(inlineBodyTypeSpec(config, ownerClassName, externalTypeNames, internal))
+
+/**
+ * The types an operation with several request media types declares for its bodies, by the name of the body each is of
+ * ([NamingContext.RouteBody] for a type that the bodies of its media types share, [NamingContext.MediaTypeBody] for
+ * one that only the body of a media type has, see `typed`):
+ * - [classes]: the inline type of a body that is sent as it is given, `Body` or `JsonBody`;
+ * - [members]: the inline types of the fields of a form or a multipart form, which is taken as arguments, and those of
+ *   the properties of a class that are not named in it, because another body has them too (`Body.Size`). A name that
+ *   is no class is a namespace of them, `object MultipartBody`.
+ */
+private class MediaTypeBodies(
+    val classes: Map<NamingContext.Nested, Model>,
+    val members: Map<NamingContext.Nested, List<Model>>,
+)
+
+private fun Route.Bodies.mediaTypeBodies(): MediaTypeBodies {
+    val classes = linkedMapOf<NamingContext.Nested, Model>()
+    val members = linkedMapOf<NamingContext.Nested, MutableList<Model>>()
+    fun Model.bodyName(): NamingContext.Nested? =
+        (this as? Model.ContextHolder)?.context?.takeIf { it.head is NamingContext.Path }
+            ?.let { it.nested.firstOrNull() as? NamingContext.MediaTypeBody ?: NamingContext.RouteBody }
+
+    fun member(model: Model) {
+        val name = model.bodyName() ?: return
+        members.getOrPut(name) { mutableListOf() } += model
+    }
+    types.values.forEach { body ->
+        when (body) {
+            is Route.Body.SetBody -> body.type.takeIf(Model::isRouteInlineModel)?.let { model ->
+                val name = model.bodyName() ?: return@let
+                @Suppress("RETURN_VALUE_NOT_USED")
+                classes.putIfAbsent(name, model)
+                (model as? Model.Object)?.inline?.filter { it.bodyName() != name }?.forEach(::member)
+            }
+
+            is Route.Body.FormUrlEncoded ->
+                body.parameters.mapNotNull { it.type.nestedOrNull()?.takeUnless(Model::isOfAComponent) }.forEach(::member)
+
+            is Route.Body.Multipart.Value ->
+                body.parameters.mapNotNull { it.type.nestedOrNull()?.takeUnless(Model::isOfAComponent) }.forEach(::member)
+
+            is Route.Body.Multipart.Ref,
+            is Route.Body.OverloadedBody,
+            is Route.Body.CallerSet -> Unit
+        }
+    }
+    return MediaTypeBodies(classes, members)
+}
+
+private fun Route.Bodies.mediaTypeBodyTypeSpecs(config: RenderConfig, ownerClassName: ClassName): List<TypeSpec> {
+    val bodies = mediaTypeBodies()
+    // A type that is named in another body than the class that has a property of it is declared there.
+    val elsewhere = bodies.members.values.flatten()
+        .mapNotNull { (it as? Model.ContextHolder)?.context?.toClassName(config) }
+        .associateWith<ClassName, TypeName> { it }
+    return (bodies.classes.keys + bodies.members.keys).distinct().mapNotNull { name ->
+        bodies.classes[name]?.toInlineOperationTypeSpecOrNull(
+            config = config,
+            ownerClassName = ownerClassName,
+            nameOverride = name.toSimpleName(),
+            externalTypeNames = elsewhere,
+        ) ?: inlineBodyNamespaceTypeSpec(
+            config = config,
+            ownerClassName = ownerClassName,
+            internal = false,
+            nestedModels = bodies.members[name].orEmpty(),
+            name = name.toSimpleName(),
+        )
+    }
+}
+
+/**
+ * The inline types of the bodies of an operation with several request media types that are sent as they are given,
+ * each with the class the operation declares for it ([mediaTypeBodyTypeSpecs]).
+ */
+internal fun Route.Bodies.mediaTypeBodyClasses(config: RenderConfig, ownerClassName: ClassName): List<Pair<Model, ClassName>> =
+    mediaTypeBodies().classes.entries
+        .filter { [_, model] -> model is Model.Object || model is Model.Enum || model is Model.Union }
+        .map { [name, model] -> Pair(model, ownerClassName.nestedClass(name.toSimpleName())) }
+
 internal fun Route.Bodies.inlineBodyTypeSpec(
     config: RenderConfig,
     ownerClassName: ClassName,
@@ -574,10 +666,11 @@ private fun inlineBodyNamespaceTypeSpec(
     ownerClassName: ClassName,
     internal: Boolean,
     nestedModels: List<Model>,
+    name: String = "Body",
 ): TypeSpec? {
     if (nestedModels.isEmpty()) return null
 
-    val namespaceClassName = ownerClassName.nestedClass("Body")
+    val namespaceClassName = ownerClassName.nestedClass(name)
     val emittedNames = mutableSetOf<String>()
     val nestedTypeSpecs = nestedModels.mapNotNull { nestedModel ->
         val contextHolder = nestedModel as? Model.ContextHolder ?: return@mapNotNull null
@@ -591,7 +684,7 @@ private fun inlineBodyNamespaceTypeSpec(
     }
     if (nestedTypeSpecs.isEmpty()) return null
 
-    return TypeSpec.objectBuilder("Body").apply {
+    return TypeSpec.objectBuilder(name).apply {
         if (internal) addModifiers(KModifier.INTERNAL)
         nestedTypeSpecs.forEach(::addType)
     }.build()
@@ -604,15 +697,26 @@ internal data class OverloadedBodyCaseSignature(
 
 private val KotlinListType = ClassName("kotlin.collections", "List")
 
-internal fun Route.Body.OverloadedBody.directInlineTypeSpecs(
+/**
+ * The bodies of an operation that are an overload per case: of its only media type, or of each of several, where
+ * each is an overload of the method of its media type.
+ */
+internal fun Route.Bodies.overloadedBodies(): List<Route.Body.OverloadedBody> =
+    types.values.filterIsInstance<Route.Body.OverloadedBody>()
+
+/**
+ * The inline cases of these bodies, which the class of the operation declares under the name [inlineModelScope] gives
+ * each: equal cases of the bodies of two media types are declared once.
+ */
+internal fun List<Route.Body.OverloadedBody>.directInlineTypeSpecs(
     config: RenderConfig,
     ownerClassName: ClassName,
     inlineModelScope: OperationInlineModelScope,
 ): List<TypeSpec> {
     val emitted = mutableSetOf<String>()
-    return cases.mapNotNull { case ->
-        val directTypeName = (case.model as? Model.ContextHolder)?.context?.toClassName(config)?.simpleName
-            ?: return@mapNotNull null
+    return flatMap { it.cases }.mapNotNull { case ->
+        val className = (case.model as? Model.ContextHolder)?.context?.toClassName(config) ?: return@mapNotNull null
+        val directTypeName = ((inlineModelScope.remap(className) as? ClassName) ?: className).simpleName
         case.model.toInlineOperationTypeSpecOrNull(
             config = config,
             ownerClassName = ownerClassName,

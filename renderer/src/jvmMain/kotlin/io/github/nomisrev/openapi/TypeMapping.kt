@@ -95,6 +95,11 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
                         simpleNames.add("Body")
                     }
 
+                    is NamingContext.MediaTypeBody -> {
+                        simpleNames.add(methodName)
+                        simpleNames.add(nestedContext.toSimpleName())
+                    }
+
                     NamingContext.Response,
                     is NamingContext.ResponseBody -> {
                         simpleNames.add(methodName)
@@ -138,6 +143,7 @@ internal fun NamingContext.Nested.toSimpleName(): String =
         is NamingContext.Definition -> name.toPascalCase()
         is NamingContext.RouteParam -> name.toPascalCase()
         NamingContext.RouteBody -> "Body"
+        is NamingContext.MediaTypeBody -> "${mediaType}Body"
         NamingContext.Response -> "Response"
         is NamingContext.ResponseBody -> "Response"
     }

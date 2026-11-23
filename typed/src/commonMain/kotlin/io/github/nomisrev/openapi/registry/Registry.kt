@@ -277,7 +277,41 @@ class Registry(
      * from here is that the two are one schema of the document, so that a renderer whose operation does declare a
      * type for the target can use that type and leave the second one out.
      */
-    fun requestBodyUses(): Map<NamingContext, NamingContext> = requestBodyUses.toMap()
+    fun requestBodyUses(): Map<NamingContext, NamingContext> = requestBodyUses.mapValues { [use, target] ->
+        requestBodyRenames[requestBodyUseBodies[use]]?.invoke(target) ?: target
+    }
+
+    /** The body each use of [requestBodyUses] points into, by its reference tokens ([isInRequestBody]). */
+    private val requestBodyUseBodies: MutableMap<NamingContext, List<String>> = mutableMapOf()
+
+    /** How the names of the types of a request body are renamed after it is modelled, by its reference tokens. */
+    private val requestBodyRenames: MutableMap<List<String>, (NamingContext) -> NamingContext> = mutableMapOf()
+
+    /** The names of the uses recorded so far ([requestBodyUses]). */
+    internal fun requestBodyUseNames(): Set<NamingContext> = requestBodyUses.keys.toSet()
+
+    /**
+     * Records that the types of the request body of [mediaType], a key of `content` as it is written, of the
+     * operation [method] of [path] are named by [rename]: an operation with several request media types names the
+     * body of each only once it has modelled them all ([NamingContext.MediaTypeBody]). A use of that body, or of a
+     * type inside it, is then a use of the renamed type ([requestBodyUses]), and the [uses] that were recorded while
+     * the body was modelled, of schemas inside it that point into another body, are renamed with it.
+     */
+    internal fun renameRequestBody(
+        path: String,
+        method: HttpMethod,
+        mediaType: String,
+        uses: Set<NamingContext>,
+        rename: (NamingContext) -> NamingContext,
+    ) {
+        requestBodyRenames[listOf("paths", path, method.value.lowercase(), "requestBody", "content", mediaType, "schema")] = rename
+        uses.forEach { use ->
+            val renamed = rename(use)
+            if (renamed == use) return@forEach
+            requestBodyUses.remove(use)?.let { requestBodyUses[renamed] = it }
+            requestBodyUseBodies.remove(use)?.let { requestBodyUseBodies[renamed] = it }
+        }
+    }
 
     private val parameterUses: MutableMap<NamingContext, NamingContext> = linkedMapOf()
 
@@ -565,7 +599,10 @@ class Registry(
                 discovering -> ResolvedSchema.Value(name, peeked, PointerUse(ref))
                 tokens.isInRequestBody() -> {
                     requestBodyNames(tokens.take(RequestBodyPointerSize))?.firstOrNull { it.first === schema }?.second
-                        ?.let { declared -> requestBodyUses[name] = declared }
+                        ?.let { declared ->
+                            requestBodyUses[name] = declared
+                            requestBodyUseBodies[name] = tokens.take(RequestBodyPointerSize)
+                        }
                     ResolvedSchema.Value(name, peeked)
                 }
 

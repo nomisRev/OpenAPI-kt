@@ -78,6 +78,20 @@ data class NamingContext(val head: Head, val nested: List<Nested>) {
     @SerialName("RouteBody")
     data object RouteBody : Nested
 
+    /**
+     * The request body of one media type of an operation with several request media types, where [RouteBody] does not
+     * say which body it is: the operation declares another inline type for the body of another media type. It stands
+     * where [RouteBody] stands, which is the name of a body that is the only one, or the same for every media type
+     * that has one.
+     *
+     * @property mediaType the name of the method that sends the body, with a capital (`Json`, `Xml`, `Form`,
+     * `Multipart`, `TextPlain`, `Form2`): the type is `JsonBody`. Media types whose bodies are one type, next to one
+     * that has another, have one name: theirs in alphabetical order (`JsonXml`).
+     */
+    @Serializable
+    @SerialName("MediaTypeBody")
+    data class MediaTypeBody(val mediaType: String) : Nested
+
     @Serializable
     @SerialName("Response")
     data object Response : Nested

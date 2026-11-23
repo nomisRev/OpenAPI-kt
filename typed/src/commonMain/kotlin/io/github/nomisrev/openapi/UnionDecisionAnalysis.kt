@@ -1299,6 +1299,7 @@ private fun NamingContext.Nested.text(): String = when (this) {
     is NamingContext.Definition -> name
     is NamingContext.RouteParam -> name
     NamingContext.RouteBody -> "body"
+    is NamingContext.MediaTypeBody -> "body"
     NamingContext.Response -> "response"
     is NamingContext.ResponseBody -> "response"
 }

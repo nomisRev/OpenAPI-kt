@@ -206,13 +206,13 @@ internal fun Route.operationInlineModelScope(
     val responseOwnerTypeNames = returns.responseCaseTypeNames() +
         if (responseOwnerClassName == methodClassName) methodTypeNames + "Response" else emptySet()
 
-    val overloadedBody = body?.defaultOrNull() as? Route.Body.OverloadedBody
+    val overloadedCases = body?.overloadedBodies().orEmpty().flatMap { it.cases }
+    val caseNames = OverloadedCaseNames(config, overloadedCases.map { it.model })
     // Every body that is sent as it is given: the body of each media type, and each case of an overloaded one.
     val requestModels = body?.types?.values.orEmpty().flatMap { requestBody ->
         when (requestBody) {
             is Route.Body.SetBody -> listOf(requestBody.type)
-            is Route.Body.OverloadedBody ->
-                if (requestBody === overloadedBody) requestBody.cases.map { it.model } else emptyList()
+            is Route.Body.OverloadedBody -> requestBody.cases.map { it.model }
 
             is Route.Body.CallerSet,
             is Route.Body.FormUrlEncoded,
@@ -224,9 +224,9 @@ internal fun Route.operationInlineModelScope(
 
     var sourceOrder = 0
     val candidates = buildList {
-        overloadedBody?.cases?.forEach { case ->
-            case.model.directOverloadedBodyCandidateOrNull(config, methodClassName, sourceOrder++)?.let(::add)
-            addAll(case.model.nestedOverloadedBodyCandidates(config, methodClassName, sourceOrder).also {
+        overloadedCases.forEach { case ->
+            case.model.directOverloadedBodyCandidateOrNull(config, methodClassName, caseNames, sourceOrder++)?.let(::add)
+            addAll(case.model.nestedOverloadedBodyCandidates(config, methodClassName, caseNames, sourceOrder).also {
                 sourceOrder += it.size
             })
         }
@@ -350,10 +350,34 @@ private fun List<OperationInlineModelCandidate>.toOperationInlineModelScope(
     )
 }
 
+/**
+ * The names of the inline cases of the bodies of an operation that are an overload per case ([models] are all of
+ * them), as the class of the operation declares them: the name of the case, which is its name when its body is the
+ * only one. The bodies of two media types may each have a case of one name: equal cases are one type, and different
+ * ones are each named after their media type as well (`JsonA`, `XmlA`), as the bodies themselves are
+ * ([NamingContext.MediaTypeBody]).
+ */
+private class OverloadedCaseNames(private val config: RenderConfig, models: List<Model>) {
+    private val clashing: Set<String> = models
+        .filter { it.isRouteInlineModel() && (it is Model.Object || it is Model.Enum || it is Model.Union) }
+        .groupBy({ it.caseName() }) { InlineModelSharingJson.encodeToString(it.normalizedForSharingKey()) }
+        .filterValues { it.toSet().size > 1 }
+        .keys
+
+    private fun Model.caseName(): String = (this as Model.ContextHolder).context.toClassName(config).simpleName
+
+    fun nameOf(model: Model.ContextHolder): String {
+        val name = (model as Model).caseName()
+        val mediaType = (model.context.nested.firstOrNull() as? NamingContext.MediaTypeBody)?.mediaType
+        return if (name in clashing && mediaType != null) mediaType + name else name
+    }
+}
+
 @Suppress("ReturnCount")
 private fun Model.directOverloadedBodyCandidateOrNull(
     config: RenderConfig,
     methodClassName: ClassName,
+    caseNames: OverloadedCaseNames,
     sourceOrder: Int,
 ): OperationInlineModelCandidate? {
     val contextHolder = this as? Model.ContextHolder ?: return null
@@ -363,13 +387,13 @@ private fun Model.directOverloadedBodyCandidateOrNull(
         is Model.Object,
         is Model.Enum,
         is Model.Union -> {
-            val sourceClassName = contextHolder.context.toClassName(config)
+            val simpleName = caseNames.nameOf(contextHolder)
             OperationInlineModelCandidate(
                 kind = InlineCandidateKind.OverloadedRoot,
                 model = this,
-                sourceClassName = sourceClassName,
-                simpleName = sourceClassName.simpleName,
-                targetClassName = methodClassName.nestedClass(sourceClassName.simpleName),
+                sourceClassName = contextHolder.context.toClassName(config),
+                simpleName = simpleName,
+                targetClassName = methodClassName.nestedClass(simpleName),
                 sourceOrder = sourceOrder,
             )
         }
@@ -381,10 +405,11 @@ private fun Model.directOverloadedBodyCandidateOrNull(
 private fun Model.nestedOverloadedBodyCandidates(
     config: RenderConfig,
     methodClassName: ClassName,
+    caseNames: OverloadedCaseNames,
     sourceOrderStart: Int,
 ): List<OperationInlineModelCandidate> {
     val rootModel = this as? Model.Object ?: return emptyList()
-    val rootSimpleName = rootModel.context.toClassName(config).simpleName
+    val rootSimpleName = if (rootModel.isRouteInlineModel()) caseNames.nameOf(rootModel) else rootModel.context.toClassName(config).simpleName
     val rootTargetClassName = methodClassName.nestedClass(rootSimpleName)
     return rootModel.properties.entries
         .sortedBy { it.key }

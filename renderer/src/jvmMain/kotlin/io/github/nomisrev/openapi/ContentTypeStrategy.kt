@@ -4,6 +4,8 @@ package io.github.nomisrev.openapi
 import io.github.nomisrev.openapi.parser.StatusCodeOrRange
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.Route.Bodies
+import io.github.nomisrev.openapi.routes.identifierName
+import io.github.nomisrev.openapi.routes.requestMediaTypeNames
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 
@@ -61,7 +63,6 @@ internal sealed interface ErrorCaseStrategy {
     ) : ErrorCaseStrategy
 }
 
-private const val APPLICATION = "application"
 @Suppress("MagicNumber")
 private val NO_CONTENT_STATUS_CODE = setOf(204, 304)
 @Suppress("MagicNumber")
@@ -84,14 +85,8 @@ internal fun contentTypeToMethodName(ct: ContentType, existingNames: Set<String>
  * types with one name, such as one media type with and without a `charset` parameter, are numbered from 2 in the
  * order of the document (`form`, `form2`), as the types of responses are ([contentTypeResponseTypeName]).
  */
-internal fun Bodies.mediaTypeMethods(): List<Pair<Bodies.Variant, String>> {
-    val names = mutableSetOf<String>()
-    return variants().map { variant ->
-        val name = requestMediaTypeMethodNameBase(variant.contentType).uniqueName(names)
-        names += name
-        variant to name
-    }
-}
+internal fun Bodies.mediaTypeMethods(): List<Pair<Bodies.Variant, String>> =
+    variants().let { variants -> variants.zip(requestMediaTypeNames(variants.map { it.contentType })) }
 
 /**
  * The name of the method that sends the request body [mediaTypeMethod] names ([mediaTypeMethods]): that name, `form`,
@@ -100,13 +95,6 @@ internal fun Bodies.mediaTypeMethods(): List<Pair<Bodies.Variant, String>> {
  */
 internal fun requestBodyMethodName(functionName: String, operator: Boolean, mediaTypeMethod: String): String =
     if (operator) mediaTypeMethod else functionName + mediaTypeMethod.replaceFirstChar { it.uppercase() }
-
-private fun requestMediaTypeMethodNameBase(ct: ContentType): String =
-    when ("${ct.contentType}/${ct.contentSubtype}".lowercase()) {
-        "application/x-www-form-urlencoded" -> "form"
-        "multipart/form-data" -> "multipart"
-        else -> contentTypeMethodNameBase(ct)
-    }
 
 internal fun contentTypeResponseTypeName(ct: ContentType, existingNames: Set<String> = emptySet()): String =
     "${contentTypeToIdentifier(ct, existingNames)}Response"
@@ -211,42 +199,13 @@ internal fun classifyErrorStatus(
     }
 }
 
-private fun contentTypeIdentifierBase(ct: ContentType): String {
-    val normalized = ct.toString().substringBefore(';').trim().lowercase()
-    val slashIndex = normalized.indexOf('/')
-    if (slashIndex < 0) return normalized.toPascalContentTypePart()
-
-    val type = normalized.substring(0, slashIndex)
-    val subtype = normalized.substring(slashIndex + 1)
-    return if (type == APPLICATION) {
-        subtype.toPascalContentTypePart()
-    } else {
-        type.toPascalContentTypePart() + subtype.toPascalContentTypePart()
-    }
-}
+private fun contentTypeIdentifierBase(ct: ContentType): String = ct.identifierName()
 
 private fun contentTypeMethodNameBase(ct: ContentType): String =
     contentTypeIdentifierBase(ct).replaceFirstChar { it.lowercase() }
 
 private fun ContentType.normalizedForComparison(): ContentType =
     ContentType.parse(toString().substringBefore(';').trim())
-
-private fun String.toPascalContentTypePart(): String =
-    replace('+', ' ')
-        .splitToWords()
-        .filter(String::isNotBlank)
-        .joinToString(separator = "") { word ->
-            word.lowercase().replaceFirstChar { char -> char.uppercase() }
-        }
-        .ifBlank { "Unnamed" }
-        .ensureValidLeadingCharacter()
-
-private fun String.ensureValidLeadingCharacter(): String =
-    when {
-        isBlank() -> "Unnamed"
-        first().isDigit() -> "_$this"
-        else -> this
-    }
 
 internal fun String.uniqueName(existingNames: Set<String>): String {
     if (this !in existingNames) return this

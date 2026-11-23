@@ -36,7 +36,9 @@ private suspend fun RequestBody.toBodies(
     segments: List<PathSegment>,
     method: HttpMethod,
 ): Route.Bodies? {
-    val typedBodies = content.entries.mapNotNull { [contentType, mediaType] ->
+    // Next to the body of another media type, a form names the types of a component as that component does.
+    val several = content.entries.count { [contentType, mediaType] -> mediaType.describesBody(contentType) } > 1
+    val modelled = content.entries.mapNotNull { [contentType, mediaType] ->
         val schema = mediaType.schema
         if (schema == null) {
             // Only `itemSchema` (OpenAPI 3.2): a stream of items, which request bodies do not model.
@@ -51,18 +53,22 @@ private suspend fun RequestBody.toBodies(
                 )
                 return@mapNotNull null
             }
-            return@mapNotNull Pair(declared, schemalessBody(segments, method, declared, mediaType))
+            return@mapNotNull ModelledBody(contentType, declared, schemalessBody(segments, method, declared, mediaType))
         }
         val declared = ContentType.parse(contentType)
+        val uses = ctx.requestBodyUseNames()
         val body = when {
             declared.isMultipartFormData() -> formDataToBody(segments, method, mediaType, schema)
             declared.match(ContentType.Application.FormUrlEncoded) ->
-                formUrlEncoded(path, segments, method, mediaType, schema)
+                formUrlEncoded(path, segments, method, mediaType, schema, several)
 
             else -> toBody(path, segments, method, declared, mediaType, schema)
         }
-        Pair(declared, body)
-    }.toMap()
+        ModelledBody(contentType, declared, body.body, body.type, ctx.requestBodyUseNames() - uses)
+    }
+    val typedBodies = modelled.associateBy { it.contentType }.values.toList()
+        .namedByMediaType(path, NamingContext.path(segments, method))
+        .associate { Pair(it.contentType, it.body) }
 
     if (typedBodies.isEmpty()) {
         if (!required) return null
@@ -78,6 +84,18 @@ private suspend fun RequestBody.toBodies(
         types = typedBodies,
         extensions = extensions
     )
+}
+
+/** Whether this entry of `content` under the key [contentType] is a request body: see [toBodies]. */
+private fun MediaType.describesBody(contentType: String): Boolean = when {
+    schema != null -> true
+    itemSchema != null -> false
+    else -> try {
+        ContentType.parse(contentType)
+        true
+    } catch (_: BadContentTypeFormatException) {
+        false
+    }
 }
 
 /**
@@ -113,7 +131,7 @@ private suspend fun RequestBody.formDataToBody(
     method: HttpMethod,
     mediaType: MediaType,
     schema: ReferenceOr<Schema>,
-): Route.Body {
+): TypedBody {
     val component = (schema as? ReferenceOr.Reference)?.let { scope.componentSchemaNameOrNull(it.ref) }
     val name = when {
         component != null -> NamingContext.reference(component, SchemaContext.Write)
@@ -128,7 +146,7 @@ private suspend fun RequestBody.formDataToBody(
 
         else -> with(scope) { ReferenceOr.value(resolvedSchema).toModel(name, SchemaContext.Write) }
     }
-    return with(scope) { when (val model = formModel) {
+    val body = with(scope) { when (val model = formModel) {
         is Model.Object -> {
             val params = model.properties.map { [baseName, prop] ->
                 val contentType = mediaType.encoding[baseName]?.contentType?.let(ContentType::parse)
@@ -139,6 +157,8 @@ private suspend fun RequestBody.formDataToBody(
 
         else -> Route.Body.Multipart.Ref(model, description, mediaType.extensions)
     } }
+    // A form is taken as arguments: the body itself is no type.
+    return TypedBody(body, type = null)
 }
 
 context(scope: Registry)
@@ -148,10 +168,17 @@ private suspend fun RequestBody.formUrlEncoded(
     method: HttpMethod,
     mediaType: MediaType,
     schema: ReferenceOr<Schema>,
-): Route.Body {
+    several: Boolean,
+): TypedBody {
     val name = NamingContext.path(segments, method).nest(NamingContext.RouteBody)
     val resolvedSchema = schema.resolveSchema()
-    val obj = with(scope) {
+    // Next to the body of another media type, a `$ref` to a component is that component: the fields have the types
+    // its properties declare (`Conversion.Protocol`), which the body of the other media type has too when it is the
+    // same `$ref`. Alone, the form declares the types of its fields itself, as it always did.
+    val component = (schema as? ReferenceOr.Reference)?.takeIf { several }
+        ?.takeIf { scope.componentSchemaNameOrNull(it.ref) != null }
+        ?.let { with(scope) { it.toModel(name, SchemaContext.Write) }.formModel() as? Model.Object }
+    val obj = component ?: with(scope) {
         requireNotNull(ReferenceOr.value(resolvedSchema).toModel(name, SchemaContext.Write) as? Model.Object) {
             "Form URL encoded body must be an object. $this"
         }
@@ -179,7 +206,8 @@ private suspend fun RequestBody.formUrlEncoded(
         }
     }
     val params = properties.map { [baseName, prop] -> Route.Body.Multipart.FormData(baseName, prop.model, null, prop.isRequired) }
-    return Route.Body.FormUrlEncoded(params, unsupportedFields, description, mediaType.extensions, styles)
+    val body = Route.Body.FormUrlEncoded(params, unsupportedFields, description, mediaType.extensions, styles)
+    return TypedBody(body, type = null)
 }
 
 context(scope: Registry)
@@ -190,7 +218,7 @@ private suspend fun RequestBody.toBody(
     declared: ContentType,
     mediaType: MediaType,
     schema: ReferenceOr<Schema>,
-): Route.Body {
+): TypedBody {
     val name = NamingContext.path(segments, method).nest(NamingContext.RouteBody)
     val resolvedSchema = schema.resolveSchema()
     val model = schema.toRequestBodyModel(name, SchemaContext.Write)
@@ -200,7 +228,7 @@ private suspend fun RequestBody.toBody(
         model is Model.Union &&
                 model.context.head is NamingContext.Path &&
                 model.dispatch is UnionDispatch.Structural
-    return if (isStructuralPathUnion && !hasExplicitDiscriminator) {
+    val body = if (isStructuralPathUnion && !hasExplicitDiscriminator) {
         Route.Body.OverloadedBody(
             contentType = contentType,
             type = model,
@@ -215,6 +243,7 @@ private suspend fun RequestBody.toBody(
             extensions = mediaType.extensions,
         )
     }
+    return TypedBody(body, model.takeIf { it.isNamed(name) })
 }
 
 context(ctx: Registry)
