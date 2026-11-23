@@ -30,7 +30,7 @@ internal fun ApiTree.rootClassName(config: RenderConfig): RootClassName {
  * case-insensitive file system.
  */
 private fun ApiTree.clash(candidate: String): String? {
-    val paths = children.uniqueNames(operations.keys).map { it.simpleName }
+    val paths = children.uniqueNames(operations.keys, topLevel = true).map { it.simpleName }
     paths.firstOrNull { it.equals(candidate, ignoreCase = true) }?.let { path ->
         return "a first path segment is generated as the class '$path', which would be the same file."
     }

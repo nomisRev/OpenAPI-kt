@@ -23,7 +23,7 @@ private const val ADVICE =
  *
  * 1. a property whose JSON name is a Kotlin identifier has that name as written (`id`, `caller_name`, `_version`);
  * 2. the first of the others keeps the camel case name (`callerName` for `caller-name`), when it is still free;
- * 3. a property that starts with `@` spells it `at` (`atId` for `@id`);
+ * 3. a property that starts with `@` or `$` spells it `at` or `dollar` (`atId` for `@id`, `dollarType` for `$type`);
  * 4. what is left is numbered in the order of the document (`xAxis2` for `x-axis` next to `xAxis`).
  *
  * A class without such properties is generated as it always was (`Control`), and each class with them is one warning.
@@ -70,9 +70,9 @@ val propertyNameCollisionsSpec by testSuite {
         )
     }
 
-    test("three properties of one Kotlin name: the identifier, the one spelled 'at' and a numbered one") {
+    test("three properties of one Kotlin name: the identifier, the one spelled 'at' and the one spelled 'dollar'") {
         assertEquals(
-            listOf("atType <- @type", "type", "type2 <- \${'\$'}type", "name"),
+            listOf("atType <- @type", "type", "dollarType <- \${'\$'}type", "name"),
             result().code("ThreeWay").properties("ThreeWay"),
         )
     }
@@ -153,7 +153,7 @@ val propertyNameCollisionsSpec by testSuite {
                 "Class Prefs: properties 'prefs/background' and 'prefs_background' have the Kotlin name " +
                     "'prefsBackground', so they are generated as 'prefsBackground' and 'prefs_background'. $ADVICE",
                 "Class ThreeWay: properties '@type', 'type' and '\$type' have the Kotlin name 'type', so they are " +
-                    "generated as 'atType', 'type' and 'type2'. $ADVICE",
+                    "generated as 'atType', 'type' and 'dollarType'. $ADVICE",
                 "Class Alert: properties '@id' and 'id' have the Kotlin name 'id', so they are generated as 'atId' " +
                     "and 'id'. $ADVICE",
                 "Class Caller: properties 'caller-type' and 'caller_type' have the Kotlin name 'callerType', so they " +

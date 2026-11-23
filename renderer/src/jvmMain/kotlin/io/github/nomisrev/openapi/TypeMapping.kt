@@ -80,7 +80,8 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
             if (nested.firstOrNull() is NamingContext.ResponseBody && NamingContext(root, nested.take(1)) in config.responseBodyClassNames) {
                 return requireNotNull(responseBodyClassName(config))
             }
-            val segmentNames = root.segments.flatMap(PathSegment::toSteps).map { it.segment.routeSegmentSimpleName() }
+            val segmentNames = root.segments.flatMap(PathSegment::toSteps)
+                .mapIndexed { index, step -> step.segment.routeSegmentSimpleName(topLevel = index == 0) }
             // The classes the nodes of this operation really have, when one of them is renamed among its siblings.
             val nodeNames = config.pathClassNames[root.segments.pathClassKey() to root.method.value]
                 ?.takeIf { it.size == segmentNames.size }
@@ -108,13 +109,16 @@ fun NamingContext.toClassName(config: RenderConfig): ClassName =
                     is NamingContext.UnionCase -> simpleNames.add(nestedContext.toSimpleName())
                 }
             }
-            className(config.apiPackage.toPackageName(), simpleNames)
+            // The classes of the path are referred to by the names they are declared with ([toPathClassName]).
+            val pathClassName = ClassName(config.apiPackage.toPackageName(), rootSegmentNames)
+            simpleNames.drop(rootSegmentNames.size).fold(pathClassName) { owner, name -> owner.nestedClass(sanitizeSimpleName(name)) }
         }
     }
 
 /**
  * The simple name of the type at [index] of the nested contexts: [toSimpleName], unless it is the inline type of a
- * property that has the Kotlin name of another property of its object ([RenderConfig.propertyTypeNames]).
+ * property that the properties of its object, or the class of that object, give another name
+ * ([RenderConfig.propertyTypeNames]).
  */
 internal fun NamingContext.simpleNameAt(index: Int, config: RenderConfig): String {
     val step = nested[index]
@@ -127,7 +131,7 @@ internal fun NamingContext.simpleNameAt(index: Int, config: RenderConfig): Strin
 
 internal fun NamingContext.Nested.toSimpleName(): String =
     when (this) {
-        is NamingContext.ObjectProperty -> name.toPascalCase()
+        is NamingContext.ObjectProperty -> propertyTypeName(name)
         is NamingContext.UnionCase -> value.toPascalCase()
         is NamingContext.DiscriminatedObjectCase -> discriminator.toPascalCase()
         NamingContext.AdditionalProperties -> "AdditionalProperties"

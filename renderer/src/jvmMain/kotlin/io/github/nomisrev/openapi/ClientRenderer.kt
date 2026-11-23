@@ -43,7 +43,7 @@ internal fun ApiTree.generateClientFiles(
     val rootClassName = ClassName(config.apiPackage, rootName)
 
     val childFiles = mutableListOf<FileSpec>()
-    for ([child, name] in children.zip(children.uniqueNames(operations.keys))) {
+    for ([child, name] in children.zip(children.uniqueNames(operations.keys, topLevel = true))) {
         val childSimpleName = name.simpleName
         val childClassName = ClassName(config.apiPackage, childSimpleName)
         val childTypeSpec = child.toTypeSpec(config, childClassName, emptyList())
@@ -143,7 +143,7 @@ private fun ApiTree.toRootTypeSpec(
         )
     }
 
-    for ([child, name] in children.zip(children.uniqueNames(operations.keys))) {
+    for ([child, name] in children.zip(children.uniqueNames(operations.keys, topLevel = true))) {
         val childClassName = ClassName(config.apiPackage, name.simpleName)
         child.segment.addConcreteNavigationMember(
             builder = builder,
@@ -187,7 +187,7 @@ private fun PathNode.toTypeSpec(
             ?.let(builder::addType)
     }
 
-    val namedChildren = children.zip(children.uniqueNames(operations.keys))
+    val namedChildren = children.zip(children.uniqueNames(operations.keys, topLevel = false))
     // A step with the name of an operation of this node (`/standards/get` next to `GET /standards`) and the operation
     // are one member: `get()` is the operation and `get.post()` is the step, as the paths read.
     val operationSteps = mutableMapOf<PathNode, TypeSpec>()

@@ -78,8 +78,9 @@ data class RenderConfig(
     /**
      * The simple names of the inline types of properties that are not named after the JSON name of their property,
      * by the context of the object and that JSON name: two properties of one object with one Kotlin name (`caller-type`
-     * and `caller_type`) would declare two types of one name ([propertyNames]). [generateModels] and [generateClient]
-     * fill it when it is `null`; it is empty for almost every document.
+     * and `caller_type`) would declare two types of one name, and the type of a property that starts with a digit
+     * would have the name of the property ([nestedTypeNames]). [generateModels] and [generateClient] fill it when it
+     * is `null`; it is empty for almost every document.
      */
     val propertyTypeNames: Map<NamingContext, Map<String, String>>? = null,
 )
@@ -94,12 +95,12 @@ enum class KmpTarget {
  * them), its named models and its path classes. Each is filled once.
  */
 internal fun RenderConfig.withResolvedNames(tree: ApiTree): RenderConfig =
-    withPropertyTypeNames(tree).withModelClassNames(tree.models).withOptionalTypeName(tree).withNamedModels(tree.models)
+    withModelClassNames(tree.models).withPropertyTypeNames(tree).withOptionalTypeName(tree).withNamedModels(tree.models)
         .withRequestBodyModels().withPathClassNames(tree)
         .withResponseBodyClassNames(tree).withCheckedModels(tree)
 
 internal fun RenderConfig.withPropertyTypeNames(tree: ApiTree): RenderConfig =
-    if (propertyTypeNames != null) this else copy(propertyTypeNames = tree.objects().propertyTypeNames())
+    if (propertyTypeNames != null) this else copy(propertyTypeNames = tree.objects().propertyTypeNames(this))
 
 internal fun RenderConfig.withCheckedModels(tree: ApiTree): RenderConfig =
     if (checkedModels.isNotEmpty()) this
@@ -142,7 +143,7 @@ internal fun RenderConfig.withPathClassNames(tree: ApiTree): RenderConfig =
     else copy(
         pathClassNames = buildMap {
             fun visit(nodes: List<PathNode>, operations: Set<HttpMethod>, parents: List<String>) {
-                nodes.zip(nodes.uniqueNames(operations)).forEach { [node, name] ->
+                nodes.zip(nodes.uniqueNames(operations, topLevel = parents.isEmpty())).forEach { [node, name] ->
                     val classes = parents + name.simpleName
                     node.operations.forEach { [method, route] -> put(route.segments.pathClassKey() to method.value, classes) }
                     visit(node.children, node.operations.keys, classes)

@@ -425,7 +425,8 @@ private fun buildFlattenedBodyOverload(
             "%L = %L",
             propertyNames[propertyName],
             flattenedBodyValueExpression(
-                unionSimpleName = propertyNames.typeName(propertyName) ?: propertyName.toPascalCase(),
+                unionSimpleName = context.bodyModel.context.nest(NamingContext.ObjectProperty(propertyName))
+                    .let { it.simpleNameAt(it.nested.lastIndex, context.config) },
                 selectedCase = selectedCase,
                 paramName = paramName,
                 methodClassName = context.methodClassName,

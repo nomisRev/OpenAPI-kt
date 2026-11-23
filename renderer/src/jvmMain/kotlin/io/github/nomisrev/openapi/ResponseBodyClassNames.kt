@@ -79,7 +79,7 @@ internal fun ApiTree.forEachOperation(
 ) {
     val packageName = config.apiPackage.toPackageName()
     fun visit(nodes: List<PathNode>, operations: Set<HttpMethod>, parent: ClassName?) {
-        nodes.zip(nodes.uniqueNames(operations)).forEach { [node, name] ->
+        nodes.zip(nodes.uniqueNames(operations, topLevel = parent == null)).forEach { [node, name] ->
             val className = parent?.nestedClass(name.simpleName) ?: ClassName(packageName, name.simpleName)
             node.operations.forEach { [method, route] -> visit(method, route) { className } }
             visit(node.children, node.operations.keys, className)

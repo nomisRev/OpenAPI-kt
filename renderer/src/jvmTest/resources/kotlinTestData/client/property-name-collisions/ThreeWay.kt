@@ -17,7 +17,7 @@ public data class ThreeWay(
   public val type: String? = null,
   @SerialName("${'$'}type")
   @EncodeDefault(EncodeDefault.Mode.NEVER)
-  public val type2: String? = null,
+  public val dollarType: String? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val name: String? = null,
 )

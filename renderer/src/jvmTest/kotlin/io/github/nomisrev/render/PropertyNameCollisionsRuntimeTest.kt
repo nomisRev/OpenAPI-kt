@@ -82,7 +82,7 @@ class PropertyNameCollisionsRuntimeTest {
         roundTrip<ThreeWay>("""{"@type":"a","type":"b","${'$'}type":"c","name":"d"}""") {
             assertEquals("a", it.atType)
             assertEquals("b", it.type)
-            assertEquals("c", it.type2)
+            assertEquals("c", it.dollarType)
             assertEquals("d", it.name)
         }
     }

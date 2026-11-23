@@ -66,7 +66,7 @@ internal fun ApiTree.chooseOptionalTypeName(config: RenderConfig): String {
             (model as? Model.ContextHolder)?.context?.toClassName(config)?.let { add(it.topLevelClassName().simpleName.lowercase()) }
         }
         add(rootClassName(config).simpleName.lowercase())
-        children.zip(children.uniqueNames(operations.keys)).forEach { [_, childName] -> add(childName.simpleName.lowercase()) }
+        children.zip(children.uniqueNames(operations.keys, topLevel = true)).forEach { [_, childName] -> add(childName.simpleName.lowercase()) }
     }
     return generateSequence(0) { it + 1 }
         .map { if (it == 0) DefaultOptionalTypeName else "${DefaultOptionalTypeName}Property${if (it == 1) "" else it}" }

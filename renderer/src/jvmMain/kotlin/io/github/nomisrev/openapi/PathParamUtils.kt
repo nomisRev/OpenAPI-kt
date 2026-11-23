@@ -4,9 +4,26 @@ import io.ktor.http.HttpMethod
 
 /**
  * Simple name for the child interface/class for this [PathNode].
- * Parameter nodes get a "Path" postfix; literal nodes use the raw PascalCase name.
+ * Parameter nodes get a "Path" postfix; literal nodes use the raw PascalCase name ([routeSegmentWords]), as the name
+ * of a class of the client package when the node is the first step of a path ([topLevel], [toPathClassName]).
  */
-internal fun PathSegment.routeSegmentSimpleName(): String = when (this) {
+internal fun PathSegment.routeSegmentSimpleName(topLevel: Boolean): String = routeSegmentWords().toPathClassName(topLevel)
+
+/**
+ * This name as the name of the class of a path node. The declaration of the class ([uniqueNames]) and every reference
+ * to a type under it (`NamingContext.toClassName`) have the name from here, so that they are one name.
+ *
+ * The words of the segment `2010-04-01` start with a digit. As the first step of a path ([topLevel]) its class is a
+ * class of the client package, `_20100401`: the name its member in the client always had (`api._20100401`), and no
+ * name that needs back-ticks. Below another step the class is nested in the class of its parent, which has that
+ * member, and a class cannot have a member and a nested class of one name: there the class keeps the words,
+ * `` `20100401` ``, as it always did. Any other name is as it is.
+ */
+internal fun String.toPathClassName(topLevel: Boolean): String =
+    if (topLevel && firstOrNull()?.isDigit() == true) "_$this" else this
+
+/** The words of this segment in PascalCase, which start with a digit when the segment does: [routeSegmentSimpleName]. */
+private fun PathSegment.routeSegmentWords(): String = when (this) {
     is PathSegment.Parameter -> name.toPascalCase() + "Path"
     is PathSegment.OverloadedParameter -> name.toPascalCase() + "Path"
     is PathSegment.FixedValue -> wireValue.pathNameSource().toPascalCase()
@@ -142,9 +159,13 @@ private fun PathNode.separatorWord(): String? {
  * suffixed with the first number from 2 that is free, on both its class and member: `/secret-scanning` is
  * `secretScanning: SecretScanning` and `/secret_scanning` is `secretScanning2: SecretScanning2`. Every node that does
  * not collide keeps its name, so adding a colliding path to a spec renames only that path.
+ *
+ * [topLevel] is whether these nodes are the first steps of their paths, whose classes are not nested in another
+ * ([toPathClassName]).
  */
-internal fun List<PathNode>.uniqueNames(operations: Set<HttpMethod>): List<PathNodeName> {
-    val plain = map { node -> node.segment.routeSegmentSimpleName() to node.segment.navigationMemberName() }
+internal fun List<PathNode>.uniqueNames(operations: Set<HttpMethod>, topLevel: Boolean): List<PathNodeName> {
+    // The words of each segment: a name is made the name of a class ([toPathClassName]) when it is complete.
+    val plain = map { node -> node.segment.routeSegmentWords() to node.segment.navigationMemberName() }
     // The operations of the parent are members of its class too: `patch` for `PATCH`, with the class `Patch`.
     val operationMembers = operations.mapTo(mutableSetOf()) { it.value.lowercase() }
     fun collides(index: Int): Boolean = plain[index].second.unescapeBackticks().lowercase() in operationMembers ||
@@ -178,7 +199,7 @@ internal fun List<PathNode>.uniqueNames(operations: Set<HttpMethod>): List<PathN
         val memberTaken = !seenMembers.add(member) && typeWord == null
         val collides = !seenClasses.add(simpleName.lowercase()) or memberTaken
         if (!collides) {
-            return@mapIndexed PathNodeName(simpleName, memberName, suffix = null, separator = separator, typeWord = typeWord)
+            return@mapIndexed PathNodeName(simpleName.toPathClassName(topLevel), memberName, suffix = null, separator = separator, typeWord = typeWord)
         }
         val suffix = generateSequence(2) { it + 1 }.first { n ->
             "$simpleName$n".lowercase() !in takenClasses && "$member$n" !in takenMembers
@@ -188,6 +209,6 @@ internal fun List<PathNode>.uniqueNames(operations: Set<HttpMethod>): List<PathN
         val suffixed = "$member$suffix"
         // A literal's property is escaped as [toParamName] escapes it, a parameter's function name is left to KotlinPoet.
         val escaped = if (memberName.startsWith("`") && !suffixed.isValidParamName()) "`$suffixed`" else suffixed
-        PathNodeName("$simpleName$suffix", escaped, suffix, separator, typeWord)
+        PathNodeName("$simpleName$suffix".toPathClassName(topLevel), escaped, suffix, separator, typeWord)
     }
 }

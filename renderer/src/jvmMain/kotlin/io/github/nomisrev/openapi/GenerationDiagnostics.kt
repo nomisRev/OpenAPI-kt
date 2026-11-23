@@ -235,7 +235,7 @@ private fun List<PathNode>.renamedPathDiagnostics(
     parentPath: String,
     operations: Set<HttpMethod>,
 ): List<GenerationDiagnostic> =
-    zip(uniqueNames(operations)).flatMap { [node, name] ->
+    zip(uniqueNames(operations, topLevel = parentPath.isEmpty())).flatMap { [node, name] ->
         val path = "$parentPath${node.joinedBy}${node.segment.templateText()}${node.trailing}"
         val generatedAs = "Path '$path' is generated as '${name.memberName.unescapeBackticks()}' (class ${name.simpleName})"
         val reason = when {
