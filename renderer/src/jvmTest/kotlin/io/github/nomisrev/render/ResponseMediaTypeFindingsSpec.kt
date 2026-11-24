@@ -1,0 +1,63 @@
+package io.github.nomisrev.render
+
+import de.infix.testBalloon.framework.core.testSuite
+import io.github.nomisrev.openapi.GenerationResult
+import io.github.nomisrev.openapi.KmpTarget
+import io.github.nomisrev.openapi.RenderConfig
+import io.github.nomisrev.openapi.parser.OpenAPI
+import io.github.nomisrev.openapi.render
+import io.github.nomisrev.openapi.renderWithDiagnostics
+import io.github.nomisrev.openapi.toApiTree
+import kotlin.test.assertEquals
+
+/**
+ * Findings in the methods of an operation with several response media types
+ * (`issues/response-media-type-methods.md`). `ResponseMediaTypeFindingsRuntimeTest` reads a response of each.
+ *
+ * - `/json-then-any`: `application/json` with a component next to the range of every media type with bytes, in that
+ *   order: `any()` returns the bytes the range declares, not the model of the media type that is written first.
+ */
+val responseMediaTypeFindingsSpec by testSuite {
+    renderSpec(responseMediaTypeFindingsDocument, "client/response-media-type-findings") { apiTree, config ->
+        apiTree.render(config)
+    }
+
+    suspend fun result(): GenerationResult = OpenAPI.fromJson(responseMediaTypeFindingsDocument).toApiTree().renderWithDiagnostics(
+        RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM)),
+    )
+
+    suspend fun generated(): List<String> = result().files.map { it.toString() }
+
+    /** The file of the operation class of [path], which is the only class of its file. */
+    fun List<String>.fileOf(path: String): String = single { "public class $path internal constructor" in it }
+
+    /** The functions of the operation class of [path], with their return type: `fun json(): Pet`. */
+    fun List<String>.functionsOf(path: String): List<String> =
+        Regex("""public suspend ((?:operator )?fun \w+\([^)]*\)(?:: [\w.<>?]+)?)""").findAll(fileOf(path))
+            .map { match -> match.groupValues[1].lines().joinToString(" ") { it.trim() } }.toList()
+
+    test("the range of every media type after JSON returns the bytes it declares") {
+        assertEquals(listOf("fun json(): Pet", "fun any(): ByteArray"), generated().functionsOf("JsonThenAny"))
+    }
+}
+
+private val jsonThenAny = """
+    "/json-then-any": { "get": { "responses": { "200": { "description": "ok", "content": {
+      "application/json": { "schema": { "${'$'}ref": "#/components/schemas/Pet" } },
+      "*/*": { "schema": { "type": "string", "format": "binary" } } } } } } }
+"""
+
+private val responseMediaTypeFindingsPaths = listOf(
+    jsonThenAny,
+)
+
+internal val responseMediaTypeFindingsDocument = """
+    {
+      "openapi": "3.0.3",
+      "info": { "title": "Api", "version": "1" },
+      "paths": { ${responseMediaTypeFindingsPaths.joinToString(",")} },
+      "components": { "schemas": {
+        "Pet": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }
+      } }
+    }
+"""

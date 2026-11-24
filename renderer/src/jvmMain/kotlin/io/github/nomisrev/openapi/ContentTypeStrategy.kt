@@ -5,6 +5,7 @@ import io.github.nomisrev.openapi.parser.StatusCodeOrRange
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.Route.Bodies
 import io.github.nomisrev.openapi.routes.identifierName
+import io.github.nomisrev.openapi.routes.isWildcard
 import io.github.nomisrev.openapi.routes.requestMediaTypeNames
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -160,12 +161,17 @@ internal fun Route.ReturnType.preferredContentType(): ContentType? {
     return types.keys.firstOrNull { it.match(ContentType.Application.Json) } ?: types.keys.first()
 }
 
+/**
+ * The model this response declares for [contentType], one of the media types the operation accepts: the model of that
+ * media type ([modelForMediaType]), or else of the first media type range the response declares that admits it (a
+ * response that declares the range of every media type answers a request that accepts JSON). A media type the
+ * response declares is never the answer for a range that is accepted: `application/json` is not what the response
+ * declares for the range of every media type, wherever the two stand in the document.
+ */
 internal fun Route.ReturnType.modelForContentType(contentType: ContentType): Model? {
+    modelForMediaType(contentType)?.let { return it }
     val mediaType = contentType.withoutParameters()
-    return types.entries.firstOrNull { [key, _] ->
-        val declared = key.withoutParameters()
-        declared.match(mediaType) || mediaType.match(declared)
-    }?.value
+    return types.entries.firstOrNull { [key, _] -> key.isWildcard() && mediaType.match(key.withoutParameters()) }?.value
 }
 
 /**
