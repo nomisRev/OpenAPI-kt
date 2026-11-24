@@ -66,6 +66,7 @@ internal fun ApiTree.generationDiagnostics(config: RenderConfig): List<Generatio
         rendered.renamedServerDiagnostics() + rendered.serverVariableDefaultDiagnostics() + rendered.rootClassNameDiagnostics(config) + rendered.propertyOverrideDiagnostics() +
         rendered.typedWarningDiagnostics() +
         rendered.responseMediaTypeMethodDiagnostics() +
+        rendered.requestMediaTypeMethodDiagnostics() +
         rendered.renamedEnumEntryDiagnostics(renderedConfig) +
         rendered.renumberedUnionCaseDiagnostics(renderedConfig) +
         rendered.objects().propertyNameCollisionDiagnostics(renderedConfig)
@@ -352,6 +353,32 @@ private fun Route.responseMediaTypeMethodRenames(): List<String> {
         val first = strategy.methods.first { it.name == name }
         "${this.method.value} $path: the response media types ${first.contentType} and ${method.contentType} would both be " +
             "the method '$name', so ${method.contentType} is '${method.name}'."
+    }
+}
+
+/**
+ * A warning for each method of a request media type that is numbered ([Route.requestMediaTypeMethodRenames]), as for
+ * the methods of response media types ([responseMediaTypeMethodDiagnostics]).
+ */
+private fun ApiTree.requestMediaTypeMethodDiagnostics(): List<GenerationDiagnostic> =
+    (operations.values.flatMap(Route::requestMediaTypeMethodRenames) + children.flatMap(PathNode::requestMediaTypeMethodRenames))
+        .distinct().map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it) }
+
+private fun PathNode.requestMediaTypeMethodRenames(): List<String> =
+    operations.values.flatMap(Route::requestMediaTypeMethodRenames) + children.flatMap(PathNode::requestMediaTypeMethodRenames)
+
+/**
+ * Why a method of a request media type of this operation is numbered ([mediaTypeMethods]): another request media
+ * type of the operation has its name (`form`, `form2`). An operation with one request media type has no such method.
+ */
+private fun Route.requestMediaTypeMethodRenames(): List<String> {
+    val methods = body?.mediaTypeMethods().orEmpty().takeIf { it.size > 1 } ?: return emptyList()
+    return methods.mapNotNull { [variant, method] ->
+        val name = requestMediaTypeNames(listOf(variant.contentType)).single()
+        if (method == name) return@mapNotNull null
+        val first = methods.first { it.second == name }.first
+        "${this.method.value} $path: the request media types ${first.contentType} and ${variant.contentType} would both be " +
+            "the method '$name', so ${variant.contentType} is '$method'."
     }
 }
 

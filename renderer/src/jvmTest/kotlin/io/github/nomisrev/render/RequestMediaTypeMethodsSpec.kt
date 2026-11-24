@@ -84,6 +84,29 @@ val requestMediaTypeMethodsSpec by testSuite {
         assertEquals(listOf("fun form(name: String)", "fun form2(name: String)"), files.functionsOf("FormCharsets"))
     }
 
+    test("two request media types with one name are numbered, with a warning") {
+        val messages = OpenAPI.fromJson(requestMediaTypeMethodsDocument).toApiTree().generateClientWithDiagnostics(
+            RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM)),
+        ).diagnostics.map { it.message }
+        assertEquals(
+            listOf(
+                "POST /form-charsets: the request media types application/x-www-form-urlencoded and " +
+                    "application/x-www-form-urlencoded; charset=utf-8 would both be the method 'form', so " +
+                    "application/x-www-form-urlencoded; charset=utf-8 is 'form2'.",
+            ),
+            messages.filter { "/form-charsets" in it },
+        )
+        assertEquals(
+            listOf(
+                "POST /multipart-range: the request media types multipart/form-data and multipart/* would both be the " +
+                    "method 'multipart', so multipart/* is 'multipart2'.",
+            ),
+            messages.filter { "/multipart-range" in it },
+        )
+        // A name that is not numbered is no warning.
+        assertEquals(emptyList(), messages.filter { "/json-or-xml" in it })
+    }
+
     test("a oneOf body under one of several media types is an overload per case of the method of its media type") {
         assertEquals(
             listOf("fun json(body: Query)", "fun json(body: InfluxQlQuery)", "fun textPlain(body: String)"),
