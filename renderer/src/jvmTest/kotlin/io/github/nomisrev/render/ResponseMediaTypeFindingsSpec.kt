@@ -9,6 +9,7 @@ import io.github.nomisrev.openapi.render
 import io.github.nomisrev.openapi.renderWithDiagnostics
 import io.github.nomisrev.openapi.toApiTree
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Findings in the methods of an operation with several response media types
@@ -16,6 +17,8 @@ import kotlin.test.assertEquals
  *
  * - `/json-then-any`: `application/json` with a component next to the range of every media type with bytes, in that
  *   order: `any()` returns the bytes the range declares, not the model of the media type that is written first.
+ * - `/not-found`: a `404` with an inline object under two media types, next to one success media type: the case
+ *   `NotFound` holds the body, and is built from it; the case itself has no serializer to be read with.
  */
 val responseMediaTypeFindingsSpec by testSuite {
     renderSpec(responseMediaTypeFindingsDocument, "client/response-media-type-findings") { apiTree, config ->
@@ -39,6 +42,12 @@ val responseMediaTypeFindingsSpec by testSuite {
     test("the range of every media type after JSON returns the bytes it declares") {
         assertEquals(listOf("fun json(): Pet", "fun any(): ByteArray"), generated().functionsOf("JsonThenAny"))
     }
+
+    test("the case of a status with two media types is built from the body it holds") {
+        val file = generated().fileOf("NotFound")
+        assertTrue("public data class NotFound(" in file, file)
+        assertTrue("404 -> Response.NotFound(response.body())" in file, file)
+    }
 }
 
 private val jsonThenAny = """
@@ -47,8 +56,19 @@ private val jsonThenAny = """
       "*/*": { "schema": { "type": "string", "format": "binary" } } } } } } }
 """
 
+private val notFound = """
+    "/not-found": { "get": { "responses": {
+      "200": { "description": "ok", "content": {
+        "application/json": { "schema": { "${'$'}ref": "#/components/schemas/Pet" } } } },
+      "404": { "description": "no", "content": {
+        "application/json": { "schema": { "type": "object", "properties": { "message": { "type": "string" } } } },
+        "application/problem+json": { "schema": { "type": "object", "properties": {
+          "message": { "type": "string" } } } } } } } } }
+"""
+
 private val responseMediaTypeFindingsPaths = listOf(
     jsonThenAny,
+    notFound,
 )
 
 internal val responseMediaTypeFindingsDocument = """

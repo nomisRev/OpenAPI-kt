@@ -19,7 +19,7 @@ public class Problems internal constructor(
       val response = __client.get("problems")
       return when (response.status.value) {
         204 -> Response.NoContent
-        404 -> response.body<Response.NotFound>()
+        404 -> Response.NotFound(response.body())
         else -> throw ResponseException(response, "")
       }
     }

@@ -1,6 +1,7 @@
 package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.response.media.type.findings.Api
+import io.github.nomisrev.render.test.client.response.media.type.findings.NotFound
 import io.github.nomisrev.render.test.client.response.media.type.findings.Pet
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -39,5 +40,16 @@ class ResponseMediaTypeFindingsRuntimeTest {
 
         assertEquals(Pet("Rex"), api("application/json", """{"name":"Rex"}""").jsonThenAny.get.json())
         assertEquals(listOf("application/json"), accept())
+    }
+
+    @Test
+    fun theCaseOfAStatusWithTwoMediaTypesHoldsTheBodyOfEither(): Unit = runBlocking {
+        for (contentType in listOf("application/json", "application/problem+json")) {
+            assertEquals(
+                NotFound.Get.Response.NotFound(NotFound.Get.Response.NotFoundBody("gone")),
+                api(contentType, """{"message":"gone"}""", HttpStatusCode.NotFound).notFound.get(),
+            )
+        }
+        assertEquals(NotFound.Get.Response.Ok(Pet("Rex")), api("application/json", """{"name":"Rex"}""").notFound.get())
     }
 }

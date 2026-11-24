@@ -575,7 +575,13 @@ private fun Route.addSealedResponseStatusCases(code: CodeBlock.Builder, methodCl
         code.addStatement(
             "%L -> %L",
             statusCode.value,
-            buildResponseCaseExpression(caseClassName, model, returnTypeEntry.preferredContentType()),
+            buildResponseCaseExpression(
+                caseClassName,
+                model,
+                returnTypeEntry.preferredContentType(),
+                // As the case is declared ([buildSealedResponseCaseTypeSpec]): with several media types it holds the body.
+                caseIsBody = model?.isInlineResponseCase() == true && returnTypeEntry.types.size == 1,
+            ),
         )
     }
 }
@@ -857,14 +863,19 @@ private fun Route.addMultiContentTypeSealedResponseDefaultCase(
     }
 }
 
+/**
+ * The case [caseClassName] of a response with the body [model]: read as the body when the case is the body itself
+ * ([caseIsBody], see [isInlineResponseCase]), and built from the body it holds otherwise.
+ */
 private fun buildResponseCaseExpression(
     caseClassName: ClassName,
     model: Model?,
     contentType: ContentType?,
+    caseIsBody: Boolean = model?.isInlineResponseCase() == true,
 ): CodeBlock =
     when {
         model == null || model is Model.Primitive.Unit -> CodeBlock.of("%T", caseClassName)
-        model.isInlineResponseCase() ->
+        caseIsBody ->
             CodeBlock.of("response.%M<%T>()", BodyMember, caseClassName)
 
         else -> CodeBlock.of("%T(%L)", caseClassName, responseBody(model, contentType))
