@@ -379,9 +379,10 @@ preferences, in the memory of the assistant.
   default names its enum in the class that declares it; anchore.io, art19.com, shutterstock.com and
   twitter.com:current compile. Its second finding (a scalar `default` on an array is a list of one entry, without a
   warning) is decided and built in `cf018e02`: the reading stays and a warning is added.
+- Proved and fixed on 2026-11-24, [response-media-type-methods](response-media-type-methods.md):
+  - `b01fc5f3`: a response `*/*` after `application/json` returned the JSON model from `any()`, not the bytes it
+    declares.
 - Seen on 2026-11-23 and not reduced or proved; each needs a failing test first:
-  - a response `*/*` next to `application/json` returns the JSON model, not bytes (`modelForContentType` matches
-    `*/*` against the first entry);
   - a `404` with two media types is read as `response.body<Response.NotFound>()`, the wrapper without a serializer;
   - two response media types with one method name are not numbered (request names are);
   - a response media type named `application/hash-code` or `application/to-string` gives a method that hides a member
