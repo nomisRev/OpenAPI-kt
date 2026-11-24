@@ -100,46 +100,62 @@ internal suspend fun ContentType.schemalessModelOrNull(name: NamingContext, cont
 /**
  * The name of this media type as an identifier, parameters aside: its subtype for an `application` media type
  * (`Json`, `Xml`, `VndFlux`), and its type before its subtype for any other (`TextPlain`, `ImagePng`).
+ *
+ * A media type range ([isWildcard]) is named after its type, `Image` for any `image` subtype and `Application` for
+ * any `application` subtype, and the range of every media type is `Any`: a `*` is no word of a name.
  */
 fun ContentType.identifierName(): String {
     val normalized = toString().substringBefore(';').trim().lowercase()
-    val slashIndex = normalized.indexOf('/')
-    if (slashIndex < 0) return normalized.toIdentifierPart()
-
-    val type = normalized.substring(0, slashIndex)
-    val subtype = normalized.substring(slashIndex + 1)
-    return if (type == "application") subtype.toIdentifierPart() else type.toIdentifierPart() + subtype.toIdentifierPart()
+    val type = normalized.substringBefore('/')
+    val typeName = type.toIdentifierPart()
+    val subtypeName = normalized.substringAfter('/', "").toIdentifierPart()
+    return when {
+        subtypeName.isEmpty() -> typeName.ifEmpty { "Any" }
+        typeName.isEmpty() -> "Any$subtypeName"
+        type == "application" -> subtypeName
+        else -> typeName + subtypeName
+    }
 }
 
+/** The words of this part of a media type as one identifier, which is empty for `*`: it has no word. */
 private fun String.toIdentifierPart(): String =
     replace('+', ' ')
         .splitToWords()
         .filter(String::isNotBlank)
         .joinToString(separator = "") { word -> word.lowercase().replaceFirstChar { char -> char.uppercase() } }
-        .ifBlank { "Unnamed" }
-        .let { if (it.first().isDigit()) "_$it" else it }
+        .let { if (it.firstOrNull()?.isDigit() == true) "_$it" else it }
 
 /**
  * The names of the request bodies of [mediaTypes], the request media types of one operation in the order of the
  * document: the name of each media type ([identifierName]) without its capital, `json`, `xml`, `textPlain`,
  * `octetStream`, `vndFlux`, with `form` for `application/x-www-form-urlencoded` and `multipart` for
- * `multipart/form-data`. Media types with one name, such as one media type with and without a `charset` parameter,
- * are numbered from 2 in the order of the document (`form`, `form2`).
+ * `multipart/form-data`. A media type range is named after its type, `image`, `video`, `application`, and the range
+ * of every media type is `any`.
+ *
+ * Media types with one name, such as one media type with and without a `charset` parameter, are numbered from 2 in
+ * the order of the document (`form`, `form2`). A media type is named before a range is, wherever the two are in the
+ * document: `multipart/form-data` is `multipart` next to the range of every `multipart` subtype, which is
+ * `multipart2`.
  *
  * A client names the method that sends each body by it, and an inline type that only the body of one of several
  * media types has is named after it ([NamingContext.MediaTypeBody]).
  */
 fun requestMediaTypeNames(mediaTypes: List<ContentType>): List<String> {
-    val names = mutableSetOf<String>()
-    return mediaTypes.map { mediaType ->
-        val base = when ("${mediaType.contentType}/${mediaType.contentSubtype}".lowercase()) {
-            "application/x-www-form-urlencoded" -> "form"
-            "multipart/form-data" -> "multipart"
-            else -> mediaType.identifierName().replaceFirstChar { it.lowercase() }
+    val taken = mutableSetOf<String>()
+    val names = arrayOfNulls<String>(mediaTypes.size)
+    for (ranges in listOf(false, true)) {
+        mediaTypes.forEachIndexed { position, mediaType ->
+            if (mediaType.isWildcard() != ranges) return@forEachIndexed
+            val base = when ("${mediaType.contentType}/${mediaType.contentSubtype}".lowercase()) {
+                "application/x-www-form-urlencoded" -> "form"
+                "multipart/form-data" -> "multipart"
+                else -> mediaType.identifierName().replaceFirstChar { it.lowercase() }
+            }
+            var name = base
+            var index = 2
+            while (!taken.add(name)) name = "$base${index++}"
+            names[position] = name
         }
-        var name = base
-        var index = 2
-        while (!names.add(name)) name = "$base${index++}"
-        name
     }
+    return names.map(::requireNotNull)
 }

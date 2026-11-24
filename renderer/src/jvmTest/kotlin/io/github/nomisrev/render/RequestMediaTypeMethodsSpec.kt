@@ -34,6 +34,12 @@ import kotlin.test.assertFalse
  *   then the request's, `jsonXml`, `jsonForm`, `jsonMultipart`, `xmlXml`, `xmlForm`, `xmlMultipart`.
  * - `/form-charsets`: a form with and without `charset=utf-8`: `form(name)` and `form2(name)`, numbered in the order
  *   of the document, each sending the `Content-Type` it is declared under.
+ * - `/image-or-video`, `/any-or-json`, `/application-or-text`: a media type range is named after its type, `image`,
+ *   `video`, `application`, and the range of every media type is `any`.
+ * - `/multipart-range`: the range of every `multipart` subtype before `multipart/form-data`, which keeps `multipart`:
+ *   the range is numbered, `multipart2`.
+ * - `/ranged-response`: the response media type ranges of every `image` subtype and of every media type, with a
+ *   JSON body or a form: `imageJson`, `imageForm`, `anyJson`, `anyForm`.
  * - `/single`: one media type: `invoke(body: Pet)`.
  */
 val requestMediaTypeMethodsSpec by testSuite {
@@ -117,6 +123,34 @@ val requestMediaTypeMethodsSpec by testSuite {
             ),
             generated().functionsOf("Negotiated"),
         )
+    }
+
+    test("a media type range is named after its type, and the range of every media type is any") {
+        val files = generated()
+        assertEquals(
+            listOf("fun image(body: ByteArray, contentType: ContentType)", "fun video(body: ByteArray, contentType: ContentType)"),
+            files.functionsOf("ImageOrVideo"),
+        )
+        assertEquals(listOf("fun any(body: ByteArray)", "fun json(body: Pet)"), files.functionsOf("AnyOrJson"))
+        assertEquals(listOf("fun application(body: String)", "fun textPlain(body: String)"), files.functionsOf("ApplicationOrText"))
+    }
+
+    test("multipart/form-data keeps its name next to the range of every multipart subtype, which is numbered") {
+        assertEquals(
+            listOf("fun multipart2(body: ByteArray)", "fun multipart(name: String)"),
+            generated().functionsOf("MultipartRange"),
+        )
+    }
+
+    test("the method of a response media type range is followed by the name of the request media type") {
+        assertEquals(
+            listOf("imageJson", "imageForm", "anyJson", "anyForm"),
+            generated().functionsOf("RangedResponse").map { it.removePrefix("fun ").substringBefore("(") },
+        )
+    }
+
+    test("no generated identifier is named unnamed") {
+        generated().forEach { file -> assertFalse("unnamed" in file.lowercase(), "unnamed is generated:\n$file") }
     }
 
     test("an operation with one request media type is invoke") {
@@ -225,6 +259,40 @@ private val requestMediaTypeMethodsDocument = """
             "application/x-www-form-urlencoded; charset=utf-8": { "schema": { "type": "object", "required": ["name"],
               "properties": { "name": { "type": "string" } } } } } },
           "responses": { "204": { "description": "ok" } }
+        } },
+        "/image-or-video": { "post": {
+          "requestBody": { "required": true, "content": {
+            "image/*": { "schema": { "type": "string", "format": "binary" } },
+            "video/*": { "schema": { "type": "string", "format": "binary" } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/any-or-json": { "post": {
+          "requestBody": { "required": true, "content": {
+            "*/*": { "schema": { "type": "string", "format": "binary" } },
+            "application/json": { "schema": { "${'$'}ref": "#/components/schemas/Pet" } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/application-or-text": { "post": {
+          "requestBody": { "required": true, "content": {
+            "application/*": { "schema": { "type": "string" } },
+            "text/plain": { "schema": { "type": "string" } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/multipart-range": { "post": {
+          "requestBody": { "required": true, "content": {
+            "multipart/*": { "schema": { "type": "string", "format": "binary" } },
+            "multipart/form-data": { "schema": { "type": "object", "required": ["name"], "properties": {
+              "name": { "type": "string" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/ranged-response": { "post": {
+          "requestBody": { "required": true, "content": {
+            "application/json": { "schema": { "${'$'}ref": "#/components/schemas/Pet" } },
+            "application/x-www-form-urlencoded": { "schema": { "type": "object", "required": ["name"], "properties": {
+              "name": { "type": "string" } } } } } },
+          "responses": { "200": { "description": "ok", "content": {
+            "image/*": { "schema": { "type": "string", "format": "binary" } },
+            "*/*": { "schema": { "type": "string", "format": "binary" } } } } }
         } },
         "/single": { "post": {
           "requestBody": { "required": true, "content": {

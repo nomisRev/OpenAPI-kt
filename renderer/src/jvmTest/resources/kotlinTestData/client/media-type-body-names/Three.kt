@@ -21,7 +21,7 @@ public class Three internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun json(body: JsonXmlBody) {
+    public suspend fun json(body: Body) {
       val response = __client.post("three") {
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -29,7 +29,7 @@ public class Three internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun xml(body: JsonXmlBody) {
+    public suspend fun xml(body: Body) {
       val response = __client.post("three") {
         contentType(ContentType.Application.Xml)
         setBody(body)
@@ -47,7 +47,7 @@ public class Three internal constructor(
 
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
-    public data class JsonXmlBody(
+    public data class Body(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val a: String? = null,
     )

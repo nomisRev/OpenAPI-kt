@@ -16,7 +16,7 @@ public class Media internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun imageUnnamed(body: ByteArray, contentType: ContentType) {
+    public suspend fun image(body: ByteArray, contentType: ContentType) {
       val response = __client.post("media") {
         require(contentType.match(ContentType("image", "*")) && contentType.contentSubtype != "*") {
           "contentType must be a media type in image/*, but was $contentType"
@@ -27,7 +27,7 @@ public class Media internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun videoUnnamed(body: ByteArray, contentType: ContentType) {
+    public suspend fun video(body: ByteArray, contentType: ContentType) {
       val response = __client.post("media") {
         require(contentType.match(ContentType("video", "*")) && contentType.contentSubtype != "*") {
           "contentType must be a media type in video/*, but was $contentType"

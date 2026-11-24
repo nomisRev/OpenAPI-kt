@@ -16,8 +16,11 @@ import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ContentTypeStrategyTest {
     private val config = RenderConfig(
@@ -53,6 +56,16 @@ class ContentTypeStrategyTest {
             ContentType.parse("application/vnd.github.v3.star+json") to "VndGithubV3StarJson",
             ContentType.parse("application/vnd.github.object") to "VndGithubObject",
             ContentType.parse("text/event-stream") to "TextEventStream",
+            ContentType.parse("image/*") to "Image",
+            ContentType.parse("video/*") to "Video",
+            ContentType.parse("audio/*") to "Audio",
+            ContentType.parse("font/*") to "Font",
+            ContentType.parse("model/*") to "Model",
+            ContentType.parse("message/*") to "Message",
+            ContentType.parse("text/*; charset=utf-8") to "Text",
+            ContentType.parse("multipart/*") to "Multipart",
+            ContentType.Application.Any to "Application",
+            ContentType.Any to "Any",
         )
 
         cases.forEach { [contentType, expected] ->
@@ -174,6 +187,38 @@ class ContentTypeStrategyTest {
             ),
             methods.map { it.second },
         )
+    }
+
+    @Test
+    fun `a media type range is a method named after its type, and multipart form data keeps multipart`() {
+        val bytes = Model.ByteArray(description = null, isNullable = false, title = null)
+        fun names(vararg mediaTypes: String): List<String> =
+            bodies(*mediaTypes.map { ContentType.parse(it).let { type -> type to setBody(type, bytes) } }.toTypedArray())
+                .mediaTypeMethods().map { it.second }
+
+        assertEquals(listOf("image", "video"), names("image/*", "video/*"))
+        assertEquals(listOf("any", "json"), names("*/*", "application/json"))
+        assertEquals(listOf("application", "textPlain"), names("application/*", "text/plain"))
+        assertEquals(listOf("multipart", "json"), names("multipart/*", "application/json"))
+        assertEquals(listOf("multipart2", "multipart"), names("multipart/*", "multipart/form-data"))
+        assertEquals(listOf("multipart", "multipart2"), names("multipart/form-data", "multipart/*"))
+        assertEquals("imageJson", requestBodyMethodName(contentTypeToMethodName(ContentType.Image.Any), operator = false, mediaTypeMethod = "json"))
+        assertEquals("anyForm", requestBodyMethodName(contentTypeToMethodName(ContentType.Any), operator = false, mediaTypeMethod = "form"))
+    }
+
+    /** Every golden of a client, as the specs last wrote it: a name that a media type gives is never `unnamed`. */
+    @Test
+    fun `no client golden has an identifier named unnamed`() {
+        val goldens = Path.of("src/jvmTest/resources/kotlinTestData/client")
+        val files = Files.walk(goldens).use { paths -> paths.filter { it.toString().endsWith(".kt") }.toList() }
+        assertTrue(files.size > 1000, "Expected the goldens of every client spec under $goldens, found ${files.size}")
+        val unnamed = Regex("""\w*unnamed\w*""", RegexOption.IGNORE_CASE)
+        val found = files.flatMap { file ->
+            Files.readAllLines(file).mapIndexedNotNull { index, line ->
+                unnamed.find(line)?.let { "${goldens.relativize(file)}:${index + 1}: ${line.trim()}" }
+            }
+        }
+        assertEquals(emptyList(), found)
     }
 
     @Test

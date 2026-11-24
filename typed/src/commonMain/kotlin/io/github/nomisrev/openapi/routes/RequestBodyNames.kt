@@ -16,10 +16,12 @@ import io.ktor.http.ContentType
  * when the types that have it are equal:
  * - Where they are, every type keeps its name and is one type: the object of `application/json` and of
  *   `application/xml`, or the enum of a property of the one and of a field of a form next to it.
- * - Where two of them differ, the types of every body are named after its media type
- *   ([NamingContext.MediaTypeBody]): all of them, so that no name depends on the order of `content`. The inline type
- *   of a property that the bodies of two media types both have, and that is equal in every body that has one, keeps
- *   its name under [NamingContext.RouteBody]: one type again.
+ * - Where two of them differ, the types of a body that only one media type has are named after that media type
+ *   ([NamingContext.MediaTypeBody]): all of them, so that no name depends on the order of `content`. The one type
+ *   that the bodies of several media types are keeps the name of a body next to them: JSON and XML with one object
+ *   and YAML with another are `Body` and `YamlBody`. Two such types cannot both be the body, so each has the names
+ *   of its media types, `JsonXmlBody`. The inline type of a property that the bodies of two media types both have,
+ *   and that is equal in every body that has one, keeps its name under [NamingContext.RouteBody]: one type again.
  *
  * A form whose field has an inline type that the object next to it does not have differs from it as well: the type
  * of a field is not declared in the class of another body.
@@ -77,8 +79,11 @@ internal fun List<ModelledBody>.namedByMediaType(path: String, operation: Naming
     if (renamed.isEmpty()) return this
 
     val methods = requestMediaTypeNames(map { it.contentType })
+    val groups = renamed.groupBy { types[it] ?: it }.values
+    // The one type that several media types share stays the body, where every other type is named after a media type.
+    val kept = groups.singleOrNull { it.size > 1 }?.takeIf { differ || named.isEmpty() }
     // Bodies of one type have one name: the names of their media types, in alphabetical order.
-    val names = renamed.groupBy { types[it] ?: it }.values.flatMap { bodies ->
+    val names = groups.filter { it !== kept }.flatMap { bodies ->
         val name = bodies.map { modelled -> methods[indexOf(modelled)].replaceFirstChar { it.uppercase() } }.sorted().joinToString("")
         bodies.map { it to NamingContext.MediaTypeBody(name) }
     }.toMap()

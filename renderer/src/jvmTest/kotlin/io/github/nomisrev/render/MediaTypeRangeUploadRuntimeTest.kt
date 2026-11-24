@@ -121,15 +121,15 @@ class MediaTypeRangeUploadRuntimeTest {
 
     @Test
     fun bodyUnderSeveralRangesHasAMethodPerRangeThatAcceptsAMediaTypeInIt() = bothClients { api, requests ->
-        api.media.post.imageUnnamed(png, ContentType.Image.PNG)
-        api.media.post.videoUnnamed(png, ContentType.Video.MP4)
+        api.media.post.image(png, ContentType.Image.PNG)
+        api.media.post.video(png, ContentType.Video.MP4)
 
         assertEquals(listOf("image/png", "video/mp4"), requests.map { it.contentType })
         requests.forEach { assertContentEquals(png, it.bytes) }
 
-        val error = assertFailsWith<IllegalArgumentException> { api.media.post.imageUnnamed(png, ContentType.Application.Pdf) }
+        val error = assertFailsWith<IllegalArgumentException> { api.media.post.image(png, ContentType.Application.Pdf) }
         assertEquals("contentType must be a media type in image/*, but was application/pdf", error.message)
-        val other = assertFailsWith<IllegalArgumentException> { api.media.post.videoUnnamed(png, ContentType.Image.PNG) }
+        val other = assertFailsWith<IllegalArgumentException> { api.media.post.video(png, ContentType.Image.PNG) }
         assertEquals("contentType must be a media type in video/*, but was image/png", other.message)
         assertEquals(2, requests.size)
     }
@@ -137,7 +137,7 @@ class MediaTypeRangeUploadRuntimeTest {
     @Test
     fun imageMethodNextToJsonBody() = bothClients { api, requests ->
         api.documents.post.json(Pet(name = "Rex"))
-        api.documents.post.imageUnnamed(png, ContentType.Image.GIF)
+        api.documents.post.image(png, ContentType.Image.GIF)
 
         assertEquals(listOf("application/json", "image/gif"), requests.map { it.contentType })
         assertEquals("""{"name":"Rex"}""", requests[0].bytes?.decodeToString())
@@ -148,7 +148,7 @@ class MediaTypeRangeUploadRuntimeTest {
     fun imageMethodNextToOtherBinaryBodies() = bothClients { api, requests ->
         api.scans.post.octetStream(png)
         api.scans.post.pdf(png)
-        api.scans.post.imageUnnamed(png, ContentType.Image.PNG)
+        api.scans.post.image(png, ContentType.Image.PNG)
 
         assertEquals(listOf("application/octet-stream", "application/pdf", "image/png"), requests.map { it.contentType })
         requests.forEach { assertContentEquals(png, it.bytes) }

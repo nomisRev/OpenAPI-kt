@@ -533,7 +533,8 @@ internal fun Route.Bodies.inlineBodyTypeSpecs(
  * - [classes]: the inline type of a body that is sent as it is given, `Body` or `JsonBody`;
  * - [members]: the inline types of the fields of a form or a multipart form, which is taken as arguments, and those of
  *   the properties of a class that are not named in it, because another body has them too (`Body.Size`). A name that
- *   is no class is a namespace of them, `object MultipartBody`.
+ *   is no class is a namespace of them, `object MultipartBody`; a name that is a class declares them
+ *   ([withMemberTypes]).
  */
 private class MediaTypeBodies(
     val classes: Map<NamingContext.Nested, Model>,
@@ -581,19 +582,37 @@ private fun Route.Bodies.mediaTypeBodyTypeSpecs(config: RenderConfig, ownerClass
         .mapNotNull { (it as? Model.ContextHolder)?.context?.toClassName(config) }
         .associateWith<ClassName, TypeName> { it }
     return (bodies.classes.keys + bodies.members.keys).distinct().mapNotNull { name ->
+        val className = ownerClassName.nestedClass(name.toSimpleName())
+        val members = bodies.members[name].orEmpty()
         bodies.classes[name]?.toInlineOperationTypeSpecOrNull(
             config = config,
             ownerClassName = ownerClassName,
             nameOverride = name.toSimpleName(),
-            externalTypeNames = elsewhere,
-        ) ?: inlineBodyNamespaceTypeSpec(
+            // The types that are named in this class are declared in it, whichever body has a property of them.
+            externalTypeNames = elsewhere.filterKeys { it.enclosingClassName() != className },
+        )?.withMemberTypes(config, className, members) ?: inlineBodyNamespaceTypeSpec(
             config = config,
             ownerClassName = ownerClassName,
             internal = false,
-            nestedModels = bodies.members[name].orEmpty(),
+            nestedModels = members,
             name = name.toSimpleName(),
         )
     }
+}
+
+/**
+ * This class of a body, named [className], with the types of [members] that it does not declare itself: those that
+ * other bodies have and it has not. The one type that several media types share is `Body`, and the types that the
+ * bodies next to it share are named in the namespace `Body`: that class is the namespace, so there is one `Body`.
+ */
+private fun TypeSpec.withMemberTypes(config: RenderConfig, className: ClassName, members: List<Model>): TypeSpec {
+    val declared = typeSpecs.mapNotNullTo(mutableSetOf()) { it.name }
+    val missing = members.mapNotNull { member ->
+        val simpleName = (member as? Model.ContextHolder)?.context?.toClassName(config)?.simpleName ?: return@mapNotNull null
+        member.takeIf { declared.add(simpleName) }
+            ?.toInlineOperationTypeSpecOrNull(config = config, ownerClassName = className, nameOverride = simpleName)
+    }
+    return if (missing.isEmpty()) this else toBuilder().apply { missing.forEach(::addType) }.build()
 }
 
 /**

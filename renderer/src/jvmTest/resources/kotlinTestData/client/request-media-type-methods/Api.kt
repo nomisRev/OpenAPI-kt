@@ -39,6 +39,16 @@ public class Api internal constructor(
 
   public val formCharsets: FormCharsets = FormCharsets(__client)
 
+  public val imageOrVideo: ImageOrVideo = ImageOrVideo(__client)
+
+  public val anyOrJson: AnyOrJson = AnyOrJson(__client)
+
+  public val applicationOrText: ApplicationOrText = ApplicationOrText(__client)
+
+  public val multipartRange: MultipartRange = MultipartRange(__client)
+
+  public val rangedResponse: RangedResponse = RangedResponse(__client)
+
   public val single: Single = Single(__client)
 
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {

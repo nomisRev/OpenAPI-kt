@@ -155,13 +155,93 @@ val RequestBodyMediaTypeNamesSpec by testSuite {
         assertEquals(route.name(oneBody, property("size")), route.field("application/x-www-form-urlencoded", "size").context())
     }
 
-    test("media types with one type, next to one with another, have one name") {
+    test("the type that several media types share is the body, the type of one media type is named after it") {
         val route = resolve(
             "${media("application/xml", a)},${media("application/json", a)},${media("application/yaml", b)}"
         ).route
+        assertEquals(route.name(oneBody), route.sent("application/json").context())
+        assertEquals(route.name(oneBody), route.sent("application/xml").context())
+        assertEquals(route.name(bodyOf("Yaml")), route.sent("application/yaml").context())
+    }
+
+    test("the inline type of a property of the shared body and of the body of one media type is a type of the shared body") {
+        val realm = """"realm":{"type":"string","enum":["customer","contributor"]}"""
+        val shared = obj("""$realm,"a":{"type":"string"},"scope":{"type":"string","enum":["user"]}""")
+        val other = obj("""$realm,"b":{"type":"integer"},"scope":{"type":"string","enum":["licenses"]}""")
+        val route = resolve(
+            "${media("application/json", shared)},${media("application/xml", shared)}," +
+                "${media("application/yaml", shared)},${media("application/cbor", other)}"
+        ).route
+        listOf("application/json", "application/xml", "application/yaml").forEach { mediaType ->
+            val sent = assertIs<Model.Object>(route.sent(mediaType))
+            assertEquals(route.name(oneBody), sent.context, mediaType)
+            assertEquals(route.name(oneBody, property("realm")), sent.properties.getValue("realm").model.context(), mediaType)
+            assertEquals(route.name(oneBody, property("scope")), sent.properties.getValue("scope").model.context(), mediaType)
+        }
+        val cbor = assertIs<Model.Object>(route.sent("application/cbor"))
+        assertEquals(route.name(bodyOf("Cbor")), cbor.context)
+        assertEquals(route.name(oneBody, property("realm")), cbor.properties.getValue("realm").model.context())
+        assertEquals(route.name(bodyOf("Cbor"), property("scope")), cbor.properties.getValue("scope").model.context())
+    }
+
+    test("the shared body next to a form with another field type is the body, and the form is named after its media type") {
+        val json = obj(""""expires":{"type":"boolean"}""")
+        val form = obj(""""expires":{"type":"string","enum":["true","false"]}""")
+        val route = resolve(
+            "${media("application/json", json)},${media("application/xml", json)},${media("application/x-www-form-urlencoded", form)}"
+        ).route
+        assertEquals(route.name(oneBody), route.sent("application/json").context())
+        assertEquals(route.name(oneBody), route.sent("application/xml").context())
+        assertEquals(
+            route.name(bodyOf("Form"), property("expires")),
+            route.field("application/x-www-form-urlencoded", "expires").context(),
+        )
+    }
+
+    // Not decided: only one type can be the body. Until it is, each of two shared types has the names of its media types.
+    test("two types that several media types each share have the names of their media types") {
+        val route = resolve(
+            "${media("application/json", a)},${media("application/xml", a)}," +
+                "${media("application/yaml", b)},${media("application/cbor", b)}"
+        ).route
         assertEquals(route.name(bodyOf("JsonXml")), route.sent("application/json").context())
         assertEquals(route.name(bodyOf("JsonXml")), route.sent("application/xml").context())
-        assertEquals(route.name(bodyOf("Yaml")), route.sent("application/yaml").context())
+        assertEquals(route.name(bodyOf("CborYaml")), route.sent("application/yaml").context())
+        assertEquals(route.name(bodyOf("CborYaml")), route.sent("application/cbor").context())
+    }
+
+    test("the type of the body of a media type range is named after the type of the range, and after any for every media type") {
+        val route = resolve("${media("application/json", a)},${media("image/*", b)},${media("*/*", obj(size))}").route
+        assertEquals(route.name(bodyOf("Json")), route.sent("application/json").context())
+        assertEquals(route.name(bodyOf("Image")), route.sent("image/*").context())
+        assertEquals(route.name(bodyOf("Any")), route.sent("*/*").context())
+    }
+
+    test("a media type range is named after its type, and every media type is any") {
+        fun names(vararg mediaTypes: String) = requestMediaTypeNames(mediaTypes.map(ContentType::parse))
+        assertEquals(listOf("image", "video"), names("image/*", "video/*"))
+        assertEquals(listOf("any", "json"), names("*/*", "application/json"))
+        assertEquals(listOf("application", "textPlain"), names("application/*", "text/plain"))
+        assertEquals(listOf("text", "audio", "font", "model", "message"), names("text/*", "audio/*", "font/*", "model/*", "message/*"))
+        assertEquals(listOf("any", "application"), names("*/*; q=0.8", "application/*; charset=utf-8"))
+        assertEquals(listOf("multipart", "json"), names("multipart/*", "application/json"))
+        listOf("image/*", "*/*", "application/*", "text/*", "multipart/*").forEach { range ->
+            assertEquals(false, "unnamed" in ContentType.parse(range).identifierName().lowercase(), range)
+        }
+        assertEquals("Image", ContentType.parse("image/*").identifierName())
+        assertEquals("Any", ContentType.Any.identifierName())
+        assertEquals("Application", ContentType.Application.Any.identifierName())
+    }
+
+    test("a media type keeps its name next to a range with that name, which is numbered, in either order") {
+        fun names(vararg mediaTypes: String) = requestMediaTypeNames(mediaTypes.map(ContentType::parse))
+        assertEquals(listOf("multipart2", "multipart"), names("multipart/*", "multipart/form-data"))
+        assertEquals(listOf("multipart", "multipart2"), names("multipart/form-data", "multipart/*"))
+        assertEquals(
+            listOf("multipart3", "multipart", "multipart2"),
+            names("multipart/*", "multipart/form-data", "multipart/form-data; charset=utf-8"),
+        )
+        assertEquals(listOf("image2", "image"), names("image/*", "application/image"))
     }
 
     test("a body that is taken a case at a time leaves the name of a body to the body of another media type") {

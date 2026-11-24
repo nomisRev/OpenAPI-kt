@@ -43,6 +43,8 @@ class RequestMediaTypeMethodsRuntimeTest {
             if (request.url.encodedPath.endsWith("negotiated")) {
                 val accept = requireNotNull(request.headers[HttpHeaders.Accept])
                 respond("""{"name":"Rex"}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, accept))
+            } else if (request.url.encodedPath.endsWith("ranged-response")) {
+                respond(byteArrayOf(7, 8), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/png"))
             } else {
                 respond("", HttpStatusCode.NoContent)
             }
@@ -254,6 +256,81 @@ class RequestMediaTypeMethodsRuntimeTest {
 
         api.formCharsets.post.form2("a b")
         assertSent("application/x-www-form-urlencoded; charset=utf-8", "name=a+b", request())
+    }
+
+    @Test
+    fun eachRangeIsSentAsTheMediaTypeInItTheCallerGives(): Unit = runBlocking {
+        val bytes = byteArrayOf(1, 2, 3)
+        api.imageOrVideo.post.image(bytes, ContentType.Image.PNG)
+        request().let {
+            assertEquals("image/png", it.contentType?.toString())
+            assertContentEquals(bytes, it.body)
+        }
+
+        api.imageOrVideo.post.video(bytes, ContentType.Video.MP4)
+        request().let {
+            assertEquals("video/mp4", it.contentType?.toString())
+            assertContentEquals(bytes, it.body)
+        }
+    }
+
+    @Test
+    fun theBytesOfAnyMediaTypeAreSentAsOctetStreamNextToJson(): Unit = runBlocking {
+        val bytes = byteArrayOf(1, 2, 3)
+        api.anyOrJson.post.any(bytes)
+        request().let {
+            assertEquals("application/octet-stream", it.contentType?.toString())
+            assertContentEquals(bytes, it.body)
+        }
+
+        api.anyOrJson.post.json(Pet("Rex"))
+        assertSent("application/json", """{"name":"Rex"}""", request())
+    }
+
+    @Test
+    fun theStringOfAnyApplicationSubtypeIsSentAsAJsonStringNextToText(): Unit = runBlocking {
+        api.applicationOrText.post.application("a b")
+        assertSent("application/json", "\"a b\"", request())
+
+        api.applicationOrText.post.textPlain("a b")
+        assertSent(textPlainUtf8, "a b", request())
+    }
+
+    @Test
+    fun theMultipartFormKeepsItsNameNextToTheRangeOfEveryMultipartSubtype(): Unit = runBlocking {
+        api.multipartRange.post.multipart("a b")
+        assertMultipart(listOf("name" to "a b"), request())
+
+        val bytes = byteArrayOf(1, 2, 3)
+        api.multipartRange.post.multipart2(bytes)
+        request().let {
+            assertEquals("multipart/form-data", it.contentType?.toString())
+            assertContentEquals(bytes, it.body)
+        }
+    }
+
+    @Test
+    fun theResponseRangeIsAcceptedAndTheRequestMediaTypeIsSent(): Unit = runBlocking {
+        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.imageJson(Pet("Tom")))
+        request().let {
+            assertEquals("image/*", it.accept)
+            assertSent("application/json", """{"name":"Tom"}""", it)
+        }
+        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.imageForm("a b"))
+        request().let {
+            assertEquals("image/*", it.accept)
+            assertSent("application/x-www-form-urlencoded", "name=a+b", it)
+        }
+        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.anyJson(Pet("Tom")))
+        request().let {
+            assertEquals("*/*", it.accept)
+            assertSent("application/json", """{"name":"Tom"}""", it)
+        }
+        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.anyForm("a b"))
+        request().let {
+            assertEquals("*/*", it.accept)
+            assertSent("application/x-www-form-urlencoded", "name=a+b", it)
+        }
     }
 
     @Test

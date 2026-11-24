@@ -24,7 +24,7 @@ public class Documents internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun imageUnnamed(body: ByteArray, contentType: ContentType) {
+    public suspend fun image(body: ByteArray, contentType: ContentType) {
       val response = __client.post("documents") {
         require(contentType.match(ContentType("image", "*")) && contentType.contentSubtype != "*") {
           "contentType must be a media type in image/*, but was $contentType"

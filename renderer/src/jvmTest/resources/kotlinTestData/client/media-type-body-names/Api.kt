@@ -33,6 +33,14 @@ public class Api internal constructor(
 
   public val three: Three = Three(__client)
 
+  public val sharedEnum: SharedEnum = SharedEnum(__client)
+
+  public val sharedOutside: SharedOutside = SharedOutside(__client)
+
+  public val twoShared: TwoShared = TwoShared(__client)
+
+  public val everyMediaType: EveryMediaType = EveryMediaType(__client)
+
   public val lists: Lists = Lists(__client)
 
   public val oneOfTwice: OneOfTwice = OneOfTwice(__client)

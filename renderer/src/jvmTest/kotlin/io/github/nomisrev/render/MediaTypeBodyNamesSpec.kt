@@ -19,6 +19,8 @@ import kotlin.test.assertTrue
  * - Equal inline types are declared once, under the name of a body that is the only one, `Body`.
  * - Different inline types are each declared and named after their media type, as their methods are: `JsonBody`,
  *   `XmlBody`, `FormBody`, `MultipartBody`. All of them, so that no name depends on the order of `content`.
+ * - Next to them, the one type that several media types share is `Body`. The inline types that it and another body
+ *   both have, or that two other bodies have, are declared in that class: there is one `Body`.
  * - A form and a multipart form are arguments and no type themselves. The inline types of their fields are those of
  *   the properties of the object next to them where they are equal. Where one is not, the form differs from the
  *   object: it declares the types of its fields in a namespace named after it, `FormBody`, and the inline type of a
@@ -41,7 +43,14 @@ import kotlin.test.assertTrue
  * - `/one-of-or-multipart`: that `oneOf` next to a multipart form with an inline enum and an inline object:
  *   `multipart(kind: Body.Kind, meta: Body.Meta)`.
  * - `/ref-or-xml`: a component as JSON next to an inline object as XML, which is not the default body: `Body`.
- * - `/three`: one object as JSON and as XML next to another as YAML: `JsonXmlBody` and `YamlBody`.
+ * - `/three`: one object as JSON and as XML next to another as YAML: `Body` and `YamlBody`.
+ * - `/shared-enum`: one object as JSON, as XML and as YAML next to another as CBOR, with one enum `realm` in both and
+ *   two different enums `scope`: `Body` with `Body.Realm` and `Body.Scope`, and `CborBody` with `CborBody.Scope`.
+ * - `/shared-outside`: one object as JSON and as XML, next to two others as YAML and as CBOR that both have an enum
+ *   `mode` it has not: `Body.Mode`, declared in the class `Body`.
+ * - `/two-shared`: one object as JSON and as XML and another as YAML and as CBOR. Only one can be `Body`, which is
+ *   not decided: `JsonXmlBody` and `CborYamlBody`.
+ * - `/every-media-type`: an object as JSON next to another under the range of every media type: `JsonBody` and `AnyBody`.
  * - `/lists`: one list of inline objects as JSON and as XML: one `Item`.
  * - `/one-of-twice`: a `oneOf` as JSON and another as XML, with an equal case `B` and two different cases named `A`:
  *   one `B`, and `JsonA` and `XmlA`.
@@ -227,13 +236,62 @@ val mediaTypeBodyNamesSpec by testSuite {
     test("two media types with one object next to a third with another") {
         val files = generated()
         assertEquals(
-            listOf("fun json(body: JsonXmlBody)", "fun xml(body: JsonXmlBody)", "fun yaml(body: YamlBody)"),
+            listOf("fun json(body: Body)", "fun xml(body: Body)", "fun yaml(body: YamlBody)"),
             files.functionsOf("Three"),
         )
         val file = files.fileOf("Three")
-        assertEquals(1, file.count("class JsonXmlBody"))
-        assertEquals(listOf("a: String?"), file.dataClass("JsonXmlBody"))
+        assertEquals(1, file.count("class Body"))
+        assertEquals(0, file.count("object Body"))
+        assertEquals(0, file.count("class JsonXmlBody"))
+        assertEquals(listOf("a: String?"), file.dataClass("Body"))
         assertEquals(listOf("b: Long?"), file.dataClass("YamlBody"))
+    }
+
+    test("the enum of the shared body and of the body of one media type is declared once, in the one Body") {
+        val files = generated()
+        assertEquals(
+            listOf("fun json(body: Body)", "fun xml(body: Body)", "fun yaml(body: Body)", "fun cbor(body: CborBody)"),
+            files.functionsOf("SharedEnum"),
+        )
+        val file = files.fileOf("SharedEnum")
+        assertEquals(1, file.count("class Body") + file.count("object Body"))
+        assertEquals(1, file.count("data class Body"))
+        assertEquals(listOf("realm: Realm?", "scope: Scope?", "a: String?"), file.dataClass("Body"))
+        assertEquals(listOf("realm: Body.Realm?", "scope: Scope?", "b: Long?"), file.dataClass("CborBody"))
+        assertEquals(1, file.count("enum class Realm"))
+        assertEquals(2, file.count("enum class Scope"))
+    }
+
+    test("the enum that two bodies next to the shared body both have is declared in the one Body") {
+        val files = generated()
+        assertEquals(
+            listOf("fun json(body: Body)", "fun xml(body: Body)", "fun yaml(body: YamlBody)", "fun cbor(body: CborBody)"),
+            files.functionsOf("SharedOutside"),
+        )
+        val file = files.fileOf("SharedOutside")
+        assertEquals(1, file.count("class Body") + file.count("object Body"))
+        assertEquals(1, file.count("data class Body"))
+        assertEquals(listOf("a: String?"), file.dataClass("Body"))
+        assertEquals(listOf("mode: Body.Mode?", "b: Long?"), file.dataClass("YamlBody"))
+        assertEquals(listOf("mode: Body.Mode?", "c: Long?"), file.dataClass("CborBody"))
+        assertEquals(1, file.count("enum class Mode"))
+    }
+
+    // Not decided: only one type can be `Body`. Until it is, each has the names of its media types.
+    test("two objects that two media types each share have the names of their media types") {
+        val files = generated()
+        assertEquals(
+            listOf("fun json(body: JsonXmlBody)", "fun xml(body: JsonXmlBody)", "fun yaml(body: CborYamlBody)", "fun cbor(body: CborYamlBody)"),
+            files.functionsOf("TwoShared"),
+        )
+        assertEquals(0, files.fileOf("TwoShared").count("class Body"))
+    }
+
+    test("the object of the range of every media type is named after any") {
+        val files = generated()
+        assertEquals(listOf("fun json(body: JsonBody)", "fun any(body: AnyBody)"), files.functionsOf("EveryMediaType"))
+        assertEquals(listOf("b: Long?"), files.fileOf("EveryMediaType").dataClass("AnyBody"))
+        files.forEach { file -> assertFalse("unnamed" in file.lowercase(), "unnamed is generated:\n$file") }
     }
 
     test("the equal items of the lists of two media types are one Item") {
@@ -338,6 +396,52 @@ private val mediaTypeBodyNamesDocument = """
             "application/json": { "schema": { "type": "object", "properties": { "a": { "type": "string" } } } },
             "application/xml": { "schema": { "type": "object", "properties": { "a": { "type": "string" } } } },
             "application/yaml": { "schema": { "type": "object", "properties": { "b": { "type": "integer" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/shared-enum": { "post": {
+          "requestBody": { "required": true, "content": {
+            "application/json": { "schema": { "type": "object", "properties": {
+              "realm": { "type": "string", "enum": ["customer", "contributor"] },
+              "scope": { "type": "string", "enum": ["user", "licenses"] },
+              "a": { "type": "string" } } } },
+            "application/xml": { "schema": { "type": "object", "properties": {
+              "realm": { "type": "string", "enum": ["customer", "contributor"] },
+              "scope": { "type": "string", "enum": ["user", "licenses"] },
+              "a": { "type": "string" } } } },
+            "application/yaml": { "schema": { "type": "object", "properties": {
+              "realm": { "type": "string", "enum": ["customer", "contributor"] },
+              "scope": { "type": "string", "enum": ["user", "licenses"] },
+              "a": { "type": "string" } } } },
+            "application/cbor": { "schema": { "type": "object", "properties": {
+              "realm": { "type": "string", "enum": ["customer", "contributor"] },
+              "scope": { "type": "string", "enum": ["user", "purchases"] },
+              "b": { "type": "integer" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/shared-outside": { "post": {
+          "requestBody": { "required": true, "content": {
+            "application/json": { "schema": { "type": "object", "properties": { "a": { "type": "string" } } } },
+            "application/xml": { "schema": { "type": "object", "properties": { "a": { "type": "string" } } } },
+            "application/yaml": { "schema": { "type": "object", "properties": {
+              "mode": { "type": "string", "enum": ["fast", "slow"] },
+              "b": { "type": "integer" } } } },
+            "application/cbor": { "schema": { "type": "object", "properties": {
+              "mode": { "type": "string", "enum": ["fast", "slow"] },
+              "c": { "type": "integer" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/two-shared": { "post": {
+          "requestBody": { "required": true, "content": {
+            "application/json": { "schema": { "type": "object", "properties": { "a": { "type": "string" } } } },
+            "application/xml": { "schema": { "type": "object", "properties": { "a": { "type": "string" } } } },
+            "application/yaml": { "schema": { "type": "object", "properties": { "b": { "type": "integer" } } } },
+            "application/cbor": { "schema": { "type": "object", "properties": { "b": { "type": "integer" } } } } } },
+          "responses": { "204": { "description": "ok" } }
+        } },
+        "/every-media-type": { "post": {
+          "requestBody": { "required": true, "content": {
+            "application/json": { "schema": { "type": "object", "properties": { "a": { "type": "string" } } } },
+            "*/*": { "schema": { "type": "object", "properties": { "b": { "type": "integer" } } } } } },
           "responses": { "204": { "description": "ok" } }
         } },
         "/lists": { "post": {

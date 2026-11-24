@@ -112,7 +112,7 @@ class WildcardMediaTypeRuntimeTest {
 
     @Test
     fun anyStringBodyNextToAnotherIsSentAsPlainText() = bothClients { api, request ->
-        api.labels.post.unnamedUnnamed("say \"hi\"")
+        api.labels.post.any("say \"hi\"")
 
         assertEquals("text/plain", request().contentType)
         assertEquals("say \"hi\"", request().body)
@@ -120,7 +120,7 @@ class WildcardMediaTypeRuntimeTest {
 
     @Test
     fun applicationWildcardStringBodyNextToAnotherIsSentAsJsonString() = bothClients { api, request ->
-        api.labels.post.unnamed("say \"hi\"")
+        api.labels.post.application("say \"hi\"")
 
         assertEquals("application/json", request().contentType)
         assertEquals(""""say \"hi\""""", request().body)

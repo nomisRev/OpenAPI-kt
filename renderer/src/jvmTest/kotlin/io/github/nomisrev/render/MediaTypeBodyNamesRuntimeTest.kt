@@ -6,6 +6,7 @@ import io.github.nomisrev.render.test.client.media.type.body.names.ClickMeter
 import io.github.nomisrev.render.test.client.media.type.body.names.Conversion
 import io.github.nomisrev.render.test.client.media.type.body.names.Different
 import io.github.nomisrev.render.test.client.media.type.body.names.Equal
+import io.github.nomisrev.render.test.client.media.type.body.names.EveryMediaType
 import io.github.nomisrev.render.test.client.media.type.body.names.Lists
 import io.github.nomisrev.render.test.client.media.type.body.names.OneOfOrMultipart
 import io.github.nomisrev.render.test.client.media.type.body.names.OneOfOrText
@@ -13,10 +14,13 @@ import io.github.nomisrev.render.test.client.media.type.body.names.OneOfTwice
 import io.github.nomisrev.render.test.client.media.type.body.names.Pet
 import io.github.nomisrev.render.test.client.media.type.body.names.RefOrXml
 import io.github.nomisrev.render.test.client.media.type.body.names.RemoveBg
+import io.github.nomisrev.render.test.client.media.type.body.names.SharedEnum
+import io.github.nomisrev.render.test.client.media.type.body.names.SharedOutside
 import io.github.nomisrev.render.test.client.media.type.body.names.Shops
 import io.github.nomisrev.render.test.client.media.type.body.names.Shutterstock
 import io.github.nomisrev.render.test.client.media.type.body.names.Three
 import io.github.nomisrev.render.test.client.media.type.body.names.Token
+import io.github.nomisrev.render.test.client.media.type.body.names.TwoShared
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -62,6 +66,7 @@ class MediaTypeBodyNamesRuntimeTest {
                 // media type the method sent, and the type it sent.
                 register(ContentType.Application.Xml, KotlinxSerializationConverter(Json))
                 register(ContentType.parse("application/yaml"), KotlinxSerializationConverter(Json))
+                register(ContentType.parse("application/cbor"), KotlinxSerializationConverter(Json))
             }
         })
 
@@ -188,14 +193,79 @@ class MediaTypeBodyNamesRuntimeTest {
 
     @Test
     fun twoMediaTypesWithOneObjectNextToAThirdWithAnother(): Unit = runBlocking {
-        api.three.post.json(Three.Post.JsonXmlBody(a = "x"))
+        api.three.post.json(Three.Post.Body(a = "x"))
         assertSent("application/json", """{"a":"x"}""", request())
 
-        api.three.post.xml(Three.Post.JsonXmlBody(a = "x"))
+        api.three.post.xml(Three.Post.Body(a = "x"))
         assertSent("application/xml", """{"a":"x"}""", request())
 
         api.three.post.yaml(Three.Post.YamlBody(b = 1))
         assertSent("application/yaml", """{"b":1}""", request())
+    }
+
+    @Test
+    fun theSharedBodyAndTheBodyOfOneMediaTypeHaveOneEnum(): Unit = runBlocking {
+        val body = SharedEnum.Post.Body(
+            realm = SharedEnum.Post.Body.Realm.Customer,
+            scope = SharedEnum.Post.Body.Scope.Licenses,
+            a = "x",
+        )
+        api.sharedEnum.post.json(body)
+        assertSent("application/json", """{"realm":"customer","scope":"licenses","a":"x"}""", request())
+
+        api.sharedEnum.post.xml(body)
+        assertSent("application/xml", """{"realm":"customer","scope":"licenses","a":"x"}""", request())
+
+        api.sharedEnum.post.yaml(body)
+        assertSent("application/yaml", """{"realm":"customer","scope":"licenses","a":"x"}""", request())
+
+        api.sharedEnum.post.cbor(
+            SharedEnum.Post.CborBody(
+                realm = SharedEnum.Post.Body.Realm.Contributor,
+                scope = SharedEnum.Post.CborBody.Scope.Purchases,
+                b = 1,
+            )
+        )
+        assertSent("application/cbor", """{"realm":"contributor","scope":"purchases","b":1}""", request())
+    }
+
+    @Test
+    fun theEnumOfTwoBodiesNextToTheSharedBodyIsDeclaredInIt(): Unit = runBlocking {
+        api.sharedOutside.post.json(SharedOutside.Post.Body(a = "x"))
+        assertSent("application/json", """{"a":"x"}""", request())
+
+        api.sharedOutside.post.xml(SharedOutside.Post.Body(a = "x"))
+        assertSent("application/xml", """{"a":"x"}""", request())
+
+        api.sharedOutside.post.yaml(SharedOutside.Post.YamlBody(mode = SharedOutside.Post.Body.Mode.Fast, b = 1))
+        assertSent("application/yaml", """{"mode":"fast","b":1}""", request())
+
+        api.sharedOutside.post.cbor(SharedOutside.Post.CborBody(mode = SharedOutside.Post.Body.Mode.Slow, c = 2))
+        assertSent("application/cbor", """{"mode":"slow","c":2}""", request())
+    }
+
+    @Test
+    fun twoSharedObjectsAreEachSentByTheMethodsOfTheirMediaTypes(): Unit = runBlocking {
+        api.twoShared.post.json(TwoShared.Post.JsonXmlBody(a = "x"))
+        assertSent("application/json", """{"a":"x"}""", request())
+
+        api.twoShared.post.xml(TwoShared.Post.JsonXmlBody(a = "x"))
+        assertSent("application/xml", """{"a":"x"}""", request())
+
+        api.twoShared.post.yaml(TwoShared.Post.CborYamlBody(b = 1))
+        assertSent("application/yaml", """{"b":1}""", request())
+
+        api.twoShared.post.cbor(TwoShared.Post.CborYamlBody(b = 1))
+        assertSent("application/cbor", """{"b":1}""", request())
+    }
+
+    @Test
+    fun theObjectOfEveryMediaTypeIsSentAsJson(): Unit = runBlocking {
+        api.everyMediaType.post.json(EveryMediaType.Post.JsonBody(a = "x"))
+        assertSent("application/json", """{"a":"x"}""", request())
+
+        api.everyMediaType.post.any(EveryMediaType.Post.AnyBody(b = 1))
+        assertSent("application/json", """{"b":1}""", request())
     }
 
     @Test

@@ -17,7 +17,7 @@ public class Labels internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun unnamedUnnamed(body: String) {
+    public suspend fun any(body: String) {
       val response = __client.post("labels") {
         contentType(ContentType.Text.Plain)
         setBody(body)
@@ -25,7 +25,7 @@ public class Labels internal constructor(
       if (response.status.value != 204) throw ResponseException(response, "")
     }
 
-    public suspend fun unnamed(body: String) {
+    public suspend fun application(body: String) {
       val response = __client.post("labels") {
         contentType(ContentType.Application.Json)
         setBody(JsonPrimitive(body))

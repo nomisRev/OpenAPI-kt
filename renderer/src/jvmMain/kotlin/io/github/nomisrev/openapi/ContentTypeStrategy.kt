@@ -81,9 +81,11 @@ internal fun contentTypeToMethodName(ct: ContentType, existingNames: Set<String>
 /**
  * The request bodies of an operation with more than one request media type, each with the name of the method that
  * sends it ([requestBodyMethodName]): the name of its media type, `json`, `xml`, `textPlain`, `octetStream`,
- * `vndFlux`, with `form` for `application/x-www-form-urlencoded` and `multipart` for `multipart/form-data`. Media
- * types with one name, such as one media type with and without a `charset` parameter, are numbered from 2 in the
- * order of the document (`form`, `form2`), as the types of responses are ([contentTypeResponseTypeName]).
+ * `vndFlux`, with `form` for `application/x-www-form-urlencoded` and `multipart` for `multipart/form-data`. A media
+ * type range is named after its type, `image`, `application`, and the range of every media type is `any`, as in the
+ * name of a response. Media types with one name, such as one media type with and without a `charset` parameter, are
+ * numbered from 2 in the order of the document (`form`, `form2`), as the types of responses are
+ * ([contentTypeResponseTypeName]), a media type before a range ([requestMediaTypeNames]).
  */
 internal fun Bodies.mediaTypeMethods(): List<Pair<Bodies.Variant, String>> =
     variants().let { variants -> variants.zip(requestMediaTypeNames(variants.map { it.contentType })) }
