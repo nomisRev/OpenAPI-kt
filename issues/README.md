@@ -448,6 +448,9 @@ The numbers are those of the list below.
 - Without a number, [enum-default-not-in-enum](enum-default-not-in-enum.md), `63bc0cad`: a list default of strings,
   integers, numbers or booleans with an entry that cannot be read as that type is ignored whole, with a warning (it
   was left out without one; a `null` in a list of strings was the text `"null"`). Not in a document that was run.
+- Without a number, [enum-default-not-in-enum](enum-default-not-in-enum.md), `a72a849a`: a `null` entry in the list default
+  of nullable items is an entry (`listOf(null, Active.Start)` for a `List<Active?>`); for items that are not
+  nullable it stays no member. In a query the null item is left out, as every null item of a query is.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 

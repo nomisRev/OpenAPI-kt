@@ -1,6 +1,6 @@
 # An enum default that is not one of the enum values renders a reference to a missing entry
 
-**Status:** fixed: an enum as a parameter and as a property in `a9f9fe6b`, a server variable default in `a774df39`, a list default in `e8e463bf`, a list default of another item type in `63bc0cad`; `EnumEntryNames.nameOf` no longer invents a name
+**Status:** fixed: an enum as a parameter and as a property in `a9f9fe6b`, a server variable default in `a774df39`, a list default in `e8e463bf`, a list default of another item type in `63bc0cad`; a `null` entry of a list default of nullable items is kept since `a72a849a`; `EnumEntryNames.nameOf` no longer invents a name
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile, and one silent wrong value (see "Status on 2026-11-22")
 **Impact:** 1 of 1,547 documents (contract-p.fit); no excluded errors
@@ -37,6 +37,43 @@ Not done: a list of any other item type (a date, a UUID, a `$ref`, an object, fr
 literal in the renderer and no warning; read in `collectionEntryLiteral`, not reproduced. No document of the corpus
 was run for this finding; whether one has such a default is not known.
 
+## Decided and built on 2026-11-24 (`a72a849a`): a `null` entry in the list default of nullable items
+
+Decided by the owner: `null` is a valid entry of the default of a list whose items are a nullable enum
+(`default: [null, "start"]`, items `{type: string, enum: [start, stop], nullable: true}`, and the 3.1 spelling
+`type: [string, "null"]` or an `enum` with the member `null`). The default is `listOf(null, Active.Start)` for a
+`List<Active?>`. It was "no member" and the default was ignored with the warning (the last sentence of the second
+bullet of the section below is no longer true). For items that are not nullable a `null` entry stays no member.
+
+Built:
+
+- `Model.Collection.default` is a `Default<List<String?>>`: an entry `null` is the entry `null`.
+- `enumListDefault` (`typed/.../transformers/Enum.kt`) keeps a `null` entry of an enum that is nullable;
+  `primitiveListDefault` (`Collection.kt`) does the same for nullable strings, integers, numbers and booleans, which
+  had the text `"null"` before the commit above (`[null, "a"]` is `listOf(null, "a")` for a `List<String?>`).
+- `toListLiteral` (`renderer/.../CollectionRenderer.kt`) writes the entry as `null`.
+
+On the wire: a JSON body has the entry (`{"active":[null,"start"]}`). In a query a null item has no serialization and
+is left out, by the rule and the warning that exist for every nullable item of a query parameter (`GET /nullable
+parameter active: items are nullable, but a null item has no defined serialization in a query; null items are left
+out of the request.`): `get()` requests `?active=start`. The default of the argument is what the document says; what
+the query cannot say is left out as for a list the caller passes.
+
+Proof (before the fix the typed test did not compile: a list default could not hold `null`; the repro
+`<scratchpad>/listdefault6.json` had `active: List<Active?>? = null` and the "not a member" warning):
+
+- Typed: `ListDefaultSpec`, "a null entry of a list default is an entry where the items are nullable" (3.0
+  `nullable`, 3.1 `type: [string, 'null']` with and without the member `null`, an untyped enum with `null`, nullable
+  strings and integers) and "a null entry of a list default is no member of an enum that is not nullable".
+- Renderer: `ListDefaultSpec`, golden `client/list-default`, path `/nullable` (`active: List<Active?>? =
+  listOf(null, Active.Start)`, `strict: List<Strict>? = null` with its warning, `labels: List<String?>? =
+  listOf(null, "a")`) and the component `Schedule` (`val active: List<Active?> = listOf(null, Active.Start)`); the
+  test of the 3.1 spelling asserts the two signatures and no warning about a default.
+- Runtime: `ListDefaultRuntimeTest`: `post(Schedule())` sends `{"active":[null,"start"]}`; `nullable.get()` requests
+  `?active=start&labels=a`.
+- No other golden changed; the integration clients are regenerated without a change. No document of the corpus was
+  run: none is known to have such a default.
+
 ## Decided and built on 2026-11-24 (`e8e463bf`): a list default
 
 Decided by the owner: a list default with an entry that is no member of the enum of its items is dropped whole, with
@@ -52,7 +89,8 @@ Built in `e8e463bf`:
   the enum ["open", "closed"].`
 - An entry that cannot be read as the type of the members (`"x"` in a list of an integer enum) is no member; it does
   not stop the document, unlike a scalar enum default (`issues/default-or-enum-value-not-of-declared-type.md`). An
-  entry `null` is no member either, also of a nullable enum: `listOf(null)` was never generated for it.
+  entry `null` is no member either, also of a nullable enum: `listOf(null)` was never generated for it (changed in
+  `a72a849a`, see the section above: `null` is an entry of the default of a nullable enum).
 - `EnumEntryNames.nameOf(wireValue)` fails (`IllegalStateException`, "'no' is no value of the enum ['yes', ' no'] …
   This is a bug in the generator") instead of naming the value alone. Checked by reading every caller in
   `renderer/src/jvmMain`: the declarations and serializers iterate the values of the enum itself; the defaults of
