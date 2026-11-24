@@ -141,12 +141,20 @@ private fun Model.prependContextIfInline(prefix: NamingContext.Nested): Model = 
  * ([enumListDefault]).
  */
 context(ctx: Registry.Scope)
-private fun ResolvedSchema.collectionDefault(inner: Model): Default<List<String>>? {
-    val default: Default<List<String>>? = when (val default = schema.default) {
+private fun ResolvedSchema.collectionDefault(inner: Model): Default<List<String?>>? {
+    val default: Default<List<String?>>? = when (val default = schema.default) {
         null -> null
         JsonNull -> nullDefault(schema.nullable == true)
 
-        is JsonArray -> Default.Value(default.map { if (it is JsonPrimitive) it.content else it.toString() })
+        is JsonArray -> Default.Value(
+            default.map { entry ->
+                when (entry) {
+                    is JsonNull -> null
+                    is JsonPrimitive -> entry.content
+                    else -> entry.toString()
+                }
+            }
+        )
         // Not valid: a default MUST conform to the type of its schema (OAS 3.0.3, Schema Object). It is readable.
         is JsonPrimitive -> {
             ctx.registry().warn(
@@ -162,13 +170,13 @@ private fun ResolvedSchema.collectionDefault(inner: Model): Default<List<String>
 
 /**
  * The `default` of a list of the primitive [inner]: each entry is read as the type of the items. A default with an
- * entry that cannot be read as it (`"x"` for an integer, an array, `null`) is ignored whole, with a warning naming
+ * entry that cannot be read as it (`"x"` for an integer, an array, `null` for items that are not nullable) is ignored whole, with a warning naming
  * the schema, the default, the entry and the type, as a default with an entry that is no member of an enum is
  * ([enumListDefault]): a default with fewer entries would be a value the document does not state. A list of any
  * other type keeps what was read.
  */
 context(ctx: Registry.Scope)
-private fun ResolvedSchema.primitiveListDefault(inner: Model, default: Default<List<String>>?): Default<List<String>>? {
+private fun ResolvedSchema.primitiveListDefault(inner: Model, default: Default<List<String?>>?): Default<List<String?>>? {
     if (default !is Default.Value) return default
     val type = inner.primitiveTypeLabel() ?: return default
     val declared = schema.default ?: return default
@@ -191,7 +199,9 @@ private fun Model.primitiveTypeLabel(): String? = when (this) {
 
 /** Whether the JSON value [entry] is a value of this primitive, read as the text of a default is read. */
 private fun Model.reads(entry: kotlinx.serialization.json.JsonElement): Boolean {
-    if (entry !is JsonPrimitive || entry is JsonNull) return false
+    // `null` is an entry where the items are nullable, and of no type where they are not.
+    if (entry is JsonNull) return isNullable
+    if (entry !is JsonPrimitive) return false
     val content = entry.content
     return when (this) {
         is Model.Primitive.Int -> content.toIntOrNull() != null

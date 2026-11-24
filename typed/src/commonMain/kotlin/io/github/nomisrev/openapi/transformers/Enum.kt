@@ -234,18 +234,22 @@ private fun ResolvedSchema.enumDefault(
  * default, the entry and the members: a default with fewer entries would be a value the document does not state.
  *
  * An entry is read as the type of the members where it can be (`"2"` and `2.0` are the member `2` of an integer
- * enum); one that cannot be read as it is no member, and does not stop the document.
+ * enum); one that cannot be read as it is no member, and does not stop the document. An entry `null` is an entry of
+ * the default of a nullable enum (`[null, "start"]` is `listOf(null, Active.Start)`), and no member of an enum that is
+ * not nullable.
  */
 context(ctx: Registry.Scope)
 internal fun ResolvedSchema.enumListDefault(
     enum: Model.Enum,
-    default: Model.Default<List<String>>?,
-): Model.Default<List<String>>? {
+    default: Model.Default<List<String?>>?,
+): Model.Default<List<String?>>? {
     if (default !is Model.Default.Value) return default
     val declared = schema.default ?: return default
     val entries = if (declared is JsonArray) declared else listOf(declared)
+    // `null` is a value of a nullable enum, and no member of it: it is an entry of the default as it is.
+    fun permitted(entry: JsonElement): Boolean = entry is JsonNull && enum.isNullable
     val members = entries.map { entry -> entry to enum.memberOf(entry) }
-    val noMember = members.firstOrNull { it.second == null }
+    val noMember = members.firstOrNull { it.second == null && !permitted(it.first) }
     if (noMember != null) {
         ctx.registry().warn(
             "Default value $declared at ${name.describe()} is ignored: its entry ${noMember.first} is not a member " +
@@ -253,7 +257,7 @@ internal fun ResolvedSchema.enumListDefault(
         )
         return null
     }
-    return Model.Default.Value(members.map { it.second!!.wireValue() })
+    return Model.Default.Value(members.map { it.second?.wireValue() })
 }
 
 /** The member of this enum that the JSON value [entry] is, `null` when it is none. */

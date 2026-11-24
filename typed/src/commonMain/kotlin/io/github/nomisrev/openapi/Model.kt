@@ -301,7 +301,8 @@ sealed interface Model {
     @Serializable
     data class Collection(
         val inner: Model,
-        val default: Default<List<String>>?,
+        /** The entries as the text of their value; `null` is the entry `null`, which only nullable items have. */
+        val default: Default<List<String?>>?,
         override val description: String?,
         val constraint: Constraints.Collection?,
         override val isNullable: Boolean,

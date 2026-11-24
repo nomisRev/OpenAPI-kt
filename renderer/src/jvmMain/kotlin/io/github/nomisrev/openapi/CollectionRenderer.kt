@@ -19,7 +19,7 @@ import kotlin.jvm.JvmInline
  * [enumTypeName], which gives the class as it is rendered: its context names it where the document declares it, not
  * where the renderer moved it (the class of an operation, a renamed class).
  */
-internal fun List<String>.toListLiteral(
+internal fun List<String?>.toListLiteral(
     inner: Model,
     config: RenderConfig,
     enumTypeName: (ClassName) -> TypeName = { it },
@@ -27,7 +27,10 @@ internal fun List<String>.toListLiteral(
     when {
         isEmpty() -> CodeBlock.of("emptyList()")
         else -> {
-            val entries = map { value -> inner.collectionEntryLiteral(value, config, enumTypeName) }
+            // An entry `null` is one the typed layer keeps for nullable items only.
+            val entries = map { value ->
+                if (value == null) CodeBlock.of("null") else inner.collectionEntryLiteral(value, config, enumTypeName)
+            }
             if (entries.any { it == null }) {
                 null
             } else {

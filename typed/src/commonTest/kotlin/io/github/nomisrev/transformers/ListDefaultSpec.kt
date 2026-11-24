@@ -81,6 +81,37 @@ val listDefaultSpec by testSuite {
         )
     }
 
+    test("a null entry of a list default is an entry where the items are nullable") {
+        suspend fun read(yaml: String, expected: List<String?>) {
+            val [model, warnings] = modelWithWarnings(Schema.fromYaml(yaml))
+            assertEquals(Model.Default.Value(expected), assertIs<Model.Collection>(model).default, yaml)
+            assertEquals(emptyList(), warnings, yaml)
+        }
+        // OpenAPI 3.0: `nullable: true`.
+        read("type: array\nitems: { type: string, enum: [start, stop], nullable: true }\ndefault: [null, start]", listOf(null, "start"))
+        // OpenAPI 3.1: the type `null`, with and without the member `null`.
+        read("type: array\nitems: { type: [string, 'null'], enum: [start, stop, null] }\ndefault: [null, start]", listOf(null, "start"))
+        read("type: array\nitems: { type: [string, 'null'], enum: [start, stop] }\ndefault: [start, null]", listOf("start", null))
+        read("type: array\nitems: { enum: [start, stop, null] }\ndefault: [null]", listOf(null))
+        // Items that are no enum.
+        read("type: array\nitems: { type: string, nullable: true }\ndefault: [null, a]", listOf(null, "a"))
+        read("type: array\nitems: { type: integer, nullable: true }\ndefault: [1, null]", listOf("1", null))
+    }
+
+    test("a null entry of a list default is no member of an enum that is not nullable") {
+        val [model, warnings] = modelWithWarnings(
+            Schema.fromYaml("type: array\nitems: { type: string, enum: [start, stop] }\ndefault: [null, start]")
+        )
+        assertEquals(null, assertIs<Model.Collection>(model).default)
+        assertEquals(
+            listOf(
+                "Default value [null,\"start\"] at GET /test is ignored: its entry null is not a member of the enum " +
+                    "[\"start\", \"stop\"].",
+            ),
+            warnings,
+        )
+    }
+
     test("a list default is read without a warning") {
         val [model, warnings] = modelWithWarnings(Schema.fromYaml("type: array\nitems: { type: string }\ndefault: [a, b]"))
         assertEquals(Model.Default.Value(listOf("a", "b")), assertIs<Model.Collection>(model).default)

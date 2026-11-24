@@ -17,6 +17,8 @@ public class Api internal constructor(
 
   public val unreadable: Unreadable = Unreadable(__client)
 
+  public val nullable: Nullable = Nullable(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()
