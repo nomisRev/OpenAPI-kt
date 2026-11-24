@@ -327,7 +327,7 @@ are documents that show the cause; a document can show several.
 | [response-collection-inline-element-not-declared](response-collection-inline-element-not-declared.md) (new) | A response that is a map of an inline type or a list of an inline union referred to an undeclared `Response`. Fixed in `8a0b8a95`; tisane.ai compiles, mist.com fails on other causes | 0 (was 2) |
 | [overloaded-body-union-case-not-remapped](overloaded-body-union-case-not-remapped.md) (new) | A union case of an overloaded body was declared as `Post.MMS` and referred to as `Post.Body.MMS`. Fixed in `4a435e0a`; nexmo.com:messages-olympus compiles | 0 (was 1) |
 | [additional-properties-type-under-renamed-owner](additional-properties-type-under-renamed-owner.md) (new) | The inline type of `additionalProperties` kept its owner's raw name. Fixed in `ee92aadd`; appcenter.ms still fails on its array body | 0 (was 1) |
-| [server-variable-enum-names](server-variable-enum-names.md) | A server variable default outside its enum | 1 |
+| [server-variable-enum-names](server-variable-enum-names.md) | Fixed in `a774df39`: a server variable default outside its enum is a warning and the variable has no default; vtex.local:VTEX_TEMPLATE compiles | 0 (was 1) |
 | [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md) | Fixed in `4503a795`: bodies with one JVM signature are a method per media type; sakari.io compiles | 0 (was 1) |
 | [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) | Fixed in `fadda8e8`: sent through `request` with `HttpMethod.Trace`; httpbin.org compiles | 0 (was 1) |
 | [multipart-field-required-nullable](multipart-field-required-nullable.md) | Fixed in `cba2d453`: a `null` multipart field is left out, as in a form body; nordigen.com compiles | 0 (was 1) |
@@ -414,7 +414,6 @@ Second round of answers on 2026-11-24:
   the document gives. `insight_id:` is `insightId` and `InsightIdPath`.
 - 4: one enum for the operations of a path that differ in the default only; the default is on each `invoke`.
 - 5: the `null` of a nullable scalar component lives in its uses (`value class W(val value: Long)`, `val w: W? = null`).
-- 7: a server variable default outside its enum is a warning and the variable has no default.
 - 8: the member `""` of a path enum is the step `empty`, with a warning.
 - 9: the whole list default is dropped with a warning.
 - 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
@@ -428,6 +427,9 @@ The numbers are those of the list below.
 - 6, [multipart-field-required-nullable](multipart-field-required-nullable.md), `cba2d453`: a `null` multipart field is
   left out, as in a form body; no switch. nordigen.com compiles. A nullable field sent as JSON no longer sends the
   part `null`.
+- 7, [server-variable-enum-names](server-variable-enum-names.md), `a774df39`: a server variable default outside its enum
+  is a warning and the variable has no default. vtex.local:VTEX_TEMPLATE compiles. When the first server has such a
+  variable, the client has no default server (chosen without asking; not in the corpus).
 
 ### Decisions that are open
 
@@ -451,7 +453,7 @@ The numbers are those of the list below.
 5. [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md): where the `null` of a nullable
    component lives.
 6. Decided and built, see above ([multipart-field-required-nullable](multipart-field-required-nullable.md)).
-7. [server-variable-enum-names](server-variable-enum-names.md): a default outside the enum.
+7. Decided and built, see above ([server-variable-enum-names](server-variable-enum-names.md)).
 8. [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md): a path
    enum with the member `""`.
 9. [enum-default-not-in-enum](enum-default-not-in-enum.md): a list default with an entry that is no member (drop the
@@ -559,7 +561,7 @@ Counts are documents affected; see each report for how they were counted.
   [path-segment-named-like-http-method](path-segment-named-like-http-method.md) (3),
   [shared-response-case-wrong-owner](shared-response-case-wrong-owner.md) (3),
   [server-empty-description-empty-case-name](server-empty-description-empty-case-name.md) (2),
-  [server-variable-enum-names](server-variable-enum-names.md) (2),
+  [server-variable-enum-names](server-variable-enum-names.md) (0, fixed in `bf24fce5` and `a774df39`),
   [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) (2),
   [inline-union-jsonobject-import](inline-union-jsonobject-import.md) (1).
 - Bodies:

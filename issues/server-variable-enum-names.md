@@ -1,10 +1,48 @@
 # Server variable enums: values without letters collapse to an empty name, and a default outside the enum is referenced as a constant
 
-**Status:** open
+**Status:** fixed: values without letters since `bf24fce5` (see 2026-11-22), a default outside the enum in `a774df39` (2026-11-24)
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile (plus one silent drop)
 **Impact:** 2 of 1,547 documents (amazonaws.com:s3, vtex.local:VTEX_TEMPLATE); 1,078 server objects in the census use variable enums and go through this code
 **Source spec valid:** mixed — s3 (`enum: [".", "-"]`) is valid; vtex (`default: "{environment}"` not in `enum`) violates a SHOULD in 3.0 and a MUST in 3.1
+
+## Decided and built on 2026-11-24
+
+Decided by the owner: a server variable default that is not in its enum is a warning diagnostic, and the generated
+variable has no default (the caller passes it).
+
+Built in `a774df39`:
+
+- `Server.Variable.hasUsableDefault()` (`FactoryRenderer.kt`): any default without an `enum`, a member of the `enum`
+  otherwise. `buildServerCaseWithVariables` writes the default only then (`public val environment: Environment,`).
+- `serverVariableDefaultDiagnostics` (`GenerationDiagnostics.kt`), a warning:
+  `Default value "{environment}" of server variable 'environment' in 'https://{accountName}.{environment}.com.br' is
+  not a member of the enum ["vtexcommercestable", "myvtex"] and is ignored: the variable has no default.`
+- The default server of the client (`buildSecondaryConstructors`) is still the first server. When the first server
+  has such a variable, `Case()` does not exist, and the constructors take the server without a default
+  (`public constructor(server: ApiServer)`). This is the "no default server" alternative of the fix slice, chosen
+  without asking: a later server as the default would be a guess. No census document has this shape (vtex's first
+  server has no variables); say so if the first server that needs no argument is wanted instead.
+- The servers are the parser's `Server` objects, which the typed layer passes on as they are, so there is no typed
+  test: the renderer decides.
+
+Proof:
+
+- `ServerVariableDefaultNotInEnumSpec`: goldens `client/factory-server-variable-default-no-member` (a server without
+  variables first, the shape of vtex) and `client/factory-server-variable-default-no-member-first` (the server with
+  the variable first), and two tests of the diagnostic and of the constructors. Before the fix the first golden had
+  ``Environment.`{environment}` `` and both diagnostic tests failed.
+- `ServerVariableDefaultNotInEnumRuntimeTest`: the URL of the case with the variable passed, the default server, and
+  the requests of a client built with each server.
+- vtex.local:VTEX_TEMPLATE [9b403a0344823228bea7] compiles, with the one warning above (single run with the rebuilt
+  jars, no census).
+- Integration clients: unchanged (one server each, no variables).
+
+Not done: `buildServerUrlTemplate` still builds the URL by string replacement into a `"…"` literal (the "Related"
+point of the fix slice: a `$` or `"` in a server URL). No document has it; not looked at.
+
+`EnumEntryNames.nameOf` is no longer asked for a server variable default that is no member; see
+`issues/enum-default-not-in-enum.md` for the fallback itself.
 
 ## Status on 2026-11-22
 
