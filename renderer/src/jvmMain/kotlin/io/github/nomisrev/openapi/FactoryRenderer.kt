@@ -60,8 +60,14 @@ private fun buildSecondaryConstructors(strategy: ServerStrategy): List<FunSpec> 
             )
 
         is ServerStrategy.Multiple -> {
-            val hasVariables = !strategy.servers.first().variables.isNullOrEmpty()
-            val defaultExpr = CodeBlock.of("%T%L", strategy.className(0), if (hasVariables) "()" else "")
+            // The first server is the default one, unless a variable of it has no default ([hasUsableDefault]): the
+            // caller then chooses the server.
+            val first = strategy.servers.first()
+            val hasVariables = !first.variables.isNullOrEmpty()
+            val defaultExpr =
+                if (first.variables.orEmpty().values.all { it.hasUsableDefault() }) {
+                    CodeBlock.of("%T%L", strategy.className(0), if (hasVariables) "()" else "")
+                } else null
             listOf(
                 serverConstructorWithBlock(strategy.serverClassName, defaultExpr),
                 serverConstructorNoBlock(strategy.serverClassName, defaultExpr),
@@ -290,11 +296,12 @@ private fun Server.buildServerCaseWithVariables(
             val enumName = varName.toPascalCase()
             val enumClassName = caseClassName.nestedClass(enumName)
             builder.addType(buildVariableEnum(enumName, variable))
-            ctorBuilder.addParameter(
-                ParameterSpec.builder(paramName, enumClassName)
-                    .defaultValue("%T.%L", enumClassName, enumEntryNames(variable.enum!!).nameOf(variable.default))
-                    .build()
-            )
+            val parameter = ParameterSpec.builder(paramName, enumClassName)
+            // A default that is no member of the enum is no default: the caller passes the variable.
+            if (variable.hasUsableDefault()) {
+                parameter.defaultValue("%T.%L", enumClassName, enumEntryNames(variable.enum!!).nameOf(variable.default))
+            }
+            ctorBuilder.addParameter(parameter.build())
             builder.addProperty(
                 PropertySpec.builder(paramName, enumClassName).initializer(paramName).build()
             )
@@ -320,6 +327,13 @@ private fun Server.buildServerCaseWithVariables(
 
     return builder.build()
 }
+
+/**
+ * Whether the `default` of this variable is a value the variable can have: any default without an `enum`, a member of
+ * the `enum` otherwise. A default that is no member (OpenAPI 3.0.3: "SHOULD exist in the enum's values", 3.1: MUST) is
+ * not generated, and is a warning ([serverVariableDefaultDiagnostics]).
+ */
+internal fun Server.Variable.hasUsableDefault(): Boolean = enum.isNullOrEmpty() || default in enum!!
 
 private fun buildVariableEnum(name: String, variable: Server.Variable): TypeSpec {
     val builder = TypeSpec.enumBuilder(name)

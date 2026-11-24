@@ -62,7 +62,7 @@ internal fun ApiTree.generationDiagnostics(config: RenderConfig): List<Generatio
         rendered.renamedArgumentDiagnostics(renderedConfig) +
         rendered.children.renamedPathDiagnostics(parentPath = "", operations = rendered.operations.keys) +
         rendered.renamedPathTypeHolderDiagnostics(renderedConfig) +
-        rendered.renamedServerDiagnostics() + rendered.rootClassNameDiagnostics(config) + rendered.propertyOverrideDiagnostics() +
+        rendered.renamedServerDiagnostics() + rendered.serverVariableDefaultDiagnostics() + rendered.rootClassNameDiagnostics(config) + rendered.propertyOverrideDiagnostics() +
         rendered.typedWarningDiagnostics() +
         rendered.renamedEnumEntryDiagnostics(renderedConfig) +
         rendered.renumberedUnionCaseDiagnostics(renderedConfig) +
@@ -181,6 +181,22 @@ private fun Route.collectModels(into: MutableList<Model>) {
 private fun ApiTree.renamedServerDiagnostics(): List<GenerationDiagnostic> =
     if (servers.size < 2) emptyList()
     else servers.serverNames().warnings.map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it) }
+
+/**
+ * A warning for each server variable whose `default` is not a member of its `enum` ([hasUsableDefault]): the variable
+ * is generated without a default, so the caller passes it.
+ */
+private fun ApiTree.serverVariableDefaultDiagnostics(): List<GenerationDiagnostic> =
+    servers.flatMap { server ->
+        server.variables.orEmpty().filterNot { it.value.hasUsableDefault() }.map { [variable, definition] ->
+            val default = JsonPrimitive(definition.default)
+            val members = definition.enum.orEmpty().joinToString(", ", "[", "]") {
+                JsonPrimitive(it).toString()
+            }
+            "Default value $default of server variable '$variable' in '${server.url}' is not a member of the enum " +
+                "$members and is ignored: the variable has no default."
+        }
+    }.distinct().map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it) }
 
 /** The warnings `typed` recorded for schemas it generates differently from how they are declared, with their category. */
 private fun ApiTree.typedWarningDiagnostics(): List<GenerationDiagnostic> =
