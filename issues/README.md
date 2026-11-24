@@ -454,6 +454,18 @@ The numbers are those of the list below.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 
+Third round, 2026-11-24, the methods of an operation with several response media types (not built yet):
+
+1. Every response media type gives the same Kotlin type: no split. One method, and `Accept` lists every media type
+   the document declares, in its order; the response is decoded by its `Content-Type`.
+2. The types differ and the request has no choice (no body, or one media type): one method per response media type,
+   named after it, as today (`get.json()`, `get.pdf()`).
+3. The types differ and the request has several media types: the method is named after the request media type and
+   pairs it with the same response media type when the response offers it, otherwise with the first one declared
+   (`post.json(body)`); every other pairing is `post.jsonAcceptingPdf(body)`. This replaces `jsonJson`, `jsonXml`.
+
+A method that is renamed because a document adds a media type is accepted: it is a breaking change of the API.
+
 ### Decisions that are open
 
 1. The 45 documents that fail in typed with a fault of their own (all but rebilly.com). The rule is to accept what
