@@ -202,7 +202,8 @@ before a range, and `form` and `multipart` for `application/x-www-form-urlencode
 (they were `xWwwFormUrlencoded` and `multipartFormData` as a response; no golden and no integration client had one).
 The type a method returns is named after the method. Each numbered method is a warning:
 `GET /same-name: the response media types text/plain and application/text-plain would both be the method 'textPlain',
-so application/text-plain is 'textPlain2'.` The request side numbers without a warning; that is left as it is.
+so application/text-plain is 'textPlain2'.` The request side numbered without a warning
+until `022f4c7a` (see "2026-11-25" below).
 
 ### d. A response media type named like a member of `Any` did not compile (fixed in `6a809da2`)
 
@@ -260,3 +261,16 @@ document was run.
 
 Not changed: the names of the cases are not reserved against the other types of the class of a split operation, as
 before.
+
+## 2026-11-25: the method of a request media type that is numbered is a warning (built in `022f4c7a`)
+
+Decision of the owner: the request side gets the warning the response side has. Two request media types of one
+operation with one name are `form` and `form2` as before, and each numbered method is now a warning:
+`POST /form-charsets: the request media types application/x-www-form-urlencoded and
+application/x-www-form-urlencoded; charset=utf-8 would both be the method 'form', so
+application/x-www-form-urlencoded; charset=utf-8 is 'form2'.` Test: `RequestMediaTypeMethodsSpec`, "two request media
+types with one name are numbered, with a warning" (failed before). No golden and no integration client changed.
+
+Not built, by the decision of the owner of the same day: the method of a request media type named like a member of
+`Any` (`toString(body: Pet? = null)`, of which a call without arguments is `Any.toString`). No document of the
+corpus has such a media type.
