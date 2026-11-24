@@ -2,7 +2,31 @@
 
 Found 2026-11-22 (census `exploration/build/census-2026-11-22-exact`, at `5e51e36d`).
 
-**Status:** open
+**Status:** fixed in `44614f9f` (2026-11-24): a hoisted type whose name is taken is `BodyDelete`, `BodyResponse`, `BodyBody`; amazonaws.com:s3 and wiremock.org:admin compile
+
+## Built on 2026-11-24 (`44614f9f`)
+
+Decided by the owner on 2026-11-24: option 1 of "Correct final API". The type of a flattened body property whose hoisted name is taken in the operation class gets the prefix its argument gets: `invoke(delete: Delete, bodyDelete: BodyDelete)`, `invoke(response: BodyResponse? = null): Response`, `invoke(body: BodyBody? = null)`. Two body properties with one type name are numbered like their arguments; no type is dropped. A warning when a type is renamed.
+
+Built, in `renderer/src/jvmMain/kotlin/io/github/nomisrev/openapi/ClientRendererRequestBody.kt`:
+
+- `Route.flattenedBodyTypeNames` allocates the name of every hoisted type. Taken beforehand (`reservedOperationTypeNames`): the inline types of the operation's parameters, `Body`, `Response` when the operation declares one, and for an operation with a method per response media type the `<MediaType>Response` names and the shared status cases. A type whose name is taken is `Body` + its name; a name that is then still taken (by an earlier hoisted type) gets the first free number from 2. The `distinctBy { it.typeSpec.name }` that dropped a type is gone; what is left is `distinctBy` the class name of the context, which is one type.
+- `buildFlattenedBodyPublicTypes` renders each type under that name; `publicTypeRemaps` follows from the type specs as before, so arguments, the internal `Body`, serializer references and the `admits…` helpers follow (`admitsMappings_Post_BodyResponse_Delay_Lognormal`, `Mappings.Post.BodyResponse.Delay.Lognormal.Type.serializer()`: checked in the golden and by decoding at runtime).
+- `GenerationDiagnostics.kt`, `renamedBodyTypeDiagnostics`: `POST /bucket: the type of request body property 'Delete' is generated as 'BodyDelete': the class of the operation declares another type of that name, so the request body's prefix is added.`
+
+Two things that differ from what the report assumed:
+
+- Variant 4 (`foo-bar` / `foo_bar`) no longer drops a type: since the property names of a class are told apart (`fooBar`, `foo_bar`), the types are `FooBar` and `Foo_bar`, and the spec compiles. The numbering is reached by another pair: properties `bodyBody` and `body` are `BodyBody` and `BodyBody2`.
+- The type of a parameter that the operations of a path share is declared in the class of the path, not of the operation. Its name counts as taken too: amazonaws.com:s3 has five such operations (`PUT /{Bucket}#tagging`, `#ownershipControls`, `/{Bucket}/{Key}#tagging`, `#legal-hold`, `#retention`), which compiled before as `invoke(tagging: BucketPath.….Tagging, bodyTagging: Tagging)` and are now `invoke(tagging: Tagging, bodyTagging: BodyTagging)`, as `#delete` is. Chosen without asking, for one rule in one document; `inlineModelScope` already counts the shared names as names of the operation class. To be confirmed.
+
+Proof (the golden was generated before the fix first: two `Response` in `Mappings.Post`, two `Delete` in `Bucket.Post`, two `Body` in `Mail.Post`; the warning test failed):
+
+- `FlattenedBodyTypeNameSpec`, golden `client/flattened-body-type-name`: `/mappings`, `/bucket`, `/mail` (the three reduced specs), `/tagged` (a shared parameter type), `/numbered`, `/pair`, and `/plain`, where nothing is taken and `Delete` and `Response` keep their names. Its second test asserts the five warnings.
+- `FlattenedBodyTypeNameRuntimeTest` (MockEngine): `bucket.post(delete = Bucket.Post.Delete.True, bodyDelete = Bucket.Post.BodyDelete(quiet = true))` requests `?delete=true` with the body `{"Delete":{"Quiet":true}}`; `mappings.post(response = BodyResponse(delay = Uniform(…)))` sends `{"response":{"delay":{"lower":3,"type":"uniform"}}}` and decodes the `201` body into `Mappings.Post.Response`; `BodyResponse` with a `Lognormal` delay decodes through its helpers; `/mail`, `/numbered`, `/pair` and `/tagged` send each type under its property.
+- No other golden changed. The integration clients are regenerated without a change.
+- amazonaws.com:s3 [1eed5a530ab5251aee4b] and wiremock.org:admin [69ebc25f44cdc0ee5887], generated and compiled on 2026-11-24: `compile exit 0`; six and two warnings for renamed types.
+
+Not checked, as before: the other name sources of the operation class against each other (the standalone types of `OperationInlineModelScope`, the cases of an overloaded body, the form `Body` namespace).
 
 Stage: compile. 2 of 1,547 documents fail on it (wiremock.org:admin, amazonaws.com:s3); for both it is the only cause of their errors. When a single inline JSON body is flattened into arguments, the inline type of each body property is moved out of `Body` into the operation class under its own simple name. Nothing compares that name with what the operation class already declares: the `Response` type, the `Body` class, and the inline types of parameters. `issues/flattened-body-field-vs-parameter-name.md` and `issues/parameter-kotlin-name-collisions.md` (both fixed in `8858c973`) renamed the colliding *arguments* (`delete` / `bodyDelete`); the *types* of those arguments were not part of that fix. The source documents are valid.
 

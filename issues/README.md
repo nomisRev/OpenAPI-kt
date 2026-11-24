@@ -321,7 +321,7 @@ are documents that show the cause; a document can show several.
 | [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | Fixed in `c33fd966`: a list default names its inline enum in the class that declares it; anchore.io, art19.com, shutterstock.com and twitter.com:current compile | 0 (was 4) |
 | [enum-default-not-in-enum](enum-default-not-in-enum.md) | A default that is not a member became an invented entry name. Fixed in `a9f9fe6b`; contract-p.fit, ticketmaster.com:discovery and nexmo.com:reports compile. A list default with an entry that is no member is ignored whole with a warning since `e8e463bf` | 0 (was 3) |
 | [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md) | Parameter names `""`, `...` (valid, must be sent) and a path parameter with `:` | 3 |
-| [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md) (new) | The inline type of a flattened body property is moved into the operation class under a name already used there (`Response`, a parameter's type, `Body`) | 2 |
+| [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md) (new) | The inline type of a flattened body property is moved into the operation class under a name already used there (`Response`, a parameter's type, `Body`). Fixed in `44614f9f`: it gets the prefix of the body (`BodyDelete`), with a warning; amazonaws.com:s3 and wiremock.org:admin compile | 0 (was 2) |
 | [request-body-array-item-with-several-media-types-not-declared](request-body-array-item-with-several-media-types-not-declared.md) (new) | `List<Post.Body>` with no `Body` declared. Fixed in `1bed842a`; docker.com:engine compiles | 0 (was 2) |
 | [several-media-types-inline-body-not-declared](several-media-types-inline-body-not-declared.md) (new) | With several media types, an inline or union body that is not the default one was not declared. Fixed in `eb36cee9` and `5787705c` | 0 (was 2, then 4) |
 | [response-collection-inline-element-not-declared](response-collection-inline-element-not-declared.md) (new) | A response that is a map of an inline type or a list of an inline union referred to an undeclared `Response`. Fixed in `8a0b8a95`; tisane.ai compiles, mist.com fails on other causes | 0 (was 2) |
@@ -405,8 +405,6 @@ Answers of the owner to the list below (the numbers are those of the list):
 
 Second round of answers on 2026-11-24:
 
-- 2: the type of a flattened body property whose name is taken gets the prefix its argument gets (`BodyDelete`); two
-  body properties with one type name are numbered like their arguments. No type is dropped.
 - 3: a parameter name without a letter or digit (`""`, `...`) is an argument named after its location and its
   position among such parameters (`query0`, `query1`, `path0`, `header0`), with a warning; it is sent under the name
   the document gives. `insight_id:` is `insightId` and `InsightIdPath`.
@@ -437,6 +435,11 @@ The numbers are those of the list below.
   `5effa13a`: one enum for the operations of a path that differ in the default only; the default is on each `invoke`. Of
   two shared groups that really differ (not in the corpus) the first keeps the class of the path, the operations of
   the later one declare their own. atlassian.com:jira compiles.
+- 2, [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md), `44614f9f`: the type of
+  a flattened body property whose name is taken in the operation class gets the prefix its argument gets
+  (`BodyDelete`, `BodyResponse`, `BodyBody`), then a number; a warning for each. amazonaws.com:s3 and
+  wiremock.org:admin compile. The type of a parameter that the operations of a path share counts as taken too
+  (five more operations of s3, which compiled before, now say `BodyTagging`): chosen without asking.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 
@@ -453,8 +456,9 @@ The numbers are those of the list below.
    [schema-type-keyword-not-a-string-or-array](schema-type-keyword-not-a-string-or-array.md),
    [null-type-schema-crash](null-type-schema-crash.md), and rebilly.com's
    [allof-property-ref-next-to-union-ref-rejected](allof-property-ref-next-to-union-ref-rejected.md).
-2. [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md): the name of a body
-   property's type when its name is taken in the operation class (`BodyDelete`, `Body.Delete`, or no hoisting).
+2. Decided and built, see above
+   ([flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md)). Open: whether the
+   name of a parameter type that is shared in the class of the path counts as taken.
 3. [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md): the names `""`, `...`
    and a path parameter with `:`.
 4. Decided and built, see above
