@@ -137,7 +137,7 @@ private fun Model.prependContextIfInline(prefix: NamingContext.Nested): Model = 
 }
 
 /**
- * The `default` of a list of [inner]. Of a list of an enum it is made of members only, or it is ignored
+ * The `default` of a list of [inner]. A scalar is read as the list of that one entry, with a warning. Of a list of an enum it is made of members only, or it is ignored
  * ([enumListDefault]).
  */
 context(ctx: Registry.Scope)
@@ -147,7 +147,14 @@ private fun ResolvedSchema.collectionDefault(inner: Model): Default<List<String>
         JsonNull -> nullDefault(schema.nullable == true)
 
         is JsonArray -> Default.Value(default.map { if (it is JsonPrimitive) it.content else it.toString() })
-        is JsonPrimitive -> Default.Value(listOf(default.content))
+        // Not valid: a default MUST conform to the type of its schema (OAS 3.0.3, Schema Object). It is readable.
+        is JsonPrimitive -> {
+            ctx.registry().warn(
+                "Default value $default at ${name.describe()} is not an array, which the schema declares: it is " +
+                    "read as the list of that one entry, [$default]."
+            )
+            Default.Value(listOf(default.content))
+        }
         is JsonObject -> Default.Value(listOf(default.toString()))
     }
     return if (inner is Model.Enum) enumListDefault(inner, default) else default
