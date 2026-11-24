@@ -287,7 +287,7 @@ unless said otherwise):
 | [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md) (new) | Two inline parameter enums of one name, each shared by two operations, are both declared in the path class; the sharing key included the default. Fixed in `5effa13a`: one type for operations that differ in the default only, the first of two groups that differ keeps the path class; atlassian.com:jira compiles | atlassian.com:jira |
 | [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md) (new) | A nullable scalar component with `default: null` was a wrapper with `value: Long = null`. Fixed in `d27cadfb`: `value class W(val value: Long)`, the `null` lives in the uses; telnyx.com compiles | telnyx.com |
 | [tagged-union-case-in-operation-helper-not-generated](tagged-union-case-in-operation-helper-not-generated.md) (new) | A tagged union case in an operation extends `TaggedCaseSerializer`, which was generated only when a component needs the helpers file. Fixed in `8472dc06` | linode.com (compiles) |
-| [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md) (new) | A path parameter enum with the member `""` becomes a class with the empty name; KotlinPoet throws while files are written | brex.io |
+| [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md) (new) | A path parameter enum with the member `""` became a class with the empty name; KotlinPoet threw while files were written. Fixed in `73b3cc7c`: the step `empty`, with a warning; brex.io compiles | brex.io |
 | [path-parameter-inline-type-declared-in-own-step-referenced-in-last](path-parameter-inline-type-declared-in-own-step-referenced-in-last.md) (new) | The inline enum of a path parameter is declared in its own step class and was referred to under the last step's class. Fixed in `adeb0571` | opensuse.org:obs (compiles) |
 | [schema-type-keyword-not-a-string-or-array](schema-type-keyword-not-a-string-or-array.md) (new) | A `type` keyword that is an object fails the whole document in parse, without a location; the document is invalid | codat.io:accounting |
 | [property-name-equals-nested-class-name](property-name-equals-nested-class-name.md) | `$template` and its inline enum get one name | box.com |
@@ -398,14 +398,13 @@ Answers of the owner to the list below (the numbers are those of the list):
   build, the report says how an overlay or a transformer of the document solves it; nothing is built for it now.
   The parked Graph and `Casemicrosoft…` questions (13) are treated the same way.
 - 3 and 8: to be fixed. A name that is not an identifier gets a usable one, and the empty member of a path enum is a
-  step like the others. The exact names are proposed in the reports and not confirmed yet.
+  step like the others. The names were confirmed in the second round, and both are built, see below.
 - 10: followed, if following is correct. It is: RFC 6901 evaluates a pointer against the document, and a Reference
   Object stands for its target (OAS 3.0.3 §4.7.23), which is how the tools that wrote these documents read it.
 - 12: stays as it is; every refused operation is a warning in the build output.
 
 Second round of answers on 2026-11-24:
 
-- 8: the member `""` of a path enum is the step `empty`, with a warning.
 - 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
   properties stay (`ItemsAndOk`); two shared groups of bodies stay as they are (not in the corpus). Open: the names
   of methods for several request and several response media types (`jsonJson`), see the list below.
@@ -442,6 +441,10 @@ The numbers are those of the list below.
   taken) and is sent under the name the document gives; such a path parameter is `path0`, named in the typed layer.
   `insight_id:` is `insightId` and `InsightIdPath`. A warning for each. brainbi.net, orthanc-server.com and
   rapidapi.com:idealspot-geodata compile.
+- 8, [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md), `73b3cc7c`:
+  the member `""` of a path enum is the step `empty` (class `Empty`), which requests the path with the empty
+  segment, with a warning; a path node without a name is an error diagnostic. brex.io compiles; cpy.re:peertube
+  still stops in typed on its form body.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 
@@ -469,8 +472,8 @@ The numbers are those of the list below.
    Open: whether the wrapper of a nullable list component follows the same rule.
 6. Decided and built, see above ([multipart-field-required-nullable](multipart-field-required-nullable.md)).
 7. Decided and built, see above ([server-variable-enum-names](server-variable-enum-names.md)).
-8. [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md): a path
-   enum with the member `""`.
+8. Decided and built, see above
+   ([path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md)).
 9. Decided and built, see above ([enum-default-not-in-enum](enum-default-not-in-enum.md)).
 10. [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md): follow a `$ref` on the way of a pointer, or
     keep refusing (2 documents).

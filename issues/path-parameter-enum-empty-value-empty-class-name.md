@@ -2,7 +2,24 @@
 
 Found 2026-11-23 (census `exploration/build/census-2026-11-22-fixes`, at `065d42f1`; re-run at `8383c7f1`).
 
-**Status:** open
+**Status:** fixed in `73b3cc7c` (2026-11-24): the member `""` is the step `empty`, with a warning; brex.io compiles
+
+## Built on 2026-11-24 (`73b3cc7c`)
+
+Decided by the owner on 2026-11-24: option 1 of "Correct final API". The member `""` of a path enum is a step like the others, named `empty` (class `Empty`), requesting the path with the empty segment (`c/`), with a warning; it is numbered by the existing `uniqueNames()` when `empty` is taken by a sibling. The guard of "Fix slice" is added.
+
+Built:
+
+- `renderer/.../PathParamUtils.kt`: `PathSegment.FixedValue.navigationName` is `wireValue.ifEmpty { "empty" }`, as a literal has `slash`; the class and the member of a fixed-value step are named from it. The request is unchanged: the encoded wire value between the slashes.
+- `renderer/.../GenerationDiagnostics.kt`, `renamedPathDiagnostics`: the warning `Path '/c/' is generated as 'empty' (class Empty): it is the member "" of the enum of the path parameter 'kind', and requests the path with an empty segment there.` And the guard: a node whose class or member has no name is an error, `Path '…' has no Kotlin name for its navigation member (class 'Path', member ''). Nothing can be generated for it; report this path.`, so `throwOnErrors` stops before files are written. The guard covers the classes and members of path nodes; the names of other generated classes are not checked by it.
+
+Proof (run before the fix first: the golden test and the warning test failed with `NoSuchElementException: Char sequence is empty.`, the guard test with no error):
+
+- `PathEnumEmptyValueSpec`, golden `client/path-enum-empty-value`: `/c/{kind}` (`empty`, `b`, `p`), `/order/{type}/{search}` (a segment below the empty one), `/d/{kind}` with `enum ["", "empty"]` (`empty` and `empty2`: the member declared first keeps the name). Its second test asserts the warnings; its third gives a parameter node the empty name by hand, which no document does any more, and asserts the error.
+- `PathEnumEmptyValueRuntimeTest` (MockEngine): `c.empty.get()` requests `/c/`, `c.b.get()` requests `/c/B`, `order.empty.search("x").get()` requests `/order//x`, `d.empty2.get()` requests `/d/empty`.
+- No other golden changed. The integration clients are regenerated without a change.
+- brex.io [3c0f694afc91bc4ac5f6], generated and compiled on 2026-11-24: `compile exit 0`, two warnings (`/api/v1/company/{id}/`, `/api/v1/pepsanction/order/`).
+- cpy.re:peertube [2f4c975ba6843b78308f] still stops in typed, before this is reached: `Form URL encoded body must be an object` (`issues/form-urlencoded-non-object-body.md`). Its `/api/v1/jobs/{state}` is the shape of `/c/{kind}`; not run on the document.
 
 Stage: emit (the files are being written). 1 of 1,547 documents (brex.io, "KYC API Documentation"; it stopped in typed until `0af4488f`); 1 more has the construct and stops in typed first (cpy.re:peertube). A path parameter with a closed string enum is expanded into one step per member, a class named after the member's value. The member `""` gives a class with the empty name, and KotlinPoet throws `NoSuchElementException: Char sequence is empty.` when it writes the file. No diagnostic, no generated client. The document is valid as a schema; an empty value for a path parameter is at least unusual, see below.
 
