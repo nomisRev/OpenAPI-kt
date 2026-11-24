@@ -405,6 +405,23 @@ Answers of the owner to the list below (the numbers are those of the list):
   Object stands for its target (OAS 3.0.3 §4.7.23), which is how the tools that wrote these documents read it.
 - 12: stays as it is; every refused operation is a warning in the build output.
 
+Second round of answers on 2026-11-24:
+
+- 2: the type of a flattened body property whose name is taken gets the prefix its argument gets (`BodyDelete`); two
+  body properties with one type name are numbered like their arguments. No type is dropped.
+- 3: a parameter name without a letter or digit (`""`, `...`) is an argument named after its location and its
+  position among such parameters (`query0`, `query1`, `path0`, `header0`), with a warning; it is sent under the name
+  the document gives. `insight_id:` is `insightId` and `InsightIdPath`.
+- 4: one enum for the operations of a path that differ in the default only; the default is on each `invoke`.
+- 5: the `null` of a nullable scalar component lives in its uses (`value class W(val value: Long)`, `val w: W? = null`).
+- 6: a `null` multipart field is left out, as in a form body; no switch.
+- 7: a server variable default outside its enum is a warning and the variable has no default.
+- 8: the member `""` of a path enum is the step `empty`, with a warning.
+- 9: the whole list default is dropped with a warning.
+- 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
+  properties stay (`ItemsAndOk`); two shared groups of bodies stay as they are (not in the corpus). Open: the names
+  of methods for several request and several response media types (`jsonJson`), see the list below.
+
 ### Decisions that are open
 
 1. The 45 documents that fail in typed with a fault of their own (all but rebilly.com). The rule is to accept what
