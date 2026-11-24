@@ -19,8 +19,20 @@ internal data class InlineParameterModel(
 private val InlineParameterSharingJson = Json { encodeDefaults = true }
 private val MethodPattern = Regex("\"method\":\"[^\"]+\"")
 
+/**
+ * What decides that two operations of a path declare one type for a parameter: its name and its model, without the
+ * HTTP method in the names and without the `default` of the model. The default is a property of the argument: it
+ * stays on the `invoke` of each operation and does not change the type that is declared.
+ */
 internal fun InlineParameterModel.sharingKey(): String =
-    "$name:${InlineParameterSharingJson.encodeToString(model).replace(MethodPattern, "\"method\":\"*\"")}"
+    "$name:${InlineParameterSharingJson.encodeToString(model.withoutDefault()).replace(MethodPattern, "\"method\":\"*\"")}"
+
+private fun Model.withoutDefault(): Model = when (this) {
+    is Model.Enum -> copy(default = null)
+    is Model.OneOf -> copy(default = null)
+    is Model.AnyOf -> copy(default = null)
+    else -> this
+}
 
 internal fun Route.inlineParameterModels(): List<InlineParameterModel> =
     parameters
@@ -31,6 +43,12 @@ internal fun Route.inlineParameterModels(): List<InlineParameterModel> =
             }
         }
 
+/**
+ * The inline parameter types that at least two of these operations declare alike ([sharingKey]), which the class of
+ * their path declares once. Two such groups with one type name (`mode` as `enum [a, b]` twice and as `enum [c, d]`
+ * twice) cannot both be declared there: the first group keeps the class of the path and the name, and each operation
+ * of a later group declares its own type, as it does for a parameter that is not shared.
+ */
 internal fun Iterable<Route>.sharedInlineParameterModels(): List<InlineParameterModel> {
     val shared = linkedMapOf<String, Pair<InlineParameterModel, MutableSet<Int>>>()
     forEachIndexed { index, route ->
@@ -46,7 +64,7 @@ internal fun Iterable<Route>.sharedInlineParameterModels(): List<InlineParameter
         .values
         .filter { [_, indexes] -> indexes.size > 1 }
         .map { [inline, _] -> inline }
-        .toList()
+        .distinctBy(InlineParameterModel::simpleName)
 }
 
 internal fun Route.routeSpecificInlineParameterModels(
