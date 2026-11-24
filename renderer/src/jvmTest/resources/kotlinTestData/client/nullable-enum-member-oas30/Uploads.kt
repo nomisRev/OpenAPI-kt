@@ -28,8 +28,12 @@ public class Uploads internal constructor(
     ) {
       val response = __client.post("uploads") {
         setBody(MultiPartFormDataContent(formData {
-          append("code", Json.encodeToString(code))
-          append("requiredDeclared", Json.encodeToString(requiredDeclared))
+          if (code != null) {
+            append("code", Json.encodeToString(code))
+          }
+          if (requiredDeclared != null) {
+            append("requiredDeclared", Json.encodeToString(requiredDeclared))
+          }
           if (declared != null) {
             append("declared", Json.encodeToString(declared))
           }

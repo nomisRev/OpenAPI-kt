@@ -327,8 +327,9 @@ class EnumNullMemberOas30RuntimeTest {
     }
 
     /**
-     * A multipart part of a `$ref` is its JSON text, an inline enum its wire value; a required nullable `$ref` is sent
-     * as the text `null`. Both are so for the enum declared nullable without a `null` member too (reported, not fixed
+     * A multipart part of a `$ref` is its JSON text, an inline enum its wire value; a required nullable `$ref` that is
+     * `null` sends no part (`issues/multipart-field-required-nullable.md`; it was sent as the text `null`). The first
+     * is so for the enum declared nullable without a `null` member too (reported, not fixed
      * here): the `$ref` string enum part is `"beta"` with quotes, while the inline one is `b`.
      */
     @Test
@@ -351,7 +352,7 @@ class EnumNullMemberOas30RuntimeTest {
             parts,
         )
         api().uploads.post(code = null, requiredDeclared = null)
-        assertEquals(listOf("code" to "null", "requiredDeclared" to "null"), multipartParts(sentBody()))
+        assertEquals(emptyList(), multipartParts(sentBody()))
     }
 
     /** The `name` and the text of each part of a `multipart/form-data` body. */

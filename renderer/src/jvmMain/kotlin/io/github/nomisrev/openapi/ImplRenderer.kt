@@ -1205,7 +1205,8 @@ private fun CodeBlock.Builder.addMultipartValueBodyCode(
         val headersExpr = formData.contentType?.let { contentType ->
             CodeBlock.of("%M(%T.ContentType, %S)", HeadersOfMember, HttpHeadersType, contentType.toString())
         }
-        if (!formData.isRequired) {
+        // Multipart has no `null`: a field that is `null` is left out, as the form-urlencoded writer does.
+        if (formData.type.isNullable || !formData.isRequired) {
             beginControlFlow("if (%L != null)", paramName)
             appendStatement(headersExpr, formData, valueExpr)
             endControlFlow()
