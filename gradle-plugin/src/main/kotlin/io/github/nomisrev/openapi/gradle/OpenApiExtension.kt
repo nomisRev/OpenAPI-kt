@@ -27,5 +27,10 @@ abstract class OpenApiExtension @Inject constructor(objects: ObjectFactory) {
     val discriminatorValueExtensions: ListProperty<String> = objects.listProperty(String::class.java)
     val targets: SetProperty<String> = objects.setProperty(String::class.java)
     val excludedPaths: SetProperty<String> = objects.setProperty(String::class.java)
+
+    /**
+     * Where the generated sources are written, by default `build/generated/openapi`. The directory belongs to the
+     * task: every run empties it before it writes, so it must not hold files written by hand.
+     */
     val outputDirectory: DirectoryProperty = objects.directoryProperty()
 }

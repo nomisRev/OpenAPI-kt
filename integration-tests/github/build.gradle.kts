@@ -22,6 +22,8 @@ kotlin {
     jvmToolchain(11)
     sourceSets.main {
         kotlin.srcDir("build/generated/openapi/github")
+        // Written by hand. The generated sources have `src/main/kotlin` to themselves: the task empties it.
+        kotlin.srcDir("src/smoke/kotlin")
     }
 }
 

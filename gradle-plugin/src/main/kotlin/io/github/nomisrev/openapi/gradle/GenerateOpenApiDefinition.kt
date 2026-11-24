@@ -60,6 +60,8 @@ fun generateOpenApi(
         }
         // An operation that is not generated is a warning: the client is written with the others.
         result.throwOnErrors()
+        // The output directory belongs to the task: a run leaves exactly the files it generated.
+        outputDirectory.listFiles()?.forEach { stale -> check(stale.deleteRecursively()) { "Could not delete $stale" } }
         result.files.forEach { file ->
             file.writeTo(outputDirectory)
         }

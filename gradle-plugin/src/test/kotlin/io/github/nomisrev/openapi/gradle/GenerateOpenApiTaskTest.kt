@@ -90,4 +90,43 @@ class GenerateOpenApiTaskTest {
             dir.deleteRecursively()
         }
     }
+
+    /**
+     * The output directory belongs to the task: a run leaves exactly the files it generated. A file of an earlier run
+     * that the document no longer gives (`Pets.kt`), and any other file in the directory, is removed.
+     */
+    @Test
+    fun aRunRemovesTheFilesItDidNotGenerate() {
+        fun spec(paths: String) =
+            """{ "openapi": "3.0.3", "info": { "title": "Api", "version": "1" }, "paths": { $paths } }"""
+        val tags = """"/tags": { "get": { "responses": { "204": { "description": "ok" } } } }"""
+        val pets = """"/pets": { "get": { "responses": { "204": { "description": "ok" } } } }"""
+        val dir = project(spec("$tags, $pets"))
+        try {
+            fun generate() = GradleRunner.create()
+                .withProjectDir(dir)
+                .withPluginClasspath(pluginClasspath)
+                .withArguments("generateOpenApi", "--stacktrace")
+                .build()
+
+            assertEquals(TaskOutcome.SUCCESS, generate().task(":generateOpenApi")?.outcome)
+            val api = dir.resolve("build/generated/openapi/test/api")
+            assertTrue(api.resolve("Pets.kt").isFile)
+            assertTrue(api.resolve("Tags.kt").isFile)
+            val other = dir.resolve("build/generated/openapi/other/Other.kt")
+            other.parentFile.mkdirs()
+            other.writeText("package other\n")
+
+            dir.resolve("api.json").writeText(spec(tags))
+            assertEquals(TaskOutcome.SUCCESS, generate().task(":generateOpenApi")?.outcome)
+
+            assertTrue(api.resolve("Tags.kt").isFile)
+            assertTrue(api.resolve("Api.kt").isFile)
+            assertFalse(api.resolve("Pets.kt").exists(), "Pets.kt of the earlier run is still there")
+            assertFalse(other.exists(), "a file the task did not generate is still there")
+            assertFalse(other.parentFile.exists(), "an emptied directory is still there")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }
