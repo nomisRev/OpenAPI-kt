@@ -1,6 +1,6 @@
 # Parameters with an empty name or a name containing `:` produce unusable argument names
 
-**Status:** open
+**Status:** fixed in `137983e3` (2026-11-24): `query0` for a name without a letter or digit, `insightId` for `insight_id:`; brainbi.net, orthanc-server.com and rapidapi.com:idealspot-geodata compile
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile
 **Impact:** 2 of 1,547 documents (brainbi.net, rapidapi.com:idealspot-geodata)
@@ -9,6 +9,31 @@
 Related: `keyword-path-parameter-unescaped-at-use-sites.md` covers the unescaped *use* of `_` (brainbi.net) and of
 keyword names. This report is about what the name should be in the first place: the missing diagnostic for an empty
 name and the unsanitised `:`.
+
+## Built on 2026-11-24 (`137983e3`)
+
+Decided by the owner on 2026-11-24, replacing "Correct final API" below: a parameter name with no letter or digit (`""`, `...`, `--`) is an argument named after its location and its index among such parameters of the operation, from 0 (`query0`, `query1`, `path0`, `header0`, `cookie0`), with a warning. It is sent under exactly the name the document gives; the empty name is not left out. If `query0` is a real parameter of the operation, the next free number is taken. `insight_id:` is the argument `insightId` and the class `InsightIdPath`; path parameter names go through the same sanitiser as other parameters, and the template match stays on the raw name.
+
+Built:
+
+- Query, header and cookie: `renderer/.../OperationArguments.kt`, `operationArguments`, a step before the others: the parameters whose name has no letter or digit are named `<location><n>`, counted per location, past the names that the other parameters and the fields of the body have. `RenameReason.Located` is reported by the existing warning for a renamed argument: `GET /content: parameter '...' (in query) is generated as argument 'query0': the name has no letter or digit, so the argument is named after its location and its position among such parameters of the operation.` `_` and `__` are such names too. `toParamName()` is unchanged; no argument reaches its `_` any more.
+- Path, without a letter or digit: the typed layer, `namingPathParametersWithoutIdentifier` (`typed/.../PathSegment.kt`) and `PathItem.namingPathParameters` (`typed/.../routes/Route.kt`): before the routes of a path are built, each such template expression and the path parameters declared under its name (on the path item or the operation) are named `path0`, `path1` in the order of the path, past a `path0` the path has. Warning: `Path '/files/{...}': the path parameter '...' has no letter or digit, so it is generated as 'path0'. The path is requested as written.` The name of a path parameter is never sent, so nothing changes on the wire. Everything after that (segments, naming contexts, diagnostics) sees `/files/{path0}`.
+- Path, other names: `renderer/.../NamingUtils.kt`, `toPathParamName()` and `toPathParamClassWords()`: the camel or Pascal case name with every character that is not a letter, a digit or `_` replaced by `_` and trimmed, used by the navigation function and its argument (`PathParamUtils.kt`, `ImplRenderer.kt`), the state property (`toStateName`), the class (`routeSegmentWords`) and the inline type of the parameter (`inlinePathParameterClassName`). A name that has only letters, digits and the word breaks of `splitToWords` is as before.
+
+Proof (the golden was generated before the renderer change first: ``invoke(`_`: String)`` with a bare `_`, `` `insightId:` ``):
+
+- Typed: `PathParameterWithoutIdentifierSpec`: the numbering, a taken `path0`, and a route with `/pairs/{path0}/{path1}`, its two inputs and the two warnings.
+- `ParameterNameWithoutIdentifierSpec`, golden `client/parameter-name-without-identifier`: `/customers` (`""`), `/content` (`...`, required), `/many` (`query0`, `query1`, `query2`, `header0`, `cookie0`), `/taken` (`query1` next to a real `query0`), `/insights/{insight_id:}` and `…/query`, `/files/{...}`, `/pairs/{--}/{...}`. Its second test asserts every warning.
+- `ParameterNameWithoutIdentifierRuntimeTest` (MockEngine): `customers.get(query0 = "a")` requests `/customers?=a`; `content.get(query0 = "a/b")` requests `/content?...=a%2Fb`; `/many` sends `?=a&...=b&_=c`, the header `--: h` and the cookie `__=k`; `insights.insightId("i 1").get()` requests `/insights/i%201`; `pairs.path0("a").path1("b").get()` requests `/pairs/a/b`.
+- No other golden changed. The integration clients are regenerated without a change.
+- Generated and compiled on 2026-11-24, `compile exit 0` each: brainbi.net [7feff951ba2385533f01] (nine warnings, `query0`), orthanc-server.com [f234a018504203c06411] (one), rapidapi.com:idealspot-geodata [cf1304b961a7e2795d0d].
+
+Left as it is:
+
+- The warning for `{insight_id:}` still ends "It is generated as a path parameter named 'insight_id:'"; the argument is `insightId`.
+- A `$ref` that is a JSON Pointer into a path with a parameter that is renamed to `path0` is named from the path as declared (`Registry.kt:415`), not from `/files/{path0}`. Not tried; not in the corpus.
+- A header with the empty name is generated as `header0` and sent as declared; whether Ktor sends a header without a name was not tried.
+- Form and multipart fields and the properties of a class with such a name are not arguments named by this rule (`toParamName()` still gives `_`).
 
 ## Status on 2026-11-22
 

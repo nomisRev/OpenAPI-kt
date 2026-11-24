@@ -320,7 +320,7 @@ are documents that show the cause; a document can show several.
 | [form-body-inline-types-missing-next-to-json](form-body-inline-types-missing-next-to-json.md) | Inline types of a form body next to a JSON body were not declared. Fixed in `5787705c`: equal types declared once, different ones named after their media type | 0 (was 5) |
 | [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | Fixed in `c33fd966`: a list default names its inline enum in the class that declares it; anchore.io, art19.com, shutterstock.com and twitter.com:current compile | 0 (was 4) |
 | [enum-default-not-in-enum](enum-default-not-in-enum.md) | A default that is not a member became an invented entry name. Fixed in `a9f9fe6b`; contract-p.fit, ticketmaster.com:discovery and nexmo.com:reports compile. A list default with an entry that is no member is ignored whole with a warning since `e8e463bf` | 0 (was 3) |
-| [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md) | Parameter names `""`, `...` (valid, must be sent) and a path parameter with `:` | 3 |
+| [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md) | Parameter names `""`, `...` (valid, must be sent) and a path parameter with `:`. Fixed in `137983e3`: `query0`, sent as declared, and `insightId`; brainbi.net, orthanc-server.com and rapidapi.com:idealspot-geodata compile | 0 (was 3) |
 | [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md) (new) | The inline type of a flattened body property is moved into the operation class under a name already used there (`Response`, a parameter's type, `Body`). Fixed in `44614f9f`: it gets the prefix of the body (`BodyDelete`), with a warning; amazonaws.com:s3 and wiremock.org:admin compile | 0 (was 2) |
 | [request-body-array-item-with-several-media-types-not-declared](request-body-array-item-with-several-media-types-not-declared.md) (new) | `List<Post.Body>` with no `Body` declared. Fixed in `1bed842a`; docker.com:engine compiles | 0 (was 2) |
 | [several-media-types-inline-body-not-declared](several-media-types-inline-body-not-declared.md) (new) | With several media types, an inline or union body that is not the default one was not declared. Fixed in `eb36cee9` and `5787705c` | 0 (was 2, then 4) |
@@ -405,9 +405,6 @@ Answers of the owner to the list below (the numbers are those of the list):
 
 Second round of answers on 2026-11-24:
 
-- 3: a parameter name without a letter or digit (`""`, `...`) is an argument named after its location and its
-  position among such parameters (`query0`, `query1`, `path0`, `header0`), with a warning; it is sent under the name
-  the document gives. `insight_id:` is `insightId` and `InsightIdPath`.
 - 8: the member `""` of a path enum is the step `empty`, with a warning.
 - 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
   properties stay (`ItemsAndOk`); two shared groups of bodies stay as they are (not in the corpus). Open: the names
@@ -440,6 +437,11 @@ The numbers are those of the list below.
   (`BodyDelete`, `BodyResponse`, `BodyBody`), then a number; a warning for each. amazonaws.com:s3 and
   wiremock.org:admin compile. The type of a parameter that the operations of a path share counts as taken too
   (five more operations of s3, which compiled before, now say `BodyTagging`): chosen without asking.
+- 3, [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md), `137983e3`: a parameter
+  name without a letter or digit is `query0`, `header0`, `cookie0` (counted per location, past a number that is
+  taken) and is sent under the name the document gives; such a path parameter is `path0`, named in the typed layer.
+  `insight_id:` is `insightId` and `InsightIdPath`. A warning for each. brainbi.net, orthanc-server.com and
+  rapidapi.com:idealspot-geodata compile.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 
@@ -459,8 +461,8 @@ The numbers are those of the list below.
 2. Decided and built, see above
    ([flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md)). Open: whether the
    name of a parameter type that is shared in the class of the path counts as taken.
-3. [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md): the names `""`, `...`
-   and a path parameter with `:`.
+3. Decided and built, see above
+   ([parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md)).
 4. Decided and built, see above
    ([shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md)).
 5. Decided and built, see above ([nullable-scalar-component-default-null](nullable-scalar-component-default-null.md)).
