@@ -26,7 +26,7 @@ internal fun String.toPathClassName(topLevel: Boolean): String =
 private fun PathSegment.routeSegmentWords(): String = when (this) {
     is PathSegment.Parameter -> name.toPathParamClassWords() + "Path"
     is PathSegment.OverloadedParameter -> name.toPathParamClassWords() + "Path"
-    is PathSegment.FixedValue -> wireValue.pathNameSource().toPascalCase()
+    is PathSegment.FixedValue -> navigationName.pathNameSource().toPascalCase()
     is PathSegment.Literal -> navigationName.pathNameSource().toPascalCase()
     is PathSegment.Composite -> composite()
 }
@@ -43,11 +43,18 @@ private fun PathSegment.Composite.composite(): Nothing =
 internal val PathSegment.Literal.navigationName: String
     get() = name.ifEmpty { "slash" }
 
+/**
+ * The name of the step of a value of an enum path parameter, and of its class: `empty` for the member `""`, as the
+ * entry of `""` in an enum is `Empty`. The step requests the path with the empty segment (`c/`), as the document says.
+ */
+internal val PathSegment.FixedValue.navigationName: String
+    get() = wireValue.ifEmpty { "empty" }
+
 /** The name of the navigation property, or function, from a node's class to this segment's child class. */
 private fun PathSegment.navigationMemberName(): String = when (this) {
     is PathSegment.Parameter -> name.toPathParamName()
     is PathSegment.OverloadedParameter -> name.toPathParamName()
-    is PathSegment.FixedValue -> name.pathNameSource().toParamName()
+    is PathSegment.FixedValue -> navigationName.pathNameSource().toParamName()
     is PathSegment.Literal -> navigationName.pathNameSource().toParamName()
     is PathSegment.Composite -> composite()
 }

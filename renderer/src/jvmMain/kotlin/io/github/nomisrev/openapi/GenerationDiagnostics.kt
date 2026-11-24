@@ -261,7 +261,11 @@ private fun Route.renamedBodyTypeDiagnostics(config: RenderConfig): List<Generat
         )
     }
 
-/** A warning for each node whose Kotlin name is taken by an earlier sibling, and is suffixed ([uniqueNames]). */
+/**
+ * A warning for each node whose Kotlin name is taken by an earlier sibling, and is suffixed ([uniqueNames]), and for
+ * the step of the member `""` of an enum path parameter. An error for a node that has no name for its class or its
+ * member: no document is known to give one, and the files of such a node cannot be written.
+ */
 private fun List<PathNode>.renamedPathDiagnostics(
     parentPath: String,
     operations: Set<HttpMethod>,
@@ -280,8 +284,23 @@ private fun List<PathNode>.renamedPathDiagnostics(
                     "('${name.separator}')."
             else -> null
         }
-        val renamed = listOfNotNull(reason).map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, "$generatedAs: $it") }
-        renamed + node.children.renamedPathDiagnostics(path, node.operations.keys)
+        // The member `""` of the enum of a path parameter: a step like the others, which has no name of its own.
+        val emptyMember = (node.segment as? PathSegment.FixedValue)?.takeIf { it.wireValue.isEmpty() }?.let {
+            "it is the member \"\" of the enum of the path parameter '${it.sourceName}', and requests the path with " +
+                "an empty segment there."
+        }
+        val renamed = listOfNotNull(emptyMember, reason)
+            .map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, "$generatedAs: $it") }
+        // KotlinPoet accepts a class or a member without a name, and throws when the file is written.
+        val unnamed = listOfNotNull(
+            GenerationDiagnostic(
+                GenerationDiagnosticSeverity.Error,
+                "Path '$path' has no Kotlin name for its ${if (name.simpleName.isEmpty()) "class" else "navigation member"} " +
+                    "(class '${name.simpleName}', member '${name.memberName.unescapeBackticks()}'). Nothing can be " +
+                    "generated for it; report this path.",
+            ).takeIf { name.simpleName.isEmpty() || name.memberName.unescapeBackticks().isEmpty() }
+        )
+        unnamed + renamed + node.children.renamedPathDiagnostics(path, node.operations.keys)
     }
 
 /** A warning for each holder of the types of an enum path parameter that is numbered ([pathTypeOwners]). */
