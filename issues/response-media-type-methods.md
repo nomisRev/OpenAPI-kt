@@ -59,3 +59,22 @@ before a range, and `form` and `multipart` for `application/x-www-form-urlencode
 The type a method returns is named after the method. Each numbered method is a warning:
 `GET /same-name: the response media types text/plain and application/text-plain would both be the method 'textPlain',
 so application/text-plain is 'textPlain2'.` The request side numbers without a warning; that is left as it is.
+
+### d. A response media type named like a member of `Any` did not compile (fixed in `6a809da2`)
+
+```json
+"200": { "content": {
+  "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } },
+  "application/hash-code": { "schema": { "type": "string", "format": "binary" } },
+  "application/to-string": { "schema": { "type": "string" } } } }
+```
+
+`suspend fun hashCode(): ByteArray` and `suspend fun toString(): String` hide members of `Any`. The method of
+such a media type takes the first free number, `hashCode2()`, `toString2()`, with a warning:
+`GET /members-of-any: the method of the response media type application/to-string would hide the member 'toString' of
+Any, so it is 'toString2'.` At runtime `toString2()` sends `Accept: application/to-string` and returns the text.
+
+The name is chosen without asking, by the rule for a name that is taken (a number); the owner may prefer another.
+`equals` is left: a method of a response media type never takes one argument of type `Any?`. Seen and not changed:
+the method of a *request* media type of such a name, `toString(body: Pet? = null)`, compiles as an overload, and a
+call without arguments is then the member of `Any`.

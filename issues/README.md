@@ -385,9 +385,9 @@ preferences, in the memory of the assistant.
   - `60659bdb`: a `404` with an inline object under two media types was read as `response.body<Response.NotFound>()`,
     the case without a serializer; it is built from the body it holds.
   - `ea9ed809`: two response media types with one method name are numbered (`textPlain`, `textPlain2`), with a warning.
+  - `6a809da2`: the method of a response media type named like a member of `Any` is numbered (`hashCode2`,
+    `toString2`), with a warning. The name is chosen without asking.
 - Seen on 2026-11-23 and not reduced or proved; each needs a failing test first:
-  - a response media type named `application/hash-code` or `application/to-string` gives a method that hides a member
-    of `Any`;
   - a binary body under `multipart/*` is sent as raw bytes labelled `multipart/form-data`;
   - `normalizedForSharingKey` and `normalizedForCompatibility` drop the target of a reference, so two array bodies
     whose items differ in a `$ref` target only would share one `Item`.
