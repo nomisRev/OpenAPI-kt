@@ -382,8 +382,9 @@ preferences, in the memory of the assistant.
 - Proved and fixed on 2026-11-24, [response-media-type-methods](response-media-type-methods.md):
   - `b01fc5f3`: a response `*/*` after `application/json` returned the JSON model from `any()`, not the bytes it
     declares.
+  - `60659bdb`: a `404` with an inline object under two media types was read as `response.body<Response.NotFound>()`,
+    the case without a serializer; it is built from the body it holds.
 - Seen on 2026-11-23 and not reduced or proved; each needs a failing test first:
-  - a `404` with two media types is read as `response.body<Response.NotFound>()`, the wrapper without a serializer;
   - two response media types with one method name are not numbered (request names are);
   - a response media type named `application/hash-code` or `application/to-string` gives a method that hides a member
     of `Any`;
