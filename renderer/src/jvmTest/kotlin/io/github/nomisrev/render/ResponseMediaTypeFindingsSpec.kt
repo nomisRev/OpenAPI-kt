@@ -21,6 +21,8 @@ import kotlin.test.assertTrue
  *   `NotFound` holds the body, and is built from it; the case itself has no serializer to be read with.
  * - `/same-name`: `text/plain` and `application/text-plain`, which have one name and different types: the methods are
  *   numbered, `textPlain()` and `textPlain2()`, as the methods of request media types are, with a warning.
+ * - `/members-of-any`: `application/hash-code` and `application/to-string` next to JSON: a method named `hashCode()` or
+ *   `toString()` would hide a member of `Any`, so each takes the first free number, with a warning.
  */
 val responseMediaTypeFindingsSpec by testSuite {
     renderSpec(responseMediaTypeFindingsDocument, "client/response-media-type-findings") { apiTree, config ->
@@ -61,6 +63,22 @@ val responseMediaTypeFindingsSpec by testSuite {
             result().diagnostics.map { it.message }.filter { "/same-name" in it },
         )
     }
+
+    test("a response media type named like a member of Any is numbered, with a warning") {
+        assertEquals(
+            listOf("fun json(): Pet", "fun hashCode2(): ByteArray", "fun toString2(): String"),
+            generated().functionsOf("MembersOfAny"),
+        )
+        assertEquals(
+            listOf(
+                "GET /members-of-any: the method of the response media type application/hash-code would hide the " +
+                    "member 'hashCode' of Any, so it is 'hashCode2'.",
+                "GET /members-of-any: the method of the response media type application/to-string would hide the " +
+                    "member 'toString' of Any, so it is 'toString2'.",
+            ),
+            result().diagnostics.map { it.message }.filter { "/members-of-any" in it },
+        )
+    }
 }
 
 private val jsonThenAny = """
@@ -85,10 +103,18 @@ private val sameName = """
       "application/text-plain": { "schema": { "type": "integer" } } } } } } }
 """
 
+private val membersOfAny = """
+    "/members-of-any": { "get": { "responses": { "200": { "description": "ok", "content": {
+      "application/json": { "schema": { "${'$'}ref": "#/components/schemas/Pet" } },
+      "application/hash-code": { "schema": { "type": "string", "format": "binary" } },
+      "application/to-string": { "schema": { "type": "string" } } } } } } }
+"""
+
 private val responseMediaTypeFindingsPaths = listOf(
     jsonThenAny,
     notFound,
     sameName,
+    membersOfAny,
 )
 
 internal val responseMediaTypeFindingsDocument = """

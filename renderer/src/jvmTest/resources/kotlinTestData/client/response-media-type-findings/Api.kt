@@ -19,6 +19,8 @@ public class Api internal constructor(
 
   public val sameName: SameName = SameName(__client)
 
+  public val membersOfAny: MembersOfAny = MembersOfAny(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

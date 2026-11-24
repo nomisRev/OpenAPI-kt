@@ -6,6 +6,7 @@ import com.squareup.kotlinpoet.FileSpec
 import io.github.nomisrev.openapi.parser.Parameter
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.isWildcard
+import io.github.nomisrev.openapi.routes.requestMediaTypeNames
 import io.ktor.http.ContentType
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -337,13 +338,17 @@ private fun PathNode.responseMediaTypeMethodRenames(): List<String> =
 
 /**
  * Why a method of a response media type of this operation is numbered ([responseMediaTypeMethodNames]): another
- * response media type of the operation has its name.
+ * response media type of the operation has its name, or a member of `Any` has.
  */
 private fun Route.responseMediaTypeMethodRenames(): List<String> {
     val strategy = returns.contentTypeStrategy() as? ContentTypeStrategy.SeparateMethods ?: return emptyList()
     return strategy.methods.mapNotNull { method ->
-        val name = responseMediaTypeMethodNames(listOf(method.contentType)).single()
+        val name = requestMediaTypeNames(listOf(method.contentType)).single()
         if (method.name == name) return@mapNotNull null
+        if (name in MembersOfAnyWithoutArguments) {
+            return@mapNotNull "${this.method.value} $path: the method of the response media type ${method.contentType} would " +
+                "hide the member '$name' of Any, so it is '${method.name}'."
+        }
         val first = strategy.methods.first { it.name == name }
         "${this.method.value} $path: the response media types ${first.contentType} and ${method.contentType} would both be " +
             "the method '$name', so ${method.contentType} is '${method.name}'."
