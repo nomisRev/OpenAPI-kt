@@ -1,6 +1,6 @@
 # The default of an array parameter with inline enum items names the enum under the wrong class
 
-**Status:** fixed in `c33fd966` (2026-11-24): the default names the enum where its class is declared; anchore.io, art19.com, shutterstock.com and twitter.com:current compile. Open: a scalar `default` on an array is still a list of one entry without a warning ("Second finding")
+**Status:** fixed in `c33fd966` (2026-11-24): the default names the enum where its class is declared; anchore.io, art19.com, shutterstock.com and twitter.com:current compile. The second finding is fixed in `cf018e02` (2026-11-24): a scalar `default` on an array is a list of one entry, with a warning
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile
 **Impact:** 2 of 1,547 documents (art19.com, anchore.io); neither has excluded errors. A third since `e1cbf0e7`:
@@ -87,6 +87,24 @@ Inclusions.kt:20:78: error: unresolved reference 'Sort'.
 ```
 
 ## Second finding: a scalar `default` on an array silently becomes a one-element list
+
+### Decided and built on 2026-11-24 (`cf018e02`)
+
+Decided by the owner: today's reading stays, the list of that one entry, and a warning is added. OAS 3.0 says a default MUST conform to the type of its schema, so the document is wrong, and it is readable.
+
+Built: `collectionDefault` (`typed/src/commonMain/kotlin/io/github/nomisrev/openapi/transformers/Collection.kt`) records `Default value "created_at" at GET /scalar.RouteParam(name=sort) is not an array, which the schema declares: it is read as the list of that one entry, ["created_at"].` Nothing that is generated changes.
+
+Proof (the typed test failed before the fix: no warning):
+
+- Typed: `ListDefaultSpec` (`typed/src/commonTest/.../transformers`), "a scalar default on an array is the list of that one entry, with a warning" and "a list default is read without a warning".
+- Renderer: `ListDefaultSpec`, golden `client/list-default`, path `/scalar` (`sort: List<Sort>? = listOf(Sort.CreatedAt)`, `tags: List<String>? = listOf("new")`) and the test of the two warnings.
+- Runtime: `ListDefaultRuntimeTest.aScalarDefaultIsSentAsTheListOfThatOneEntry`: `scalar.get()` requests `?sort=created_at&tags=new`.
+- Integration clients: no file changes. The build of the OpenAI client has one new warning, `Default value "eval" at Eval.testing_criteria is not an array, …`.
+- art19.com [81a0d9abd056f6140cf9], generated and compiled on 2026-11-24: `compile exit 0`, eight such warnings.
+
+Left: a `default` that is an object on an array is still read as a list of one entry (the text of the object) without a warning; not seen in a document.
+
+### As found on 2026-11-22
 
 Found on 2026-11-22 in art19.com (8 operations, `sort` = array of enum with `"default": "created_at"`). `<scratchpad>/repro/names-a/list-default-scalar.json`:
 

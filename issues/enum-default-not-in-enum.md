@@ -53,7 +53,7 @@ a run over the corpus.
 
 Still open from the list of 2026-11-22 below: the wording of the warning for a parameter
 (`DELETE /documents.RouteParam(name=how)`), and an enum default that cannot be read as the declared type. A scalar
-default on an array is still read as a list of one entry without a warning
+default on an array is read as a list of one entry, since `cf018e02` with a warning
 (`issues/inline-enum-list-default-qualifier.md`, "Second finding"). A list default of another item type with an entry
 that is not of that type (`[1, "x"]` for integers) is still left out without a warning (`toListLiteral` returns no
 literal); seen while reading, not reproduced.

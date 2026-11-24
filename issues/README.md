@@ -306,7 +306,7 @@ are documents that show the cause; a document can show several.
 | [response-array-of-arrays-loses-a-level](response-array-of-arrays-loses-a-level.md) (new) | An array of arrays of an inline object returned `List<A>`; `[[…]]` failed to decode. Fixed in `b99bb900` on the response side; the request side is untraced | 1 (vtex.local:Logistics-API, which also fails to compile) |
 | [two-inline-bodies-of-different-media-types-share-one-class](two-inline-bodies-of-different-media-types-share-one-class.md) (new) | JSON `{a}` next to XML `{b}` was one `Body` with `a`; the other schema was dropped without a diagnostic. Fixed in `5787705c`: `JsonBody` and `XmlBody` | 0 |
 | [enum-default-not-in-enum](enum-default-not-in-enum.md) | `default: "no"` where the member is `" no"` was matched by name: the client sent `%20no` by default (ticketmaster.com:discovery `includeTest`). Fixed in `a9f9fe6b`: a default that is no member is ignored with a warning | 1 seen |
-| [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A scalar `default` on an array becomes a one-element list without a warning (art19.com) | 1 seen |
+| [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A scalar `default` on an array becomes a one-element list without a warning (art19.com). Fixed in `cf018e02`: the reading stays, with a warning | 1 seen |
 | [request-type-enum-merges-bodies-of-different-kinds](request-type-enum-merges-bodies-of-different-kinds.md) (new) | A form body and a multipart body with the same fields shared one `invoke`; `requestType` was not read and the form was always sent. Fixed in `dc260879`: a method per media type | not counted |
 
 ### Fails to compile (46, and microsoft.com:graph)
@@ -378,7 +378,7 @@ preferences, in the memory of the assistant.
 - Built on 2026-11-24 in `c33fd966`: [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md), a list
   default names its enum in the class that declares it; anchore.io, art19.com, shutterstock.com and
   twitter.com:current compile. Its second finding (a scalar `default` on an array is a list of one entry, without a
-  warning) is open and needs a decision.
+  warning) is decided and built in `cf018e02`: the reading stays and a warning is added.
 - Seen on 2026-11-23 and not reduced or proved; each needs a failing test first:
   - a response `*/*` next to `application/json` returns the JSON model, not bytes (`modelForContentType` matches
     `*/*` against the first entry);
