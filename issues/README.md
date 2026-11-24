@@ -387,6 +387,8 @@ preferences, in the memory of the assistant.
   - `ea9ed809`: two response media types with one method name are numbered (`textPlain`, `textPlain2`), with a warning.
   - `6a809da2`: the method of a response media type named like a member of `Any` is numbered (`hashCode2`,
     `toString2`), with a warning. The name is chosen without asking.
+- Built on 2026-11-24 in `2b9ab244`: the three rules for the methods of several response media types (see "Third
+  round" below).
 - Seen on 2026-11-23 and not reduced or proved; each needs a failing test first:
   - a binary body under `multipart/*` is sent as raw bytes labelled `multipart/form-data`;
   - `normalizedForSharingKey` and `normalizedForCompatibility` drop the target of a reference, so two array bodies
@@ -398,7 +400,7 @@ Answers of the owner to the list below (the numbers are those of the list):
 
 - 1: lower priority. Where a document is so wrong that parser, typed layer and generator have nothing correct to
   build, the report says how an overlay or a transformer of the document solves it; nothing is built for it now.
-  The parked Graph and `Casemicrosoft…` questions (13) are treated the same way.
+  The parked Graph and `Casemicrosoft…` questions (14) are treated the same way.
 - 3 and 8: to be fixed. A name that is not an identifier gets a usable one, and the empty member of a path enum is a
   step like the others. The names were confirmed in the second round, and both are built, see below.
 - 10: followed, if following is correct. It is: RFC 6901 evaluates a pointer against the document, and a Reference
@@ -409,7 +411,7 @@ Second round of answers on 2026-11-24:
 
 - 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
   properties stay (`ItemsAndOk`); two shared groups of bodies stay as they are (not in the corpus). Open: the names
-  of methods for several request and several response media types (`jsonJson`), see the list below.
+  of methods for several request and several response media types (`jsonJson`): decided in the third round below.
 
 ### Decided and built on 2026-11-24
 
@@ -456,7 +458,8 @@ The numbers are those of the list below.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 
-Third round, 2026-11-24, the methods of an operation with several response media types (not built yet):
+Third round, 2026-11-24, the methods of an operation with several response media types (built in `2b9ab244`,
+[response-media-type-methods](response-media-type-methods.md), which also says what was chosen without asking):
 
 1. Every response media type gives the same Kotlin type: no split. One method, and `Accept` lists every media type
    the document declares, in its order; the response is decoded by its `Content-Type`.
@@ -499,9 +502,17 @@ A method that is renamed because a document adds a media type is accepted: it is
     keep refusing (2 documents).
 11. Names: two shared groups of bodies (`JsonXmlBody` next to `CborYamlBody`); a digit path segment below another
     step (back-ticked `2`, or `Plain2`); the cases of a union of inline objects are still joined from their
-    properties (`ItemsAndOk`); `jsonJson` for a JSON response of a JSON body.
+    properties (`ItemsAndOk`). `jsonJson` is gone: decided in the third round and built in `2b9ab244`
+    ([response-media-type-methods](response-media-type-methods.md)).
 12. A document whose every operation is refused builds green with no files: an error, or as it is.
-13. Parked by the owner: microsoft.com:graph (class-file name of 258 bytes, operation classes by `operationId`) and
+13. [response-media-type-methods](response-media-type-methods.md), found while building the third round: a status
+    that is no success status with several media types of different types is one case that reads the JSON body in an
+    operation that is not split, and a case per media type read by `Content-Type` (`JsonNotFound`,
+    `ScimJsonNotFound`) in one that is; rule 1 moved operations to the first. Which one, for every operation. Also
+    there: whether `Accept` lists media types only an error declares, a status one media type does not declare, the
+    names `Response` / `JsonXmlResponse` of shared response types, `toString2` for a name that hides a member of
+    `Any`, and the methods that send no optional body (`json()`, `pdf()`).
+14. Parked by the owner: microsoft.com:graph (class-file name of 258 bytes, operation classes by `operationId`) and
     the capitalisation of `Casemicrosoft…`. `generateOpenApi` empties its output directory since `2a74ce0c`.
 
 ## Suggested order

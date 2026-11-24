@@ -239,3 +239,11 @@ Wire: each overload sends its own `Content-Type`; the JSON bodies are `{"a":"x"}
 - mist.com [5d2a9c76b41d4671c72b]: `POST /api/v1/sites/{site_id}/devices/{device_id}/clear_arp`, `application/json` = `type: object` without properties (rendered `JsonElement`) next to `application/xml` = inline object with 3 properties; `invoke(body: Post.Body? = null)` at `Api.kt:25761`. Variant B.
 
 Total 2. Verified by running: the four reduced specs (three failing, one control). Not run: the full documents; they were verified by source line and spec shape. mist.com also fails on other causes.
+
+## The response side (2026-11-24, `2b9ab244`)
+
+The responses of several media types follow the same idea since `2b9ab244`: equal inline schemas are one `Response`,
+the type several media types share is `Response` next to `YamlResponse`, and an operation is only split by its
+response media types where their types differ. With several request media types the method is named after the request
+media type (`json(body)`, `jsonAcceptingPdf(body)`), no longer after the response first (`jsonJson`). See
+`issues/response-media-type-methods.md`.

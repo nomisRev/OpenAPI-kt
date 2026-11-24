@@ -1,8 +1,156 @@
 # The methods of an operation with several response media types
 
-Decided by the owner on 2026-11-24 (`issues/README.md`, "Third round"). This report first lists four findings that
-were seen on 2026-11-23 in the code that names and splits these methods; each was proved with a failing test before it
-was fixed.
+**Status:** built in `2b9ab244`, after four findings in the same code (`b01fc5f3`, `60659bdb`, `ea9ed809`, `6a809da2`).
+The places marked "chosen" below were not decided by the owner and wait for confirmation.
+
+Decided by the owner on 2026-11-24 (`issues/README.md`, "Third round"). This report first describes the design, then
+lists four findings that were seen on 2026-11-23 in the code that names and splits these methods; each was proved with
+a failing test before it was fixed.
+
+## What a document says, and what was generated
+
+An OpenAPI response declares its content per media type, and a request body does too:
+
+```json
+"post": {
+  "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } },
+                                "application/xml":  { "schema": { "$ref": "#/components/schemas/Pet" } } } },
+  "responses": { "200": { "content": {
+    "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } },
+    "application/xml":  { "schema": { "$ref": "#/components/schemas/Pet" } } } } } }
+```
+
+Until `2b9ab244` an operation whose success responses (`2XX` statuses and ranges) declare more than one media type had
+a method per response media type, whatever the types: `get.json()` and `get.xml()`, each with its own type
+(`JsonResponse`, `XmlResponse`) even for equal schemas. With several request media types it had a method per pair,
+named response first: `jsonJson(body)`, `jsonXml(body)`, `xmlJson(body)`, `xmlXml(body)` for the document above.
+
+## The three rules
+
+Whether the response media types split the operation is decided by the success responses, as before (chosen: the rules
+say "every response media type of the operation"; the media types of a `4XX`, `5XX` or `default` response never were
+a method, see "Open" below). Two media types give the same Kotlin type when the whole result of their methods is the
+same: for every success status the same primitive, the same component, a list or map of the same, or inline schemas
+that are equal, descriptions and titles aside (`kotlinTypeKey` and `returnTypeKey` in `ContentTypeStrategy.kt`). A
+constraint or a default of a primitive does not make another type. A status that one media type does not declare
+makes the results differ (chosen: its sealed type has no case for that status): `200` as JSON and XML with `201` as
+JSON only stays `json()` and `xml()`.
+
+### 1. Every response media type gives the same Kotlin type: no split
+
+The operation has the methods it has with one response media type: `invoke`, or a method per request media type. Each
+sends every success media type as `Accept`, one value per media type in the order of the document, and the response is
+read by its `Content-Type` through the content negotiation of the client (`response.body()`). The document above:
+
+```kotlin
+public suspend fun json(body: Pet): Pet {
+  val response = __client.post("same-with-body") {
+    `header`(HttpHeaders.Accept, ContentType.Application.Json)
+    `header`(HttpHeaders.Accept, ContentType.Application.Xml)
+    contentType(ContentType.Application.Json)
+    setBody(body)
+  }
+  if (response.status.value != 200) throw ResponseException(response, "")
+  return response.body()
+}
+public suspend fun xml(body: Pet): Pet  // the same, with contentType(ContentType.Application.Xml)
+```
+
+Equal inline schemas under several media types are declared once, as `Response` (or as the case of the sealed
+`Response`, `Created(value: CreatedBody)`), like `Body` on the request side. A string under JSON and under another
+media type is one `String`; Ktor does not convert a `String`, so the generated code reads a JSON string when the
+response arrives as JSON and the text otherwise:
+
+```kotlin
+return if (response.contentType()?.let { it.match(ContentType.Application.Json) || it.contentSubtype.endsWith("+json", ignoreCase = true) } == true)
+  response.body<JsonPrimitive>().let { ... it.content ... } else response.body()
+```
+
+Chosen: an operation with one success media type sends no `Accept` of its own, as before (the content negotiation of
+the client sends that of its converters); `Accept` lists the success media types, not those that only an error status
+declares, as the methods per media type always did.
+
+### 2. The types differ and the request has no choice: a method per response media type
+
+No body, or one request media type. As before: `"application/json": Pet` next to `"application/pdf": binary` is
+
+```kotlin
+public suspend fun json(): Pet        // Accept: application/json
+public suspend fun pdf(): ByteArray   // Accept: application/pdf
+```
+
+### 3. The types differ and the request has several media types
+
+The method is named after the request media type, and accepts the same response media type when the response declares
+it, otherwise the first response media type of the document. Every other pair is `<request>Accepting<Response>`.
+Request JSON or XML, response JSON (`Pet`) or PDF (bytes):
+
+```kotlin
+public suspend fun json(body: Pet): Pet                    // sends JSON, accepts JSON
+public suspend fun xml(body: Pet): Pet                     // sends XML, accepts JSON: the first declared
+public suspend fun jsonAcceptingPdf(body: Pet): ByteArray
+public suspend fun xmlAcceptingPdf(body: Pet): ByteArray
+```
+
+This replaces `jsonJson`, `jsonXml`, `pdfJson`, `pdfXml`. Chosen: an optional body of several media types is left out
+by a method named after each response media type, `json()` and `pdf()`, the methods rule 2 gives a request without a
+body (before, `json()` and `pdf()` too). `json()` then stands next to `json(body: Pet? = null)`; both accept JSON, and
+a call without arguments is the first.
+
+### Some response media types give one type
+
+Decided: the media types of one type are one method, named after the first of them, which accepts them all; a media
+type of another type is its own method. JSON and XML with `Pet` next to PDF: `json(): Pet` (`Accept: application/json,
+application/xml`) and `pdf(): ByteArray`. In rule 3 a request media type is paired with the method that accepts it
+(`xml(body)` accepts JSON and XML here).
+
+Chosen, by the names of the request side (`Body` next to `YamlBody`): the inline type several media types share is
+`Response`, next to the type of a single media type, `YamlResponse`; with two such groups each has the names of its
+media types in alphabetical order, `JsonXmlResponse` and `CborYamlResponse`, as `JsonXmlBody` and `CborYamlBody` (the
+method is still named after the first in the document, `yaml()`).
+
+The names of media types are those of the request side (`requestMediaTypeNames`): `json`, `xml`, `textPlain`,
+`form`, `multipart`, a range by its type (`image`, `application`, `any`), numbered from 2 when two methods would have
+one name, with a warning (findings c and d below).
+
+## Tests
+
+- `ResponseMediaTypeMethodsSpec` (golden `client/response-media-type-methods`, 16 paths): the signatures and the
+  `Accept` statements of every rule. 10 of its 12 tests failed before the change; the two that passed pin what did
+  not change (rule 2 and `/coverage`).
+- `ResponseMediaTypeMethodsRuntimeTest` (MockEngine, on the generated client): the `Accept` and `Content-Type` each
+  method sends, read through a client without content negotiation so that the header is what the method sends, and
+  that a response of each accepted `Content-Type` decodes. No XML, YAML or CBOR format is on the test classpath: the
+  client reads those media types with its JSON converter, so the tests prove that a response labelled
+  `application/xml` is read by its `Content-Type`, not that XML is parsed.
+- `ContentTypeStrategyTest`: the grouping, the names and the pairing.
+- Changed goldens, each by rule 1: `response-separate-methods` (`invoke(): Response`), `json-string-bodies`,
+  `ignored-header-parameters` (a string as JSON and as text or CSV is one `invoke(): String`),
+  `operations-body-request-type` (`textPlain(body)`, `textXMarkdown(body)` in place of four crossed methods),
+  `request-media-type-methods` (`/negotiated`: `xml`, `form`, `multipart`; `/ranged-response`: `json`, `form`).
+  `operation-named-step` kept its two methods next to a step: its `text/plain` response is now bytes.
+- Integration clients: OpenAI `POST /images/edits` is `multipart`, `json`, `multipartAcceptingTextEventStream`,
+  `jsonAcceptingTextEventStream` (was `jsonMultipart`, `jsonJson`, `textEventStreamMultipart`, `textEventStreamJson`);
+  `GET /videos/{video_id}/content` is `videoMp4()`, which accepts `video/mp4` and `image/webp` (both bytes), next to
+  `json()` (was `videoMp4()`, `imageWebp()`, `json()`). GitHub and YouTrack did not change.
+- Real documents, generated and compiled without a census, all 13 compile: godaddy.com (two documents), bigoven.com,
+  Magento B2B, Noosh, ndhm.gov.in Gateway, apisetu.gov.in transportmn (their crossed methods are all rule 1 now),
+  Alerter System API (`jsonAcceptingLdJson`, `ldJsonAcceptingJson`, `textHtmlAcceptingLdJson`), PdfBroker.io
+  (`jsonAcceptingPdf`, `multipartAcceptingImageGif`), VocaDbWeb, vtex Subscriptions, elmah.io, QuickChart.
+
+## Open
+
+- A status that is no success status, or `default`, with several media types of *different* types: in an operation
+  that is not split it is one case that reads the body of `application/json` (or of the first media type) whatever
+  the `Content-Type` of the response. The operations that are split read it by its `Content-Type` into a case per
+  media type (`JsonNotFound`, `ScimJsonNotFound`). Rule 1 moved operations from the second kind to the first: the
+  golden `client/response-separate-methods` lost `ScimJsonNotFound`, and a `404` that arrives as
+  `application/scim+json` there now fails to decode as the `Int` of the JSON schema. Which of the two every
+  operation should do is not decided.
+- Whether `Accept` should also list the media types that only an error status declares.
+- A response body that is the target of a JSON Pointer `$ref` is named by its media type in the typed layer, so two
+  equal inline schemas of which one is such a target count as different types and still split.
+- The method of a request media type named `toString` or `hashCode` (finding d).
 
 ## Findings in the same code
 

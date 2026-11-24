@@ -134,3 +134,11 @@ None observed generating the wrong class. Construct present, not reached (script
 - spoonacular.com [4a9c4965908d786c301b]: 3 operations with an empty media type key next to `application/json`, for example `POST /recipes/analyze`. Stops in typed (`Form URL encoded body must be an object`).
 
 Verified by running: the reproducer, the two variants, and the MockEngine run.
+
+## The response side (2026-11-24, `2b9ab244`)
+
+The responses of several media types follow the same idea since `2b9ab244`: equal inline schemas are one `Response`,
+the type several media types share is `Response` next to `YamlResponse`, and an operation is only split by its
+response media types where their types differ. With several request media types the method is named after the request
+media type (`json(body)`, `jsonAcceptingPdf(body)`), no longer after the response first (`jsonJson`). See
+`issues/response-media-type-methods.md`.

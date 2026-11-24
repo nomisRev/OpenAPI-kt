@@ -181,3 +181,11 @@ New on 2026-11-22, the both-inline variant:
 - shutterstock.com [78f9beaa8179a6b4b749]: `POST /v2/oauth/access_token`. JSON schema: `expires: boolean`, `grant_type` and `realm` enums. Form schema: `expires: {type: string, enum: ["true","false"]}`, same `grant_type` and `realm`. `V2.kt:5299` `expires: Body.Expires? = null` -> `unresolved reference 'Expires'`; `V2.kt:5315` `expires.value` -> the `value` cascade. 2 of its 4 errors; the other 2 are `issues/inline-enum-list-default-qualifier.md`.
 
 Total 5.
+
+## The response side (2026-11-24, `2b9ab244`)
+
+The responses of several media types follow the same idea since `2b9ab244`: equal inline schemas are one `Response`,
+the type several media types share is `Response` next to `YamlResponse`, and an operation is only split by its
+response media types where their types differ. With several request media types the method is named after the request
+media type (`json(body)`, `jsonAcceptingPdf(body)`), no longer after the response first (`jsonJson`). See
+`issues/response-media-type-methods.md`.
