@@ -216,13 +216,13 @@ private fun TypeSpec.Builder.addOperationInvokeFunctions(context: OperationTypeS
             )
 
         is ContentTypeStrategy.SeparateMethods ->
-            strategy.successContentTypes.forEach { contentType ->
+            strategy.methods.forEach { method ->
                 addOperationInvokeFunctionsForContentType(
                     context = context,
                     bodyVariants = bodyVariants,
                     overloadedBody = overloadedBody,
-                    contentType = contentType,
-                    functionName = contentTypeToMethodName(contentType),
+                    contentType = method.contentType,
+                    functionName = method.name,
                     operator = false,
                 )
             }

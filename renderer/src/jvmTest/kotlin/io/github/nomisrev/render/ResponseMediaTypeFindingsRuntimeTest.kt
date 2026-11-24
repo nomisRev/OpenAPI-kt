@@ -7,11 +7,14 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.serialization.kotlinx.KotlinxSerializationConverter
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -27,10 +30,14 @@ class ResponseMediaTypeFindingsRuntimeTest {
             accepted += request.headers.getAll(HttpHeaders.Accept).orEmpty()
             respond(body, status, headersOf(HttpHeaders.ContentType, contentType))
         }) {
-            install(ContentNegotiation) { json() }
+            install(ContentNegotiation) {
+                json()
+                // No format of this media type is on the test classpath: its integer is read as the JSON it also is.
+                register(ContentType("application", "text-plain"), KotlinxSerializationConverter(Json))
+            }
         })
 
-    /** The media types the one request accepted, in the order they were sent. */
+    /** The media types the one request accepted, in the order they were sent: those of the method, then those of the client. */
     private fun accept(): List<String> = accepted.single().flatMap { it.split(",") }.map { it.trim() }.also { accepted.clear() }
 
     @Test
@@ -39,7 +46,7 @@ class ResponseMediaTypeFindingsRuntimeTest {
         assertEquals("*/*", accept().first())
 
         assertEquals(Pet("Rex"), api("application/json", """{"name":"Rex"}""").jsonThenAny.get.json())
-        assertEquals(listOf("application/json"), accept())
+        assertEquals("application/json", accept().first())
     }
 
     @Test
@@ -51,5 +58,14 @@ class ResponseMediaTypeFindingsRuntimeTest {
             )
         }
         assertEquals(NotFound.Get.Response.Ok(Pet("Rex")), api("application/json", """{"name":"Rex"}""").notFound.get())
+    }
+
+    @Test
+    fun theMethodsOfTwoMediaTypesWithOneNameEachAcceptTheirOwn(): Unit = runBlocking {
+        assertEquals("a", api("text/plain", "a").sameName.get.textPlain())
+        assertEquals("text/plain", accept().first())
+
+        assertEquals(7L, api("application/text-plain", "7").sameName.get.textPlain2())
+        assertEquals("application/text-plain", accept().first())
     }
 }

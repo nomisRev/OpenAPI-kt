@@ -17,6 +17,8 @@ public class Api internal constructor(
 
   public val notFound: NotFound = NotFound(__client)
 
+  public val sameName: SameName = SameName(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

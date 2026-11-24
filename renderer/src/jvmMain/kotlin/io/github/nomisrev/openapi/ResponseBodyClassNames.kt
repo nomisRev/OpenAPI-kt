@@ -173,15 +173,11 @@ private fun Route.responseBodyClassName(
         }
 
         is ContentTypeStrategy.SeparateMethods -> {
-            val interfaces = strategy.successContentTypes.fold(linkedMapOf<ContentType, ClassName>()) { acc, contentType ->
-                val simpleName = contentTypeResponseTypeName(contentType, acc.values.mapTo(mutableSetOf()) { it.simpleName })
-                acc[contentType] = methodClassName.nestedClass(simpleName)
-                acc
-            }
+            val interfaces = strategy.methods.associate { it.contentType to methodClassName.nestedClass(it.responseTypeName) }
             when (slot) {
                 is ResponseSlot.Exact if !sealed ->
                     strategy.successContentTypes.firstOrNull { returns.singlePreferredModelOrNull(it) === model }
-                        ?.let { methodClassName.nestedClass(contentTypeResponseTypeName(it)) }
+                        ?.let { interfaces.getValue(it) }
 
                 is ResponseSlot.Exact if slot.statusCode.isSuccessStatusCode() -> {
                     val contentType = strategy.successContentTypes.firstOrNull { returnType.modelForMediaType(it) === model }

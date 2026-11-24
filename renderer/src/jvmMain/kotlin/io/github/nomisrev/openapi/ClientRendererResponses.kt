@@ -52,11 +52,7 @@ internal fun Route.buildMultiContentTypeResponseSpecs(
     inlineModelScope: OperationInlineModelScope,
 ): List<TypeSpec> {
     val strategy = returns.contentTypeStrategy() as? ContentTypeStrategy.SeparateMethods ?: return emptyList()
-    val responseInterfaces = strategy.successContentTypes.fold(linkedMapOf<ContentType, ClassName>()) { acc, contentType ->
-        val simpleName = contentTypeResponseTypeName(contentType, acc.values.mapTo(mutableSetOf()) { it.simpleName })
-        acc[contentType] = methodClassName.nestedClass(simpleName)
-        acc
-    }
+    val responseInterfaces = strategy.methods.associate { it.contentType to methodClassName.nestedClass(it.responseTypeName) }
     val hasMultipleStatuses = returns.responses.size + returns.responseRanges.size +
             (if (returns.default != null) 1 else 0) > 1
     val allResponseInterfaces = responseInterfaces.values.toList()
@@ -270,7 +266,7 @@ internal fun Route.invokeReturnType(
             inlineModelScope.remapResponseType(requireNotNull(returns.singlePreferredModelOrNull(contentType)), config)
 
         contentType != null && returns.contentTypeStrategy() is ContentTypeStrategy.SeparateMethods ->
-            methodClassName.nestedClass(contentTypeResponseTypeName(contentType))
+            methodClassName.nestedClass(returns.responseTypeName(contentType))
 
         else -> methodClassName.nestedClass("Response")
             .copy(nullable = !returns.needsSealedInterface() && returns.singlePreferredModelOrNull().isNullableInlineType())
@@ -313,7 +309,7 @@ internal fun Route.separateMethodDirectInlineTypeSpecOrNull(
     return model.toInlineOperationTypeSpecOrNull(
         config = config,
         ownerClassName = methodClassName,
-        nameOverride = contentTypeResponseTypeName(contentType),
+        nameOverride = returns.responseTypeName(contentType),
         externalTypeNames = inlineModelScope.externalTypeNames(),
     )
 }
@@ -327,7 +323,7 @@ private fun Route.separateMethodDirectReturnType(
     val model = requireNotNull(returns.singlePreferredModelOrNull(contentType))
     val inlineTypeSpec = separateMethodDirectInlineTypeSpecOrNull(config, methodClassName, inlineModelScope, contentType)
     return when {
-        inlineTypeSpec != null -> methodClassName.nestedClass(contentTypeResponseTypeName(contentType))
+        inlineTypeSpec != null -> methodClassName.nestedClass(returns.responseTypeName(contentType))
             .copy(nullable = model.isNullable)
         model is Model.Primitive.Unit -> com.squareup.kotlinpoet.UNIT
         else -> inlineModelScope.remapResponseType(model, config)

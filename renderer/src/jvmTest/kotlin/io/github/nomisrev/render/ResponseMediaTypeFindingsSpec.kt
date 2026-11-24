@@ -19,6 +19,8 @@ import kotlin.test.assertTrue
  *   order: `any()` returns the bytes the range declares, not the model of the media type that is written first.
  * - `/not-found`: a `404` with an inline object under two media types, next to one success media type: the case
  *   `NotFound` holds the body, and is built from it; the case itself has no serializer to be read with.
+ * - `/same-name`: `text/plain` and `application/text-plain`, which have one name and different types: the methods are
+ *   numbered, `textPlain()` and `textPlain2()`, as the methods of request media types are, with a warning.
  */
 val responseMediaTypeFindingsSpec by testSuite {
     renderSpec(responseMediaTypeFindingsDocument, "client/response-media-type-findings") { apiTree, config ->
@@ -48,6 +50,17 @@ val responseMediaTypeFindingsSpec by testSuite {
         assertTrue("public data class NotFound(" in file, file)
         assertTrue("404 -> Response.NotFound(response.body())" in file, file)
     }
+
+    test("two response media types with one name are numbered, with a warning") {
+        assertEquals(listOf("fun textPlain(): String", "fun textPlain2(): Long"), generated().functionsOf("SameName"))
+        assertEquals(
+            listOf(
+                "GET /same-name: the response media types text/plain and application/text-plain would both be the " +
+                    "method 'textPlain', so application/text-plain is 'textPlain2'.",
+            ),
+            result().diagnostics.map { it.message }.filter { "/same-name" in it },
+        )
+    }
 }
 
 private val jsonThenAny = """
@@ -66,9 +79,16 @@ private val notFound = """
           "message": { "type": "string" } } } } } } } } }
 """
 
+private val sameName = """
+    "/same-name": { "get": { "responses": { "200": { "description": "ok", "content": {
+      "text/plain": { "schema": { "type": "string" } },
+      "application/text-plain": { "schema": { "type": "integer" } } } } } } }
+"""
+
 private val responseMediaTypeFindingsPaths = listOf(
     jsonThenAny,
     notFound,
+    sameName,
 )
 
 internal val responseMediaTypeFindingsDocument = """

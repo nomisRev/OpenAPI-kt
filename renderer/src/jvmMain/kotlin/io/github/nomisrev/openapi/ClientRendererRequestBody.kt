@@ -416,10 +416,7 @@ private fun Route.reservedOperationTypeNames(): Set<String> = buildSet {
             if (!returns.isSingleUnitResponse() && !returns.isSingleDirectModelResponse()) add("Response")
 
         is ContentTypeStrategy.SeparateMethods -> {
-            val names = mutableSetOf<String>()
-            strategy.successContentTypes.forEach { names += contentTypeResponseTypeName(it, names) }
-            addAll(names)
-            strategy.successContentTypes.forEach { add(contentTypeResponseTypeName(it)) }
+            strategy.methods.forEach { add(it.responseTypeName) }
             // The cases the per media type responses share are declared next to them.
             if (returns.needsSealedInterface()) returns.responses.keys.forEach { add(it.toCaseName()) }
         }

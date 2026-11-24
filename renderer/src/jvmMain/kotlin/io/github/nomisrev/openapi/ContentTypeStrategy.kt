@@ -14,9 +14,34 @@ internal sealed interface ContentTypeStrategy {
     data object SingleContentType : ContentTypeStrategy
 
     data class SeparateMethods(
-        val successContentTypes: List<ContentType>,
-    ) : ContentTypeStrategy
+        val methods: List<ResponseMediaTypeMethod>,
+    ) : ContentTypeStrategy {
+        /** The media type each method is named after, in the order of the document. */
+        val successContentTypes: List<ContentType> get() = methods.map { it.contentType }
+
+        fun method(contentType: ContentType): ResponseMediaTypeMethod = methods.first { it.contentType == contentType }
+    }
 }
+
+/**
+ * The method of an operation that accepts the response media type [contentType]: its [name], `json`, `pdf`, and the
+ * name of the type it returns where the operation declares one for it, [responseTypeName], `JsonResponse`.
+ */
+internal data class ResponseMediaTypeMethod(
+    val contentType: ContentType,
+    val name: String,
+) {
+    val responseTypeName: String get() = "${name.replaceFirstChar { it.uppercase() }}Response"
+}
+
+/**
+ * The names of the methods of the response media types [contentTypes] of one operation, in the order of the document,
+ * by the rules that name the methods of request media types ([requestMediaTypeNames]): `json`, `xml`, `textPlain`,
+ * `form`, `multipart`, a range by its type (`image`, `any`), and media types with one name numbered from 2
+ * (`textPlain`, `textPlain2`), a media type before a range.
+ */
+internal fun responseMediaTypeMethodNames(contentTypes: List<ContentType>): List<String> =
+    requestMediaTypeNames(contentTypes)
 
 internal sealed interface ResponseStatus {
     val returnType: Route.ReturnType
@@ -76,17 +101,14 @@ internal fun HttpStatusCode.isNoContentStatusCode(): Boolean = value in NO_CONTE
 internal fun contentTypeToIdentifier(ct: ContentType, existingNames: Set<String> = emptySet()): String =
     contentTypeIdentifierBase(ct).uniqueName(existingNames)
 
-internal fun contentTypeToMethodName(ct: ContentType, existingNames: Set<String> = emptySet()): String =
-    contentTypeMethodNameBase(ct).uniqueName(existingNames)
-
 /**
  * The request bodies of an operation with more than one request media type, each with the name of the method that
  * sends it ([requestBodyMethodName]): the name of its media type, `json`, `xml`, `textPlain`, `octetStream`,
  * `vndFlux`, with `form` for `application/x-www-form-urlencoded` and `multipart` for `multipart/form-data`. A media
  * type range is named after its type, `image`, `application`, and the range of every media type is `any`, as in the
  * name of a response. Media types with one name, such as one media type with and without a `charset` parameter, are
- * numbered from 2 in the order of the document (`form`, `form2`), as the types of responses are
- * ([contentTypeResponseTypeName]), a media type before a range ([requestMediaTypeNames]).
+ * numbered from 2 in the order of the document (`form`, `form2`), as the methods of response media types are
+ * ([responseMediaTypeMethodNames]), a media type before a range ([requestMediaTypeNames]).
  */
 internal fun Bodies.mediaTypeMethods(): List<Pair<Bodies.Variant, String>> =
     variants().let { variants -> variants.zip(requestMediaTypeNames(variants.map { it.contentType })) }
@@ -98,9 +120,6 @@ internal fun Bodies.mediaTypeMethods(): List<Pair<Bodies.Variant, String>> =
  */
 internal fun requestBodyMethodName(functionName: String, operator: Boolean, mediaTypeMethod: String): String =
     if (operator) mediaTypeMethod else functionName + mediaTypeMethod.replaceFirstChar { it.uppercase() }
-
-internal fun contentTypeResponseTypeName(ct: ContentType, existingNames: Set<String> = emptySet()): String =
-    "${contentTypeToIdentifier(ct, existingNames)}Response"
 
 internal fun bodyTypeName(
     statusCode: HttpStatusCode,
@@ -141,9 +160,15 @@ internal fun Route.Returns.contentTypeStrategy(): ContentTypeStrategy {
     return if (successContentTypes.size <= 1) {
         ContentTypeStrategy.SingleContentType
     } else {
-        ContentTypeStrategy.SeparateMethods(successContentTypes)
+        ContentTypeStrategy.SeparateMethods(
+            successContentTypes.zip(responseMediaTypeMethodNames(successContentTypes), ::ResponseMediaTypeMethod)
+        )
     }
 }
+
+/** The name of the type the method of the response media type [contentType] returns, see [ResponseMediaTypeMethod]. */
+internal fun Route.Returns.responseTypeName(contentType: ContentType): String =
+    (contentTypeStrategy() as ContentTypeStrategy.SeparateMethods).method(contentType).responseTypeName
 
 internal fun Route.Returns.responseStatuses(): List<ResponseStatus> =
     responses.map { [statusCode, returnType] -> ResponseStatus.Exact(statusCode, returnType) } +
@@ -208,9 +233,6 @@ internal fun classifyErrorStatus(
 }
 
 private fun contentTypeIdentifierBase(ct: ContentType): String = ct.identifierName()
-
-private fun contentTypeMethodNameBase(ct: ContentType): String =
-    contentTypeIdentifierBase(ct).replaceFirstChar { it.lowercase() }
 
 private fun ContentType.normalizedForComparison(): ContentType =
     ContentType.parse(toString().substringBefore(';').trim())

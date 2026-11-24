@@ -6,12 +6,12 @@ import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.RenderConfig
 import io.github.nomisrev.openapi.classifyErrorStatus
 import io.github.nomisrev.openapi.contentTypeToIdentifier
-import io.github.nomisrev.openapi.contentTypeToMethodName
 import io.github.nomisrev.openapi.contentTypeStrategy
 import io.github.nomisrev.openapi.mediaTypeMethods
 import io.github.nomisrev.openapi.preferredContentType
 import io.github.nomisrev.openapi.preferredModel
 import io.github.nomisrev.openapi.requestBodyMethodName
+import io.github.nomisrev.openapi.responseMediaTypeMethodNames
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.ktor.http.ContentType
@@ -70,14 +70,20 @@ class ContentTypeStrategyTest {
 
         cases.forEach { [contentType, expected] ->
             assertEquals(expected, contentTypeToIdentifier(contentType))
-            assertEquals(expected.replaceFirstChar { it.lowercase() }, contentTypeToMethodName(contentType))
+            assertEquals(listOf(expected.replaceFirstChar { it.lowercase() }), responseMediaTypeMethodNames(listOf(contentType)))
         }
     }
 
     @Test
     fun `content type naming collision handling appends numeric suffixes`() {
         assertEquals("Json2", contentTypeToIdentifier(ContentType.Application.Json, setOf("Json")))
-        assertEquals("json2", contentTypeToMethodName(ContentType.Application.Json, setOf("json")))
+        assertEquals(
+            listOf("textPlain", "json", "textPlain2", "any", "form", "multipart"),
+            responseMediaTypeMethodNames(
+                listOf("text/plain", "application/json", "application/text-plain", "*/*", "application/x-www-form-urlencoded", "multipart/form-data")
+                    .map(ContentType::parse),
+            ),
+        )
         assertEquals(
             "VndGithubV3StarJson3",
             contentTypeToIdentifier(
@@ -107,10 +113,9 @@ class ContentTypeStrategyTest {
         )
 
         assertEquals(
-            io.github.nomisrev.openapi.ContentTypeStrategy.SeparateMethods(
-                listOf(ContentType.Application.Json, ContentType.parse("application/xml")),
-            ),
-            returns.contentTypeStrategy(),
+            listOf(ContentType.Application.Json to "json", ContentType.parse("application/xml") to "xml"),
+            (returns.contentTypeStrategy() as io.github.nomisrev.openapi.ContentTypeStrategy.SeparateMethods)
+                .methods.map { it.contentType to it.name },
         )
     }
 
@@ -202,8 +207,8 @@ class ContentTypeStrategyTest {
         assertEquals(listOf("multipart", "json"), names("multipart/*", "application/json"))
         assertEquals(listOf("multipart2", "multipart"), names("multipart/*", "multipart/form-data"))
         assertEquals(listOf("multipart", "multipart2"), names("multipart/form-data", "multipart/*"))
-        assertEquals("imageJson", requestBodyMethodName(contentTypeToMethodName(ContentType.Image.Any), operator = false, mediaTypeMethod = "json"))
-        assertEquals("anyForm", requestBodyMethodName(contentTypeToMethodName(ContentType.Any), operator = false, mediaTypeMethod = "form"))
+        assertEquals("imageJson", requestBodyMethodName("image", operator = false, mediaTypeMethod = "json"))
+        assertEquals("anyForm", requestBodyMethodName("any", operator = false, mediaTypeMethod = "form"))
     }
 
     /** Every golden of a client, as the specs last wrote it: a name that a media type gives is never `unnamed`. */

@@ -64,6 +64,7 @@ internal fun ApiTree.generationDiagnostics(config: RenderConfig): List<Generatio
         rendered.renamedPathTypeHolderDiagnostics(renderedConfig) +
         rendered.renamedServerDiagnostics() + rendered.serverVariableDefaultDiagnostics() + rendered.rootClassNameDiagnostics(config) + rendered.propertyOverrideDiagnostics() +
         rendered.typedWarningDiagnostics() +
+        rendered.responseMediaTypeMethodDiagnostics() +
         rendered.renamedEnumEntryDiagnostics(renderedConfig) +
         rendered.renumberedUnionCaseDiagnostics(renderedConfig) +
         rendered.objects().propertyNameCollisionDiagnostics(renderedConfig)
@@ -320,6 +321,33 @@ private fun PathSegment.templateText(): String = when (this) {
     is PathSegment.Parameter -> "{$name}"
     is PathSegment.OverloadedParameter -> "{$name}"
     is PathSegment.Composite -> name
+}
+
+/**
+ * A warning for each method of a response media type that is not named after its media type alone
+ * ([Route.responseMediaTypeMethodRenames]). The operations of the values of an enum path parameter are one operation
+ * of the document, and are reported once.
+ */
+private fun ApiTree.responseMediaTypeMethodDiagnostics(): List<GenerationDiagnostic> =
+    (operations.values.flatMap(Route::responseMediaTypeMethodRenames) + children.flatMap(PathNode::responseMediaTypeMethodRenames))
+        .distinct().map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it) }
+
+private fun PathNode.responseMediaTypeMethodRenames(): List<String> =
+    operations.values.flatMap(Route::responseMediaTypeMethodRenames) + children.flatMap(PathNode::responseMediaTypeMethodRenames)
+
+/**
+ * Why a method of a response media type of this operation is numbered ([responseMediaTypeMethodNames]): another
+ * response media type of the operation has its name.
+ */
+private fun Route.responseMediaTypeMethodRenames(): List<String> {
+    val strategy = returns.contentTypeStrategy() as? ContentTypeStrategy.SeparateMethods ?: return emptyList()
+    return strategy.methods.mapNotNull { method ->
+        val name = responseMediaTypeMethodNames(listOf(method.contentType)).single()
+        if (method.name == name) return@mapNotNull null
+        val first = strategy.methods.first { it.name == name }
+        "${this.method.value} $path: the response media types ${first.contentType} and ${method.contentType} would both be " +
+            "the method '$name', so ${method.contentType} is '${method.name}'."
+    }
 }
 
 private fun ApiTree.requestBodyDiagnostics(): List<GenerationDiagnostic> =

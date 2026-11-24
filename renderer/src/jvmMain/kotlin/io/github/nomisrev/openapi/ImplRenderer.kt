@@ -633,7 +633,7 @@ private fun Route.addMultiContentTypeSealedResponseStatusCases(
     methodClassName: ClassName,
     contentType: ContentType,
 ) {
-    val responseClassName = methodClassName.nestedClass(contentTypeResponseTypeName(contentType))
+    val responseClassName = methodClassName.nestedClass(returns.responseTypeName(contentType))
     for ([statusCode, returnTypeEntry] in returns.responses.entries.sortedBy { it.key.value }) {
         if (statusCode.isSuccessStatusCode()) {
             val model = returnTypeEntry.modelForMediaType(contentType)
@@ -698,7 +698,7 @@ private fun Route.addMultiContentTypeSealedResponseRangeCases(
     methodClassName: ClassName,
     contentType: ContentType,
 ) {
-    val responseClassName = methodClassName.nestedClass(contentTypeResponseTypeName(contentType))
+    val responseClassName = methodClassName.nestedClass(returns.responseTypeName(contentType))
     for ([range, returnType] in returns.responseRanges) {
         val status = ResponseStatus.Range(range, returnType)
         val matchingRange = requireNotNull(status.matchingRange)
