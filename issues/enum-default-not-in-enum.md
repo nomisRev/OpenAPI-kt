@@ -1,10 +1,62 @@
 # An enum default that is not one of the enum values renders a reference to a missing entry
 
-**Status:** fixed in `a9f9fe6b` for an enum as a parameter and as a property; a list default and a server variable default are open
+**Status:** fixed: an enum as a parameter and as a property in `a9f9fe6b`, a server variable default in `a774df39`, a list default in `e8e463bf`; `EnumEntryNames.nameOf` no longer invents a name
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile, and one silent wrong value (see "Status on 2026-11-22")
 **Impact:** 1 of 1,547 documents (contract-p.fit); no excluded errors
 **Source spec valid:** no — `default: "predicted"` with `enum: ["FULL", "SOURCE_FILES"]`. OAS 3.0.3 §4.7.24: the default "MUST conform to the defined type"; JSON Schema Validation (`default` keyword) recommends it validate against the schema. The question is the diagnostic.
+
+## Decided and built on 2026-11-24 (`e8e463bf`): a list default
+
+Decided by the owner: a list default with an entry that is no member of the enum of its items is dropped whole, with
+a warning (not the entry alone: a default with fewer entries is a value the document does not state).
+
+Built in `e8e463bf`:
+
+- Typed: `collectionDefault(inner)` (`transformers/Collection.kt`) asks `enumListDefault` (`transformers/Enum.kt`) when
+  the items are an enum. Each entry is the member of its value (`memberKey`, the same rule as `enumDefault`), and the
+  default names the members as they are declared (`[2.0]` next to the member `2` is `["2"]`). With an entry that is
+  no member the default is `null` and the registry has the warning
+  `Default value ["open","all"] at GET /issues.RouteParam(name=states) is ignored: its entry "all" is not a member of
+  the enum ["open", "closed"].`
+- An entry that cannot be read as the type of the members (`"x"` in a list of an integer enum) is no member; it does
+  not stop the document, unlike a scalar enum default (`issues/default-or-enum-value-not-of-declared-type.md`). An
+  entry `null` is no member either, also of a nullable enum: `listOf(null)` was never generated for it.
+- `EnumEntryNames.nameOf(wireValue)` fails (`IllegalStateException`, "'no' is no value of the enum ['yes', ' no'] …
+  This is a bug in the generator") instead of naming the value alone. Checked by reading every caller in
+  `renderer/src/jvmMain`: the declarations and serializers iterate the values of the enum itself; the defaults of
+  `ClientRendererOperations.kt` and `ObjectRenderer.kt` come from `Model.Enum.default`, which only `Enum.kt` builds,
+  from members; the list literal of `CollectionRenderer.kt` comes from `enumListDefault`; the server variable
+  (`FactoryRenderer.kt`) is guarded by `hasUsableDefault` since `a774df39`. An `allOf` of two lists merges only equal
+  enums (`AllOf.kt`, anything else is a `TODO`), so its default is one of a checked list. No caller reaches the
+  fallback; the 1,499 renderer tests and the three integration clients pass with it failing.
+
+Proof:
+
+- Typed: `EnumJsonTypesSpec`, "a list default with an entry that is no member of the item enum is ignored whole, with
+  a warning" and "a list default whose entries are all members of the item enum stays, without a warning". Both
+  failed before the fix.
+- Renderer: `EnumListDefaultNotInEnumSpec`, golden `client/enum-list-default-no-member` and the test of the two
+  warnings (before the fix: `states: List<States>? = listOf(Issues.States.Open, Issues.States.All)`);
+  `EnumEntryNamesTest.aValueTheEnumDoesNotHaveHasNoEntry`.
+- Runtime: `EnumListDefaultNotInEnumRuntimeTest` (MockEngine): nothing is sent for the ignored default, not `open`
+  either; a property keeps a default of members.
+- Integration clients: unchanged.
+
+Documents: a scan of the census specs of 2026-11-23 for a `default` next to `items` with an `enum` finds two, both a
+scalar with a comma where a list was meant: art19.com [81a0d9abd056f6140cf9] (`GET /people`, `sort`,
+`"default": "last_name,first_name"`), which now has the warning and one compile error less (7 left, all
+`issues/inline-enum-list-default-qualifier.md`), and [4decc1c4e4621c895cdc] (`components/parameters/access`,
+`"default": "playable,preview"`), which stops in typed on a form body before it gets here. The scan follows local
+`$ref` items only. No census was run, so that no other document reaches the failing `nameOf` is the reading above, not
+a run over the corpus.
+
+Still open from the list of 2026-11-22 below: the wording of the warning for a parameter
+(`DELETE /documents.RouteParam(name=how)`), and an enum default that cannot be read as the declared type. A scalar
+default on an array is still read as a list of one entry without a warning
+(`issues/inline-enum-list-default-qualifier.md`, "Second finding"). A list default of another item type with an entry
+that is not of that type (`[1, "x"]` for integers) is still left out without a warning (`toListLiteral` returns no
+literal); seen while reading, not reproduced.
 
 ## Fixed on 2026-11-22 (`a9f9fe6b`)
 

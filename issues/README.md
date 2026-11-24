@@ -319,7 +319,7 @@ are documents that show the cause; a document can show several.
 | [property-kotlin-name-collisions](property-kotlin-name-collisions.md) | `@id` and `id`, `caller-name` and `caller_name` became one property. Fixed in `73efacb2`: names allocated per class (`atId`, `caller_name`, `xAxis2`) with a warning; trello.com, nexmo.com:number-insight and meshery.local compile | 0 (was 5) |
 | [form-body-inline-types-missing-next-to-json](form-body-inline-types-missing-next-to-json.md) | Inline types of a form body next to a JSON body were not declared. Fixed in `5787705c`: equal types declared once, different ones named after their media type | 0 (was 5) |
 | [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A list default names its inline enum without the method class | 4 |
-| [enum-default-not-in-enum](enum-default-not-in-enum.md) | A default that is not a member became an invented entry name. Fixed in `a9f9fe6b`; contract-p.fit, ticketmaster.com:discovery and nexmo.com:reports compile. A list default is open | 0 (was 3) |
+| [enum-default-not-in-enum](enum-default-not-in-enum.md) | A default that is not a member became an invented entry name. Fixed in `a9f9fe6b`; contract-p.fit, ticketmaster.com:discovery and nexmo.com:reports compile. A list default with an entry that is no member is ignored whole with a warning since `e8e463bf` | 0 (was 3) |
 | [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md) | Parameter names `""`, `...` (valid, must be sent) and a path parameter with `:` | 3 |
 | [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md) (new) | The inline type of a flattened body property is moved into the operation class under a name already used there (`Response`, a parameter's type, `Body`) | 2 |
 | [request-body-array-item-with-several-media-types-not-declared](request-body-array-item-with-several-media-types-not-declared.md) (new) | `List<Post.Body>` with no `Body` declared. Fixed in `1bed842a`; docker.com:engine compiles | 0 (was 2) |
@@ -399,8 +399,6 @@ Answers of the owner to the list below (the numbers are those of the list):
   step like the others. The exact names are proposed in the reports and not confirmed yet.
 - 5: a nullable component may have the default `null`. Which of the two options of the report that means is not
   confirmed yet.
-- 9: dropped with a warning (proposed: the whole default, since a default with fewer entries is a value the document
-  does not state; not confirmed).
 - 10: followed, if following is correct. It is: RFC 6901 evaluates a pointer against the document, and a Reference
   Object stands for its target (OAS 3.0.3 §4.7.23), which is how the tools that wrote these documents read it.
 - 12: stays as it is; every refused operation is a warning in the build output.
@@ -415,7 +413,6 @@ Second round of answers on 2026-11-24:
 - 4: one enum for the operations of a path that differ in the default only; the default is on each `invoke`.
 - 5: the `null` of a nullable scalar component lives in its uses (`value class W(val value: Long)`, `val w: W? = null`).
 - 8: the member `""` of a path enum is the step `empty`, with a warning.
-- 9: the whole list default is dropped with a warning.
 - 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
   properties stay (`ItemsAndOk`); two shared groups of bodies stay as they are (not in the corpus). Open: the names
   of methods for several request and several response media types (`jsonJson`), see the list below.
@@ -430,6 +427,9 @@ The numbers are those of the list below.
 - 7, [server-variable-enum-names](server-variable-enum-names.md), `a774df39`: a server variable default outside its enum
   is a warning and the variable has no default. vtex.local:VTEX_TEMPLATE compiles. When the first server has such a
   variable, the client has no default server (chosen without asking; not in the corpus).
+- 9, [enum-default-not-in-enum](enum-default-not-in-enum.md), `e8e463bf`: a list default with an entry that is no member
+  of its enum is ignored whole, with a warning. `EnumEntryNames.nameOf` fails for a value that is no member instead
+  of inventing a name; no caller reaches that.
 
 ### Decisions that are open
 
@@ -456,8 +456,7 @@ The numbers are those of the list below.
 7. Decided and built, see above ([server-variable-enum-names](server-variable-enum-names.md)).
 8. [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md): a path
    enum with the member `""`.
-9. [enum-default-not-in-enum](enum-default-not-in-enum.md): a list default with an entry that is no member (drop the
-   default or the entry).
+9. Decided and built, see above ([enum-default-not-in-enum](enum-default-not-in-enum.md)).
 10. [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md): follow a `$ref` on the way of a pointer, or
     keep refusing (2 documents).
 11. Names: two shared groups of bodies (`JsonXmlBody` next to `CborYamlBody`); a digit path segment below another
