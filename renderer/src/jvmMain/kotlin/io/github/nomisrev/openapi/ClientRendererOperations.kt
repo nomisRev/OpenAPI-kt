@@ -744,7 +744,14 @@ private fun Route.Input.toParameterSpec(
             is Model.Default.Value -> CodeBlock.of("%T.%L", enumClassName, publicModel.entryNames().nameOf(d.value))
         }
     } else {
-        publicModel.defaultLiteral(config)
+        // The default of a list names the inline enum of its items where the class is declared, as the type does
+        // ([inlineParameterTypeName]): in the class of the operation, or of the path when the parameter is shared.
+        val inlineContext = (publicModel.nestedOrNull() as? Model.ContextHolder)?.context
+        publicModel.defaultLiteral(
+            config,
+            originalClassName = inlineContext?.takeIf { resolvedInlineParameterClassName != null }?.toClassName(config),
+            renderedClassName = resolvedInlineParameterClassName,
+        )
     }
 
     return ParameterSpec.builder(argumentName, typeName).apply {

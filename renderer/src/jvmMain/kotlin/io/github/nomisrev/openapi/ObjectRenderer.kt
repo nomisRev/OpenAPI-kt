@@ -676,20 +676,14 @@ internal fun Model.defaultLiteral(
         is Model.Primitive.Double -> default.toLiteral { value -> CodeBlock.of("%L", value) }
         is Model.Primitive.Boolean -> default.toLiteral { value -> CodeBlock.of("%L", value) }
         is Model.Enum -> default.toLiteral { value ->
-            val typeName = context.toClassName(config)
-                .let { enumClassName ->
-                    if (originalClassName != null && renderedClassName != null) {
-                        enumClassName.remapNestedClassName(originalClassName, renderedClassName)
-                    } else {
-                        enumClassName
-                    }
-                }
-                .remapTypeNames(externalTypeNames)
+            val typeName = context.toClassName(config).rendered(originalClassName, renderedClassName, externalTypeNames)
             CodeBlock.of("%T.%L", typeName, entryNames().nameOf(value))
         }
 
         is Model.Collection -> default.toLiteral { values ->
-            val listLiteral = values.toListLiteral(inner, config) ?: return@toLiteral null
+            val listLiteral = values.toListLiteral(inner, config) { enumClassName ->
+                enumClassName.rendered(originalClassName, renderedClassName, externalTypeNames)
+            } ?: return@toLiteral null
             if (inner is Model.FreeFormJson) {
                 CodeBlock.of("%T(%L)", JsonArrayType, listLiteral)
             } else {
@@ -711,6 +705,18 @@ internal fun Model.defaultLiteral(
         is Model.OneOf,
         is Model.Uuid -> null
     }
+
+/** The class of an enum as a default names it: below [renderedClassName] where its context says [originalClassName]. */
+private fun ClassName.rendered(
+    originalClassName: ClassName?,
+    renderedClassName: ClassName?,
+    externalTypeNames: Map<ClassName, TypeName>,
+): TypeName =
+    (if (originalClassName != null && renderedClassName != null) {
+        remapNestedClassName(originalClassName, renderedClassName)
+    } else {
+        this
+    }).remapTypeNames(externalTypeNames)
 
 private fun <A : Any> Model.Default<A>?.toLiteral(literal: (A) -> CodeBlock?): CodeBlock? =
     when (this) {

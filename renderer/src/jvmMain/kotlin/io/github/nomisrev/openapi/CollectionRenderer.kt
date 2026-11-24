@@ -1,22 +1,33 @@
 package io.github.nomisrev.openapi
 
+import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import io.github.nomisrev.openapi.transformers.nestedOrNull
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 
-internal fun List<String>.toListLiteral(inner: Model, config: RenderConfig): CodeBlock? =
+/**
+ * The literal of a list default of [inner]. An entry of an enum names the class of the enum through
+ * [enumTypeName], which gives the class as it is rendered: its context names it where the document declares it, not
+ * where the renderer moved it (the class of an operation, a renamed class).
+ */
+internal fun List<String>.toListLiteral(
+    inner: Model,
+    config: RenderConfig,
+    enumTypeName: (ClassName) -> TypeName = { it },
+): CodeBlock? =
     when {
         isEmpty() -> CodeBlock.of("emptyList()")
         else -> {
-            val entries = map { value -> inner.collectionEntryLiteral(value, config) }
+            val entries = map { value -> inner.collectionEntryLiteral(value, config, enumTypeName) }
             if (entries.any { it == null }) {
                 null
             } else {
@@ -34,7 +45,11 @@ internal fun List<String>.toListLiteral(inner: Model, config: RenderConfig): Cod
         }
     }
 
-private fun Model.collectionEntryLiteral(raw: String, config: RenderConfig): CodeBlock? =
+private fun Model.collectionEntryLiteral(
+    raw: String,
+    config: RenderConfig,
+    enumTypeName: (ClassName) -> TypeName,
+): CodeBlock? =
     when (this) {
         is Model.Primitive.String -> CodeBlock.of("%S", raw)
         is Model.Primitive.Int -> raw.toIntOrNull()?.let { CodeBlock.of("%L", it) }
@@ -42,7 +57,7 @@ private fun Model.collectionEntryLiteral(raw: String, config: RenderConfig): Cod
         is Model.Primitive.Float -> raw.toFloatOrNull()?.let { CodeBlock.of("%Lf", it) }
         is Model.Primitive.Double -> raw.toDoubleOrNull()?.let { CodeBlock.of("%L", it) }
         is Model.Primitive.Boolean -> raw.toBooleanStrictOrNull()?.let { CodeBlock.of("%L", it) }
-        is Model.Enum -> CodeBlock.of("%T.%L", context.toClassName(config), entryNames().nameOf(raw))
+        is Model.Enum -> CodeBlock.of("%T.%L", enumTypeName(context.toClassName(config)), entryNames().nameOf(raw))
 
         is Model.ByteArray,
         is Model.RawResponse,
