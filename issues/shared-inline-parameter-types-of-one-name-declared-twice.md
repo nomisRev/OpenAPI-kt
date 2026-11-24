@@ -2,7 +2,27 @@
 
 Found 2026-11-23 (census `exploration/build/census-2026-11-22-fixes`, at `065d42f1`; re-run at `8383c7f1`).
 
-**Status:** open
+**Status:** fixed in `5effa13a` (2026-11-24): the operations of a path whose parameter type differs in `default` only share one type; atlassian.com:jira compiles
+
+## Built on 2026-11-24 (`5effa13a`)
+
+Decided by the owner on 2026-11-24: the operations of a path whose inline parameter type differs in `default` only share one type, and the default stays on each `invoke` (`get(mode: Mode? = Mode.Live)`, `put(mode: Mode? = null)`). For two shared groups that really differ (not in the corpus), option 1 of "Correct final API": the first group keeps the class of the path and the name, each later group is declared per operation.
+
+Built, in `renderer/src/jvmMain/kotlin/io/github/nomisrev/openapi/InlineParameterScope.kt`:
+
+- `sharingKey()` compares the model without its `default` (of an enum or a union; the `default` of the properties of an inline object stays, it is part of the declared class).
+- `sharedInlineParameterModels()` returns one shared group per type name, the first in the order of the methods (`delete`, `get`, `post`, `put`). The keys of the later groups are not shared, so `routeSpecificInlineParameterModels` declares them in the class of each operation and `inlineParameterClassName` refers to them there: declarations and references answer from the one list. The class of the client (operations on `/`) and the holders of an enum path parameter use the same function.
+
+A side effect that is intended: two operations with the default and a third without (the variant `v-shared-parameter-enum-default-one-without.json`) now share the one `Mode`; the third declared an equal `Put.Mode` again.
+
+Proof (the golden was generated before the fix first: two `enum class Mode` in `P`, `Differ` and `Api`, and the runtime test did not compile against it):
+
+- `SharedParameterDefaultSpec`, golden `client/shared-parameter-default`: `/p` and `/` (four operations, two with the default) declare one `Mode`; `/one` (two with, one without) one `Mode`; `/differ` (`enum [a, b]` on `get` and `post`, `enum [c, d]` on `delete` and `put`) declares `Differ.Mode` with `c` and `d`, `Differ.Get.Mode` and `Differ.Post.Mode` with `a` and `b`.
+- `SharedParameterDefaultRuntimeTest` (MockEngine): `p.get()` requests `/p?mode=live`, `p.put()` requests `/p`, `p.put(mode = P.Mode.Draft)` requests `/p?mode=draft`, the same on `/`; `differ.delete(mode = Differ.Mode.C)`, `differ.get(mode = Differ.Get.Mode.A)` and `differ.post(mode = Differ.Post.Mode.B)` are each typed with their own enum and send their member.
+- No other golden changed. The integration clients (`github`, `openai`, `youtrack`, `example-roundtrip`) are regenerated without a change.
+- atlassian.com:jira [ae2b609d3d04e763ffcb], generated and compiled on 2026-11-24: `compile exit 0`.
+
+Not done: the names of two parameters whose names differ and give one type name (`foo-bar` and `foo_bar`, both shared) follow the same rule (the first keeps the class of the path), which is not tested.
 
 Stage: compile. 1 of 1,547 documents (atlassian.com:jira; it was stopped by an error diagnostic until `347f754e`). A query, header or cookie parameter with an inline enum that two operations of one path declare identically is declared once, in the class of the path. When the operations of the path declare the parameter in two ways, and each way is used by at least two operations, both are declared there, under the one name the parameter gives them: `conflicting declarations`. In the document the two ways differ only by `default`. The document is valid.
 

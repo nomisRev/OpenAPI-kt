@@ -284,7 +284,7 @@ unless said otherwise):
 
 | Report | Cause | Document |
 | --- | --- | --- |
-| [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md) (new) | Two inline parameter enums of one name, each shared by two operations, are both declared in the path class; the sharing key includes the default | atlassian.com:jira |
+| [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md) (new) | Two inline parameter enums of one name, each shared by two operations, are both declared in the path class; the sharing key included the default. Fixed in `5effa13a`: one type for operations that differ in the default only, the first of two groups that differ keeps the path class; atlassian.com:jira compiles | atlassian.com:jira |
 | [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md) (new) | A nullable scalar component with `default: null` was a wrapper with `value: Long = null`. Fixed in `d27cadfb`: `value class W(val value: Long)`, the `null` lives in the uses; telnyx.com compiles | telnyx.com |
 | [tagged-union-case-in-operation-helper-not-generated](tagged-union-case-in-operation-helper-not-generated.md) (new) | A tagged union case in an operation extends `TaggedCaseSerializer`, which was generated only when a component needs the helpers file. Fixed in `8472dc06` | linode.com (compiles) |
 | [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md) (new) | A path parameter enum with the member `""` becomes a class with the empty name; KotlinPoet throws while files are written | brex.io |
@@ -410,7 +410,6 @@ Second round of answers on 2026-11-24:
 - 3: a parameter name without a letter or digit (`""`, `...`) is an argument named after its location and its
   position among such parameters (`query0`, `query1`, `path0`, `header0`), with a warning; it is sent under the name
   the document gives. `insight_id:` is `insightId` and `InsightIdPath`.
-- 4: one enum for the operations of a path that differ in the default only; the default is on each `invoke`.
 - 8: the member `""` of a path enum is the step `empty`, with a warning.
 - 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
   properties stay (`ItemsAndOk`); two shared groups of bodies stay as they are (not in the corpus). Open: the names
@@ -434,6 +433,10 @@ The numbers are those of the list below.
   `null` on a type that is not nullable. telnyx.com compiles. An optional property that refers to it is
   `Optional<W> = Optional.Absent`, as before, not `W? = null`. The list wrapper
   (`value class L(val items: List<String>? = null)`) is left: changing it changes every nullable list component.
+- 4, [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md),
+  `5effa13a`: one enum for the operations of a path that differ in the default only; the default is on each `invoke`. Of
+  two shared groups that really differ (not in the corpus) the first keeps the class of the path, the operations of
+  the later one declare their own. atlassian.com:jira compiles.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 
@@ -454,8 +457,8 @@ The numbers are those of the list below.
    property's type when its name is taken in the operation class (`BodyDelete`, `Body.Delete`, or no hoisting).
 3. [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md): the names `""`, `...`
    and a path parameter with `:`.
-4. [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md):
-   two parameter enums named `mode` in one class.
+4. Decided and built, see above
+   ([shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md)).
 5. Decided and built, see above ([nullable-scalar-component-default-null](nullable-scalar-component-default-null.md)).
    Open: whether the wrapper of a nullable list component follows the same rule.
 6. Decided and built, see above ([multipart-field-required-nullable](multipart-field-required-nullable.md)).
