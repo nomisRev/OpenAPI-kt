@@ -26,6 +26,7 @@ import io.github.model.PrivateUser
 import io.github.model.ProjectsV2ItemSimple
 import io.github.model.Repository
 import io.github.model.RepositoryInvitation
+import io.github.model.ScimError
 import io.github.model.SimpleUser
 import io.github.model.SocialAccount
 import io.github.model.SshSigningKey
@@ -1579,7 +1580,14 @@ public class User internal constructor(
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               304 -> Response.NotModified
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               401 -> Response.Unauthorized(response.body())
               402 -> Response.PaymentRequired(response.body())
               403 -> Response.Forbidden(response.body())
@@ -1597,8 +1605,12 @@ public class User internal constructor(
 
             public data object NotModified : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class Unauthorized(
@@ -5166,7 +5178,14 @@ public class User internal constructor(
         return when (response.status.value) {
           201 -> Response.Created(response.body())
           304 -> Response.NotModified
-          400 -> Response.BadRequest(response.body())
+          400 -> run {
+            val ct = response.contentType()
+            when {
+              ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+              ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+              else -> Response.JsonBadRequest(response.body())
+            }
+          }
           401 -> Response.Unauthorized(response.body())
           403 -> Response.Forbidden(response.body())
           404 -> Response.NotFound(response.body())
@@ -5297,8 +5316,12 @@ public class User internal constructor(
 
         public data object NotModified : Response
 
-        public data class BadRequest(
+        public data class JsonBadRequest(
           public val `value`: BasicError,
+        ) : Response
+
+        public data class ScimJsonBadRequest(
+          public val `value`: ScimError,
         ) : Response
 
         public data class Unauthorized(

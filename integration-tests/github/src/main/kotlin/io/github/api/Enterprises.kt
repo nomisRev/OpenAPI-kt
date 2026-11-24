@@ -14,6 +14,7 @@ import io.github.model.OidcCustomPropertyInclusion
 import io.github.model.OidcCustomPropertyInclusionInput
 import io.github.model.Optional
 import io.github.model.OrganizationSimple
+import io.github.model.ScimError
 import io.github.model.SimpleUser
 import io.github.model.ValidationErrorSimple
 import io.ktor.client.HttpClient
@@ -133,7 +134,14 @@ public class Enterprises internal constructor(
               }
               return when (response.status.value) {
                 204 -> Response.NoContent
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
@@ -143,8 +151,12 @@ public class Enterprises internal constructor(
             public sealed interface Response {
               public data object NoContent : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(
@@ -206,7 +218,14 @@ public class Enterprises internal constructor(
               }
               return when (response.status.value) {
                 204 -> Response.NoContent
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
@@ -216,8 +235,12 @@ public class Enterprises internal constructor(
             public sealed interface Response {
               public data object NoContent : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(
@@ -460,7 +483,14 @@ public class Enterprises internal constructor(
             }
             return when (response.status.value) {
               201 -> Response.Created(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               403 -> Response.Forbidden(response.body())
               404 -> Response.NotFound(response.body())
               else -> throw ResponseException(response, "")
@@ -790,8 +820,12 @@ public class Enterprises internal constructor(
               public val `value`: CodeSecurityConfiguration,
             ) : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class Forbidden(
@@ -849,7 +883,14 @@ public class Enterprises internal constructor(
               val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}")
               return when (response.status.value) {
                 204 -> Response.NoContent
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
                 409 -> Response.Conflict(response.body())
@@ -860,8 +901,12 @@ public class Enterprises internal constructor(
             public sealed interface Response {
               public data object NoContent : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(

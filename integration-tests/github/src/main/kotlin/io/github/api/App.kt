@@ -8,6 +8,7 @@ import io.github.model.Installation
 import io.github.model.InstallationToken
 import io.github.model.Integration
 import io.github.model.IntegrationInstallationRequest
+import io.github.model.ScimError
 import io.github.model.ValidationError
 import io.github.model.WebhookConfig
 import io.github.model.WebhookConfigContentType
@@ -137,7 +138,14 @@ public class App internal constructor(
           }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
-            400 -> Response.BadRequest(response.body())
+            400 -> run {
+              val ct = response.contentType()
+              when {
+                ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                else -> Response.JsonBadRequest(response.body())
+              }
+            }
             422 -> Response.UnprocessableEntity(response.body())
             else -> throw ResponseException(response, "")
           }
@@ -148,8 +156,12 @@ public class App internal constructor(
             public val `value`: List<HookDeliveryItem>,
           ) : Response
 
-          public data class BadRequest(
+          public data class JsonBadRequest(
             public val `value`: BasicError,
+          ) : Response
+
+          public data class ScimJsonBadRequest(
+            public val `value`: ScimError,
           ) : Response
 
           public data class UnprocessableEntity(
@@ -174,7 +186,14 @@ public class App internal constructor(
             val response = __client.get("app/hook/deliveries/${this._deliveryId}")
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               422 -> Response.UnprocessableEntity(response.body())
               else -> throw ResponseException(response, "")
             }
@@ -185,8 +204,12 @@ public class App internal constructor(
               public val `value`: HookDelivery,
             ) : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class UnprocessableEntity(
@@ -209,7 +232,14 @@ public class App internal constructor(
               val response = __client.post("app/hook/deliveries/${this._deliveryId}/attempts")
               return when (response.status.value) {
                 202 -> Response.Accepted(response.body())
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 422 -> Response.UnprocessableEntity(response.body())
                 else -> throw ResponseException(response, "")
               }
@@ -220,8 +250,12 @@ public class App internal constructor(
                 public val `value`: JsonElement,
               ) : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class UnprocessableEntity(

@@ -23,8 +23,10 @@ import kotlin.test.assertTrue
  * The targets, each used as a property of `Desk`:
  * - `volume`, `region`: the body of `GET /volumes`, and the enum inside it. That operation is not generated: a query
  *   parameter of it is a list of objects, which the client cannot send.
- * - `detail`: the XML body of the `404` of `GET /problems`, which reads its JSON body and declares no class for the
- *   other.
+ * - `detail`: the XML body of the `404` of `GET /problems`, next to a JSON body of another type. The `404` is a case
+ *   per media type, read by the `Content-Type` of the response, so the operation declares a class for this body and
+ *   the reference is that class, `Problems.Get.Response.XmlNotFound.NotFoundXmlBody` (until the cases per media type
+ *   the operation read the JSON body only, and this body had no class).
  * - `snapshot`: the body of `GET /snapshots`, the control: the operation declares one class for it, and the reference
  *   is that class, `Snapshots.Get.Response`.
  *
@@ -57,7 +59,7 @@ val jsonPointerUnsharedResponseSpec by testSuite {
     test("a property that points into a body its operation declares no class for declares its class, as a schema written there") {
         val desk = generated().getValue("Desk")
         val inPlace = generated(document(uses { _, schema -> schema }, desk { _, schema -> schema })).getValue("Desk")
-        mapOf("volume" to "Volume", "region" to "Region", "detail" to "Detail").forEach { [property, type] ->
+        mapOf("volume" to "Volume", "region" to "Region").forEach { [property, type] ->
             assertContains(desk, "val $property: $type?")
             // The class of the property, as the same document with the schema written there declares it.
             val from = Regex("""  public (data|enum) class $type\(""").find(desk)?.value ?: error("No class $type in $desk")
@@ -72,6 +74,12 @@ val jsonPointerUnsharedResponseSpec by testSuite {
         val code = generated()
         assertContains(code.getValue("Desk"), "val snapshot: Snapshots.Get.Response?")
         assertEquals(1, code.values.joinToString("\n").split("public val name: String,").size - 1)
+        // The body of a media type of a status with a case per media type.
+        val detail = "Problems.Get.Response.XmlNotFound.NotFoundXmlBody"
+        assertContains(code.getValue("Desk"), "val detail: $detail?")
+        assertEquals(1, code.values.joinToString("\n").split("public val detail: String,").size - 1)
+        assertContains(code.getValue("Copies"), "public suspend operator fun invoke(): $detail")
+        assertContains(code.getValue("Copies"), "public suspend operator fun invoke(body: $detail)")
         assertContains(code.getValue("Copies"), "public suspend operator fun invoke(): Snapshots.Get.Response")
         assertContains(code.getValue("Copies"), "public suspend operator fun invoke(body: Snapshots.Get.Response)")
     }
@@ -79,7 +87,7 @@ val jsonPointerUnsharedResponseSpec by testSuite {
     test("a response and a request body that point into such a body are generated as for the schema written there") {
         val copies = generated().getValue("Copies")
         val inPlace = generated(document(uses { _, schema -> schema }, desk { _, schema -> schema })).getValue("Copies")
-        listOf("Volume", "Region", "Detail").forEach { name ->
+        listOf("Volume", "Region").forEach { name ->
             val from = "  public class $name internal constructor("
             assertTrue(from in copies, name)
             fun String.step() = substring(indexOf(from)).let { it.substring(0, it.indexOf("\n  }\n") + 1) }
@@ -87,9 +95,11 @@ val jsonPointerUnsharedResponseSpec by testSuite {
         }
     }
 
-    test("an operation whose body is pointed into, and has no class, is generated as it is without the references") {
-        val inPlace = generated(document(uses { _, schema -> schema }, desk { _, schema -> schema }))
-        assertEquals(inPlace.getValue("Problems"), generated().getValue("Problems"))
+    test("a status whose media types differ declares a case for each, and a class for the body that is pointed into") {
+        val problems = generated().getValue("Problems")
+        assertContains(problems, "public data class JsonNotFound(\n        public val message: String,")
+        assertContains(problems, "public data class XmlNotFound(\n        public val `value`: NotFoundXmlBody,")
+        assertContains(problems, "ct?.match(ContentType.Application.Xml) == true -> Response.XmlNotFound(response.body())")
     }
 
     test("a body that points to itself is one class, and what refers to it is that class") {

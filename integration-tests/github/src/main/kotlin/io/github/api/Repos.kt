@@ -173,6 +173,7 @@ import io.github.model.RulesetVersionWithState
 import io.github.model.Runner
 import io.github.model.RunnerApplication
 import io.github.model.RunnerLabel
+import io.github.model.ScimError
 import io.github.model.SecretScanningAlert
 import io.github.model.SecretScanningAlertAssignee
 import io.github.model.SecretScanningAlertResolution
@@ -1093,7 +1094,14 @@ public class Repos internal constructor(
                 }
                 return when (response.status.value) {
                   204 -> Response.NoContent
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
@@ -1103,8 +1111,12 @@ public class Repos internal constructor(
               public sealed interface Response {
                 public data object NoContent : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -1169,7 +1181,14 @@ public class Repos internal constructor(
                 }
                 return when (response.status.value) {
                   204 -> Response.NoContent
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
@@ -1179,8 +1198,12 @@ public class Repos internal constructor(
               public sealed interface Response {
                 public data object NoContent : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -1469,7 +1492,14 @@ public class Repos internal constructor(
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/oidc/customization/sub")
                   return when (response.status.value) {
                     200 -> Response.Ok(response.body())
-                    400 -> Response.BadRequest(response.body())
+                    400 -> run {
+                      val ct = response.contentType()
+                      when {
+                        ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                        ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                        else -> Response.JsonBadRequest(response.body())
+                      }
+                    }
                     404 -> Response.NotFound(response.body())
                     else -> throw ResponseException(response, "")
                   }
@@ -1480,8 +1510,12 @@ public class Repos internal constructor(
                     public val `value`: OidcCustomSubRepo,
                   ) : Response
 
-                  public data class BadRequest(
+                  public data class JsonBadRequest(
                     public val `value`: BasicError,
+                  ) : Response
+
+                  public data class ScimJsonBadRequest(
+                    public val `value`: ScimError,
                   ) : Response
 
                   public data class NotFound(
@@ -1502,7 +1536,14 @@ public class Repos internal constructor(
                   }
                   return when (response.status.value) {
                     201 -> Response.Created(response.body())
-                    400 -> Response.BadRequest(response.body())
+                    400 -> run {
+                      val ct = response.contentType()
+                      when {
+                        ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                        ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                        else -> Response.JsonBadRequest(response.body())
+                      }
+                    }
                     404 -> Response.NotFound(response.body())
                     422 -> Response.UnprocessableEntity(response.body())
                     else -> throw ResponseException(response, "")
@@ -1527,8 +1568,12 @@ public class Repos internal constructor(
                     public val `value`: EmptyObject,
                   ) : Response
 
-                  public data class BadRequest(
+                  public data class JsonBadRequest(
                     public val `value`: BasicError,
+                  ) : Response
+
+                  public data class ScimJsonBadRequest(
+                    public val `value`: ScimError,
                   ) : Response
 
                   public data class NotFound(
@@ -6928,7 +6973,14 @@ public class Repos internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   503 -> response.body<Response.ServiceUnavailable>()
@@ -6961,8 +7013,12 @@ public class Repos internal constructor(
                   public val `value`: CodeScanningAlert,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -7379,7 +7435,14 @@ public class Repos internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   503 -> response.body<Response.ServiceUnavailable>()
@@ -7392,8 +7455,12 @@ public class Repos internal constructor(
                   public val `value`: CodeScanningAnalysisDeletion,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -8295,7 +8362,14 @@ public class Repos internal constructor(
             return when (response.status.value) {
               201 -> Response.Created(response.body())
               202 -> Response.Accepted(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               401 -> Response.Unauthorized(response.body())
               403 -> Response.Forbidden(response.body())
               404 -> Response.NotFound(response.body())
@@ -8355,8 +8429,12 @@ public class Repos internal constructor(
               public val `value`: Codespace,
             ) : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class Unauthorized(
@@ -8408,7 +8486,14 @@ public class Repos internal constructor(
               }
               return when (response.status.value) {
                 200 -> response.body<Response.Ok>()
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 401 -> Response.Unauthorized(response.body())
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
@@ -8436,8 +8521,12 @@ public class Repos internal constructor(
                 )
               }
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Unauthorized(
@@ -9367,7 +9456,14 @@ public class Repos internal constructor(
             }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               404 -> Response.NotFound(response.body())
               409 -> Response.Conflict(response.body())
               500 -> Response.InternalServerError(response.body())
@@ -9380,8 +9476,12 @@ public class Repos internal constructor(
               public val `value`: List<Commit>,
             ) : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class NotFound(
@@ -10554,7 +10654,14 @@ public class Repos internal constructor(
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 304 -> Response.NotModified
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
                 422 -> Response.UnprocessableEntity(response.body())
@@ -10657,8 +10764,12 @@ public class Repos internal constructor(
 
               public data object NotModified : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(
@@ -10737,7 +10848,14 @@ public class Repos internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   409 -> Response.Conflict(response.body())
@@ -10794,8 +10912,12 @@ public class Repos internal constructor(
                   public val `value`: DependabotAlert,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -12295,7 +12417,14 @@ public class Repos internal constructor(
             }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               else -> throw ResponseException(response, "")
             }
           }
@@ -12320,8 +12449,12 @@ public class Repos internal constructor(
               public val `value`: List<MinimalRepository>,
             ) : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
           }
         }
@@ -12335,7 +12468,14 @@ public class Repos internal constructor(
             val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/forks")
             return when (response.status.value) {
               202 -> Response.Accepted(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               403 -> Response.Forbidden(response.body())
               404 -> Response.NotFound(response.body())
               422 -> Response.UnprocessableEntity(response.body())
@@ -12354,7 +12494,14 @@ public class Repos internal constructor(
             }
             return when (response.status.value) {
               202 -> Response.Accepted(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               403 -> Response.Forbidden(response.body())
               404 -> Response.NotFound(response.body())
               422 -> Response.UnprocessableEntity(response.body())
@@ -12379,8 +12526,12 @@ public class Repos internal constructor(
               public val `value`: FullRepository,
             ) : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class Forbidden(
@@ -13581,7 +13732,14 @@ public class Repos internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   422 -> Response.UnprocessableEntity(response.body())
                   else -> throw ResponseException(response, "")
                 }
@@ -13592,8 +13750,12 @@ public class Repos internal constructor(
                   public val `value`: List<HookDeliveryItem>,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class UnprocessableEntity(
@@ -13625,7 +13787,14 @@ public class Repos internal constructor(
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/deliveries/${this._deliveryId}")
                   return when (response.status.value) {
                     200 -> Response.Ok(response.body())
-                    400 -> Response.BadRequest(response.body())
+                    400 -> run {
+                      val ct = response.contentType()
+                      when {
+                        ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                        ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                        else -> Response.JsonBadRequest(response.body())
+                      }
+                    }
                     422 -> Response.UnprocessableEntity(response.body())
                     else -> throw ResponseException(response, "")
                   }
@@ -13636,8 +13805,12 @@ public class Repos internal constructor(
                     public val `value`: HookDelivery,
                   ) : Response
 
-                  public data class BadRequest(
+                  public data class JsonBadRequest(
                     public val `value`: BasicError,
+                  ) : Response
+
+                  public data class ScimJsonBadRequest(
+                    public val `value`: ScimError,
                   ) : Response
 
                   public data class UnprocessableEntity(
@@ -13666,7 +13839,14 @@ public class Repos internal constructor(
                     val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/deliveries/${this._deliveryId}/attempts")
                     return when (response.status.value) {
                       202 -> Response.Accepted(response.body())
-                      400 -> Response.BadRequest(response.body())
+                      400 -> run {
+                        val ct = response.contentType()
+                        when {
+                          ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                          ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                          else -> Response.JsonBadRequest(response.body())
+                        }
+                      }
                       422 -> Response.UnprocessableEntity(response.body())
                       else -> throw ResponseException(response, "")
                     }
@@ -13677,8 +13857,12 @@ public class Repos internal constructor(
                       public val `value`: JsonElement,
                     ) : Response
 
-                    public data class BadRequest(
+                    public data class JsonBadRequest(
                       public val `value`: BasicError,
+                    ) : Response
+
+                    public data class ScimJsonBadRequest(
+                      public val `value`: ScimError,
                     ) : Response
 
                     public data class UnprocessableEntity(
@@ -14708,7 +14892,14 @@ public class Repos internal constructor(
             }
             return when (response.status.value) {
               201 -> Response.Created(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               403 -> Response.Forbidden(response.body())
               404 -> Response.NotFound(response.body())
               410 -> Response.Gone(response.body())
@@ -14733,7 +14924,14 @@ public class Repos internal constructor(
             }
             return when (response.status.value) {
               201 -> Response.Created(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               403 -> Response.Forbidden(response.body())
               404 -> Response.NotFound(response.body())
               410 -> Response.Gone(response.body())
@@ -14908,8 +15106,12 @@ public class Repos internal constructor(
               public val `value`: Issue,
             ) : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class Forbidden(
@@ -16231,7 +16433,14 @@ public class Repos internal constructor(
                     return when (response.status.value) {
                       200 -> Response.Ok(response.body())
                       301 -> Response.MovedPermanently(response.body())
-                      400 -> Response.BadRequest(response.body())
+                      400 -> run {
+                        val ct = response.contentType()
+                        when {
+                          ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                          ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                          else -> Response.JsonBadRequest(response.body())
+                        }
+                      }
                       401 -> Response.Unauthorized(response.body())
                       403 -> Response.Forbidden(response.body())
                       404 -> Response.NotFound(response.body())
@@ -16249,8 +16458,12 @@ public class Repos internal constructor(
                       public val `value`: BasicError,
                     ) : Response
 
-                    public data class BadRequest(
+                    public data class JsonBadRequest(
                       public val `value`: BasicError,
+                    ) : Response
+
+                    public data class ScimJsonBadRequest(
+                      public val `value`: ScimError,
                     ) : Response
 
                     public data class Unauthorized(
@@ -17148,7 +17361,14 @@ public class Repos internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   404 -> Response.NotFound(response.body())
                   else -> throw ResponseException(response, "")
                 }
@@ -17165,8 +17385,12 @@ public class Repos internal constructor(
                   public val `value`: Issue,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class NotFound(
@@ -18445,7 +18669,14 @@ public class Repos internal constructor(
             }
             return when (response.status.value) {
               204 -> Response.NoContent
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               409 -> Response.Conflict(response.body())
               422 -> Response.UnprocessableEntity(response.body())
               else -> throw ResponseException(response, "")
@@ -18546,8 +18777,12 @@ public class Repos internal constructor(
           public sealed interface Response {
             public data object NoContent : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class Conflict(
@@ -18676,7 +18911,14 @@ public class Repos internal constructor(
               }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 404 -> Response.NotFound(response.body())
                 422 -> Response.UnprocessableEntity(response.body())
                 else -> throw ResponseException(response, "")
@@ -18709,8 +18951,12 @@ public class Repos internal constructor(
                 public val `value`: PageDeployment,
               ) : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class NotFound(
@@ -18859,7 +19105,14 @@ public class Repos internal constructor(
             val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/private-vulnerability-reporting")
             return when (response.status.value) {
               204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity(response.body())
+              422 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonUnprocessableEntity(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonUnprocessableEntity(response.body())
+                  else -> Response.JsonUnprocessableEntity(response.body())
+                }
+              }
               else -> throw ResponseException(response, "")
             }
           }
@@ -18867,8 +19120,12 @@ public class Repos internal constructor(
           public sealed interface Response {
             public data object NoContent : Response
 
-            public data class UnprocessableEntity(
+            public data class JsonUnprocessableEntity(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonUnprocessableEntity(
+              public val `value`: ScimError,
             ) : Response
           }
         }
@@ -18882,7 +19139,14 @@ public class Repos internal constructor(
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/private-vulnerability-reporting")
             return when (response.status.value) {
               200 -> response.body<Response.Ok>()
-              422 -> Response.UnprocessableEntity(response.body())
+              422 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonUnprocessableEntity(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonUnprocessableEntity(response.body())
+                  else -> Response.JsonUnprocessableEntity(response.body())
+                }
+              }
               else -> throw ResponseException(response, "")
             }
           }
@@ -18893,8 +19157,12 @@ public class Repos internal constructor(
               public val enabled: Boolean,
             ) : Response
 
-            public data class UnprocessableEntity(
+            public data class JsonUnprocessableEntity(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonUnprocessableEntity(
+              public val `value`: ScimError,
             ) : Response
           }
         }
@@ -18908,7 +19176,14 @@ public class Repos internal constructor(
             val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/private-vulnerability-reporting")
             return when (response.status.value) {
               204 -> Response.NoContent
-              422 -> Response.UnprocessableEntity(response.body())
+              422 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonUnprocessableEntity(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonUnprocessableEntity(response.body())
+                  else -> Response.JsonUnprocessableEntity(response.body())
+                }
+              }
               else -> throw ResponseException(response, "")
             }
           }
@@ -18916,8 +19191,12 @@ public class Repos internal constructor(
           public sealed interface Response {
             public data object NoContent : Response
 
-            public data class UnprocessableEntity(
+            public data class JsonUnprocessableEntity(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonUnprocessableEntity(
+              public val `value`: ScimError,
             ) : Response
           }
         }
@@ -22677,7 +22956,14 @@ public class Repos internal constructor(
             }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
-              400 -> Response.BadRequest(response.body())
+              400 -> run {
+                val ct = response.contentType()
+                when {
+                  ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                  ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                  else -> Response.JsonBadRequest(response.body())
+                }
+              }
               404 -> Response.NotFound(response.body())
               else -> throw ResponseException(response, "")
             }
@@ -22727,8 +23013,12 @@ public class Repos internal constructor(
               public val `value`: List<RepositoryAdvisory>,
             ) : Response
 
-            public data class BadRequest(
+            public data class JsonBadRequest(
               public val `value`: BasicError,
+            ) : Response
+
+            public data class ScimJsonBadRequest(
+              public val `value`: ScimError,
             ) : Response
 
             public data class NotFound(
@@ -22923,7 +23213,14 @@ public class Repos internal constructor(
                 val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories/${this._ghsaId.encodeURLParameter()}/cve")
                 return when (response.status.value) {
                   202 -> Response.Accepted(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   422 -> Response.UnprocessableEntity(response.body())
@@ -22936,8 +23233,12 @@ public class Repos internal constructor(
                   public val `value`: JsonElement,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -22973,7 +23274,14 @@ public class Repos internal constructor(
                 val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories/${this._ghsaId.encodeURLParameter()}/forks")
                 return when (response.status.value) {
                   202 -> Response.Accepted(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   422 -> Response.UnprocessableEntity(response.body())
@@ -22986,8 +23294,12 @@ public class Repos internal constructor(
                   public val `value`: FullRepository,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(

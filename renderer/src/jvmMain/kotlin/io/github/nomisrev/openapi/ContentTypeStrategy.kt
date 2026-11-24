@@ -116,18 +116,75 @@ internal sealed interface ResponseStatus {
     }
 }
 
+/**
+ * How the media types of a status that is no success status show in the result of an operation
+ * ([classifyErrorStatus]), in every method of the operation alike.
+ */
 internal sealed interface ErrorCaseStrategy {
     data object NoContent : ErrorCaseStrategy
 
+    /** One case: the status declares one media type, or media types that all give one Kotlin type. */
     data class SingleContentType(
         val contentType: ContentType,
         val model: Model,
     ) : ErrorCaseStrategy
 
+    /** The media types give different Kotlin types: a case for each type, read by the `Content-Type` of the response. */
     data class MultipleContentTypes(
-        val variants: List<Pair<ContentType, Model>>,
+        val cases: List<MediaTypeCase>,
     ) : ErrorCaseStrategy
 }
+
+/**
+ * The case of a response that is no success response for the media types that give one Kotlin type, [mediaTypes], in
+ * the order of the document: it is named after the first of them, [contentType] (`JsonNotFound`,
+ * `ScimJsonNotFound`), and holds its [model]. A response is the case whose media types its `Content-Type` is among.
+ */
+internal data class MediaTypeCase(
+    val contentType: ContentType,
+    val model: Model,
+    val mediaTypes: List<ContentType>,
+) {
+    /** The name of this case of the status or `default` that is named [statusCaseName]: `JsonNotFound`. */
+    fun caseName(statusCaseName: String): String = "${contentTypeToIdentifier(contentType)}$statusCaseName"
+}
+
+/**
+ * The cases of this response by its media types, parameters aside: the media types that give one Kotlin type
+ * ([kotlinTypeKey]) are one case. More than one case means that the response is read by its `Content-Type`.
+ */
+internal fun Route.ReturnType.mediaTypeCases(): List<MediaTypeCase> =
+    types.entries
+        .map { [contentType, model] -> contentType.normalizedForComparison() to model }
+        .distinctBy { it.first }
+        .groupBy { it.second.kotlinTypeKey() }
+        .values
+        .map { group -> MediaTypeCase(group.first().first, group.first().second, group.map { it.first }) }
+
+/** Whether this response, which is no success response, is a case per Kotlin type of its media types. */
+internal fun Route.ReturnType.hasCasePerMediaType(): Boolean = mediaTypeCases().size > 1
+
+/**
+ * The case a response of a `Content-Type` that none of [this] names is read as: the one of `application/json`, or
+ * else the first.
+ */
+internal fun List<MediaTypeCase>.preferred(): MediaTypeCase =
+    firstOrNull { case -> case.mediaTypes.any { it.match(ContentType.Application.Json) } } ?: first()
+
+/**
+ * The media types that say which of these cases a response is, each with its case: a media type before a range,
+ * which admits the media types of the other cases too.
+ */
+internal fun List<MediaTypeCase>.byMediaType(): List<Pair<ContentType, MediaTypeCase>> =
+    flatMap { case -> case.mediaTypes.map { it to case } }.sortedBy { it.first.isWildcard() }
+
+/**
+ * Whether a status of this operation that is no success status, a range of them, or `default` is a case per Kotlin
+ * type of its media types: the result of the operation is then a sealed type also with one response.
+ */
+internal fun Route.Returns.hasCasePerMediaType(): Boolean =
+    responseStatuses().any { !it.isSuccessStatusCode && it.returnType.hasCasePerMediaType() } ||
+        default?.hasCasePerMediaType() == true
 
 @Suppress("MagicNumber")
 private val NO_CONTENT_STATUS_CODE = setOf(204, 304)
@@ -322,19 +379,15 @@ internal fun classifyErrorStatus(
         return ErrorCaseStrategy.NoContent
     }
 
-    val variants = returnType.types.entries
-        .asSequence()
-        .map { [contentType, model] -> contentType.normalizedForComparison() to model }
-        .distinctBy { it.first }
-        .toList()
-    return when (variants.size) {
+    val cases = returnType.mediaTypeCases()
+    return when (cases.size) {
         0 -> ErrorCaseStrategy.NoContent
         1 -> ErrorCaseStrategy.SingleContentType(
-            contentType = variants.single().first,
-            model = variants.single().second,
+            contentType = requireNotNull(returnType.preferredContentType()).normalizedForComparison(),
+            model = requireNotNull(returnType.preferredModel()),
         )
 
-        else -> ErrorCaseStrategy.MultipleContentTypes(variants)
+        else -> ErrorCaseStrategy.MultipleContentTypes(cases)
     }
 }
 

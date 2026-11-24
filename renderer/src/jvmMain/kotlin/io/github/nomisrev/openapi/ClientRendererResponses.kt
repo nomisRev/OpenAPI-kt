@@ -15,7 +15,7 @@ private val HttpStatusCodeType = ClassName("io.ktor.http", "HttpStatusCode")
 
 internal fun Route.Returns.needsSealedInterface(): Boolean {
     val totalCases = responses.size + responseRanges.size + (if (default != null) 1 else 0)
-    return responseRanges.isNotEmpty() || totalCases > 1
+    return responseRanges.isNotEmpty() || totalCases > 1 || hasCasePerMediaType()
 }
 
 internal fun Route.buildResponseTypeSpec(
@@ -131,23 +131,10 @@ internal fun Route.buildMultiContentTypeResponseSpecs(
                 )
             }
 
-            is ErrorCaseStrategy.MultipleContentTypes -> {
-                errorStrategy.variants.forEach { [contentType, model] ->
-                    val caseName = "${contentTypeToIdentifier(contentType)}${statusCode.toCaseName()}"
-                    specs += buildSharedResponseCaseTypeSpec(
-                        config = config,
-                        methodClassName = methodClassName,
-                        superinterfaces = allResponseInterfaces,
-                        caseName = caseName,
-                        statusCode = statusCode,
-                        contentType = contentType,
-                        model = model,
-                        hasMultipleStatuses = hasMultipleStatuses,
-                        hasMultipleContentTypes = true,
-                        inlineModelScope = inlineModelScope,
-                    )
-                }
-            }
+            is ErrorCaseStrategy.MultipleContentTypes ->
+                specs += buildMediaTypeCaseTypeSpecs(
+                    config, methodClassName, allResponseInterfaces, statusCode, errorStrategy.cases, hasMultipleStatuses, inlineModelScope,
+                )
         }
     }
 
@@ -167,54 +154,101 @@ internal fun Route.buildMultiContentTypeResponseSpecs(
             continue
         }
 
-        val variants = returnType.types.entries.toList()
-        if (variants.isEmpty()) {
-            specs += buildRangeResponseCaseTypeSpec(
-                config = config,
-                ownerClassName = methodClassName,
-                caseName = responseStatus.caseName,
-                model = null,
-                superinterfaces = allResponseInterfaces,
-                inlineModelScope = inlineModelScope,
-            )
-        } else {
-            variants.forEach { [contentType, model] ->
-                val caseName = if (variants.size == 1) {
-                    responseStatus.caseName
-                } else {
-                    "${contentTypeToIdentifier(contentType)}${responseStatus.caseName}"
-                }
-                specs += buildRangeResponseCaseTypeSpec(
-                    config = config,
-                    ownerClassName = methodClassName,
-                    caseName = caseName,
-                    model = model,
-                    superinterfaces = allResponseInterfaces,
-                    inlineModelScope = inlineModelScope,
-                )
-            }
-        }
+        specs += buildRangeMediaTypeCaseTypeSpecs(config, methodClassName, allResponseInterfaces, responseStatus, inlineModelScope)
     }
 
     returns.default?.let { defaultReturnType ->
-        val rendering = buildMultiContentTypeDefaultTypeSpec(
-            config = config,
-            methodClassName = methodClassName,
-            defaultReturnType = defaultReturnType,
-            superinterfaces = allResponseInterfaces,
-            inlineModelScope = inlineModelScope,
-        )
-        specs += if (rendering.inlineTypeSpec != null) {
-            rendering.defaultTypeSpec.toBuilder()
-                .addType(rendering.inlineTypeSpec)
-                .build()
-        } else {
-            rendering.defaultTypeSpec
-        }
+        specs += buildDefaultCaseTypeSpecs(config, methodClassName, defaultReturnType, allResponseInterfaces, inlineModelScope)
     }
 
     return specs
 }
+
+/**
+ * The cases of a status that is no success status and declares media types of different Kotlin types
+ * ([ErrorCaseStrategy.MultipleContentTypes]): `JsonNotFound`, `ScimJsonNotFound`, declared in [ownerClassName], the
+ * class of the operation next to the responses of its media types, or its one sealed `Response`.
+ */
+@Suppress("LongParameterList")
+private fun buildMediaTypeCaseTypeSpecs(
+    config: RenderConfig,
+    ownerClassName: ClassName,
+    superinterfaces: List<TypeName>,
+    statusCode: HttpStatusCode,
+    cases: List<MediaTypeCase>,
+    hasMultipleStatuses: Boolean,
+    inlineModelScope: OperationInlineModelScope,
+): List<TypeSpec> = cases.map { case ->
+    buildSharedResponseCaseTypeSpec(
+        config = config,
+        methodClassName = ownerClassName,
+        superinterfaces = superinterfaces,
+        caseName = case.caseName(statusCode.toCaseName()),
+        statusCode = statusCode,
+        contentType = case.contentType,
+        model = case.model,
+        hasMultipleStatuses = hasMultipleStatuses,
+        hasMultipleContentTypes = true,
+        inlineModelScope = inlineModelScope,
+    )
+}
+
+/**
+ * The cases of a range of statuses that is no success range, declared in [ownerClassName]: one case, or a case per
+ * Kotlin type of its media types ([mediaTypeCases]), `JsonStatus4XX`.
+ */
+private fun buildRangeMediaTypeCaseTypeSpecs(
+    config: RenderConfig,
+    ownerClassName: ClassName,
+    superinterfaces: List<TypeName>,
+    status: ResponseStatus.Range,
+    inlineModelScope: OperationInlineModelScope,
+): List<TypeSpec> {
+    val cases = status.returnType.mediaTypeCases()
+    val named = if (cases.size > 1) cases.map { it.caseName(status.caseName) to it.model }
+    else listOf(status.caseName to status.returnType.preferredModel())
+    return named.map { [caseName, model] ->
+        buildRangeResponseCaseTypeSpec(
+            config = config,
+            ownerClassName = ownerClassName,
+            caseName = caseName,
+            model = model,
+            superinterfaces = superinterfaces,
+            inlineModelScope = inlineModelScope,
+        )
+    }
+}
+
+/**
+ * The cases of `default`, declared in [ownerClassName] with the inline body nested in its case: `Default`, or a case
+ * per Kotlin type of its media types ([mediaTypeCases]), `JsonDefault`.
+ */
+private fun buildDefaultCaseTypeSpecs(
+    config: RenderConfig,
+    ownerClassName: ClassName,
+    defaultReturnType: Route.ReturnType,
+    superinterfaces: List<TypeName>,
+    inlineModelScope: OperationInlineModelScope,
+): List<TypeSpec> {
+    val cases = defaultReturnType.mediaTypeCases()
+    val named = if (cases.size > 1) cases.map { it.caseName(DefaultCaseName) to it.model }
+    else listOf(DefaultCaseName to defaultReturnType.preferredModel())
+    return named.map { [caseName, model] ->
+        val rendering = buildMultiContentTypeDefaultTypeSpec(
+            config = config,
+            methodClassName = ownerClassName,
+            caseName = caseName,
+            model = model,
+            hasMultipleContentTypes = defaultReturnType.types.size > 1,
+            superinterfaces = superinterfaces,
+            inlineModelScope = inlineModelScope,
+        )
+        rendering.inlineTypeSpec?.let { rendering.defaultTypeSpec.toBuilder().addType(it).build() } ?: rendering.defaultTypeSpec
+    }
+}
+
+/** The name of the case of `default`, and the end of the names of its cases per media type (`JsonDefault`). */
+internal const val DefaultCaseName = "Default"
 
 private fun buildDataResponseTypeSpec(
     model: Model,
@@ -351,6 +385,14 @@ private fun Route.buildSealedResponseTypeSpec(
     inlineModelScope.responseTypeSpecs(config).forEach(builder::addType)
 
     for ([statusCode, returnType] in returns.responses.entries.sortedBy { it.key.value }) {
+        val perMediaType = returnType.takeIf { !statusCode.isSuccessStatusCode() }
+            ?.let { classifyErrorStatus(statusCode, it) as? ErrorCaseStrategy.MultipleContentTypes }
+        if (perMediaType != null) {
+            buildMediaTypeCaseTypeSpecs(
+                config, responseClassName, listOf(responseClassName), statusCode, perMediaType.cases, hasMultipleStatuses, inlineModelScope,
+            ).forEach(builder::addType)
+            continue
+        }
         val rendering = buildSealedResponseCaseTypeSpec(
             config = config,
             responseClassName = responseClassName,
@@ -364,11 +406,17 @@ private fun Route.buildSealedResponseTypeSpec(
     }
 
     for ([range, returnType] in returns.responseRanges) {
+        val status = ResponseStatus.Range(range, returnType)
+        if (!status.isSuccessStatusCode && returnType.hasCasePerMediaType()) {
+            buildRangeMediaTypeCaseTypeSpecs(config, responseClassName, listOf(responseClassName), status, inlineModelScope)
+                .forEach(builder::addType)
+            continue
+        }
         builder.addType(
             buildRangeResponseCaseTypeSpec(
                 config = config,
                 ownerClassName = responseClassName,
-                caseName = ResponseStatus.Range(range, returnType).caseName,
+                caseName = status.caseName,
                 model = returnType.preferredModel(),
                 superinterfaces = listOf(responseClassName),
                 inlineModelScope = inlineModelScope,
@@ -376,7 +424,11 @@ private fun Route.buildSealedResponseTypeSpec(
         )
     }
 
-    returns.default?.let { defaultReturnType ->
+    returns.default?.takeIf { it.hasCasePerMediaType() }?.let { defaultReturnType ->
+        buildDefaultCaseTypeSpecs(config, responseClassName, defaultReturnType, listOf(responseClassName), inlineModelScope)
+            .forEach(builder::addType)
+    }
+    returns.default?.takeIf { !it.hasCasePerMediaType() }?.let { defaultReturnType ->
         val rendering = buildSealedResponseDefaultTypeSpec(
             config = config,
             responseClassName = responseClassName,
@@ -809,18 +861,20 @@ private fun buildSharedNoContentCaseTypeSpec(
         }
         .build()
 
+@Suppress("LongParameterList")
 private fun buildMultiContentTypeDefaultTypeSpec(
     config: RenderConfig,
     methodClassName: ClassName,
-    defaultReturnType: Route.ReturnType,
+    caseName: String,
+    model: Model?,
+    hasMultipleContentTypes: Boolean,
     superinterfaces: List<TypeName>,
     inlineModelScope: OperationInlineModelScope,
 ): SealedResponseDefaultRendering {
-    val model = defaultReturnType.preferredModel()
-    val defaultClassName = methodClassName.nestedClass("Default")
+    val defaultClassName = methodClassName.nestedClass(caseName)
     val bodyTypeName = defaultBodyTypeName(
         contentType = null,
-        hasMultipleContentTypes = defaultReturnType.types.size > 1,
+        hasMultipleContentTypes = hasMultipleContentTypes,
     )
     val inlineTypeSpec = if (model != null && model.isRouteInlineModel()) {
         buildInlineResponseBodyTypeSpec(
@@ -839,7 +893,7 @@ private fun buildMultiContentTypeDefaultTypeSpec(
         else -> null
     }
 
-    val defaultBuilder = TypeSpec.classBuilder("Default")
+    val defaultBuilder = TypeSpec.classBuilder(caseName)
         .addModifiers(KModifier.DATA)
         .apply {
             superinterfaces.forEach(::addSuperinterface)

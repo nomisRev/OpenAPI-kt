@@ -149,33 +149,23 @@ public class Copies internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(): Response {
+      public suspend operator fun invoke(): Problems.Get.Response.XmlNotFound.NotFoundXmlBody {
         val response = __client.get("copies/detail")
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
-
-      @Serializable
-      public data class Response(
-        public val detail: String,
-      )
     }
 
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(detail: String) {
+      public suspend operator fun invoke(body: Problems.Get.Response.XmlNotFound.NotFoundXmlBody) {
         val response = __client.post("copies/detail") {
           contentType(ContentType.Application.Json)
-          setBody(Body(detail = detail))
+          setBody(body)
         }
         if (response.status.value != 204) throw ResponseException(response, "")
       }
-
-      @Serializable
-      internal data class Body(
-        public val detail: String,
-      )
     }
   }
 

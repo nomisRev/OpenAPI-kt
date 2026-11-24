@@ -3,6 +3,7 @@ package io.github.api
 import io.github.model.BasicError
 import io.github.model.IssueFieldValue
 import io.github.model.MinimalRepository
+import io.github.model.ScimError
 import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -117,7 +118,14 @@ public class Repositories internal constructor(
               }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
                 422 -> Response.UnprocessableEntity(response.body())
@@ -197,8 +205,12 @@ public class Repositories internal constructor(
                 public val `value`: List<IssueFieldValue>,
               ) : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(
@@ -239,7 +251,14 @@ public class Repositories internal constructor(
               }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
                 422 -> Response.UnprocessableEntity(response.body())
@@ -319,8 +338,12 @@ public class Repositories internal constructor(
                 public val `value`: List<IssueFieldValue>,
               ) : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(

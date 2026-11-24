@@ -174,7 +174,8 @@ private class CollectionElementNames(taken: Set<String>) {
  */
 private fun Route.Returns.responseCaseTypeNames(): Set<String> = buildSet {
     val hasMultipleStatuses = responses.size + responseRanges.size + (if (default != null) 1 else 0) > 1
-    responses.keys.forEach { statusCode ->
+    responses.forEach { [statusCode, returnType] ->
+        if (!statusCode.isSuccessStatusCode()) returnType.mediaTypeCases().forEach { add(it.caseName(statusCode.toCaseName())) }
         add(statusCode.toCaseName())
         add(bodyTypeName(statusCode, contentType = null, hasMultipleStatuses, hasMultipleContentTypes = false))
     }

@@ -15,15 +15,10 @@ public data class Desk(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val region: Region? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
-  public val detail: Detail? = null,
+  public val detail: Problems.Get.Response.XmlNotFound.NotFoundXmlBody? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val snapshot: Snapshots.Get.Response? = null,
 ) {
-  @Serializable
-  public data class Detail(
-    public val detail: String,
-  )
-
   @Serializable
   public enum class Region(
     public val `value`: String,

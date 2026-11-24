@@ -35,6 +35,19 @@ private sealed interface ResponseSlot {
 }
 
 /**
+ * The cases of this response when it is no success response and has a case per Kotlin type of its media types
+ * ([mediaTypeCases]), `null` when it is one case.
+ */
+private fun ResponseSlot.casePerMediaTypeOrNull(): List<MediaTypeCase>? {
+    val success = when (this) {
+        is ResponseSlot.Exact -> statusCode.isSuccessStatusCode()
+        is ResponseSlot.Range -> range.value.startsWith('2')
+        is ResponseSlot.Default -> false
+    }
+    return returnType.mediaTypeCases().takeIf { !success && it.size > 1 }
+}
+
+/**
  * This config with the class of every response body of [tree] that a reference leads into, and with those bodies as
  * named models, so that a [Model.Reference] to one resolves ([resolve]). A body whose operation declares no class
  * for it has no entry: what refers to it is the type its own place declares ([sharingRequestBodyTypes]).
@@ -157,7 +170,24 @@ private fun Route.responseBodyClassName(
     return when (val strategy = returns.contentTypeStrategy()) {
         ContentTypeStrategy.SingleContentType -> {
             val responseClassName = methodClassName.nestedClass("Response")
+            val perMediaType = slot.casePerMediaTypeOrNull()?.let { cases -> cases.firstOrNull { it.model === model } ?: return null }
             when {
+                perMediaType != null -> when (slot) {
+                    is ResponseSlot.Exact -> responseClassName.nestedClass(perMediaType.caseName(slot.statusCode.toCaseName())).let {
+                        if (isCase) it
+                        else it.nestedClass(
+                            bodyTypeName(slot.statusCode, perMediaType.contentType, hasMultipleStatuses, hasMultipleContentTypes = true)
+                        )
+                    }
+
+                    is ResponseSlot.Range -> responseClassName
+                        .nestedClass(perMediaType.caseName(ResponseStatus.Range(slot.range, returnType).caseName))
+                        .nestedClass(RangeBodyTypeName)
+
+                    is ResponseSlot.Default -> responseClassName.nestedClass(perMediaType.caseName(DefaultCaseName))
+                        .nestedClass(defaultBodyTypeName(null, hasMultipleContentTypes = true))
+                }
+
                 model !== returnType.preferredModel() -> null
                 !sealed -> responseClassName
                 slot is ResponseSlot.Exact -> responseClassName.nestedClass(
@@ -202,9 +232,9 @@ private fun Route.responseBodyClassName(
                     }
 
                     is ErrorCaseStrategy.MultipleContentTypes -> {
-                        val contentType = error.variants.firstOrNull { it.second === model }?.first ?: return null
-                        val caseClassName =
-                            methodClassName.nestedClass("${contentTypeToIdentifier(contentType)}${slot.statusCode.toCaseName()}")
+                        val case = error.cases.firstOrNull { it.model === model } ?: return null
+                        val contentType = case.contentType
+                        val caseClassName = methodClassName.nestedClass(case.caseName(slot.statusCode.toCaseName()))
                         if (isCase) caseClassName
                         else caseClassName.nestedClass(
                             bodyTypeName(slot.statusCode, contentType, hasMultipleStatuses, hasMultipleContentTypes = true)
@@ -219,11 +249,21 @@ private fun Route.responseBodyClassName(
                             ?: return null
                         interfaces.getValue(contentType).nestedClass(status.caseName).nestedClass(RangeBodyTypeName)
                     } else {
-                        val caseName = if (returnType.types.size == 1) status.caseName
-                        else "${contentTypeToIdentifier(body.contentType)}${status.caseName}"
+                        val cases = returnType.mediaTypeCases()
+                        val caseName = when {
+                            cases.size > 1 -> (cases.firstOrNull { it.model === model } ?: return null).caseName(status.caseName)
+                            model !== returnType.preferredModel() -> return null
+                            else -> status.caseName
+                        }
                         methodClassName.nestedClass(caseName).nestedClass(RangeBodyTypeName)
                     }
                 }
+
+                is ResponseSlot.Default if returnType.hasCasePerMediaType() ->
+                    returnType.mediaTypeCases().firstOrNull { it.model === model }?.let { case ->
+                        methodClassName.nestedClass(case.caseName(DefaultCaseName))
+                            .nestedClass(defaultBodyTypeName(null, hasMultipleContentTypes = true))
+                    }
 
                 is ResponseSlot.Default ->
                     if (model !== returnType.preferredModel()) null

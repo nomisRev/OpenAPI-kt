@@ -270,19 +270,15 @@ public class Pick internal constructor(
       @Serializable(with = Response.Serializer::class)
       public sealed interface Response {
         @Serializable
-        public data class Detail(
-          public val detail: String,
+        @JvmInline
+        public value class CaseNotFoundXmlBody(
+          public val `value`: Problems.Get.Response.XmlNotFound.NotFoundXmlBody,
         ) : Response
 
         @Serializable
         public data class Held(
-          public val held: Held,
-        ) : Response {
-          @Serializable
-          public data class Held(
-            public val detail: String,
-          )
-        }
+          public val held: Problems.Get.Response.XmlNotFound.NotFoundXmlBody,
+        ) : Response
 
         @Serializable
         public data class Other(
@@ -296,7 +292,7 @@ public class Pick internal constructor(
           )
           override val descriptor: SerialDescriptor =
               buildSerialDescriptor("io.github.nomisrev.render.test.client.json.pointer.unshared.response.Pick.Detail.Get.Response", PolymorphicKind.SEALED) {
-            element("Detail", Detail.serializer().descriptor)
+            element("CaseNotFoundXmlBody", Problems.Get.Response.XmlNotFound.NotFoundXmlBody.serializer().descriptor)
             element("Held", Held.serializer().descriptor)
             element("Other", Other.serializer().descriptor)
           }
@@ -305,7 +301,7 @@ public class Pick internal constructor(
             val value = decoder.decodeSerializableValue(JsonElement.serializer())
             val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
             fun admitted(exact: Boolean): Response? = when {
-              admitsPick_Detail_Get_Response_Detail(value, json, exact) -> json.decodeCase("Pick.Detail.Get.Response", "Detail", Detail.serializer(), value)
+              admitsProblems_Get_Response_XmlNotFound_NotFoundXmlBody(value, json, exact) -> CaseNotFoundXmlBody(json.decodeCase("Pick.Detail.Get.Response", "CaseNotFoundXmlBody", Problems.Get.Response.XmlNotFound.NotFoundXmlBody.serializer(), value))
               admitsPick_Detail_Get_Response_Held(value, json, exact) -> json.decodeCase("Pick.Detail.Get.Response", "Held", Held.serializer(), value)
               admitsPick_Detail_Get_Response_Other(value, json, exact) -> json.decodeCase("Pick.Detail.Get.Response", "Other", Other.serializer(), value)
               else -> null
@@ -313,10 +309,10 @@ public class Pick internal constructor(
             return when {
               value !is JsonObject -> throw UnionSerializationException(value, "expected an object")
               "detail" in value -> when {
-                admitsPick_Detail_Get_Response_Detail(value, json, true) -> json.decodeCase("Pick.Detail.Get.Response", "Detail", Detail.serializer(), value)
+                admitsProblems_Get_Response_XmlNotFound_NotFoundXmlBody(value, json, true) -> CaseNotFoundXmlBody(json.decodeCase("Pick.Detail.Get.Response", "CaseNotFoundXmlBody", Problems.Get.Response.XmlNotFound.NotFoundXmlBody.serializer(), value))
                 else -> admitted(true) ?: when {
-                  admitsPick_Detail_Get_Response_Detail(value, json, false) -> json.decodeCase("Pick.Detail.Get.Response", "Detail", Detail.serializer(), value)
-                  else -> admitted(false) ?: json.decodeCase("Pick.Detail.Get.Response", "Detail", Detail.serializer(), value)
+                  admitsProblems_Get_Response_XmlNotFound_NotFoundXmlBody(value, json, false) -> CaseNotFoundXmlBody(json.decodeCase("Pick.Detail.Get.Response", "CaseNotFoundXmlBody", Problems.Get.Response.XmlNotFound.NotFoundXmlBody.serializer(), value))
+                  else -> admitted(false) ?: CaseNotFoundXmlBody(json.decodeCase("Pick.Detail.Get.Response", "CaseNotFoundXmlBody", Problems.Get.Response.XmlNotFound.NotFoundXmlBody.serializer(), value))
                 }
               }
               "held" in value -> when {
@@ -339,7 +335,7 @@ public class Pick internal constructor(
 
           override fun serialize(encoder: Encoder, `value`: Response) {
             when(value) {
-              is Detail -> encoder.encodeSerializableValue(Detail.serializer(), value)
+              is CaseNotFoundXmlBody -> encoder.encodeSerializableValue(Problems.Get.Response.XmlNotFound.NotFoundXmlBody.serializer(), value.value)
               is Held -> encoder.encodeSerializableValue(Held.serializer(), value)
               is Other -> encoder.encodeSerializableValue(Other.serializer(), value)
             }
@@ -516,29 +512,13 @@ internal fun admitsPick_Region_Get_Response_Other(
   && admitsRequired(value["other"]) { property -> admitsString(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "other" }
 
-internal fun admitsPick_Detail_Get_Response_Detail(
-  `value`: JsonElement,
-  json: Json,
-  exact: Boolean,
-): Boolean = value is JsonObject
-  && admitsRequired(value["detail"]) { property -> admitsString(property, json, exact) }
-  && admitsKeys(value, json) { key -> key == "detail" }
-
 internal fun admitsPick_Detail_Get_Response_Held(
   `value`: JsonElement,
   json: Json,
   exact: Boolean,
 ): Boolean = value is JsonObject
-  && admitsRequired(value["held"]) { property -> admitsPick_Detail_Get_Response_Held_Held(property, json, exact) }
+  && admitsRequired(value["held"]) { property -> admitsProblems_Get_Response_XmlNotFound_NotFoundXmlBody(property, json, exact) }
   && admitsKeys(value, json) { key -> key == "held" }
-
-internal fun admitsPick_Detail_Get_Response_Held_Held(
-  `value`: JsonElement,
-  json: Json,
-  exact: Boolean,
-): Boolean = value is JsonObject
-  && admitsRequired(value["detail"]) { property -> admitsString(property, json, exact) }
-  && admitsKeys(value, json) { key -> key == "detail" }
 
 internal fun admitsPick_Detail_Get_Response_Other(
   `value`: JsonElement,

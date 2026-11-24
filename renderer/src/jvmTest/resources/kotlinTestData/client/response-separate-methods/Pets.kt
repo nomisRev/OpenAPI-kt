@@ -36,7 +36,14 @@ public class Pets internal constructor(
         }
         return when (response.status.value) {
           200 -> Response.Ok(if (response.contentType()?.let { it.match(ContentType.Application.Json) || it.contentSubtype.endsWith("+json", ignoreCase = true) } == true) response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") } else response.body())
-          404 -> Response.NotFound(response.body())
+          404 -> run {
+            val ct = response.contentType()
+            when {
+              ct?.match(ContentType.Application.Json) == true -> Response.JsonNotFound(response.body())
+              ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonNotFound(response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })
+              else -> Response.JsonNotFound(response.body())
+            }
+          }
           else -> throw ResponseException(response, "")
         }
       }
@@ -46,8 +53,12 @@ public class Pets internal constructor(
           public val `value`: String,
         ) : Response
 
-        public data class NotFound(
+        public data class JsonNotFound(
           public val `value`: Int,
+        ) : Response
+
+        public data class ScimJsonNotFound(
+          public val `value`: String,
         ) : Response
       }
     }

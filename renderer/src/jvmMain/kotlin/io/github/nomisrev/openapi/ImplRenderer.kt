@@ -575,6 +575,12 @@ private fun Route.buildDirectOperationBody(
 private fun Route.addSealedResponseStatusCases(code: CodeBlock.Builder, methodClassName: ClassName) {
     val responseClassName = methodClassName.nestedClass("Response")
     for ([statusCode, returnTypeEntry] in returns.responses.entries.sortedBy { it.key.value }) {
+        val perMediaType = returnTypeEntry.takeIf { !statusCode.isSuccessStatusCode() }
+            ?.let { classifyErrorStatus(statusCode, it) as? ErrorCaseStrategy.MultipleContentTypes }
+        if (perMediaType != null) {
+            code.add(buildMultiCTErrorDispatch(responseClassName, statusCode, perMediaType.cases))
+            continue
+        }
         val caseName = statusCode.toCaseName()
         val caseClassName = responseClassName.nestedClass(caseName)
         val model = returnTypeEntry.preferredModel()
@@ -597,6 +603,10 @@ private fun Route.addSealedResponseRangeCases(code: CodeBlock.Builder, methodCla
     val responseClassName = methodClassName.nestedClass("Response")
     for ([range, returnType] in returns.responseRanges) {
         val status = ResponseStatus.Range(range, returnType)
+        if (!status.isSuccessStatusCode && returnType.hasCasePerMediaType()) {
+            code.add(buildMultiCTRangeErrorDispatch(responseClassName, status, returnType.mediaTypeCases()))
+            continue
+        }
         val caseClassName = responseClassName.nestedClass(status.caseName)
         code.addStatement(
             "in %L -> %L",
@@ -615,7 +625,9 @@ private fun Route.addSealedResponseRangeCases(code: CodeBlock.Builder, methodCla
 
 private fun Route.addSealedResponseDefaultCase(code: CodeBlock.Builder, methodClassName: ClassName) {
     val responseClassName = methodClassName.nestedClass("Response")
-    if (returns.default != null) {
+    if (returns.default?.hasCasePerMediaType() == true) {
+        code.add(buildMultiCTDefaultDispatch(responseClassName, returns.default!!.mediaTypeCases()))
+    } else if (returns.default != null) {
         val defaultClassName = responseClassName.nestedClass("Default")
         val defaultModel = returns.default!!.preferredModel()
         if (defaultModel != null && defaultModel !is Model.Primitive.Unit) {
@@ -690,12 +702,17 @@ private fun Route.addMultiContentTypeSealedResponseStatusCases(
                 code.addStatement(
                     "%L -> %L",
                     statusCode.value,
-                    buildResponseCaseExpression(caseClassName, errorStrategy.model, errorStrategy.contentType),
+                    buildResponseCaseExpression(
+                        caseClassName,
+                        errorStrategy.model,
+                        errorStrategy.contentType,
+                        declared = returnTypeEntry.stringMediaTypes(),
+                    ),
                 )
             }
 
             is ErrorCaseStrategy.MultipleContentTypes -> {
-                code.add(buildMultiCTErrorDispatch(methodClassName, statusCode, errorStrategy.variants))
+                code.add(buildMultiCTErrorDispatch(methodClassName, statusCode, errorStrategy.cases))
             }
         }
     }
@@ -736,107 +753,81 @@ private fun Route.addMultiContentTypeSealedResponseRangeCases(
             continue
         }
 
-        val variants = returnType.types.entries.toList()
+        val cases = returnType.mediaTypeCases()
         when {
-            variants.isEmpty() -> {
-                val caseClassName = methodClassName.nestedClass(status.caseName)
-                code.addStatement(
-                    "in %L -> %L",
-                    matchingRange,
-                    buildRangeResponseCaseExpression(caseClassName, status.caseName, status, null, null),
-                )
-            }
+            cases.size > 1 -> code.add(buildMultiCTRangeErrorDispatch(methodClassName, status, cases))
 
-            variants.size == 1 -> {
-                val caseClassName = methodClassName.nestedClass(status.caseName)
-                code.addStatement(
-                    "in %L -> %L",
-                    matchingRange,
-                    buildRangeResponseCaseExpression(
-                        caseClassName,
-                        status.caseName,
-                        status,
-                        variants.single().value,
-                        variants.single().key,
-                    ),
-                )
-            }
-
-            else -> code.add(
-                buildMultiCTRangeErrorDispatch(
-                    methodClassName = methodClassName,
-                    status = status,
-                    variants = variants,
-                )
+            else -> code.addStatement(
+                "in %L -> %L",
+                matchingRange,
+                buildRangeResponseCaseExpression(
+                    methodClassName.nestedClass(status.caseName),
+                    status.caseName,
+                    status,
+                    returnType.preferredModel(),
+                    returnType.preferredContentType(),
+                    declared = returnType.stringMediaTypes(),
+                ),
             )
         }
     }
 }
 
+/**
+ * Reads a response of a range of statuses that is no success range into the case of its `Content-Type`
+ * ([MediaTypeCase]), declared in [ownerClassName].
+ */
 private fun buildMultiCTRangeErrorDispatch(
-    methodClassName: ClassName,
+    ownerClassName: ClassName,
     status: ResponseStatus.Range,
-    variants: List<Map.Entry<ContentType, Model>>,
-): CodeBlock {
-    val preferredVariant = variants.firstOrNull { it.key.match(ContentType.Application.Json) } ?: variants.first()
-    val code = CodeBlock.builder()
-    code.add("in %L -> run {\n", requireNotNull(status.matchingRange))
-    code.indent()
-    code.addStatement("val ct = response.%M()", ContentTypeFunMember)
-    code.beginControlFlow("when")
-    for ([errorContentType, errorModel] in variants) {
-        val caseName = "${contentTypeToIdentifier(errorContentType)}${status.caseName}"
-        val caseClassName = methodClassName.nestedClass(caseName)
-        code.addStatement(
-            "ct?.match(%L) == true -> %L",
-            errorContentType.toResponseMatchCodeBlock(),
-            buildRangeResponseCaseExpression(caseClassName, caseName, status, errorModel, errorContentType),
-        )
-    }
-    val preferredCaseName = "${contentTypeToIdentifier(preferredVariant.key)}${status.caseName}"
-    val preferredCaseClassName = methodClassName.nestedClass(preferredCaseName)
-    code.addStatement(
-        "else -> %L",
-        buildRangeResponseCaseExpression(
-            preferredCaseClassName,
-            preferredCaseName,
-            status,
-            preferredVariant.value,
-            preferredVariant.key,
-        ),
-    )
-    code.endControlFlow()
-    code.unindent()
-    code.add("}\n")
-    return code.build()
+    cases: List<MediaTypeCase>,
+): CodeBlock = buildMediaTypeCaseDispatch(CodeBlock.of("in %L", requireNotNull(status.matchingRange)), cases) { case, mediaType ->
+    val caseName = case.caseName(status.caseName)
+    buildRangeResponseCaseExpression(ownerClassName.nestedClass(caseName), caseName, status, case.model, mediaType)
 }
 
+/**
+ * Reads a response of a status that is no success status into the case of its `Content-Type` ([MediaTypeCase]),
+ * declared in [ownerClassName]: the class of the operation, or its one sealed `Response`.
+ */
 private fun buildMultiCTErrorDispatch(
-    methodClassName: ClassName,
+    ownerClassName: ClassName,
     statusCode: HttpStatusCode,
-    variants: List<Pair<ContentType, Model>>,
+    cases: List<MediaTypeCase>,
+): CodeBlock = buildMediaTypeCaseDispatch(CodeBlock.of("%L", statusCode.value), cases) { case, mediaType ->
+    buildResponseCaseExpression(ownerClassName.nestedClass(case.caseName(statusCode.toCaseName())), case.model, mediaType)
+}
+
+/** Reads a response of a status no other response declares into the case of `default` of its `Content-Type`. */
+private fun buildMultiCTDefaultDispatch(ownerClassName: ClassName, cases: List<MediaTypeCase>): CodeBlock =
+    buildMediaTypeCaseDispatch(CodeBlock.of("else"), cases) { case, mediaType ->
+        val caseClassName = ownerClassName.nestedClass(case.caseName(DefaultCaseName))
+        if (case.model is Model.Primitive.Unit) CodeBlock.of("%T(response.status)", caseClassName)
+        else CodeBlock.of("%T(response.status, %L)", caseClassName, responseBody(case.model, mediaType))
+    }
+
+/**
+ * The branch [condition] of the `when` over the status of a response whose media types are several [cases]: the case
+ * of the media type the `Content-Type` of the response matches, built by [caseExpression] as that media type is read
+ * (a string as a JSON string under a JSON media type, as the text otherwise), a media type before a range. A response
+ * of any other `Content-Type`, or of none, is read as the case of `application/json`, or else the first.
+ */
+private fun buildMediaTypeCaseDispatch(
+    condition: CodeBlock,
+    cases: List<MediaTypeCase>,
+    caseExpression: (case: MediaTypeCase, mediaType: ContentType) -> CodeBlock,
 ): CodeBlock {
-    val preferredVariant = variants.firstOrNull { it.first.match(ContentType.Application.Json) } ?: variants.first()
     val code = CodeBlock.builder()
-    code.add("%L -> run {\n", statusCode.value)
+    code.add("%L -> run {\n", condition)
     code.indent()
     code.addStatement("val ct = response.%M()", ContentTypeFunMember)
     code.beginControlFlow("when")
-    for ([errorContentType, errorModel] in variants) {
-        val caseName = "${contentTypeToIdentifier(errorContentType)}${statusCode.toCaseName()}"
-        val caseClassName = methodClassName.nestedClass(caseName)
-        code.addStatement(
-            "ct?.match(%L) == true -> %L",
-            errorContentType.toResponseMatchCodeBlock(),
-            buildResponseCaseExpression(caseClassName, errorModel, errorContentType),
-        )
+    for ([mediaType, case] in cases.byMediaType()) {
+        code.addStatement("ct?.match(%L) == true -> %L", mediaType.toResponseMatchCodeBlock(), caseExpression(case, mediaType))
     }
-    val preferredCaseName = "${contentTypeToIdentifier(preferredVariant.first)}${statusCode.toCaseName()}"
-    val preferredCaseClassName = methodClassName.nestedClass(preferredCaseName)
-    code.addStatement(
-        "else -> %L",
-        buildResponseCaseExpression(preferredCaseClassName, preferredVariant.second, preferredVariant.first),
-    )
+    val preferred = cases.preferred()
+    val preferredMediaType = preferred.mediaTypes.firstOrNull { it.match(ContentType.Application.Json) } ?: preferred.contentType
+    code.addStatement("else -> %L", caseExpression(preferred, preferredMediaType))
     code.endControlFlow()
     code.unindent()
     code.add("}\n")
@@ -848,7 +839,9 @@ private fun Route.addMultiContentTypeSealedResponseDefaultCase(
     methodClassName: ClassName,
     contentType: ContentType,
 ) {
-    if (returns.default != null) {
+    if (returns.default?.hasCasePerMediaType() == true) {
+        code.add(buildMultiCTDefaultDispatch(methodClassName, returns.default!!.mediaTypeCases()))
+    } else if (returns.default != null) {
         val defaultClassName = methodClassName.nestedClass("Default")
         val defaultModel = returns.default!!.modelForMediaType(contentType) ?: returns.default!!.preferredModel()
         val defaultContentType =

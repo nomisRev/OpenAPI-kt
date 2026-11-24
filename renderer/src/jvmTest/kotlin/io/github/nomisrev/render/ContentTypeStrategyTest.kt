@@ -2,6 +2,7 @@ package io.github.nomisrev.render
 
 import io.github.nomisrev.openapi.KmpTarget
 import io.github.nomisrev.openapi.Model
+import io.github.nomisrev.openapi.MediaTypeCase
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.RenderConfig
 import io.github.nomisrev.openapi.acceptedContentTypes
@@ -159,9 +160,9 @@ class ContentTypeStrategyTest {
         )
         assertEquals(
             io.github.nomisrev.openapi.ErrorCaseStrategy.MultipleContentTypes(
-                variants = listOf(
-                    ContentType.Application.Json to stringModel(),
-                    ContentType.parse("application/scim+json") to referenceModel("ScimError"),
+                cases = listOf(
+                    MediaTypeCase(ContentType.Application.Json, stringModel(), listOf(ContentType.Application.Json)),
+                    ContentType.parse("application/scim+json").let { MediaTypeCase(it, referenceModel("ScimError"), listOf(it)) },
                 ),
             ),
             classifyErrorStatus(
@@ -169,6 +170,20 @@ class ContentTypeStrategyTest {
                 returnType(
                     ContentType.Application.Json to stringModel(),
                     ContentType.parse("application/scim+json") to referenceModel("ScimError"),
+                ),
+            ),
+        )
+        // Media types of one Kotlin type are one case, read as the body of JSON.
+        assertEquals(
+            io.github.nomisrev.openapi.ErrorCaseStrategy.SingleContentType(
+                contentType = ContentType.Application.Json,
+                model = referenceModel("ScimError"),
+            ),
+            classifyErrorStatus(
+                HttpStatusCode.BadRequest,
+                returnType(
+                    ContentType.parse("application/scim+json") to referenceModel("ScimError"),
+                    ContentType.Application.Json to referenceModel("ScimError"),
                 ),
             ),
         )

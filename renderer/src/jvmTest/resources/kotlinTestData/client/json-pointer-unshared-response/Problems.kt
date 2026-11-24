@@ -4,8 +4,14 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.`get`
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import kotlin.Boolean
 import kotlin.String
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 public class Problems internal constructor(
   private val __client: HttpClient,
@@ -19,7 +25,14 @@ public class Problems internal constructor(
       val response = __client.get("problems")
       return when (response.status.value) {
         204 -> Response.NoContent
-        404 -> Response.NotFound(response.body())
+        404 -> run {
+          val ct = response.contentType()
+          when {
+            ct?.match(ContentType.Application.Json) == true -> response.body<Response.JsonNotFound>()
+            ct?.match(ContentType.Application.Xml) == true -> Response.XmlNotFound(response.body())
+            else -> response.body<Response.JsonNotFound>()
+          }
+        }
         else -> throw ResponseException(response, "")
       }
     }
@@ -28,13 +41,26 @@ public class Problems internal constructor(
       public data object NoContent : Response
 
       @Serializable
-      public data class NotFoundBody(
+      public data class JsonNotFound(
         public val message: String,
-      )
-
-      public data class NotFound(
-        public val `value`: NotFoundBody,
       ) : Response
+
+      public data class XmlNotFound(
+        public val `value`: NotFoundXmlBody,
+      ) : Response {
+        @Serializable
+        public data class NotFoundXmlBody(
+          public val detail: String,
+        )
+      }
     }
   }
 }
+
+internal fun admitsProblems_Get_Response_XmlNotFound_NotFoundXmlBody(
+  `value`: JsonElement,
+  json: Json,
+  exact: Boolean,
+): Boolean = value is JsonObject
+  && admitsRequired(value["detail"]) { property -> admitsString(property, json, exact) }
+  && admitsKeys(value, json) { key -> key == "detail" }

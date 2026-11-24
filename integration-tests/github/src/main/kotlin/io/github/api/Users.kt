@@ -21,6 +21,7 @@ import io.github.model.ProjectsV2ItemSimple
 import io.github.model.ProjectsV2ItemWithContent
 import io.github.model.ProjectsV2View
 import io.github.model.Repository
+import io.github.model.ScimError
 import io.github.model.SimpleUser
 import io.github.model.SocialAccount
 import io.github.model.SshSigningKey
@@ -3584,7 +3585,14 @@ public class Users internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   500 -> Response.InternalServerError(response.body())
@@ -3598,8 +3606,12 @@ public class Users internal constructor(
                   public val `value`: BillingPremiumRequestUsageReportUser,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -3660,7 +3672,14 @@ public class Users internal constructor(
               }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 500 -> Response.InternalServerError(response.body())
                 503 -> response.body<Response.ServiceUnavailable>()
@@ -3673,8 +3692,12 @@ public class Users internal constructor(
                 public val `value`: BillingUsageReportUser,
               ) : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(
@@ -3739,7 +3762,14 @@ public class Users internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   500 -> Response.InternalServerError(response.body())
@@ -3753,8 +3783,12 @@ public class Users internal constructor(
                   public val `value`: BillingUsageSummaryReportUser,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(

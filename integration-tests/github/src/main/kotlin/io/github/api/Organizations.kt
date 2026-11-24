@@ -11,6 +11,7 @@ import io.github.model.DependabotRepositoryAccessDetails
 import io.github.model.GetAllBudgets
 import io.github.model.GetBudget
 import io.github.model.OrganizationSimple
+import io.github.model.ScimError
 import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -141,7 +142,14 @@ public class Organizations internal constructor(
               }
               return when (response.status.value) {
                 204 -> Response.NoContent
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
@@ -151,8 +159,12 @@ public class Organizations internal constructor(
             public sealed interface Response {
               public data object NoContent : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(
@@ -214,7 +226,14 @@ public class Organizations internal constructor(
               }
               return when (response.status.value) {
                 204 -> Response.NoContent
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 404 -> Response.NotFound(response.body())
                 else -> throw ResponseException(response, "")
@@ -224,8 +243,12 @@ public class Organizations internal constructor(
             public sealed interface Response {
               public data object NoContent : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(
@@ -497,7 +520,14 @@ public class Organizations internal constructor(
                 val response = __client.delete("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}")
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   500 -> Response.InternalServerError(response.body())
@@ -511,8 +541,12 @@ public class Organizations internal constructor(
                   public val `value`: DeleteBudget,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -550,7 +584,14 @@ public class Organizations internal constructor(
                 val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}")
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   500 -> Response.InternalServerError(response.body())
@@ -564,8 +605,12 @@ public class Organizations internal constructor(
                   public val `value`: GetBudget,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -614,7 +659,14 @@ public class Organizations internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> response.body<Response.Ok>()
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   401 -> Response.Unauthorized(response.body())
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
@@ -749,8 +801,12 @@ public class Organizations internal constructor(
                   }
                 }
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Unauthorized(
@@ -823,7 +879,14 @@ public class Organizations internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   404 -> Response.NotFound(response.body())
                   500 -> Response.InternalServerError(response.body())
@@ -837,8 +900,12 @@ public class Organizations internal constructor(
                   public val `value`: BillingPremiumRequestUsageReportOrg,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
@@ -899,7 +966,14 @@ public class Organizations internal constructor(
               }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
-                400 -> Response.BadRequest(response.body())
+                400 -> run {
+                  val ct = response.contentType()
+                  when {
+                    ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                    ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                    else -> Response.JsonBadRequest(response.body())
+                  }
+                }
                 403 -> Response.Forbidden(response.body())
                 500 -> Response.InternalServerError(response.body())
                 503 -> response.body<Response.ServiceUnavailable>()
@@ -912,8 +986,12 @@ public class Organizations internal constructor(
                 public val `value`: BillingUsageReport,
               ) : Response
 
-              public data class BadRequest(
+              public data class JsonBadRequest(
                 public val `value`: BasicError,
+              ) : Response
+
+              public data class ScimJsonBadRequest(
+                public val `value`: ScimError,
               ) : Response
 
               public data class Forbidden(
@@ -978,7 +1056,14 @@ public class Organizations internal constructor(
                 }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
-                  400 -> Response.BadRequest(response.body())
+                  400 -> run {
+                    val ct = response.contentType()
+                    when {
+                      ct?.match(ContentType.Application.Json) == true -> Response.JsonBadRequest(response.body())
+                      ct?.match(ContentType("application", "scim+json")) == true -> Response.ScimJsonBadRequest(response.body())
+                      else -> Response.JsonBadRequest(response.body())
+                    }
+                  }
                   403 -> Response.Forbidden(response.body())
                   500 -> Response.InternalServerError(response.body())
                   503 -> response.body<Response.ServiceUnavailable>()
@@ -991,8 +1076,12 @@ public class Organizations internal constructor(
                   public val `value`: BillingUsageSummaryReportOrg,
                 ) : Response
 
-                public data class BadRequest(
+                public data class JsonBadRequest(
                   public val `value`: BasicError,
+                ) : Response
+
+                public data class ScimJsonBadRequest(
+                  public val `value`: ScimError,
                 ) : Response
 
                 public data class Forbidden(
