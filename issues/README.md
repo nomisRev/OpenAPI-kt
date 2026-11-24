@@ -285,7 +285,7 @@ unless said otherwise):
 | Report | Cause | Document |
 | --- | --- | --- |
 | [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md) (new) | Two inline parameter enums of one name, each shared by two operations, are both declared in the path class; the sharing key includes the default | atlassian.com:jira |
-| [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md) (new) | A nullable scalar component with `default: null` is a wrapper with `value: Long = null` | telnyx.com |
+| [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md) (new) | A nullable scalar component with `default: null` was a wrapper with `value: Long = null`. Fixed in `d27cadfb`: `value class W(val value: Long)`, the `null` lives in the uses; telnyx.com compiles | telnyx.com |
 | [tagged-union-case-in-operation-helper-not-generated](tagged-union-case-in-operation-helper-not-generated.md) (new) | A tagged union case in an operation extends `TaggedCaseSerializer`, which was generated only when a component needs the helpers file. Fixed in `8472dc06` | linode.com (compiles) |
 | [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md) (new) | A path parameter enum with the member `""` becomes a class with the empty name; KotlinPoet throws while files are written | brex.io |
 | [path-parameter-inline-type-declared-in-own-step-referenced-in-last](path-parameter-inline-type-declared-in-own-step-referenced-in-last.md) (new) | The inline enum of a path parameter is declared in its own step class and was referred to under the last step's class. Fixed in `adeb0571` | opensuse.org:obs (compiles) |
@@ -399,8 +399,6 @@ Answers of the owner to the list below (the numbers are those of the list):
   The parked Graph and `Casemicrosoft…` questions (13) are treated the same way.
 - 3 and 8: to be fixed. A name that is not an identifier gets a usable one, and the empty member of a path enum is a
   step like the others. The exact names are proposed in the reports and not confirmed yet.
-- 5: a nullable component may have the default `null`. Which of the two options of the report that means is not
-  confirmed yet.
 - 10: followed, if following is correct. It is: RFC 6901 evaluates a pointer against the document, and a Reference
   Object stands for its target (OAS 3.0.3 §4.7.23), which is how the tools that wrote these documents read it.
 - 12: stays as it is; every refused operation is a warning in the build output.
@@ -413,7 +411,6 @@ Second round of answers on 2026-11-24:
   position among such parameters (`query0`, `query1`, `path0`, `header0`), with a warning; it is sent under the name
   the document gives. `insight_id:` is `insightId` and `InsightIdPath`.
 - 4: one enum for the operations of a path that differ in the default only; the default is on each `invoke`.
-- 5: the `null` of a nullable scalar component lives in its uses (`value class W(val value: Long)`, `val w: W? = null`).
 - 8: the member `""` of a path enum is the step `empty`, with a warning.
 - 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
   properties stay (`ItemsAndOk`); two shared groups of bodies stay as they are (not in the corpus). Open: the names
@@ -432,6 +429,13 @@ The numbers are those of the list below.
 - 9, [enum-default-not-in-enum](enum-default-not-in-enum.md), `e8e463bf`: a list default with an entry that is no member
   of its enum is ignored whole, with a warning. `EnumEntryNames.nameOf` fails for a value that is no member instead
   of inventing a name; no caller reaches that.
+- 5, [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md), `d27cadfb`: the `null` of a
+  nullable scalar component lives in its uses (`value class W(val value: Long)`); the renderer refuses a default
+  `null` on a type that is not nullable. telnyx.com compiles. An optional property that refers to it is
+  `Optional<W> = Optional.Absent`, as before, not `W? = null`. The list wrapper
+  (`value class L(val items: List<String>? = null)`) is left: changing it changes every nullable list component.
+- Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
+  `c33fd966`: see "Work that needs no decision".
 
 ### Decisions that are open
 
@@ -452,8 +456,8 @@ The numbers are those of the list below.
    and a path parameter with `:`.
 4. [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md):
    two parameter enums named `mode` in one class.
-5. [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md): where the `null` of a nullable
-   component lives.
+5. Decided and built, see above ([nullable-scalar-component-default-null](nullable-scalar-component-default-null.md)).
+   Open: whether the wrapper of a nullable list component follows the same rule.
 6. Decided and built, see above ([multipart-field-required-nullable](multipart-field-required-nullable.md)).
 7. Decided and built, see above ([server-variable-enum-names](server-variable-enum-names.md)).
 8. [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md): a path

@@ -2,9 +2,61 @@
 
 Found 2026-11-23 (census `exploration/build/census-2026-11-22-fixes`, at `065d42f1`; re-run at `8383c7f1`).
 
-**Status:** open
+**Status:** fixed in `d27cadfb` (2026-11-24) for a scalar component: the `null` lives in the uses, the wrapped value has no default `null`; telnyx.com compiles. The list wrapper is left as it was (see below)
 
 Stage: compile. 1 of 1,547 documents (telnyx.com; it was stopped by an error diagnostic until `347f754e`). A component schema that is a nullable integer, number, string or boolean and declares `default: null` is generated as a value class around the scalar. The wrapped value is made non-null (the nullability belongs to the uses of the component), and it keeps the default `null`: `public val value: Long = null`. The document is valid.
+
+## Decided and built on 2026-11-24 (`d27cadfb`)
+
+Decided by the owner: option 1. The `null` of a nullable scalar component lives in its uses:
+`value class W(val value: Long)` without a default, and a use is `null` by its own optionality.
+
+Built in `d27cadfb`:
+
+- Typed: `Model.Object.value` (`Model.kt`), which makes the wrapped value non-null, also drops a `Model.Default.Null`
+  from it (`withoutNullDefault`). That restores what `Model.Default.Null` documents ("never set for a `!isNullable`
+  schema"). A default that is a value stays (`value class F(@Required val value: Long = 5L)`); whether a component's
+  default belongs on its wrapper at all is still not decided.
+- Renderer guard, as an error: `CodeBlock.checkedForType` (`ObjectRenderer.kt`) fails with an `IllegalStateException`
+  ("The default of property 'value' of W is `null`, and its type kotlin.Long is not nullable. This is a bug in the
+  generator …") where a default is written for a property (`renderProperty`) and for an operation parameter
+  (`Route.Input.toParameterSpec`). Nothing the typed layer builds reaches it now.
+
+The list wrapper is not changed. `type: array, nullable: true, default: null` is still
+`value class L(@Required val items: List<String>? = null)`: the wrapper of a list keeps its value nullable whether or
+not there is a default (golden `collection/nullable/MaybeTags.kt`, `value class MaybeTags(val items: List<String>?)`),
+so making it follow option 1 changes every nullable list component, not only the ones with `default: null`. That is
+a wider change than this finding and is left for a decision; the output compiles.
+
+The "Not checked" item, checked (golden and tests below). What refers to `W` gets nothing from the component's
+`default: null`:
+
+| Use | Generated |
+| --- | --- |
+| optional property `w: {$ref: W}` | `val w: Optional<W> = Optional.Absent` (optional and nullable are three states, as for every such property; not `W? = null`) |
+| required property | `val req: W?`, no default |
+| optional query parameter | `w: Long? = null` (a parameter is the scalar itself) |
+| required query parameter | `req: Long?`, no default. Before the fix it was `req: Long? = null`: the component default reached a required parameter |
+| response | `invoke(): W?` |
+
+Note for the owner: the decision names `val w: W? = null` for an optional property; what is generated, before and
+after this fix, is `Optional<W> = Optional.Absent`, because the component is nullable and the property optional
+(`issues/optional-nullable-property-cannot-send-explicit-null.md`). Nothing was changed there.
+
+Proof:
+
+- Typed: `NullDefaultSpec`, "a nullable scalar component with default null wraps a value that is not nullable and has
+  no default" (integer, number, boolean, string; failed before with `Long(default=Null, … isNullable=false)`) and "a
+  nullable scalar component keeps a default that is a value".
+- Renderer: `NullableScalarComponentDefaultNullSpec`, golden `client/nullable-scalar-component-default` (`W`, `S`,
+  `N`, `F`, `L`, `Holder`, `/search`; the directory has no `null` in its name because the model and the client
+  package escape that word differently, `issues/model-and-api-package-names-escaped-differently.md`), a test of the
+  table above, and two tests of the guard on a hand-built model (a property and a parameter).
+- Runtime: `NullableScalarComponentDefaultNullRuntimeTest` (MockEngine): `5` and `null` through an operation that
+  returns `W`; a value, `null` and absent through the properties of `Holder`, both ways; the parameters.
+- telnyx.com [fdcd6db9a4cde671c8fc] compiles: `value class WebhookTimeoutSecs(val value: Long)` (single run with the
+  rebuilt jars, no census).
+- Integration clients: unchanged.
 
 ## Reproducer
 
