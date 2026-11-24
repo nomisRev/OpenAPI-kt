@@ -367,6 +367,63 @@ Nothing new: every one is a shape the generator refuses on purpose.
 Decided and done on 2026-11-22 (`347f754e`): such an operation is left out whole and reported as a warning and in the KDoc of
 the client class; the Gradle task succeeds and writes the other operations. These documents no longer stop here.
 
+## Where the work stands on 2026-11-24
+
+State at `a4e4bfb5` (nothing pushed). The census of 2026-11-23 is the last full one: 1,481 of 1,548 documents compile.
+The design decisions of 2026-11-22 and 2026-11-23 are recorded in the reports named in the sections above and, as
+preferences, in the memory of the assistant.
+
+### Work that needs no decision
+
+- [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md): a list default names its enum in the
+  wrong class (anchore.io, art19.com, shutterstock.com, twitter.com:current).
+- Seen on 2026-11-23 and not reduced or proved; each needs a failing test first:
+  - a response `*/*` next to `application/json` returns the JSON model, not bytes (`modelForContentType` matches
+    `*/*` against the first entry);
+  - a `404` with two media types is read as `response.body<Response.NotFound>()`, the wrapper without a serializer;
+  - two response media types with one method name are not numbered (request names are);
+  - a response media type named `application/hash-code` or `application/to-string` gives a method that hides a member
+    of `Any`;
+  - a binary body under `multipart/*` is sent as raw bytes labelled `multipart/form-data`;
+  - `normalizedForSharingKey` and `normalizedForCompatibility` drop the target of a reference, so two array bodies
+    whose items differ in a `$ref` target only would share one `Item`.
+
+### Decisions that are open
+
+1. The 45 documents that fail in typed with a fault of their own (all but rebilly.com). The rule is to accept what
+   can be read, with a warning; each shape needs its reading confirmed:
+   [malformed-media-type-key-crash](malformed-media-type-key-crash.md),
+   [form-urlencoded-non-object-body](form-urlencoded-non-object-body.md),
+   [default-or-enum-value-not-of-declared-type](default-or-enum-value-not-of-declared-type.md) (three enum documents
+   want three readings), [allof-property-contradictory-types](allof-property-contradictory-types.md),
+   [default-array-on-scalar](default-array-on-scalar.md),
+   [schema-ref-to-response-component](schema-ref-to-response-component.md),
+   [schema-type-keyword-not-a-string-or-array](schema-type-keyword-not-a-string-or-array.md),
+   [null-type-schema-crash](null-type-schema-crash.md), and rebilly.com's
+   [allof-property-ref-next-to-union-ref-rejected](allof-property-ref-next-to-union-ref-rejected.md).
+2. [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md): the name of a body
+   property's type when its name is taken in the operation class (`BodyDelete`, `Body.Delete`, or no hoisting).
+3. [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md): the names `""`, `...`
+   and a path parameter with `:`.
+4. [shared-inline-parameter-types-of-one-name-declared-twice](shared-inline-parameter-types-of-one-name-declared-twice.md):
+   two parameter enums named `mode` in one class.
+5. [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md): where the `null` of a nullable
+   component lives.
+6. [multipart-field-required-nullable](multipart-field-required-nullable.md): a `null` field is left out or sent empty.
+7. [server-variable-enum-names](server-variable-enum-names.md): a default outside the enum.
+8. [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md): a path
+   enum with the member `""`.
+9. [enum-default-not-in-enum](enum-default-not-in-enum.md): a list default with an entry that is no member (drop the
+   default or the entry).
+10. [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md): follow a `$ref` on the way of a pointer, or
+    keep refusing (2 documents).
+11. Names: two shared groups of bodies (`JsonXmlBody` next to `CborYamlBody`); a digit path segment below another
+    step (back-ticked `2`, or `Plain2`); the cases of a union of inline objects are still joined from their
+    properties (`ItemsAndOk`); `jsonJson` for a JSON response of a JSON body.
+12. A document whose every operation is refused builds green with no files: an error, or as it is.
+13. Parked by the owner: microsoft.com:graph (class-file name of 258 bytes, operation classes by `operationId`), the
+    capitalisation of `Casemicrosoft…`, and whether `generateOpenApi` clears its output directory.
+
 ## Suggested order
 
 Ordered by: silent wrong output first, then regressions from this branch, then documents unblocked.
