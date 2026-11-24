@@ -1,6 +1,6 @@
 # The Gradle task keeps files it no longer generates, and the build cache brings them back
 
-**Status:** open
+**Status:** fixed in `2a74ce0c` (decided 2026-11-24: the output directory belongs to the task)
 **Confirmed:** 2026-11-20 (branch openapi-3.2-streaming), in the committed integration clients
 **Stage:** Gradle plugin (`generateOpenApi`)
 **Impact:** every project that regenerates into the same directory after the generator or the document changed
@@ -53,3 +53,17 @@ hold files the task did not write:
 ## What was done
 
 The five files are deleted. The plugin is unchanged.
+
+## Fixed on 2026-11-24
+
+Option 1. `generateOpenApi` empties `outputDirectory` after the document generated without errors and before it writes
+(`GenerateOpenApiDefinition.kt`); a run that fails leaves the directory as it was. `OpenApiExtension.outputDirectory`
+says so in its KDoc. Proved by `GenerateOpenApiTaskTest.aRunRemovesTheFilesItDidNotGenerate` (TestKit: a file of an
+earlier run and a file the task never wrote are both gone after the next run).
+
+The `Smoke.kt` of the GitHub and YouTrack integration projects moved to `src/smoke/kotlin`, a second source directory.
+The first run removed 26 more stale files from the GitHub client (`model/*IssueEvent.kt` and others); nothing
+referred to them.
+
+A project that points `outputDirectory` at a directory with hand-written files loses them on the next run. The
+default (`build/generated/openapi`) is not affected.

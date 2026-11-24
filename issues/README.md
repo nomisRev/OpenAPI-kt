@@ -421,8 +421,8 @@ preferences, in the memory of the assistant.
     step (back-ticked `2`, or `Plain2`); the cases of a union of inline objects are still joined from their
     properties (`ItemsAndOk`); `jsonJson` for a JSON response of a JSON body.
 12. A document whose every operation is refused builds green with no files: an error, or as it is.
-13. Parked by the owner: microsoft.com:graph (class-file name of 258 bytes, operation classes by `operationId`), the
-    capitalisation of `Casemicrosoft…`, and whether `generateOpenApi` clears its output directory.
+13. Parked by the owner: microsoft.com:graph (class-file name of 258 bytes, operation classes by `operationId`) and
+    the capitalisation of `Casemicrosoft…`. `generateOpenApi` empties its output directory since `2a74ce0c`.
 
 ## Suggested order
 
