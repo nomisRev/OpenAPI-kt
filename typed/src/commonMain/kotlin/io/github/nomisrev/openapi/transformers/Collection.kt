@@ -157,5 +157,49 @@ private fun ResolvedSchema.collectionDefault(inner: Model): Default<List<String>
         }
         is JsonObject -> Default.Value(listOf(default.toString()))
     }
-    return if (inner is Model.Enum) enumListDefault(inner, default) else default
+    return if (inner is Model.Enum) enumListDefault(inner, default) else primitiveListDefault(inner, default)
+}
+
+/**
+ * The `default` of a list of the primitive [inner]: each entry is read as the type of the items. A default with an
+ * entry that cannot be read as it (`"x"` for an integer, an array, `null`) is ignored whole, with a warning naming
+ * the schema, the default, the entry and the type, as a default with an entry that is no member of an enum is
+ * ([enumListDefault]): a default with fewer entries would be a value the document does not state. A list of any
+ * other type keeps what was read.
+ */
+context(ctx: Registry.Scope)
+private fun ResolvedSchema.primitiveListDefault(inner: Model, default: Default<List<String>>?): Default<List<String>>? {
+    if (default !is Default.Value) return default
+    val type = inner.primitiveTypeLabel() ?: return default
+    val declared = schema.default ?: return default
+    val entries = if (declared is JsonArray) declared else listOf(declared)
+    val unreadable = entries.firstOrNull { !inner.reads(it) } ?: return default
+    ctx.registry().warn(
+        "Default value $declared at ${name.describe()} is ignored: its entry $unreadable cannot be read as the type " +
+            "of its items, $type."
+    )
+    return null
+}
+
+private fun Model.primitiveTypeLabel(): String? = when (this) {
+    is Model.Primitive.String -> "string"
+    is Model.Primitive.Int, is Model.Primitive.Long -> "integer"
+    is Model.Primitive.Float, is Model.Primitive.Double -> "number"
+    is Model.Primitive.Boolean -> "boolean"
+    else -> null
+}
+
+/** Whether the JSON value [entry] is a value of this primitive, read as the text of a default is read. */
+private fun Model.reads(entry: kotlinx.serialization.json.JsonElement): Boolean {
+    if (entry !is JsonPrimitive || entry is JsonNull) return false
+    val content = entry.content
+    return when (this) {
+        is Model.Primitive.Int -> content.toIntOrNull() != null
+        is Model.Primitive.Long -> content.toLongOrNull() != null
+        is Model.Primitive.Float -> content.toFloatOrNull() != null
+        is Model.Primitive.Double -> content.toDoubleOrNull() != null
+        is Model.Primitive.Boolean -> content.toBooleanStrictOrNull() != null
+        // The text of a number or a boolean is a string, as it is for the member of a string enum.
+        else -> true
+    }
 }

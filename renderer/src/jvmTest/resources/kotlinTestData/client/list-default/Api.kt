@@ -15,6 +15,8 @@ public class Api internal constructor(
 ) : AutoCloseable {
   public val scalar: Scalar = Scalar(__client)
 
+  public val unreadable: Unreadable = Unreadable(__client)
+
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()

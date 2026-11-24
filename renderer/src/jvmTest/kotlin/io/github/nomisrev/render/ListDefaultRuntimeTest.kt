@@ -36,4 +36,13 @@ class ListDefaultRuntimeTest {
         api.scalar.get(sort = listOf(Scalar.Get.Sort.Id, Scalar.Get.Sort.CreatedAt), tags = null)
         assertEquals("sort=id&sort=created_at", query())
     }
+
+    @Test
+    fun aDefaultWithAnEntryThatCannotBeReadIsNotSent(): Unit = runBlocking {
+        // Not `ids=1`, `flags=true` or `names=a` either: only the default that is read whole is sent.
+        api.unreadable.get()
+        assertEquals("ok=1&ok=2", query())
+        api.unreadable.get(ids = listOf(3), flags = listOf(false), names = listOf("b"), ok = null)
+        assertEquals("ids=3&flags=false&names=b", query())
+    }
 }
