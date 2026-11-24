@@ -7,6 +7,7 @@ import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.registry.ResolvedSchema
 import io.github.nomisrev.openapi.registry.description
+import io.github.nomisrev.openapi.wireValue
 import io.github.nomisrev.openapi.withoutEnumLikeValues
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -226,6 +227,54 @@ private fun ResolvedSchema.enumDefault(
             "Default value $defaultValue at ${name.describe()} is not supported for an enum: it must be one of the members."
         )
     }
+
+/**
+ * The `default` of a list of [enum]: each entry is the member of its value ([memberKey]), named as the member is
+ * declared. A default with an entry that is no member is ignored whole, with a warning naming the schema, the
+ * default, the entry and the members: a default with fewer entries would be a value the document does not state.
+ *
+ * An entry is read as the type of the members where it can be (`"2"` and `2.0` are the member `2` of an integer
+ * enum); one that cannot be read as it is no member, and does not stop the document.
+ */
+context(ctx: Registry.Scope)
+internal fun ResolvedSchema.enumListDefault(
+    enum: Model.Enum,
+    default: Model.Default<List<String>>?,
+): Model.Default<List<String>>? {
+    if (default !is Model.Default.Value) return default
+    val declared = schema.default ?: return default
+    val entries = if (declared is JsonArray) declared else listOf(declared)
+    val members = entries.map { entry -> entry to enum.memberOf(entry) }
+    val noMember = members.firstOrNull { it.second == null }
+    if (noMember != null) {
+        ctx.registry().warn(
+            "Default value $declared at ${name.describe()} is ignored: its entry ${noMember.first} is not a member " +
+                "of the enum ${enum.values.joinToString(", ", "[", "]") { it.memberText() }}."
+        )
+        return null
+    }
+    return Model.Default.Value(members.map { it.second!!.wireValue() })
+}
+
+/** The member of this enum that the JSON value [entry] is, `null` when it is none. */
+private fun Model.Enum.memberOf(entry: JsonElement): Model.EnumValue? {
+    if (entry !is JsonPrimitive || entry is JsonNull) return null
+    val content = entry.content
+    val key = when (inner) {
+        is Model.Primitive.Boolean -> content.lowercase().toBooleanStrictOrNull()?.let { "boolean:$it" }
+        is Model.Primitive.Int, is Model.Primitive.Long, is Model.Primitive.Float, is Model.Primitive.Double ->
+            content.toDoubleOrNull()?.let { Model.EnumValue.Double(it, content).memberKey() }
+        is Model.FreeFormJson -> entry.toJsonEnumValue().memberKey()
+        else -> "string:$content"
+    } ?: return null
+    return values.firstOrNull { it.memberKey() == key }
+}
+
+/** A member as the document writes it: a string in quotes, a number or a boolean as it is. */
+private fun Model.EnumValue.memberText(): String = when (this) {
+    is Model.EnumValue.String -> JsonPrimitive(value).toString()
+    else -> wireValue()
+}
 
 /** The default of a schema generated as text, such as a union, where the JSON `null` is no default text. */
 context(ctx: Registry.Scope)

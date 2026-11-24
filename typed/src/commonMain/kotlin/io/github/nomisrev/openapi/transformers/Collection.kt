@@ -56,7 +56,7 @@ suspend fun ResolvedSchema.collection(context: SchemaContext): Model =
                     "items" to Model.Object.Property(
                         Model.Collection(
                             inner,
-                            collectionDefault(),
+                            collectionDefault(inner),
                             null,
                             Constraints.Collection(schema),
                             isNullable,
@@ -78,7 +78,7 @@ private suspend fun ResolvedSchema.toCollection(context: SchemaContext): Model.C
         ?: Model.FreeFormJson(description = null, constraint = null, isNullable = false, title = null)
     return Model.Collection(
         inner,
-        collectionDefault(),
+        collectionDefault(inner),
         description(),
         Constraints.Collection(schema),
         isNullable,
@@ -136,12 +136,19 @@ private fun Model.prependContextIfInline(prefix: NamingContext.Nested): Model = 
     is Model.Uuid -> this
 }
 
+/**
+ * The `default` of a list of [inner]. Of a list of an enum it is made of members only, or it is ignored
+ * ([enumListDefault]).
+ */
 context(ctx: Registry.Scope)
-private fun ResolvedSchema.collectionDefault() = when (val default = schema.default) {
-    null -> null
-    JsonNull -> nullDefault(schema.nullable == true)
+private fun ResolvedSchema.collectionDefault(inner: Model): Default<List<String>>? {
+    val default: Default<List<String>>? = when (val default = schema.default) {
+        null -> null
+        JsonNull -> nullDefault(schema.nullable == true)
 
-    is JsonArray -> Default.Value(default.map { if (it is JsonPrimitive) it.content else it.toString() })
-    is JsonPrimitive -> Default.Value(listOf(default.content))
-    is JsonObject -> Default.Value(listOf(default.toString()))
+        is JsonArray -> Default.Value(default.map { if (it is JsonPrimitive) it.content else it.toString() })
+        is JsonPrimitive -> Default.Value(listOf(default.content))
+        is JsonObject -> Default.Value(listOf(default.toString()))
+    }
+    return if (inner is Model.Enum) enumListDefault(inner, default) else default
 }

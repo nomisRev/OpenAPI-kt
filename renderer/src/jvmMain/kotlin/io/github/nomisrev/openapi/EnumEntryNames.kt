@@ -12,10 +12,19 @@ internal class EnumEntryNames(
     private val byJsonText: Map<String, String> = emptyMap(),
 ) {
     /**
-     * The entry of [wireValue]; the name of the value alone for one that is not a value of the enum. Of an enum of
-     * JSON values ([isJsonPrimitiveEnum]) it is the first member of that text, whatever its JSON type.
+     * The entry of [wireValue]. Of an enum of JSON values ([isJsonPrimitiveEnum]) it is the first member of that
+     * text, whatever its JSON type.
+     *
+     * A value the enum does not have has no entry, and no name is invented for it: the name of the value alone could
+     * be no entry, or the entry of another value (`no` next to ` no`). A default that is no member is ignored with a
+     * warning before it gets here (the typed layer for a schema, [hasUsableDefault] for a server variable), so this
+     * fails for a caller that missed that.
      */
-    fun nameOf(wireValue: String): String = byWireValue[wireValue] ?: toEnumValueName(wireValue)
+    fun nameOf(wireValue: String): String =
+        byWireValue[wireValue] ?: error(
+            "'$wireValue' is no value of the enum ${byWireValue.keys.joinToString(", ", "[", "]") { "'$it'" }}, so it " +
+                "has no entry. This is a bug in the generator: a default that is no member is ignored before it is named."
+        )
 
     /** The entry of the member [value]: of an enum of JSON values, the member of its JSON type. */
     fun nameOf(value: Model.EnumValue): String = byJsonText[value.jsonText()] ?: nameOf(value.wireValue())

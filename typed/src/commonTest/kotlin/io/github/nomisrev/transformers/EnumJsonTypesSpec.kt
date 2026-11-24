@@ -372,4 +372,55 @@ val enumJsonTypesSpec by testSuite {
         assertEquals(Model.Default.Value("5"), assertIs<Model.Primitive.String>(string).default)
         assertEquals(emptyList(), stringWarnings)
     }
+
+    test("a list default with an entry that is no member of the item enum is ignored whole, with a warning") {
+        val [model, warnings] = modelWithWarnings(
+            Schema.fromYaml("type: array\nitems: { type: string, enum: [open, closed] }\ndefault: [open, all]")
+        )
+        assertEquals(null, assertIs<Model.Collection>(model).default)
+        assertEquals(
+            listOf(
+                "Default value [\"open\",\"all\"] at GET /test is ignored: its entry \"all\" is not a member of the " +
+                    "enum [\"open\", \"closed\"].",
+            ),
+            warnings,
+        )
+        // Membership is by value: `no` is not ` no`, whatever Kotlin name the two would have.
+        val [spaced, spacedWarnings] = modelWithWarnings(
+            Schema.fromYaml("type: array\nitems: { type: string, enum: [yes, ' no'] }\ndefault: ['no']")
+        )
+        assertEquals(null, assertIs<Model.Collection>(spaced).default)
+        assertEquals(
+            listOf(
+                "Default value [\"no\"] at GET /test is ignored: its entry \"no\" is not a member of the enum " +
+                    "[\"yes\", \" no\"].",
+            ),
+            spacedWarnings,
+        )
+        val [integer, integerWarnings] = modelWithWarnings(
+            Schema.fromYaml("type: array\nitems: { type: integer, enum: [1, 2] }\ndefault: [1, 3]")
+        )
+        assertEquals(null, assertIs<Model.Collection>(integer).default)
+        assertEquals(
+            listOf("Default value [1,3] at GET /test is ignored: its entry 3 is not a member of the enum [1, 2]."),
+            integerWarnings,
+        )
+    }
+
+    test("a list default whose entries are all members of the item enum stays, without a warning") {
+        val [model, warnings] = modelWithWarnings(
+            Schema.fromYaml("type: array\nitems: { type: string, enum: [open, closed] }\ndefault: [closed, open]")
+        )
+        assertEquals(Model.Default.Value(listOf("closed", "open")), assertIs<Model.Collection>(model).default)
+        val [empty, emptyWarnings] = modelWithWarnings(
+            Schema.fromYaml("type: array\nitems: { type: string, enum: [open, closed] }\ndefault: []")
+        )
+        assertEquals(Model.Default.Value(emptyList()), assertIs<Model.Collection>(empty).default)
+        // A number is the member of its value, whatever its spelling: the default names the member as it is declared.
+        val [integer, integerWarnings] = modelWithWarnings(
+            Schema.fromYaml("type: array\nitems: { type: integer, enum: [1, 2] }\ndefault: [2.0]")
+        )
+        assertEquals(Model.Default.Value(listOf("2")), assertIs<Model.Collection>(integer).default)
+        assertEquals(emptyList(), warnings + emptyWarnings + integerWarnings)
+    }
 }

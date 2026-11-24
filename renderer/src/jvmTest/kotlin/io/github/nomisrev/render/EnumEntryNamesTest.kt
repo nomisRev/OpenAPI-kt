@@ -5,6 +5,7 @@ import io.github.nomisrev.openapi.enumEntryNames
 import io.github.nomisrev.openapi.unescapeBackticks
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** The entry names of one enum are chosen together: every value is an entry, whatever the order of the values. */
@@ -112,5 +113,15 @@ class EnumEntryNamesTest {
                 assertEquals(if (identifier) bare else "`$bare`", name, "'$value' is backticked only when it must be")
             }
         }
+    }
+
+    /** No name is invented for a value the enum does not have: `no` would be `No`, the entry of ` no`. */
+    @Test
+    fun aValueTheEnumDoesNotHaveHasNoEntry() {
+        val table = enumEntryNames(listOf("yes", " no"))
+        assertEquals("No", table.nameOf(" no"))
+        val error = assertFailsWith<IllegalStateException> { table.nameOf("no") }
+        assertTrue("'no' is no value of the enum ['yes', ' no']" in error.message.orEmpty(), error.message)
+        assertFailsWith<IllegalStateException> { table.nameOf("predicted") }
     }
 }
