@@ -1,10 +1,49 @@
 # An enum default that is not one of the enum values renders a reference to a missing entry
 
-**Status:** fixed: an enum as a parameter and as a property in `a9f9fe6b`, a server variable default in `a774df39`, a list default in `e8e463bf`, a list default of another item type in `63bc0cad`; a `null` entry of a list default of nullable items is kept since `a72a849a`; `EnumEntryNames.nameOf` no longer invents a name
+**Status:** fixed: an enum as a parameter and as a property in `a9f9fe6b`, a server variable default in `a774df39`, a list default in `e8e463bf`, a list default of another item type in `63bc0cad` and, for every item type, in `4109a0ec`; a `null` entry of a list default of nullable items is kept since `a72a849a`; `EnumEntryNames.nameOf` no longer invents a name
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile, and one silent wrong value (see "Status on 2026-11-22")
 **Impact:** 1 of 1,547 documents (contract-p.fit); no excluded errors
 **Source spec valid:** no — `default: "predicted"` with `enum: ["FULL", "SOURCE_FILES"]`. OAS 3.0.3 §4.7.24: the default "MUST conform to the defined type"; JSON Schema Validation (`default` keyword) recommends it validate against the schema. The question is the diagnostic.
+
+## Decided and built on 2026-11-25 (`4109a0ec`): a list default of every other item type, and an object on an array
+
+Decision of the owner: a default that can be read is generated; one that cannot is dropped with a warning, never
+without one. An object `default` on an array follows the rule of a scalar on an array (`cf018e02`): readable as a
+list of one entry of the item type it is kept with the warning, otherwise it is dropped with a warning.
+
+Before, the default of an array whose items are no string, integer, number, boolean or enum was kept in the typed
+layer and left out by the renderer without a word, and an object on an array was a list of one entry (its JSON text)
+that the renderer left out the same way.
+
+What was built (`collectionDefault` in `typed/.../transformers/Collection.kt`, `CollectionRenderer.kt`):
+
+- Dates, date-times and UUIDs are read entry by entry, as the other primitives are, and generated as
+  `listOf(LocalDate.parse("2020-01-31"))`, `Instant.parse(...)`, `Uuid.parse(...)`. An entry that the type does not
+  parse (`2021-02-29`) ignores the default whole: `Default value ["2021-02-29"] at Plan.leap is ignored: its entry
+  "2021-02-29" cannot be read as the type of its items, date.` Chosen: these three are generated; the task named
+  them among the types that vanish, and their literal is certain.
+- A `$ref` to an enum was read already (`listOf(State.Off)`); it is now in the golden.
+- Items of any other type (objects, inline or by `$ref`, lists, maps, unions, binary values, values of any type):
+  no default is written for them. The empty list is kept (`emptyList()`), any other default is ignored:
+  `Default value [{"x":1}] at Plan.points is ignored: no default is generated for a list of objects.` Chosen: a
+  default of objects is not generated as constructor calls; it could be, and that is a feature of its own.
+- An object on an array is read as one entry of the type of the items. No type whose default is written reads an
+  object, so in practice it is always dropped, with one warning that says both: `Default value {"x":1} at
+  Plan.single is not an array, which the schema declares, and is ignored: no default is generated for a list of
+  objects.` (for items that are strings: `... and is ignored: it cannot be read as one entry of the type of its
+  items, string.`; for an enum: `... it is not a member of the enum [...]`). A scalar on a list of such items says
+  the same in one warning.
+
+Tests: typed `ListDefaultSpec` (three new tests, all failed before), renderer `ListDefaultSpec` (golden
+`client/list-default`, path `/items` and the schema `Plan`) and `ListDefaultRuntimeTest`
+(`aDefaultOfDatesDateTimesUuidsAndAReferencedEnumIsSent`: the query and the body that are sent with the defaults).
+
+Integration clients: no generated file changed; OpenAI has one new warning, for the default `"eval"` of
+`Eval.testing_criteria`, a list of unions. No other real document was run.
+
+Not changed: the default of a property or parameter that is one date, date-time, UUID or object (not a list) is
+still left out without a warning; that is the scalar side of the same rule and was not part of this finding.
 
 ## Decided and built on 2026-11-24 (`63bc0cad`): a list default whose items are no enum
 

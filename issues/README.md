@@ -455,6 +455,10 @@ The numbers are those of the list below.
 - Without a number, [enum-default-not-in-enum](enum-default-not-in-enum.md), `a72a849a`: a `null` entry in the list default
   of nullable items is an entry (`listOf(null, Active.Start)` for a `List<Active?>`); for items that are not
   nullable it stays no member. In a query the null item is left out, as every null item of a query is.
+- Without a number, 2026-11-25, [enum-default-not-in-enum](enum-default-not-in-enum.md), `4109a0ec`: a list default of
+  any item type is generated or ignored with a warning. Dates, date-times and UUIDs are generated; for objects,
+  lists, maps and unions only the empty list is, and any other default is a warning. An object where an array is
+  declared is ignored with a warning.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 
