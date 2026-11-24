@@ -245,7 +245,21 @@ private fun Route.renamedArgumentDiagnostics(config: RenderConfig): List<Generat
                 message = "${method.value} $path: ${rename.subject} is generated as argument " +
                     "'${rename.name.unescapeBackticks()}': ${rename.reason.explanation}",
             )
-        }
+        } + renamedBodyTypeDiagnostics(config)
+
+/**
+ * A warning for each inline type of a property of a flattened body that the class of the operation declares under
+ * another name than its own ([flattenedBodyTypeNames]).
+ */
+private fun Route.renamedBodyTypeDiagnostics(config: RenderConfig): List<GenerationDiagnostic> =
+    withSupportedRequestBodiesOnly().flattenedBodyTypeNamesOrNull(config).orEmpty().mapNotNull { hoisted ->
+        val reason = hoisted.reason ?: return@mapNotNull null
+        val subject = hoisted.property?.let { "request body property '$it'" } ?: "the additional properties of the request body"
+        GenerationDiagnostic(
+            severity = GenerationDiagnosticSeverity.Warning,
+            message = "${method.value} $path: the type of $subject is generated as '${hoisted.name}': ${reason.explanation}",
+        )
+    }
 
 /** A warning for each node whose Kotlin name is taken by an earlier sibling, and is suffixed ([uniqueNames]). */
 private fun List<PathNode>.renamedPathDiagnostics(

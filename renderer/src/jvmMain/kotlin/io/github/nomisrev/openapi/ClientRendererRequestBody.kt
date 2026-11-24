@@ -174,9 +174,6 @@ internal fun Route.flattenedBodyRendering(
         config = config,
         methodClassName = methodClassName,
         bodyModel = model,
-        requiredPrimitiveUnionFieldNames = model.properties.entries
-            .filter { [_, property] -> property.isRequired && property.model.isFlattenablePrimitiveUnion() }
-            .mapTo(mutableSetOf()) { it.key },
     )
 
     val publicTypeSpecs = publicTypes.map(FlattenedBodyPublicType::typeSpec)
@@ -391,41 +388,107 @@ private fun buildFlattenedBodyOverload(
     )
 }
 
-private fun buildFlattenedBodyPublicTypes(
-    config: RenderConfig,
-    methodClassName: ClassName,
-    bodyModel: Model.Object,
-    requiredPrimitiveUnionFieldNames: Set<String>,
-): List<FlattenedBodyPublicType> {
-    val regularTypes = bodyModel.properties.entries.mapNotNull { [propertyName, property] ->
+/** Why the type of a flattened body property is not declared under its own name ([flattenedBodyTypeNames]). */
+internal enum class HoistedTypeRenameReason(val explanation: String) {
+    BodyPrefix("the class of the operation declares another type of that name, so the request body's prefix is added."),
+    Numbered("an earlier type of the request body has the same name, so the first free number from 2 is appended."),
+}
+
+/** The inline type [model] of a property of a flattened body, as the class of the operation declares it: [name]. */
+internal data class HoistedBodyType(
+    /** The property of the body, `null` for its additional properties. */
+    val property: String?,
+    val model: Model,
+    val name: String,
+    val reason: HoistedTypeRenameReason?,
+)
+
+/**
+ * The names of the types the class of the operation declares, whatever its flattened body has: the inline types of
+ * its parameters (those the operations of the path share too, which a type of that name in this class would hide),
+ * the internal `Body`, and the types of its responses.
+ */
+private fun Route.reservedOperationTypeNames(): Set<String> = buildSet {
+    inlineParameterModels().forEach { add(it.simpleName) }
+    add("Body")
+    when (val strategy = returns.contentTypeStrategy()) {
+        ContentTypeStrategy.SingleContentType ->
+            if (!returns.isSingleUnitResponse() && !returns.isSingleDirectModelResponse()) add("Response")
+
+        is ContentTypeStrategy.SeparateMethods -> {
+            val names = mutableSetOf<String>()
+            strategy.successContentTypes.forEach { names += contentTypeResponseTypeName(it, names) }
+            addAll(names)
+            strategy.successContentTypes.forEach { add(contentTypeResponseTypeName(it)) }
+            // The cases the per media type responses share are declared next to them.
+            if (returns.needsSealedInterface()) returns.responses.keys.forEach { add(it.toCaseName()) }
+        }
+    }
+}
+
+/**
+ * The inline types of the properties of the flattened body [bodyModel], with the name each is declared under in the
+ * class of the operation. A type is moved out of `Body` under its own simple name; when the class of the operation
+ * declares that name already ([reservedOperationTypeNames]: `Response`, `Body`, the type of a parameter) it gets the
+ * prefix a colliding argument gets (`BodyDelete`), and of two types that then still have one name the later gets the
+ * first free number from 2, as arguments do ([operationArguments]). No type is left out.
+ */
+internal fun Route.flattenedBodyTypeNames(config: RenderConfig, bodyModel: Model.Object): List<HoistedBodyType> {
+    val requiredPrimitiveUnionFieldNames = bodyModel.properties.entries
+        .filter { [_, property] -> property.isRequired && property.model.isFlattenablePrimitiveUnion() }
+        .mapTo(mutableSetOf()) { it.key }
+    val regular = bodyModel.properties.entries.mapNotNull { [propertyName, property] ->
         if (propertyName in requiredPrimitiveUnionFieldNames) return@mapNotNull null
         val nestedModel = property.model.nestedOrNull() ?: return@mapNotNull null
         if (nestedModel is Model.Object && nestedModel.isScalarWrapper) return@mapNotNull null
-        val nestedContext = nestedModel as? Model.ContextHolder ?: return@mapNotNull null
-        val nestedClassName = nestedContext.context.toClassName(config)
-        val typeSpec = nestedModel.toInlineOperationTypeSpecOrNull(
-            config = config,
-            ownerClassName = methodClassName,
-            nameOverride = nestedClassName.simpleName,
-        ) ?: return@mapNotNull null
-        FlattenedBodyPublicType(nestedModel, typeSpec)
+        (nestedModel as? Model.ContextHolder)?.let { propertyName to nestedModel }
     }
-    val additionalTypes = (bodyModel.additionalProperties as? Model.Object.AdditionalProperties.Schema)
+    val additional = (bodyModel.additionalProperties as? Model.Object.AdditionalProperties.Schema)
         ?.value
         ?.nestedOrNull()
         ?.takeIf { it !is Model.Object || !it.isScalarWrapper }
-        ?.let { nestedModel ->
-            val nestedContext = nestedModel as? Model.ContextHolder ?: return@let null
-            val nestedClassName = nestedContext.context.toClassName(config)
-            val typeSpec = nestedModel.toInlineOperationTypeSpecOrNull(
-                config = config,
-                ownerClassName = methodClassName,
-                nameOverride = nestedClassName.simpleName,
-            ) ?: return@let null
-            listOf(FlattenedBodyPublicType(nestedModel, typeSpec))
-        }.orEmpty()
-    return (regularTypes + additionalTypes).distinctBy { it.typeSpec.name }
+        ?.takeIf { it is Model.ContextHolder }
+        ?.let { null to it }
+    val reserved = reservedOperationTypeNames()
+    val taken = reserved.toMutableSet()
+    return (regular + listOfNotNull(additional))
+        // One context is one declared type, whatever refers to it.
+        .distinctBy { [_, model] -> (model as Model.ContextHolder).context.toClassName(config) }
+        .map { [property, model] ->
+            val wanted = (model as Model.ContextHolder).context.toClassName(config).simpleName
+            val prefixed = if (wanted in reserved) "Body$wanted" else wanted
+            val name =
+                if (prefixed !in taken) prefixed
+                else generateSequence(2) { it + 1 }.map { "$prefixed$it" }.first { it !in taken }
+            taken += name
+            val reason = when {
+                name != prefixed -> HoistedTypeRenameReason.Numbered
+                name != wanted -> HoistedTypeRenameReason.BodyPrefix
+                else -> null
+            }
+            HoistedBodyType(property, model, name, reason)
+        }
 }
+
+/** The types [flattenedBodyTypeNames] of this operation's flattened body, when it has one. */
+internal fun Route.flattenedBodyTypeNamesOrNull(config: RenderConfig): List<HoistedBodyType>? {
+    val bodies = body ?: return null
+    val model = bodies.flattenableModelOrNull() ?: return null
+    return flattenedBodyTypeNames(config, model).takeUnless { bodies.exceedsFlattenedBodyOverloadLimit() }
+}
+
+private fun Route.buildFlattenedBodyPublicTypes(
+    config: RenderConfig,
+    methodClassName: ClassName,
+    bodyModel: Model.Object,
+): List<FlattenedBodyPublicType> =
+    flattenedBodyTypeNames(config, bodyModel).mapNotNull { hoisted ->
+        hoisted.model.toInlineOperationTypeSpecOrNull(
+            config = config,
+            ownerClassName = methodClassName,
+            nameOverride = hoisted.name,
+        )?.let { FlattenedBodyPublicType(hoisted.model, it) }
+    }
 
 @Suppress("LongParameterList")
 private fun flattenedBodyParameterTypeName(
