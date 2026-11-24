@@ -42,3 +42,20 @@ either media type is `NotFound(NotFoundBody("gone"))`.
 Not changed, and open (see the README): the body that is read is the one of `application/json`, or of the first media
 type, whatever the `Content-Type` of the response. Here the two schemas are equal; where they differ, the response of
 the other media type is read as the wrong type.
+
+### c. Two response media types with one name were two methods of one signature (fixed in `ea9ed809`)
+
+```json
+"200": { "content": {
+  "text/plain": { "schema": { "type": "string" } },
+  "application/text-plain": { "schema": { "type": "integer" } } } }
+```
+
+Both were `textPlain()` (`conflicting overloads`); the types were numbered already (`TextPlainResponse`,
+`TextPlain2Response`), the methods were not. The methods of response media types are now named by
+`requestMediaTypeNames`, the rules of the request side: numbered from 2 in the order of the document, a media type
+before a range, and `form` and `multipart` for `application/x-www-form-urlencoded` and `multipart/form-data`
+(they were `xWwwFormUrlencoded` and `multipartFormData` as a response; no golden and no integration client had one).
+The type a method returns is named after the method. Each numbered method is a warning:
+`GET /same-name: the response media types text/plain and application/text-plain would both be the method 'textPlain',
+so application/text-plain is 'textPlain2'.` The request side numbers without a warning; that is left as it is.
