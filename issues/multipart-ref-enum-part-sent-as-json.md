@@ -28,6 +28,8 @@ sends `300` either way, because its JSON text has no quotes.
 
 A required, nullable `$ref` field is appended the same way without a null check and sends the text `null`; that is
 the runtime side of `multipart-field-required-nullable.md` (whose reproducer, a nullable string, does not compile).
+Since `cba2d453` (2026-11-24) such a field that is `null` sends no part; the quotes of a `$ref` string enum part are
+unchanged.
 
 ## Root cause
 

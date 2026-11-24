@@ -330,7 +330,7 @@ are documents that show the cause; a document can show several.
 | [server-variable-enum-names](server-variable-enum-names.md) | A server variable default outside its enum | 1 |
 | [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md) | Fixed in `4503a795`: bodies with one JVM signature are a method per media type; sakari.io compiles | 0 (was 1) |
 | [trace-operation-has-no-ktor-function](trace-operation-has-no-ktor-function.md) | Fixed in `fadda8e8`: sent through `request` with `HttpMethod.Trace`; httpbin.org compiles | 0 (was 1) |
-| [multipart-field-required-nullable](multipart-field-required-nullable.md) | Unchanged | 1 |
+| [multipart-field-required-nullable](multipart-field-required-nullable.md) | Fixed in `cba2d453`: a `null` multipart field is left out, as in a form body; nordigen.com compiles | 0 (was 1) |
 | microsoft.com:graph | A class-file name of 258 bytes; moving operation classes by `operationId` was discussed and parked on 2026-11-22 | 1 |
 
 ### Fails in typed (67)
@@ -414,13 +414,20 @@ Second round of answers on 2026-11-24:
   the document gives. `insight_id:` is `insightId` and `InsightIdPath`.
 - 4: one enum for the operations of a path that differ in the default only; the default is on each `invoke`.
 - 5: the `null` of a nullable scalar component lives in its uses (`value class W(val value: Long)`, `val w: W? = null`).
-- 6: a `null` multipart field is left out, as in a form body; no switch.
 - 7: a server variable default outside its enum is a warning and the variable has no default.
 - 8: the member `""` of a path enum is the step `empty`, with a warning.
 - 9: the whole list default is dropped with a warning.
 - 11: a digit path segment below another step stays back-ticked (``Plain.`2```); union cases joined from their
   properties stay (`ItemsAndOk`); two shared groups of bodies stay as they are (not in the corpus). Open: the names
   of methods for several request and several response media types (`jsonJson`), see the list below.
+
+### Decided and built on 2026-11-24
+
+The numbers are those of the list below.
+
+- 6, [multipart-field-required-nullable](multipart-field-required-nullable.md), `cba2d453`: a `null` multipart field is
+  left out, as in a form body; no switch. nordigen.com compiles. A nullable field sent as JSON no longer sends the
+  part `null`.
 
 ### Decisions that are open
 
@@ -443,7 +450,7 @@ Second round of answers on 2026-11-24:
    two parameter enums named `mode` in one class.
 5. [nullable-scalar-component-default-null](nullable-scalar-component-default-null.md): where the `null` of a nullable
    component lives.
-6. [multipart-field-required-nullable](multipart-field-required-nullable.md): a `null` field is left out or sent empty.
+6. Decided and built, see above ([multipart-field-required-nullable](multipart-field-required-nullable.md)).
 7. [server-variable-enum-names](server-variable-enum-names.md): a default outside the enum.
 8. [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md): a path
    enum with the member `""`.
@@ -559,7 +566,7 @@ Counts are documents affected; see each report for how they were counted.
   [inline-array-body-flattened-as-object](inline-array-body-flattened-as-object.md) (5),
   [form-body-inline-types-missing-next-to-json](form-body-inline-types-missing-next-to-json.md) (4),
   [binary-and-multipart-body-jvm-clash](binary-and-multipart-body-jvm-clash.md) (1),
-  [multipart-field-required-nullable](multipart-field-required-nullable.md) (1),
+  [multipart-field-required-nullable](multipart-field-required-nullable.md) (0, fixed in `cba2d453`),
   [multipart-ref-enum-part-sent-as-json](multipart-ref-enum-part-sent-as-json.md) (not counted, runtime),
   [form-inline-enum-under-expanded-path-enum-not-declared](form-inline-enum-under-expanded-path-enum-not-declared.md)
   (not counted),

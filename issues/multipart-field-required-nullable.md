@@ -1,10 +1,37 @@
 # A required, nullable multipart field is appended without a null check
 
-**Status:** open
+**Status:** fixed in `cba2d453` (2026-11-24): a multipart field that is `null` is left out; nordigen.com compiles
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile
 **Impact:** 1 of 1,547 documents (nordigen.com); no excluded errors (it also has the `Slash` owner-class error)
 **Source spec valid:** yes — `required` plus `nullable: true` is legal (OAS 3.0.3 §4.7.24)
+
+## Decided and built on 2026-11-24
+
+Decided by the owner: a `null` multipart field is left out, the same as the form-urlencoded writer does; there is no
+configuration switch. The KDoc of the generated function does not say it, because the function of a form body does not
+say it either.
+
+Built in `cba2d453`: `addMultipartValueBodyCode` (`ImplRenderer.kt`) guards a field with
+`formData.type.isNullable || !formData.isRequired`, the condition of the form writer. `invoke(redirect: String?)` keeps
+its required, nullable argument without a default.
+
+The fix reaches further than the compile error: a nullable field that is sent as JSON (an object, a `$ref` enum)
+compiled before and sent the part `null` (`Json.encodeToString(null)`). It sends no part now. The golden
+`client/nullable-enum-member-oas30` changed for that (`code`, `requiredDeclared`), and
+`EnumNullMemberOas30RuntimeTest.aMultipartPartIsTheJsonOfARefAndTheWireValueOfAnInlineEnum`, which asserted the two
+`null` parts, asserts no part.
+
+Proof:
+
+- `MultipartNullableFieldSpec`, golden `client/multipart-nullable-field`: a required nullable string, integer and
+  object, an optional string, and the same fields as a form body. Before the fix the golden did not compile
+  (`Payments.kt:31:30: actual type is 'String?', but 'String' was expected`, and `'Long?'` for `Number` on the next
+  line).
+- `MultipartNullableFieldRuntimeTest` (MockEngine): `null` sends no part, a value sends one, and the form body leaves
+  the same fields out.
+- nordigen.com [e7bb45654e2703c425cc] compiles (single run with the rebuilt jars, no census).
+- Integration clients: unchanged.
 
 ## Status on 2026-11-22
 
