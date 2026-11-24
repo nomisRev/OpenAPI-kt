@@ -1,12 +1,47 @@
 # The default of an array parameter with inline enum items names the enum under the wrong class
 
-**Status:** open
+**Status:** fixed in `c33fd966` (2026-11-24): the default names the enum where its class is declared; anchore.io, art19.com, shutterstock.com and twitter.com:current compile. Open: a scalar `default` on an array is still a list of one entry without a warning ("Second finding")
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile
 **Impact:** 2 of 1,547 documents (art19.com, anchore.io); neither has excluded errors. A third since `e1cbf0e7`:
 twitter.com:current, whose first path segment `/2` is the class `` `2` `` while the default names its enum under
 `_2` (`_2.DmConversations.With.ParticipantIdPath.DmEvents.EventTypes.MessageCreate`, 9 errors)
 **Source spec valid:** yes — `default` on an array schema whose `items` is an inline enum (OAS 3.0.3 §4.7.24)
+
+## Built on 2026-11-24 (`c33fd966`)
+
+Needed no decision.
+
+- `toListLiteral` (`CollectionRenderer.kt`) takes a mapping of the class of an enum, and `Model.defaultLiteral`
+  (`ObjectRenderer.kt`) gives it the mapping the default of a scalar enum already used (`originalClassName` to
+  `renderedClassName`, then the external type names). `Route.Input.toParameterSpec` (`ClientRendererOperations.kt`)
+  passes the context of the inline type and `inlineParameterClassName`, the class the type of the parameter is
+  remapped to (`inlineParameterTypeName`): the class of the operation, or of the path when the operations share the
+  parameter.
+- The default of a list property goes through the same mapping now (a class with a `nameOverride`, an external type
+  name). No golden and no integration client changed for it; it was not reproduced as a failure before the change.
+
+Proof:
+
+- `InlineEnumListDefaultSpec`, golden `client/inline-enum-list-default`: one operation (`listOf(Sort.CreatedAt)` in
+  `Inclusions.Get`), a path of two segments, a parameter two operations share (`Shared.Sort`), a path whose first
+  segment is a digit with a default of two entries, and a required parameter. Before the fix:
+  `listOf(Inclusions.Sort.CreatedAt)`, `listOf(Imagetags.ImageStatus.Active)`, `listOf(Events.EventTypes.…)`,
+  `listOf(Required.License.Commercial)`, none of which compiles; the shared one was right.
+- `InlineEnumListDefaultRuntimeTest` (MockEngine): the default is sent (`sort=created_at`, two entries in their
+  order), by each operation that shares it, and the caller replaces it or leaves it out with `null`.
+- No typed test: the model is right, the renderer named the class.
+- Each document, single run with the rebuilt jars (no census): anchore.io [f390adab417855459aae],
+  art19.com [81a0d9abd056f6140cf9], shutterstock.com [78f9beaa8179a6b4b749] and
+  twitter.com:current [4c9053fecb61e923cb65] all pass every phase and compile, with no error of another cause left.
+  shutterstock.com's other two errors and twitter's `_2` were fixed by earlier commits.
+- Integration clients: unchanged.
+
+Not done: the "Second finding". art19.com's scalar `"default": "created_at"` on an array compiles now and is sent as
+`sort=created_at` when the caller passes nothing, without a warning; whether a scalar is read as a list of one entry
+or ignored is not decided. Its `"default": "last_name,first_name"` (`GET /people`) is no member and is ignored with a
+warning since `e8e463bf` (`issues/enum-default-not-in-enum.md`). The design point under "Correct final API" (a Kotlin
+default makes the client always send the value) is open as before.
 
 ## Status on 2026-11-22
 

@@ -318,7 +318,7 @@ are documents that show the cause; a document can show several.
 | [property-name-equals-nested-class-name](property-name-equals-nested-class-name.md) | A property named `"0"` or `@context` and its inline type got one name. Fixed in `b28a93b2`: `Context`, `OpeningHours0`; all seven compile except mist.com, which fails on another cause | 0 (was 6, then 7 with box.com) |
 | [property-kotlin-name-collisions](property-kotlin-name-collisions.md) | `@id` and `id`, `caller-name` and `caller_name` became one property. Fixed in `73efacb2`: names allocated per class (`atId`, `caller_name`, `xAxis2`) with a warning; trello.com, nexmo.com:number-insight and meshery.local compile | 0 (was 5) |
 | [form-body-inline-types-missing-next-to-json](form-body-inline-types-missing-next-to-json.md) | Inline types of a form body next to a JSON body were not declared. Fixed in `5787705c`: equal types declared once, different ones named after their media type | 0 (was 5) |
-| [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | A list default names its inline enum without the method class | 4 |
+| [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) | Fixed in `c33fd966`: a list default names its inline enum in the class that declares it; anchore.io, art19.com, shutterstock.com and twitter.com:current compile | 0 (was 4) |
 | [enum-default-not-in-enum](enum-default-not-in-enum.md) | A default that is not a member became an invented entry name. Fixed in `a9f9fe6b`; contract-p.fit, ticketmaster.com:discovery and nexmo.com:reports compile. A list default with an entry that is no member is ignored whole with a warning since `e8e463bf` | 0 (was 3) |
 | [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md) | Parameter names `""`, `...` (valid, must be sent) and a path parameter with `:` | 3 |
 | [flattened-body-hoisted-type-name-collision](flattened-body-hoisted-type-name-collision.md) (new) | The inline type of a flattened body property is moved into the operation class under a name already used there (`Response`, a parameter's type, `Body`) | 2 |
@@ -375,8 +375,10 @@ preferences, in the memory of the assistant.
 
 ### Work that needs no decision
 
-- [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md): a list default names its enum in the
-  wrong class (anchore.io, art19.com, shutterstock.com, twitter.com:current).
+- Built on 2026-11-24 in `c33fd966`: [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md), a list
+  default names its enum in the class that declares it; anchore.io, art19.com, shutterstock.com and
+  twitter.com:current compile. Its second finding (a scalar `default` on an array is a list of one entry, without a
+  warning) is open and needs a decision.
 - Seen on 2026-11-23 and not reduced or proved; each needs a failing test first:
   - a response `*/*` next to `application/json` returns the JSON model, not bytes (`modelForContentType` matches
     `*/*` against the first entry);
@@ -561,7 +563,7 @@ Counts are documents affected; see each report for how they were counted.
   [shared-response-case-wrong-owner](shared-response-case-wrong-owner.md) (3),
   [server-empty-description-empty-case-name](server-empty-description-empty-case-name.md) (2),
   [server-variable-enum-names](server-variable-enum-names.md) (0, fixed in `bf24fce5` and `a774df39`),
-  [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) (2),
+  [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md) (0, fixed in `c33fd966`),
   [inline-union-jsonobject-import](inline-union-jsonobject-import.md) (1).
 - Bodies:
   [inline-array-body-flattened-as-object](inline-array-body-flattened-as-object.md) (5),
