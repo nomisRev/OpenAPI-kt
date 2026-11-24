@@ -505,10 +505,9 @@ A method that is renamed because a document adds a media type is accepted: it is
     properties (`ItemsAndOk`). `jsonJson` is gone: decided in the third round and built in `2b9ab244`
     ([response-media-type-methods](response-media-type-methods.md)).
 12. A document whose every operation is refused builds green with no files: an error, or as it is.
-13. [response-media-type-methods](response-media-type-methods.md), found while building the third round: a status
-    that is no success status with several media types of different types is one case that reads the JSON body in an
-    operation that is not split, and a case per media type read by `Content-Type` (`JsonNotFound`,
-    `ScimJsonNotFound`) in one that is; rule 1 moved operations to the first. Which one, for every operation. Also
+13. [response-media-type-methods](response-media-type-methods.md): the status that is no success status with several
+    media types of different types is decided and fixed on 2026-11-25 in `5107fcbc` (a case per type, read by
+    `Content-Type`, in every operation; one case where the types are equal; ranges and `default` too). Still open
     there: whether `Accept` lists media types only an error declares, a status one media type does not declare, the
     names `Response` / `JsonXmlResponse` of shared response types, `toString2` for a name that hides a member of
     `Any`, and the methods that send no optional body (`json()`, `pdf()`).

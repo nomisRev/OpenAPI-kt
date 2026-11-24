@@ -1,6 +1,7 @@
 # The methods of an operation with several response media types
 
 **Status:** built in `2b9ab244`, after four findings in the same code (`b01fc5f3`, `60659bdb`, `ea9ed809`, `6a809da2`).
+The regression of `2b9ab244` in the statuses that are no success status is fixed in `5107fcbc` (see "2026-11-25").
 The places marked "chosen" below were not decided by the owner and wait for confirmation.
 
 Decided by the owner on 2026-11-24 (`issues/README.md`, "Third round"). This report first describes the design, then
@@ -140,13 +141,8 @@ one name, with a warning (findings c and d below).
 
 ## Open
 
-- A status that is no success status, or `default`, with several media types of *different* types: in an operation
-  that is not split it is one case that reads the body of `application/json` (or of the first media type) whatever
-  the `Content-Type` of the response. The operations that are split read it by its `Content-Type` into a case per
-  media type (`JsonNotFound`, `ScimJsonNotFound`). Rule 1 moved operations from the second kind to the first: the
-  golden `client/response-separate-methods` lost `ScimJsonNotFound`, and a `404` that arrives as
-  `application/scim+json` there now fails to decode as the `Int` of the JSON schema. Which of the two every
-  operation should do is not decided.
+- Decided and fixed in `5107fcbc`, see "2026-11-25": a status that is no success status with several media types of
+  different types.
 - Whether `Accept` should also list the media types that only an error status declares.
 - A response body that is the target of a JSON Pointer `$ref` is named by its media type in the typed layer, so two
   equal inline schemas of which one is such a target count as different types and still split.
@@ -226,3 +222,41 @@ The name is chosen without asking, by the rule for a name that is taken (a numbe
 `equals` is left: a method of a response media type never takes one argument of type `Any?`. Seen and not changed:
 the method of a *request* media type of such a name, `toString(body: Pet? = null)`, compiles as an overload, and a
 call without arguments is then the member of `Any`.
+
+## 2026-11-25: a status with media types of different types is read by `Content-Type` (fixed in `5107fcbc`)
+
+Decision of the owner: an operation that is not split dispatches a status with several media types by the
+`Content-Type` of the response to the case of that media type, exactly as a split operation does; where the media
+types of the status give the same Kotlin type it is one case. Nothing the document declares may become undecodable.
+
+What was built, for every operation alike (`mediaTypeCases` in `ContentTypeStrategy.kt`):
+
+- The media types of a status that is no success status are grouped by Kotlin type, with the key that decides the
+  split of the operation. One group is one case (`NotFound`), also in a split operation, which had a case per media
+  type for equal types before. Several groups are a case each, named after the first media type of the group
+  (`JsonNotFound`, `ScimJsonNotFound`); in an operation that is not split they are cases of its `Response`.
+- The response is read into the case whose media types its `Content-Type` matches, a media type before a range, a
+  string as a JSON string under a JSON media type and as the text otherwise. A `Content-Type` the status does not
+  declare, or none, is read as the case of `application/json`, or else the first (as the split operations did).
+- Chosen, by the same rule: a range of statuses (`JsonStatus4XX`, `TextPlainStatus4XX`) and `default` (`JsonDefault`,
+  `TextPlainDefault`). `default` read one body in every operation before, also in a split one.
+- Chosen: an operation whose only response is such a status returns a sealed `Response` of its cases; it returned
+  the JSON body.
+- A consequence: the body of such a media type that a JSON Pointer leads to has a class now, so a reference to it is
+  that class (`Problems.Get.Response.XmlNotFound.NotFoundXmlBody` in the golden `client/json-pointer-unshared-response`)
+  and no longer a copy in each place.
+
+Tests: `ResponseSeparateMethodsStatusRuntimeTest` (failed at `5107fcbc^` on the `application/scim+json` response of
+the golden `client/response-separate-methods`, which has `JsonNotFound` and `ScimJsonNotFound` again);
+`ResponseStatusMediaTypeCasesSpec` (golden `client/response-status-media-type-cases`, 7 paths) and
+`ResponseStatusMediaTypeCasesRuntimeTest`, which reads a response of every declared `Content-Type` of a status, a
+range and `default`, in a split operation too; `ContentTypeStrategyTest`; `JsonPointerUnsharedResponseSpec` and its
+runtime test for the consequence above.
+
+Integration clients: in GitHub 56 operations whose `400` declares `BasicError` as JSON and `ScimError` as
+`application/scim+json` have `JsonBadRequest` and `ScimJsonBadRequest` in place of `BadRequest`, and 3 have
+`JsonUnprocessableEntity` and `ScimJsonUnprocessableEntity`. OpenAI and YouTrack did not change. No other real
+document was run.
+
+Not changed: the names of the cases are not reserved against the other types of the class of a split operation, as
+before.
