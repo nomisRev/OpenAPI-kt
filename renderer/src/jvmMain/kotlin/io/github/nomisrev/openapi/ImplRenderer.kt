@@ -298,9 +298,9 @@ private fun PathSegment.OverloadedParameter.enumClassNames(
 }
 
 /**
- * The request and the handling of its response. An operation that returns the response itself ([Model.RawResponse])
- * has no converter to ask for its media type, so it sends the `Accept` of the media type it declares, as the
- * operations with a method per media type ([contentType]) do.
+ * The request and the handling of its response. The request sends the `Accept` of the media types its method reads
+ * ([acceptedContentTypes]): those of the method of the response media type [contentType], or every success media
+ * type of an operation that is not split and has several.
  */
 internal fun Route.buildOperationBody(
     config: RenderConfig,
@@ -312,7 +312,7 @@ internal fun Route.buildOperationBody(
     bodyExpr: CodeBlock? = null,
     contentType: ContentType? = null,
 ): CodeBlock {
-    val accept = contentType ?: returns.rawResponseContentTypeOrNull()
+    val accept = returns.acceptedContentTypes(contentType)
     return if (returns.needsSealedInterface()) {
         if (contentType != null && returns.contentTypeStrategy() is ContentTypeStrategy.SeparateMethods) {
             buildMultiContentTypeSealedOperationBody(
@@ -320,6 +320,7 @@ internal fun Route.buildOperationBody(
                 method = method,
                 methodClassName = methodClassName,
                 contentType = contentType,
+                accept = accept,
                 includeBody = includeBody,
                 selectedBody = selectedBody,
                 bodyExpr = bodyExpr,
@@ -344,6 +345,7 @@ internal fun Route.buildOperationBody(
             includeBody,
             selectedBody,
             bodyExpr,
+            contentType,
             accept,
             arguments,
         )
@@ -371,7 +373,7 @@ private fun Route.operationRequestInvocationContext(
     method: HttpMethod,
     includeBody: Boolean,
     selectedBody: Route.Body?,
-    contentType: ContentType?,
+    accept: List<ContentType>,
     arguments: OperationArguments,
 ): OperationRequestInvocationContext =
     OperationRequestInvocationContext(
@@ -379,7 +381,7 @@ private fun Route.operationRequestInvocationContext(
         httpMethodName = method.requestFunctionName(),
         methodOverride = method.requestMethodOverride(),
         pathLiteral = pathLiteral(config),
-        needsRequestConfig = hasRequestConfig(includeBody) || contentType != null ||
+        needsRequestConfig = hasRequestConfig(includeBody) || accept.isNotEmpty() ||
             method.requestMethodOverride() != null,
         bodyMayBeNull = includeBody && when (selectedBody) {
             is Route.Body.OverloadedBody -> false
@@ -401,7 +403,7 @@ private fun CodeBlock.Builder.addRequestInvocation(
     includeBody: Boolean,
     selectedBody: Route.Body?,
     bodyExpr: CodeBlock?,
-    acceptContentType: ContentType?,
+    accept: List<ContentType>,
     arguments: OperationArguments,
 ) {
     if (!request.needsRequestConfig) {
@@ -433,7 +435,7 @@ private fun CodeBlock.Builder.addRequestInvocation(
         selectedBody = selectedBody,
         bodyMayBeNull = request.bodyMayBeNull,
         bodyExpr = bodyExpr,
-        acceptContentType = acceptContentType,
+        accept = accept,
         arguments = arguments,
     )
 
@@ -447,11 +449,11 @@ private fun Route.buildSealedOperationBody(
     includeBody: Boolean,
     selectedBody: Route.Body?,
     bodyExpr: CodeBlock?,
-    contentType: ContentType?,
+    accept: List<ContentType>,
     arguments: OperationArguments,
 ): CodeBlock {
     val code = CodeBlock.builder()
-    val request = operationRequestInvocationContext(config, method, includeBody, selectedBody, contentType, arguments)
+    val request = operationRequestInvocationContext(config, method, includeBody, selectedBody, accept, arguments)
 
     code.addRequestInvocation(
         route = this,
@@ -461,7 +463,7 @@ private fun Route.buildSealedOperationBody(
         includeBody = includeBody,
         selectedBody = selectedBody,
         bodyExpr = bodyExpr,
-        acceptContentType = contentType,
+        accept = accept,
         arguments = arguments,
     )
 
@@ -479,13 +481,14 @@ private fun Route.buildMultiContentTypeSealedOperationBody(
     method: HttpMethod,
     methodClassName: ClassName,
     contentType: ContentType,
+    accept: List<ContentType>,
     includeBody: Boolean,
     selectedBody: Route.Body?,
     bodyExpr: CodeBlock?,
     arguments: OperationArguments,
 ): CodeBlock {
     val code = CodeBlock.builder()
-    val request = operationRequestInvocationContext(config, method, includeBody, selectedBody, contentType, arguments)
+    val request = operationRequestInvocationContext(config, method, includeBody, selectedBody, accept, arguments)
 
     code.addRequestInvocation(
         route = this,
@@ -495,7 +498,7 @@ private fun Route.buildMultiContentTypeSealedOperationBody(
         includeBody = includeBody,
         selectedBody = selectedBody,
         bodyExpr = bodyExpr,
-        acceptContentType = contentType,
+        accept = accept,
         arguments = arguments,
     )
 
@@ -520,13 +523,14 @@ private fun Route.buildDirectOperationBody(
     selectedBody: Route.Body?,
     bodyExpr: CodeBlock?,
     contentType: ContentType?,
+    accept: List<ContentType>,
     arguments: OperationArguments,
 ): CodeBlock {
     val code = CodeBlock.builder()
     val model = returns.singlePreferredModelOrNull()
     val returnsBody = model != null && model !is Model.Primitive.Unit
     val declaredStatus = returns.responses.keys.singleOrNull()
-    val request = operationRequestInvocationContext(config, method, includeBody, selectedBody, contentType, arguments)
+    val request = operationRequestInvocationContext(config, method, includeBody, selectedBody, accept, arguments)
 
     code.addRequestInvocation(
         route = this,
@@ -540,7 +544,7 @@ private fun Route.buildDirectOperationBody(
         includeBody = includeBody,
         selectedBody = selectedBody,
         bodyExpr = bodyExpr,
-        acceptContentType = contentType,
+        accept = accept,
         arguments = arguments,
     )
 
@@ -559,6 +563,8 @@ private fun Route.buildDirectOperationBody(
             responseBody(
                 model = returns.singlePreferredModelOrNull(contentType),
                 contentType = contentType ?: returns.singlePreferredContentTypeOrNull(),
+                declared = (returns.responses.values.firstOrNull() ?: returns.responseRanges.values.firstOrNull() ?: returns.default)
+                    ?.stringMediaTypes(accept.takeIf { contentType != null }),
             ),
         )
     }
@@ -581,6 +587,7 @@ private fun Route.addSealedResponseStatusCases(code: CodeBlock.Builder, methodCl
                 returnTypeEntry.preferredContentType(),
                 // As the case is declared ([buildSealedResponseCaseTypeSpec]): with several media types it holds the body.
                 caseIsBody = model?.isInlineResponseCase() == true && returnTypeEntry.types.size == 1,
+                declared = returnTypeEntry.stringMediaTypes(),
             ),
         )
     }
@@ -600,6 +607,7 @@ private fun Route.addSealedResponseRangeCases(code: CodeBlock.Builder, methodCla
                 status,
                 returnType.preferredModel(),
                 returnType.preferredContentType(),
+                declared = returnType.stringMediaTypes(),
             ),
         )
     }
@@ -614,7 +622,7 @@ private fun Route.addSealedResponseDefaultCase(code: CodeBlock.Builder, methodCl
             code.addStatement(
                 "else -> %T(response.status, %L)",
                 defaultClassName,
-                responseBody(defaultModel, returns.default!!.preferredContentType()),
+                responseBody(defaultModel, returns.default!!.preferredContentType(), returns.default!!.stringMediaTypes()),
             )
         } else {
             code.addStatement("else -> %T(response.status)", defaultClassName)
@@ -664,7 +672,7 @@ private fun Route.addMultiContentTypeSealedResponseStatusCases(
                     "%L -> %T(%L)",
                     statusCode.value,
                     caseClassName,
-                    responseBody(model, contentType),
+                    responseBody(model, contentType, returnTypeEntry.stringMediaTypes(returns.acceptedContentTypes(contentType))),
                 )
             }
             continue
@@ -721,6 +729,7 @@ private fun Route.addMultiContentTypeSealedResponseRangeCases(
                         status,
                         returnType.modelForContentType(contentType),
                         contentType,
+                        declared = returnType.stringMediaTypes(returns.acceptedContentTypes(contentType)),
                     ),
                 )
             }
@@ -872,13 +881,14 @@ private fun buildResponseCaseExpression(
     model: Model?,
     contentType: ContentType?,
     caseIsBody: Boolean = model?.isInlineResponseCase() == true,
+    declared: Collection<ContentType>? = null,
 ): CodeBlock =
     when {
         model == null || model is Model.Primitive.Unit -> CodeBlock.of("%T", caseClassName)
         caseIsBody ->
             CodeBlock.of("response.%M<%T>()", BodyMember, caseClassName)
 
-        else -> CodeBlock.of("%T(%L)", caseClassName, responseBody(model, contentType))
+        else -> CodeBlock.of("%T(%L)", caseClassName, responseBody(model, contentType, declared))
     }
 
 @Suppress("LongParameterList")
@@ -888,6 +898,7 @@ private fun buildRangeResponseCaseExpression(
     status: ResponseStatus.Range,
     model: Model?,
     contentType: ContentType?,
+    declared: Collection<ContentType>? = null,
 ): CodeBlock {
     if (model == null || model is Model.Primitive.Unit) {
         return CodeBlock.of("%T(response.status)", caseClassName)
@@ -896,7 +907,7 @@ private fun buildRangeResponseCaseExpression(
     val body = if (model.isRouteInlineModel() && model !is Model.Collection) {
         CodeBlock.of("response.%M<%T>()", BodyMember, caseClassName.nestedClass(RangeBodyTypeName))
     } else {
-        responseBody(model, contentType)
+        responseBody(model, contentType, declared)
     }
     val range = requireNotNull(status.matchingRange)
     val noContentChecks = listOf(204, 304).filter(range::contains)
@@ -927,18 +938,14 @@ private fun Route.addRequestConfigCode(
     selectedBody: Route.Body? = body?.defaultOrNull(),
     bodyMayBeNull: Boolean = includeBody && body?.required != true,
     bodyExpr: CodeBlock? = null,
-    acceptContentType: ContentType? = null,
+    accept: List<ContentType> = emptyList(),
     arguments: OperationArguments,
 ) {
     val nonPathParams = parameters.filter { it.input != Parameter.Input.Path }
 
-    if (acceptContentType != null) {
-        code.addStatement(
-            "%M(%T.Accept, %L)",
-            HeaderMember,
-            HttpHeadersType,
-            acceptContentType.toContentTypeCodeBlock()
-        )
+    // A value of the header for each media type, in the order of the document.
+    for (contentType in accept) {
+        code.addStatement("%M(%T.Accept, %L)", HeaderMember, HttpHeadersType, contentType.toContentTypeCodeBlock())
     }
 
     for (param in nonPathParams.filter { it.input == Parameter.Input.Query }) {
@@ -1307,16 +1314,20 @@ private fun bodyCall(model: Model?, contentType: ContentType?): CodeBlock {
 }
 
 /**
- * Decodes a response of [model] declared as [contentType]. A string declared under a media type range that admits
- * JSON (any media type, any `application` subtype) is a JSON string when the server sends a JSON `Content-Type` and
- * raw text otherwise, so the generated code decides on the `Content-Type` of the response, with the same JSON check as
- * [isJsonLike]. Other models go through `ContentNegotiation`, which already decides on that `Content-Type`.
+ * Decodes a response of [model] declared as [contentType]. A string that may arrive as JSON and as something else is
+ * a JSON string when the server sends a JSON `Content-Type` and raw text otherwise, so the generated code decides on
+ * the `Content-Type` of the response, with the same JSON check as [isJsonLike]: a string declared under a media type
+ * range that admits JSON (any media type, any `application` subtype), or under several media types that the method
+ * reads as one ([declared], see [stringMediaTypes]), JSON among them. Other models go through `ContentNegotiation`,
+ * which already decides on that `Content-Type`.
  */
-private fun responseBody(model: Model?, contentType: ContentType?): CodeBlock {
+private fun responseBody(model: Model?, contentType: ContentType?, declared: Collection<ContentType>? = null): CodeBlock {
     // The response itself, as the call produced it: the body is not read, so the caller chooses how to.
     if (model is Model.RawResponse) return CodeBlock.of("response")
-    val isRangeAdmittingJson = contentType != null && contentType.isWildcard() && contentType.admitsJson()
-    if (model !is Model.Primitive.String || !isRangeAdmittingJson) {
+    val mediaTypes = declared?.takeIf { it.isNotEmpty() } ?: listOfNotNull(contentType)
+    val mayBeJson = mediaTypes.any { it.isJsonLike() || (it.isWildcard() && it.admitsJson()) }
+    val mayBeOther = mediaTypes.any { !it.isJsonLike() }
+    if (model !is Model.Primitive.String || !mayBeJson || !mayBeOther) {
         return CodeBlock.of("response.%L", bodyCall(model, contentType))
     }
     return CodeBlock.of(
@@ -1328,6 +1339,17 @@ private fun responseBody(model: Model?, contentType: ContentType?): CodeBlock {
         bodyCall(model, ContentType.Text.Plain),
     )
 }
+
+/**
+ * The media types under which this response declares a string, which one method reads: all of them, or those among
+ * [accepted] for the method of some response media types. A status of an operation is one case whatever its media
+ * type, so a string is read by the `Content-Type` it arrives with ([responseBody]).
+ */
+private fun Route.ReturnType.stringMediaTypes(accepted: List<ContentType>? = null): List<ContentType> =
+    types.filter { [mediaType, model] ->
+        model is Model.Primitive.String &&
+            (accepted == null || accepted.any { it.withoutParameters().match(mediaType.withoutParameters()) && mediaType.withoutParameters().match(it.withoutParameters()) })
+    }.keys.toList()
 
 private fun Model.isJsonLikeMultipartModel(): Boolean = when (this) {
     is Model.ByteArray,

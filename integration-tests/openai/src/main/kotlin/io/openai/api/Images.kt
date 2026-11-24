@@ -43,7 +43,7 @@ public class Images internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend fun jsonMultipart(
+      public suspend fun multipart(
         image: CreateImageEditRequest.Image,
         prompt: String,
         mask: ByteArray? = null,
@@ -110,7 +110,7 @@ public class Images internal constructor(
         return response.body()
       }
 
-      public suspend fun jsonJson(body: EditImageBodyJsonParam): ImagesResponse {
+      public suspend fun json(body: EditImageBodyJsonParam): ImagesResponse {
         val response = __client.post("images/edits") {
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
@@ -120,7 +120,7 @@ public class Images internal constructor(
         return response.body()
       }
 
-      public suspend fun textEventStreamMultipart(
+      public suspend fun multipartAcceptingTextEventStream(
         image: CreateImageEditRequest.Image,
         prompt: String,
         mask: ByteArray? = null,
@@ -187,7 +187,7 @@ public class Images internal constructor(
         return response.body()
       }
 
-      public suspend fun textEventStreamJson(body: EditImageBodyJsonParam): ImageEditStreamEvent {
+      public suspend fun jsonAcceptingTextEventStream(body: EditImageBodyJsonParam): ImageEditStreamEvent {
         val response = __client.post("images/edits") {
           `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
           contentType(ContentType.Application.Json)

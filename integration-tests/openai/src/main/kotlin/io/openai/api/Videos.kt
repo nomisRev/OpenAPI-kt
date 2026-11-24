@@ -165,16 +165,6 @@ public class Videos internal constructor(
         public suspend fun videoMp4(variant: VideoContentVariant? = null): ByteArray {
           val response = __client.get("videos/${this._videoId.encodeURLParameter()}/content") {
             `header`(HttpHeaders.Accept, ContentType("video", "mp4"))
-            if (variant != null) {
-              this.url.encodedParameters.append("variant", variant.value.encodeURLParameter())
-            }
-          }
-          if (response.status.value != 200) throw ResponseException(response, "")
-          return response.body()
-        }
-
-        public suspend fun imageWebp(variant: VideoContentVariant? = null): ByteArray {
-          val response = __client.get("videos/${this._videoId.encodeURLParameter()}/content") {
             `header`(HttpHeaders.Accept, ContentType("image", "webp"))
             if (variant != null) {
               this.url.encodedParameters.append("variant", variant.value.encodeURLParameter())

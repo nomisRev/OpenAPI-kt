@@ -253,7 +253,7 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
         )
     }
     when {
-        bodyVariants.size > 1 -> addMediaTypeMethods(context, contentType, functionName, operator)
+        bodyVariants.size > 1 -> addMediaTypeMethods(context, contentType)
 
         context.flattenedBody != null -> context.flattenedBody.overloads.forEach { overload ->
             addFunction(
@@ -312,19 +312,24 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
 /**
  * The functions that send the request bodies of an operation with more than one request media type: a method named
  * after its media type for each ([mediaTypeMethods]), whatever the arguments it takes, so that no two bodies are
- * overloads of one function. With one media type the operation is [functionName], `invoke` or the method of a
- * response media type; here that name is only the start of the names after a response media type
+ * overloads of one function. With one media type the operation is `invoke` or the method of a response media type.
+ * Here the method of a response media type ([contentType]) is named after the request media type too: that name
+ * alone for the response media type the request media type is paired with, and `jsonAcceptingPdf` for any other
  * ([requestBodyMethodName]). A `oneOf` body is an overload of the method of its media type for each of its cases, as
  * it is an overload of `invoke` for each when it is the only body.
  */
 private fun TypeSpec.Builder.addMediaTypeMethods(
     context: OperationTypeSpecContext,
     contentType: ContentType?,
-    functionName: String,
-    operator: Boolean,
 ) {
+    val strategy = context.route.returns.contentTypeStrategy() as? ContentTypeStrategy.SeparateMethods
+    val accepting = contentType?.let { strategy?.method(it) }
     for ([variant, mediaTypeMethod] in context.route.body?.mediaTypeMethods().orEmpty()) {
-        val name = requestBodyMethodName(functionName, operator, mediaTypeMethod)
+        val name = requestBodyMethodName(
+            mediaTypeMethod = mediaTypeMethod,
+            accepting = accepting?.name,
+            paired = accepting != null && strategy?.pairedWith(variant.contentType) == accepting,
+        )
         when (val body = variant.body) {
             is Route.Body.OverloadedBody ->
                 body.distinctCaseSignatures(context.config, context.inlineModelScope).forEach { caseSignature ->
@@ -372,7 +377,8 @@ private fun TypeSpec.Builder.addMediaTypeMethods(
  *
  * With several request media types the functions that send a body are methods named after their media type
  * ([addMediaTypeMethods]), so none of them is the operation's own function: an optional body then always has that
- * function, `invoke()`, which sends no body, also next to a method that leaves its body out when `null`.
+ * function, `invoke()`, which sends no body, also next to a method that leaves its body out when `null`. Where the
+ * operation has a method per response media type that function is each of those methods, `json()`, `pdf()`.
  */
 private fun OperationTypeSpecContext.needsNoBodyOverload(bodyVariants: List<Route.Bodies.Variant>): Boolean {
     val body = route.body ?: return false

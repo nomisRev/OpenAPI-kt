@@ -52,7 +52,7 @@ class DirectResponseStatusRuntimeTest {
             CreatedWidgets.Post.Response(id = "w1", name = "Widget"),
             CreatedWidgets(httpClient(HttpStatusCode.Created, """{"id":"w1","name":"Widget"}""")).post("Widget"),
         )
-        assertEquals("note", JsonStringNotes(httpClient(HttpStatusCode.OK, "\"note\"")).get.json())
+        assertEquals("note", JsonStringNotes(httpClient(HttpStatusCode.OK, "\"note\"")).get())
         UnitPets(httpClient(HttpStatusCode.NoContent, "")).petId("1").delete()
     }
 
@@ -79,7 +79,7 @@ class DirectResponseStatusRuntimeTest {
         assertFailsWith<ResponseException> { inline.get.json() }
 
         val jsonString = JsonStringNotes(httpClient(HttpStatusCode.InternalServerError, "\"boom\""))
-        assertFailsWith<ResponseException> { jsonString.get.json() }
+        assertFailsWith<ResponseException> { jsonString.get() }
     }
 
     @Test

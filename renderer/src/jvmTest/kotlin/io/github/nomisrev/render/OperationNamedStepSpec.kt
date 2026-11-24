@@ -72,7 +72,7 @@ val operationNamedStepSpec by testSuite {
               "get": {
                 "responses": { "200": { "description": "OK", "content": {
                   "application/json": { "schema": { "type": "string" } },
-                  "text/plain": { "schema": { "type": "string" } }
+                  "text/plain": { "schema": { "type": "string", "format": "binary" } }
                 } } }
               }
             },

@@ -22,30 +22,9 @@ public class RangedResponse internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun imageJson(body: Pet): ByteArray {
+    public suspend fun json(body: Pet): ByteArray {
       val response = __client.post("ranged-response") {
         `header`(HttpHeaders.Accept, ContentType("image", "*"))
-        contentType(ContentType.Application.Json)
-        setBody(body)
-      }
-      if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body()
-    }
-
-    public suspend fun imageForm(name: String): ByteArray {
-      val response = __client.post("ranged-response") {
-        `header`(HttpHeaders.Accept, ContentType("image", "*"))
-        contentType(ContentType.Application.FormUrlEncoded)
-        setBody(Parameters.build {
-          append("name", name)
-        }.formUrlEncode())
-      }
-      if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body()
-    }
-
-    public suspend fun anyJson(body: Pet): ByteArray {
-      val response = __client.post("ranged-response") {
         `header`(HttpHeaders.Accept, ContentType("*", "*"))
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -54,8 +33,9 @@ public class RangedResponse internal constructor(
       return response.body()
     }
 
-    public suspend fun anyForm(name: String): ByteArray {
+    public suspend fun form(name: String): ByteArray {
       val response = __client.post("ranged-response") {
+        `header`(HttpHeaders.Accept, ContentType("image", "*"))
         `header`(HttpHeaders.Accept, ContentType("*", "*"))
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

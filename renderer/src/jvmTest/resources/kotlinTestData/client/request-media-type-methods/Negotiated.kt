@@ -23,41 +23,9 @@ public class Negotiated internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun jsonXml(body: Pet): Pet {
+    public suspend fun xml(body: Pet): Pet {
       val response = __client.post("negotiated") {
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
-        contentType(ContentType.Application.Xml)
-        setBody(body)
-      }
-      if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body()
-    }
-
-    public suspend fun jsonForm(name: String): Pet {
-      val response = __client.post("negotiated") {
-        `header`(HttpHeaders.Accept, ContentType.Application.Json)
-        contentType(ContentType.Application.FormUrlEncoded)
-        setBody(Parameters.build {
-          append("name", name)
-        }.formUrlEncode())
-      }
-      if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body()
-    }
-
-    public suspend fun jsonMultipart(name: String): Pet {
-      val response = __client.post("negotiated") {
-        `header`(HttpHeaders.Accept, ContentType.Application.Json)
-        setBody(MultiPartFormDataContent(formData {
-          append("name", name)
-        }))
-      }
-      if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body()
-    }
-
-    public suspend fun xmlXml(body: Pet): Pet {
-      val response = __client.post("negotiated") {
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
         contentType(ContentType.Application.Xml)
         setBody(body)
@@ -66,8 +34,9 @@ public class Negotiated internal constructor(
       return response.body()
     }
 
-    public suspend fun xmlForm(name: String): Pet {
+    public suspend fun form(name: String): Pet {
       val response = __client.post("negotiated") {
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {
@@ -78,8 +47,9 @@ public class Negotiated internal constructor(
       return response.body()
     }
 
-    public suspend fun xmlMultipart(name: String): Pet {
+    public suspend fun multipart(name: String): Pet {
       val response = __client.post("negotiated") {
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
         setBody(MultiPartFormDataContent(formData {
           append("name", name)

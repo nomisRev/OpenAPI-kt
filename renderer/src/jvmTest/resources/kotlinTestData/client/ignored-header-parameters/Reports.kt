@@ -8,6 +8,7 @@ import io.ktor.client.request.`header`
 import io.ktor.client.request.cookie
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.JsonConvertException
 import kotlin.String
@@ -21,22 +22,9 @@ public class Reports internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun json(contentType: String? = null, authorization: String? = null): String {
+    public suspend operator fun invoke(contentType: String? = null, authorization: String? = null): String {
       val response = __client.get("reports") {
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
-        if (contentType != null) {
-          this.url.encodedParameters.append("Content-Type", contentType.encodeURLParameter())
-        }
-        if (authorization != null) {
-          cookie("Authorization", authorization)
-        }
-      }
-      if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") }
-    }
-
-    public suspend fun textCsv(contentType: String? = null, authorization: String? = null): String {
-      val response = __client.get("reports") {
         `header`(HttpHeaders.Accept, ContentType("text", "csv"))
         if (contentType != null) {
           this.url.encodedParameters.append("Content-Type", contentType.encodeURLParameter())
@@ -46,7 +34,7 @@ public class Reports internal constructor(
         }
       }
       if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body()
+      return if (response.contentType()?.let { it.match(ContentType.Application.Json) || it.contentSubtype.endsWith("+json", ignoreCase = true) } == true) response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") } else response.body()
     }
   }
 }

@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 /**
  * Runtime check for the `ignored-header-parameters` golden. The `Accept`, `Content-Type` and `Authorization` header
  * parameters a spec declares are ignored: `Content-Type` goes out as the media type of the body (the caller's, for a
- * binary body under the range of every `image` subtype), `Accept` as the media type of the per-media-type method, and
+ * binary body under the range of every `image` subtype), `Accept` as the media types of the responses, and
  * no `Authorization` header is sent. A query parameter and a cookie with such a name are still sent.
  */
 class IgnoredHeaderParametersRuntimeTest {
@@ -112,27 +112,23 @@ class IgnoredHeaderParametersRuntimeTest {
     }
 
     @Test
-    fun acceptIsOnlyTheMediaTypeOfThePerMediaTypeMethod() = bothClients { api, requests ->
-        assertEquals("report", api.reports.get.json())
-        assertEquals("a,b", api.reports.get.textCsv())
+    fun acceptIsTheMediaTypesOfTheResponses() = bothClients { api, requests ->
+        assertEquals("report", api.reports.get())
 
-        // The generated Accept is the method's media type; ContentNegotiation then appends the media type of its
-        // registered converter, application/json, which it does for any request without it.
-        assertEquals(
-            listOf(listOf("application/json"), listOf("text/csv", "application/json")),
-            requests.map { it.header(HttpHeaders.Accept) },
-        )
+        // The generated Accept is every media type the response declares, both a string: JSON and CSV, in the order of
+        // the document. ContentNegotiation appends the media type of its converter only to a request without it.
+        assertEquals(listOf(listOf("application/json", "text/csv")), requests.map { it.header(HttpHeaders.Accept) })
         requests.forEach { assertNull(it.header(HttpHeaders.Authorization)) }
     }
 
     @Test
     fun queryAndCookieParametersWithAnIgnoredHeaderNameAreSent() = bothClients { api, requests ->
-        api.reports.get.json(contentType = "csv", authorization = "session-1")
+        api.reports.get(contentType = "csv", authorization = "session-1")
 
         val request = requests.single()
         assertTrue(request.url.endsWith("/reports?Content-Type=csv"), request.url)
         assertEquals(listOf("Authorization=session-1"), request.header(HttpHeaders.Cookie))
         assertNull(request.header(HttpHeaders.Authorization))
-        assertEquals(listOf("application/json"), request.header(HttpHeaders.Accept))
+        assertEquals(listOf("application/json", "text/csv"), request.header(HttpHeaders.Accept))
     }
 }

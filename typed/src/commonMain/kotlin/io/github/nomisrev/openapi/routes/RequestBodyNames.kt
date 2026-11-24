@@ -143,8 +143,11 @@ private fun Route.Body.mapModels(transform: (Model) -> Model): Route.Body = when
     is Route.Body.CallerSet -> this
 }
 
-/** This model without the description and the title of any model in it: what two equal types may differ in. */
-private fun Model.withoutDocumentation(): Model = mapDeep { it.with(description = null, title = null) }
+/**
+ * This model without the description and the title of any model in it: what two equal types may differ in. The
+ * request bodies of several media types are compared by it, and so are the responses of several media types.
+ */
+fun Model.withoutDocumentation(): Model = mapDeep { it.with(description = null, title = null) }
 
 private fun Model.named(context: NamingContext): Model = when (this) {
     is Model.Object -> copy(context = context)

@@ -29,63 +29,27 @@ public class Pets internal constructor(
       private val __client: HttpClient,
       private val _petId: String,
     ) {
-      public suspend fun json(): JsonResponse {
+      public suspend operator fun invoke(): Response {
         val response = __client.get("pets/${this._petId.encodeURLParameter()}") {
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
-        }
-        return when (response.status.value) {
-          200 -> JsonResponse.Ok(response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })
-          404 -> run {
-            val ct = response.contentType()
-            when {
-              ct?.match(ContentType.Application.Json) == true -> JsonNotFound(response.body())
-              ct?.match(ContentType("application", "scim+json")) == true -> ScimJsonNotFound(response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })
-              else -> JsonNotFound(response.body())
-            }
-          }
-          else -> throw ResponseException(response, "")
-        }
-      }
-
-      public suspend fun xml(): XmlResponse {
-        val response = __client.get("pets/${this._petId.encodeURLParameter()}") {
           `header`(HttpHeaders.Accept, ContentType.Application.Xml)
         }
         return when (response.status.value) {
-          200 -> XmlResponse.Ok(response.body())
-          404 -> run {
-            val ct = response.contentType()
-            when {
-              ct?.match(ContentType.Application.Json) == true -> JsonNotFound(response.body())
-              ct?.match(ContentType("application", "scim+json")) == true -> ScimJsonNotFound(response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })
-              else -> JsonNotFound(response.body())
-            }
-          }
+          200 -> Response.Ok(if (response.contentType()?.let { it.match(ContentType.Application.Json) || it.contentSubtype.endsWith("+json", ignoreCase = true) } == true) response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") } else response.body())
+          404 -> Response.NotFound(response.body())
           else -> throw ResponseException(response, "")
         }
       }
 
-      public sealed interface JsonResponse {
+      public sealed interface Response {
         public data class Ok(
           public val `value`: String,
-        ) : JsonResponse
+        ) : Response
+
+        public data class NotFound(
+          public val `value`: Int,
+        ) : Response
       }
-
-      public sealed interface XmlResponse {
-        public data class Ok(
-          public val `value`: String,
-        ) : XmlResponse
-      }
-
-      public data class JsonNotFound(
-        public val `value`: Int,
-      ) : JsonResponse,
-          XmlResponse
-
-      public data class ScimJsonNotFound(
-        public val `value`: String,
-      ) : JsonResponse,
-          XmlResponse
     }
   }
 }

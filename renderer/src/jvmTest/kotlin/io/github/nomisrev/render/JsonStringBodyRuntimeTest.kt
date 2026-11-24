@@ -123,11 +123,11 @@ class JsonStringBodyRuntimeTest {
     }
 
     @Test
-    fun separateContentTypeMethodsDecodeOnlyJsonAsJson() = runBlocking {
-        assertEquals("a\"b", Notes(json(HttpStatusCode.OK, """"a\"b"""").client).get.json())
+    fun aStringOfSeveralMediaTypesIsDecodedAsJsonOnlyWhenItArrivesAsJson() = runBlocking {
+        assertEquals("a\"b", Notes(json(HttpStatusCode.OK, """"a\"b"""").client).get())
         assertEquals(
             """"a\"b"""",
-            Notes(Fixture(HttpStatusCode.OK, ContentType.Text.Plain, """"a\"b"""").client).get.textPlain(),
+            Notes(Fixture(HttpStatusCode.OK, ContentType.Text.Plain, """"a\"b"""").client).get(),
         )
     }
 

@@ -4,6 +4,7 @@ import io.github.nomisrev.openapi.KmpTarget
 import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.RenderConfig
+import io.github.nomisrev.openapi.acceptedContentTypes
 import io.github.nomisrev.openapi.classifyErrorStatus
 import io.github.nomisrev.openapi.contentTypeToIdentifier
 import io.github.nomisrev.openapi.contentTypeStrategy
@@ -218,8 +219,6 @@ class ContentTypeStrategyTest {
         assertEquals(listOf("multipart", "json"), names("multipart/*", "application/json"))
         assertEquals(listOf("multipart2", "multipart"), names("multipart/*", "multipart/form-data"))
         assertEquals(listOf("multipart", "multipart2"), names("multipart/form-data", "multipart/*"))
-        assertEquals("imageJson", requestBodyMethodName("image", operator = false, mediaTypeMethod = "json"))
-        assertEquals("anyForm", requestBodyMethodName("any", operator = false, mediaTypeMethod = "form"))
     }
 
     /** Every golden of a client, as the specs last wrote it: a name that a media type gives is never `unnamed`. */
@@ -238,10 +237,35 @@ class ContentTypeStrategyTest {
     }
 
     @Test
-    fun `the method of a request media type follows the method of a response media type`() {
-        assertEquals("form", requestBodyMethodName("invoke", operator = true, mediaTypeMethod = "form"))
-        assertEquals("jsonForm", requestBodyMethodName("json", operator = false, mediaTypeMethod = "form"))
-        assertEquals("xmlOctetStream", requestBodyMethodName("xml", operator = false, mediaTypeMethod = "octetStream"))
+    fun `the method of a request media type is named after it, and says another response media type it accepts`() {
+        assertEquals("form", requestBodyMethodName("form", accepting = null, paired = false))
+        assertEquals("json", requestBodyMethodName("json", accepting = "json", paired = true))
+        assertEquals("xml", requestBodyMethodName("xml", accepting = "json", paired = true))
+        assertEquals("jsonAcceptingPdf", requestBodyMethodName("json", accepting = "pdf", paired = false))
+        assertEquals("octetStreamAcceptingTextPlain", requestBodyMethodName("octetStream", accepting = "textPlain", paired = false))
+    }
+
+    @Test
+    fun `success media types of one type are not split, and those of one type next to another are one method`() {
+        val pet = referenceModel("Pet")
+        val xml = ContentType.Application.Xml
+        val pdf = ContentType.Application.Pdf
+        assertEquals(
+            io.github.nomisrev.openapi.ContentTypeStrategy.SingleContentType,
+            routeReturns(HttpStatusCode.OK to returnType(ContentType.Application.Json to pet, xml to pet)).contentTypeStrategy(),
+        )
+        assertEquals(
+            listOf(ContentType.Application.Json, xml),
+            routeReturns(HttpStatusCode.OK to returnType(ContentType.Application.Json to pet, xml to pet)).acceptedContentTypes(null),
+        )
+        val grouped = routeReturns(
+            HttpStatusCode.OK to returnType(ContentType.Application.Json to pet, xml to pet, pdf to stringModel()),
+        ).contentTypeStrategy() as io.github.nomisrev.openapi.ContentTypeStrategy.SeparateMethods
+        assertEquals(listOf("json" to listOf(ContentType.Application.Json, xml), "pdf" to listOf(pdf)), grouped.methods.map { it.name to it.accepts })
+        assertEquals(listOf("Response", "PdfResponse"), grouped.methods.map { it.responseTypeName })
+        assertEquals("json", grouped.pairedWith(xml).name)
+        assertEquals("pdf", grouped.pairedWith(pdf).name)
+        assertEquals("json", grouped.pairedWith(ContentType.Text.Plain).name)
     }
 
     private fun stringModel(): Model.Primitive.String =

@@ -29,7 +29,8 @@ import kotlin.test.assertNull
  * sends its body as that media type, and the `invoke` of an optional body sends none.
  */
 class RequestMediaTypeMethodsRuntimeTest {
-    private class Recorded(val contentType: ContentType?, val accept: String?, val body: ByteArray?)
+    /** [accepted] is every media type of the `Accept` header, in the order they were sent. */
+    private class Recorded(val contentType: ContentType?, val accepted: List<String>, val body: ByteArray?)
 
     private val requests = mutableListOf<Recorded>()
 
@@ -37,12 +38,14 @@ class RequestMediaTypeMethodsRuntimeTest {
         Api(HttpClient(MockEngine { request ->
             requests += Recorded(
                 contentType = request.body.contentType,
-                accept = request.headers[HttpHeaders.Accept],
+                accepted = request.headers.getAll(HttpHeaders.Accept).orEmpty().flatMap { it.split(",") }.map { it.trim() },
                 body = if (request.body is OutgoingContent.NoContent) null else request.body.toByteArray(),
             )
             if (request.url.encodedPath.endsWith("negotiated")) {
-                val accept = requireNotNull(request.headers[HttpHeaders.Accept])
-                respond("""{"name":"Rex"}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, accept))
+                // Answered as the media type of the request body, or as JSON for a form: both are read as one type.
+                val sent = request.body.contentType?.withoutParameters()
+                val answer = if (sent == ContentType.Application.Xml) "application/xml" else "application/json"
+                respond("""{"name":"Rex"}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, answer))
             } else if (request.url.encodedPath.endsWith("ranged-response")) {
                 respond(byteArrayOf(7, 8), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/png"))
             } else {
@@ -216,35 +219,21 @@ class RequestMediaTypeMethodsRuntimeTest {
     }
 
     @Test
-    fun theResponseMediaTypeIsAcceptedAndTheRequestMediaTypeIsSent(): Unit = runBlocking {
-        assertEquals(Pet("Rex"), api.negotiated.post.jsonXml(Pet("Tom")))
+    fun everyResponseMediaTypeIsAcceptedAndTheRequestMediaTypeIsSent(): Unit = runBlocking {
+        val both = listOf("application/json", "application/xml")
+        assertEquals(Pet("Rex"), api.negotiated.post.xml(Pet("Tom")))
         request().let {
-            assertEquals("application/json", it.accept)
+            assertEquals(both, it.accepted)
             assertSent("application/xml", """{"name":"Tom"}""", it)
         }
-        assertEquals(Pet("Rex"), api.negotiated.post.jsonForm("a b"))
+        assertEquals(Pet("Rex"), api.negotiated.post.form("a b"))
         request().let {
-            assertEquals("application/json", it.accept)
+            assertEquals(both, it.accepted)
             assertSent("application/x-www-form-urlencoded", "name=a+b", it)
         }
-        assertEquals(Pet("Rex"), api.negotiated.post.jsonMultipart("a b"))
+        assertEquals(Pet("Rex"), api.negotiated.post.multipart("a b"))
         request().let {
-            assertEquals("application/json", it.accept)
-            assertMultipart(listOf("name" to "a b"), it)
-        }
-        assertEquals(Pet("Rex"), api.negotiated.post.xmlXml(Pet("Tom")))
-        request().let {
-            assertEquals("application/xml", it.accept)
-            assertSent("application/xml", """{"name":"Tom"}""", it)
-        }
-        assertEquals(Pet("Rex"), api.negotiated.post.xmlForm("a b"))
-        request().let {
-            assertEquals("application/xml", it.accept)
-            assertSent("application/x-www-form-urlencoded", "name=a+b", it)
-        }
-        assertEquals(Pet("Rex"), api.negotiated.post.xmlMultipart("a b"))
-        request().let {
-            assertEquals("application/xml", it.accept)
+            assertEquals(both, it.accepted)
             assertMultipart(listOf("name" to "a b"), it)
         }
     }
@@ -310,25 +299,17 @@ class RequestMediaTypeMethodsRuntimeTest {
     }
 
     @Test
-    fun theResponseRangeIsAcceptedAndTheRequestMediaTypeIsSent(): Unit = runBlocking {
-        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.imageJson(Pet("Tom")))
+    fun everyResponseRangeIsAcceptedAndTheRequestMediaTypeIsSent(): Unit = runBlocking {
+        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.json(Pet("Tom")))
         request().let {
-            assertEquals("image/*", it.accept)
+            // Then the media types of the converters of the client, which content negotiation adds.
+            assertEquals(listOf("image/*", "*/*"), it.accepted.take(2))
             assertSent("application/json", """{"name":"Tom"}""", it)
         }
-        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.imageForm("a b"))
+        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.form("a b"))
         request().let {
-            assertEquals("image/*", it.accept)
-            assertSent("application/x-www-form-urlencoded", "name=a+b", it)
-        }
-        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.anyJson(Pet("Tom")))
-        request().let {
-            assertEquals("*/*", it.accept)
-            assertSent("application/json", """{"name":"Tom"}""", it)
-        }
-        assertContentEquals(byteArrayOf(7, 8), api.rangedResponse.post.anyForm("a b"))
-        request().let {
-            assertEquals("*/*", it.accept)
+            // Then the media types of the converters of the client, which content negotiation adds.
+            assertEquals(listOf("image/*", "*/*"), it.accepted.take(2))
             assertSent("application/x-www-form-urlencoded", "name=a+b", it)
         }
     }

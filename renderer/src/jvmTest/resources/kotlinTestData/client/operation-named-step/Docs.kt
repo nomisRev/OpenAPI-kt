@@ -9,6 +9,7 @@ import io.ktor.client.request.delete
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.JsonConvertException
+import kotlin.ByteArray
 import kotlin.String
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -30,7 +31,7 @@ public class Docs internal constructor(
       return response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") }
     }
 
-    public suspend fun textPlain(): String {
+    public suspend fun textPlain(): ByteArray {
       val response = __client.get("docs") {
         `header`(HttpHeaders.Accept, ContentType.Text.Plain)
       }

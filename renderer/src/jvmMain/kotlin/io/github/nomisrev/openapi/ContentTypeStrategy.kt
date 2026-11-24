@@ -7,12 +7,23 @@ import io.github.nomisrev.openapi.routes.Route.Bodies
 import io.github.nomisrev.openapi.routes.identifierName
 import io.github.nomisrev.openapi.routes.isWildcard
 import io.github.nomisrev.openapi.routes.requestMediaTypeNames
+import io.github.nomisrev.openapi.routes.withoutDocumentation
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 
+/**
+ * How the response media types of the success responses of an operation show in its methods
+ * ([Route.Returns.contentTypeStrategy]).
+ */
 internal sealed interface ContentTypeStrategy {
+    /**
+     * The operation is not split by its response: it has one success media type or none, or every success media type
+     * gives the same Kotlin type. Its method accepts every one of them ([Route.Returns.acceptedContentTypes]) and
+     * reads the response by its `Content-Type`.
+     */
     data object SingleContentType : ContentTypeStrategy
 
+    /** The success media types give different Kotlin types: a method for each type, see [ResponseMediaTypeMethod]. */
     data class SeparateMethods(
         val methods: List<ResponseMediaTypeMethod>,
     ) : ContentTypeStrategy {
@@ -20,19 +31,35 @@ internal sealed interface ContentTypeStrategy {
         val successContentTypes: List<ContentType> get() = methods.map { it.contentType }
 
         fun method(contentType: ContentType): ResponseMediaTypeMethod = methods.first { it.contentType == contentType }
+
+        /**
+         * The method that the method named after the request media type [requestContentType] is: the one that accepts
+         * that media type as a response, or else the first.
+         */
+        fun pairedWith(requestContentType: ContentType): ResponseMediaTypeMethod {
+            val mediaType = requestContentType.normalizedForComparison()
+            return methods.firstOrNull { method -> method.accepts.any { it.normalizedForComparison() == mediaType } }
+                ?: methods.first()
+        }
     }
 }
 
 /**
- * The method of an operation that accepts the response media type [contentType]: its [name], `json`, `pdf`, and the
- * name of the type it returns where the operation declares one for it, [responseTypeName], `JsonResponse`.
+ * A method of an operation whose success media types give different Kotlin types: the media types that give one
+ * type, [accepts], in the order of the document. It is named after the first of them, [contentType]: [name] is
+ * `json`, `pdf`. [responseTypeName] is the name of the type it returns, where the operation declares one for it:
+ * - `JsonResponse` for the type of one media type;
+ * - `Response` for the type several media types share, next to the types of single media types, as the request body
+ *   several media types share is `Body` next to `YamlBody`;
+ * - the names of its media types in alphabetical order, `JsonXmlResponse`, when there are two such types, as
+ *   `JsonXmlBody` next to `CborYamlBody`.
  */
 internal data class ResponseMediaTypeMethod(
     val contentType: ContentType,
     val name: String,
-) {
-    val responseTypeName: String get() = "${name.replaceFirstChar { it.uppercase() }}Response"
-}
+    val responseTypeName: String,
+    val accepts: List<ContentType>,
+)
 
 /**
  * The names of the methods of the response media types [contentTypes] of one operation, in the order of the document,
@@ -127,12 +154,14 @@ internal fun Bodies.mediaTypeMethods(): List<Pair<Bodies.Variant, String>> =
     variants().let { variants -> variants.zip(requestMediaTypeNames(variants.map { it.contentType })) }
 
 /**
- * The name of the method that sends the request body [mediaTypeMethod] names ([mediaTypeMethods]): that name, `form`,
- * for an operation that is otherwise `invoke` ([operator]), and after the method of a response media type
- * [functionName] its name with a capital, `jsonForm`.
+ * The name of the method that sends the request body [mediaTypeMethod] names ([mediaTypeMethods]) and accepts what
+ * the method [accepting] of a response media type does: the name of the request media type, `json`, when the
+ * operation has no method per response media type ([accepting] is `null`) or when that method is the one [paired]
+ * with the request media type ([ContentTypeStrategy.SeparateMethods.pairedWith]), and `jsonAcceptingPdf` for every
+ * other response.
  */
-internal fun requestBodyMethodName(functionName: String, operator: Boolean, mediaTypeMethod: String): String =
-    if (operator) mediaTypeMethod else functionName + mediaTypeMethod.replaceFirstChar { it.uppercase() }
+internal fun requestBodyMethodName(mediaTypeMethod: String, accepting: String?, paired: Boolean): String =
+    if (accepting == null || paired) mediaTypeMethod else "${mediaTypeMethod}Accepting${accepting.replaceFirstChar { it.uppercase() }}"
 
 internal fun bodyTypeName(
     statusCode: HttpStatusCode,
@@ -161,22 +190,86 @@ internal fun defaultBodyTypeName(
         append("Body")
     }
 
+/**
+ * Whether this operation has a method per response media type, decided by its success responses (`2XX` statuses and
+ * ranges; the media types of other statuses and of `default` are read by their `Content-Type` in every method):
+ * - Every success media type gives the same Kotlin type: no. The whole result counts: the type each success status
+ *   declares for the media type ([returnTypeKey]).
+ * - Otherwise the media types that give one type are one method ([ResponseMediaTypeMethod]), in the order of the
+ *   document. Methods with one name are numbered ([responseMediaTypeMethodNames]).
+ */
 internal fun Route.Returns.contentTypeStrategy(): ContentTypeStrategy {
-    val successContentTypes = responseStatuses()
+    val successContentTypes = successContentTypes()
+    if (successContentTypes.size <= 1) return ContentTypeStrategy.SingleContentType
+    val groups = successContentTypes.groupBy { returnTypeKey(it) }.values.toList()
+    if (groups.size == 1) return ContentTypeStrategy.SingleContentType
+    val names = responseMediaTypeMethodNames(groups.map { it.first() })
+    val shared = groups.count { it.size > 1 }
+    return ContentTypeStrategy.SeparateMethods(
+        groups.zip(names) { group, name ->
+            val typeName = when {
+                group.size == 1 -> name.replaceFirstChar { it.uppercase() }
+                shared == 1 -> ""
+                else -> group.map { mediaType -> requestMediaTypeNames(listOf(mediaType)).single().replaceFirstChar { it.uppercase() } }
+                    .sorted().joinToString("")
+            }
+            ResponseMediaTypeMethod(contentType = group.first(), name = name, responseTypeName = "${typeName}Response", accepts = group)
+        }
+    )
+}
+
+/** The media types of the success responses of this operation, parameters aside, in the order of the document. */
+internal fun Route.Returns.successContentTypes(): List<ContentType> =
+    responseStatuses()
         .asSequence()
         .filter { it.isSuccessStatusCode }
-        .flatMap { status ->
-            status.returnType.types.keys.asSequence()
-        }
+        .flatMap { status -> status.returnType.types.keys.asSequence() }
         .distinctBy(ContentType::normalizedForComparison)
         .toList()
-    return if (successContentTypes.size <= 1) {
-        ContentTypeStrategy.SingleContentType
-    } else {
-        ContentTypeStrategy.SeparateMethods(
-            successContentTypes.zip(responseMediaTypeMethodNames(successContentTypes), ::ResponseMediaTypeMethod)
-        )
+
+/**
+ * The media types a method of this operation sends as `Accept`, in the order of the document: those of the method of
+ * the response media type [contentType], or, for an operation that is not split, every success media type when
+ * there are several. With one success media type the client's content negotiation says what it accepts, as it always
+ * did, except for a response that is returned as it is ([rawResponseContentTypeOrNull]), which no converter asks for.
+ */
+internal fun Route.Returns.acceptedContentTypes(contentType: ContentType?): List<ContentType> =
+    when (val strategy = contentTypeStrategy()) {
+        is ContentTypeStrategy.SeparateMethods -> contentType?.let { strategy.method(it).accepts }.orEmpty()
+        ContentTypeStrategy.SingleContentType ->
+            successContentTypes().takeIf { it.size > 1 } ?: listOfNotNull(rawResponseContentTypeOrNull())
     }
+
+/**
+ * What decides the type of the result of the method that accepts the success media type [contentType]: the type each
+ * success status declares for it ([kotlinTypeKey]), that the status has no content, or that it does not declare the
+ * media type, in which case the result has no case for the status.
+ */
+private fun Route.Returns.returnTypeKey(contentType: ContentType): List<Any> =
+    responseStatuses().filter { it.isSuccessStatusCode }.map { status ->
+        val model = when (status) {
+            is ResponseStatus.Exact -> status.returnType.modelForMediaType(contentType)
+            is ResponseStatus.Range -> status.returnType.modelForContentType(contentType)
+        }
+        when {
+            status.returnType.types.isEmpty() -> "no content"
+            model == null -> "not declared"
+            else -> model.kotlinTypeKey()
+        }
+    }
+
+/**
+ * Equal for two models that are one Kotlin type in the result of an operation: the same primitive, the same
+ * component, a list or a map of one type, or inline types that are equal, their descriptions and titles aside, which
+ * the operation then declares once (they have one name, `Response`). A constraint or a default of a primitive does
+ * not make another type.
+ */
+private fun Model.kotlinTypeKey(): Any = when (this) {
+    is Model.Collection -> listOf("List", inner.kotlinTypeKey(), isNullable)
+    is Model.Dictionary -> listOf("Map", inner.kotlinTypeKey(), isNullable)
+    is Model.Reference -> listOf("Reference", context, isNullable)
+    is Model.ContextHolder -> withoutDocumentation()
+    else -> listOf(this::class, isNullable)
 }
 
 /** The name of the type the method of the response media type [contentType] returns, see [ResponseMediaTypeMethod]. */

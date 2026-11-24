@@ -30,16 +30,17 @@ import kotlin.test.assertFalse
  * - `/optional-json-or-xml`, `/optional-schemaless`, `/optional-one-of`: an optional body of several media types
  *   always has the `invoke()` that sends none, also where a `body: T? = null` argument leaves the body out: one
  *   `$ref` schema as JSON and as XML, a JSON string next to a media type without a schema, and a `oneOf` next to text.
- * - `/negotiated`: two response media types and three request media types: the method of a response media type and
- *   then the request's, `jsonXml`, `jsonForm`, `jsonMultipart`, `xmlXml`, `xmlForm`, `xmlMultipart`.
+ * - `/negotiated`: three request media types and two response media types of one type: the methods of the request
+ *   media types, `xml`, `form`, `multipart`, each accepting both (`ResponseMediaTypeMethodsSpec` has the responses of
+ *   different types).
  * - `/form-charsets`: a form with and without `charset=utf-8`: `form(name)` and `form2(name)`, numbered in the order
  *   of the document, each sending the `Content-Type` it is declared under.
  * - `/image-or-video`, `/any-or-json`, `/application-or-text`: a media type range is named after its type, `image`,
  *   `video`, `application`, and the range of every media type is `any`.
  * - `/multipart-range`: the range of every `multipart` subtype before `multipart/form-data`, which keeps `multipart`:
  *   the range is numbered, `multipart2`.
- * - `/ranged-response`: the response media type ranges of every `image` subtype and of every media type, with a
- *   JSON body or a form: `imageJson`, `imageForm`, `anyJson`, `anyForm`.
+ * - `/ranged-response`: the response media type ranges of every `image` subtype and of every media type, both bytes,
+ *   with a JSON body or a form: `json`, `form`, each accepting both ranges.
  * - `/single`: one media type: `invoke(body: Pet)`.
  */
 val requestMediaTypeMethodsSpec by testSuite {
@@ -115,12 +116,9 @@ val requestMediaTypeMethodsSpec by testSuite {
         assertFalse("fun invoke" in files.single { "public class JsonOrXml internal constructor" in it })
     }
 
-    test("the method of a response media type is followed by the name of the request media type") {
+    test("response media types of one type leave the methods of the request media types as they are") {
         assertEquals(
-            listOf(
-                "fun jsonXml(body: Pet)", "fun jsonForm(name: String)", "fun jsonMultipart(name: String)",
-                "fun xmlXml(body: Pet)", "fun xmlForm(name: String)", "fun xmlMultipart(name: String)",
-            ),
+            listOf("fun xml(body: Pet)", "fun form(name: String)", "fun multipart(name: String)"),
             generated().functionsOf("Negotiated"),
         )
     }
@@ -142,9 +140,9 @@ val requestMediaTypeMethodsSpec by testSuite {
         )
     }
 
-    test("the method of a response media type range is followed by the name of the request media type") {
+    test("response media type ranges of one type leave the methods of the request media types as they are") {
         assertEquals(
-            listOf("imageJson", "imageForm", "anyJson", "anyForm"),
+            listOf("json", "form"),
             generated().functionsOf("RangedResponse").map { it.removePrefix("fun ").substringBefore("(") },
         )
     }

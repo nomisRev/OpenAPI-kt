@@ -21,44 +21,26 @@ public class Markdown internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun jsonTextPlain(body: String): String {
+    public suspend fun textPlain(body: String): String {
       val response = __client.post("markdown") {
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
-        contentType(ContentType.Text.Plain)
-        setBody(body)
-      }
-      if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") }
-    }
-
-    public suspend fun jsonTextXMarkdown(body: String): String {
-      val response = __client.post("markdown") {
-        `header`(HttpHeaders.Accept, ContentType.Application.Json)
-        contentType(ContentType("text", "x-markdown"))
-        setBody(body)
-      }
-      if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") }
-    }
-
-    public suspend fun xmlTextPlain(body: String): String {
-      val response = __client.post("markdown") {
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
         contentType(ContentType.Text.Plain)
         setBody(body)
       }
       if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body()
+      return if (response.contentType()?.let { it.match(ContentType.Application.Json) || it.contentSubtype.endsWith("+json", ignoreCase = true) } == true) response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") } else response.body()
     }
 
-    public suspend fun xmlTextXMarkdown(body: String): String {
+    public suspend fun textXMarkdown(body: String): String {
       val response = __client.post("markdown") {
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
         contentType(ContentType("text", "x-markdown"))
         setBody(body)
       }
       if (response.status.value != 200) throw ResponseException(response, "")
-      return response.body()
+      return if (response.contentType()?.let { it.match(ContentType.Application.Json) || it.contentSubtype.endsWith("+json", ignoreCase = true) } == true) response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") } else response.body()
     }
   }
 }
