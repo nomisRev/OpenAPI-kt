@@ -370,7 +370,12 @@ private fun renderProperty(
                 !property.isRequired -> defaultValue(CodeBlock.of("null"))
                 property.model.isNullable && literalDefault != null -> defaultValue(CodeBlock.of("null"))
                 property.model.isNullable -> {}
-                literalDefault != null -> defaultValue(literalDefault)
+                literalDefault != null ->
+                    defaultValue(
+                        literalDefault.checkedForType(typeName) {
+                            "property '$jsonName' of ${(effectiveClassName ?: originalClassName)?.simpleNames?.joinToString(".")}"
+                        }
+                    )
             }
         }
         .build()
@@ -717,6 +722,20 @@ private fun ClassName.rendered(
     } else {
         this
     }).remapTypeNames(externalTypeNames)
+
+/**
+ * This default of a parameter of [typeName]: never `null` for a type that is not nullable, which does not compile
+ * (`val value: Long = null`). The typed layer gives a default `null` to a nullable schema only
+ * ([Model.Default.Null]), so this fails for a model that breaks that, instead of writing the default or leaving it
+ * out without a word.
+ */
+internal fun CodeBlock.checkedForType(typeName: TypeName, parameter: () -> String): CodeBlock {
+    check(typeName.isNullable || toString() != "null") {
+        "The default of ${parameter()} is `null`, and its type $typeName is not nullable. This is a bug in the " +
+            "generator: a default `null` belongs to a nullable type."
+    }
+    return this
+}
 
 private fun <A : Any> Model.Default<A>?.toLiteral(literal: (A) -> CodeBlock?): CodeBlock? =
     when (this) {

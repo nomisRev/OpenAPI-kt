@@ -11,6 +11,7 @@ import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.registry
 import io.github.nomisrev.openapi.registry.toModel
 import io.github.nomisrev.openapi.routes.SchemaContext
+import io.github.nomisrev.reference
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -117,5 +118,39 @@ val nullDefaultSpec by testSuite {
         assertIgnored(warnings)
         val nullable = modelWithWarnings(plain.copy(nullable = true)).first
         assertEquals(Model.Default.Null, assertIs<Model.AnyOf>(nullable).default)
+    }
+
+    // issues/nullable-scalar-component-default-null.md: the wrapper of a nullable scalar component is nullable and
+    // its value is not, so the `null` lives in the uses of the component and the value has no default `null`.
+    test("a nullable scalar component with default null wraps a value that is not nullable and has no default") {
+        for (type in listOf(Type.Basic.Integer, Type.Basic.Number, Type.Basic.Boolean, Type.Basic.String)) {
+            val schema = Schema(type = type, nullable = true, default = JsonNull)
+            val [model, warnings] = registry(api.reference("W", schema)) {
+                val model = ReferenceOr.schema("W")
+                    .toModel(NamingContext.reference("W", SchemaContext.Null), SchemaContext.Write)
+                model to warningsOfCurrentRegistry()
+            }
+            val wrapper = assertIs<Model.Object>(model)
+            assertTrue(wrapper.isNullable && wrapper.isScalarWrapper, wrapper.toString())
+            val value = wrapper.properties.getValue("value").model
+            assertTrue(!value.isNullable, value.toString())
+            val default = when (value) {
+                is Model.Primitive.Long -> value.default
+                is Model.Primitive.Double -> value.default
+                is Model.Primitive.Boolean -> value.default
+                is Model.Primitive.String -> value.default
+                else -> error("unexpected $value")
+            }
+            assertNull(default, value.toString())
+            assertTrue(warnings.isEmpty(), warnings.toString())
+        }
+    }
+    test("a nullable scalar component keeps a default that is a value") {
+        val schema = Schema(type = Type.Basic.Integer, nullable = true, default = JsonPrimitive(5))
+        val model = registry(api.reference("W", schema)) {
+            ReferenceOr.schema("W").toModel(NamingContext.reference("W", SchemaContext.Null), SchemaContext.Write)
+        }
+        val value = assertIs<Model.Object>(model).properties.getValue("value").model
+        assertEquals(Model.Default.Value(5L), assertIs<Model.Primitive.Long>(value).default)
     }
 }

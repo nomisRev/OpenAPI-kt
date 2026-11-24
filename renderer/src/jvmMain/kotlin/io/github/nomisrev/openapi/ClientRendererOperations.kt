@@ -756,8 +756,8 @@ private fun Route.Input.toParameterSpec(
 
     return ParameterSpec.builder(argumentName, typeName).apply {
         when {
-            isRequired && literalDefault != null -> defaultValue(literalDefault)
-            !isRequired && literalDefault != null -> defaultValue(literalDefault)
+            literalDefault != null ->
+                defaultValue(literalDefault.checkedForType(typeName) { "parameter '$name' ($argumentName)" })
             !isRequired -> defaultValue(CodeBlock.of("null"))
         }
     }.build()

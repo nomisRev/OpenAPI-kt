@@ -427,6 +427,12 @@ sealed interface Model {
         data class Property(val model: Model, val isRequired: Boolean)
 
         companion object {
+            /**
+             * The wrapper of a component that is not an object, around its [property]. The wrapper is nullable where
+             * the component is and the wrapped value is not: the `null` of the component lives in its uses (`W?`).
+             * A `default: null` of the component is therefore no default of the wrapped value
+             * ([withoutNullDefault]); a use is `null` by its own optionality.
+             */
             fun value(
                 context: NamingContext.Reference,
                 property: Model,
@@ -436,7 +442,12 @@ sealed interface Model {
                 NamingContext(context, emptyList()),
                 property.description,
                 title,
-                mapOf("value" to Property(property.with(description = null, isNullable = false), true)),
+                mapOf(
+                    "value" to Property(
+                        property.with(description = null, isNullable = false).withoutNullDefault(),
+                        true,
+                    )
+                ),
                 additionalProperties = AdditionalProperties.Allowed(false),
                 property.isNullable,
                 isScalarWrapper = isScalarWrapper,
@@ -595,4 +606,19 @@ sealed interface Model {
         override val title: String?,
         override val isNullable: Boolean,
     ) : Model, ContextHolder
+}
+
+/** This model without a default `null`, for a value that is made non-null: [Model.Default.Null] is never its default. */
+private fun Model.withoutNullDefault(): Model = when (this) {
+    is Model.Primitive.Int -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Primitive.Long -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Primitive.Float -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Primitive.Double -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Primitive.Boolean -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Primitive.String -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Enum -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Collection -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.OneOf -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.AnyOf -> if (default == Model.Default.Null) copy(default = null) else this
+    else -> this
 }
