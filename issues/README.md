@@ -445,6 +445,9 @@ The numbers are those of the list below.
   the member `""` of a path enum is the step `empty` (class `Empty`), which requests the path with the empty
   segment, with a warning; a path node without a name is an error diagnostic. brex.io compiles; cpy.re:peertube
   still stops in typed on its form body.
+- Without a number, [enum-default-not-in-enum](enum-default-not-in-enum.md), `63bc0cad`: a list default of strings,
+  integers, numbers or booleans with an entry that cannot be read as that type is ignored whole, with a warning (it
+  was left out without one; a `null` in a list of strings was the text `"null"`). Not in a document that was run.
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 

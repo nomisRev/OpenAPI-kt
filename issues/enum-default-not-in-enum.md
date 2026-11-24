@@ -1,10 +1,41 @@
 # An enum default that is not one of the enum values renders a reference to a missing entry
 
-**Status:** fixed: an enum as a parameter and as a property in `a9f9fe6b`, a server variable default in `a774df39`, a list default in `e8e463bf`; `EnumEntryNames.nameOf` no longer invents a name
+**Status:** fixed: an enum as a parameter and as a property in `a9f9fe6b`, a server variable default in `a774df39`, a list default in `e8e463bf`, a list default of another item type in `63bc0cad`; `EnumEntryNames.nameOf` no longer invents a name
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile, and one silent wrong value (see "Status on 2026-11-22")
 **Impact:** 1 of 1,547 documents (contract-p.fit); no excluded errors
 **Source spec valid:** no — `default: "predicted"` with `enum: ["FULL", "SOURCE_FILES"]`. OAS 3.0.3 §4.7.24: the default "MUST conform to the defined type"; JSON Schema Validation (`default` keyword) recommends it validate against the schema. The question is the diagnostic.
+
+## Decided and built on 2026-11-24 (`63bc0cad`): a list default whose items are no enum
+
+Reproduced first (`<scratchpad>/listdefault6.json`, run on 2026-11-24, `diagnostics` without a word about them):
+`ids` = `{type: array, default: [1, "x"], items: {type: integer}}` was `ids: List<Long>? = null`, and
+`flags` = `[true, "maybe"]` for booleans `flags: List<Boolean>? = null`: the typed layer kept the texts and
+`toListLiteral` (`CollectionRenderer.kt`) returned no literal. Seen in the same run and worse: for string items a
+`null` entry was the text (`names: List<String>? = listOf("null", "a")`) and an array entry its JSON
+(`listOf("[\"a\"]")`).
+
+Decided by the owner: the whole default is dropped with a warning, the same rule as for the enum entry.
+
+Built: `primitiveListDefault` (`typed/.../transformers/Collection.kt`), asked by `collectionDefault` for items that
+are a string, an integer, a number or a boolean. Each entry is read as the renderer writes it (`toIntOrNull`, …); an
+array, an object or `null` is of no such type. With an entry that cannot be read the default is `null` and the
+registry has `Default value [1,"x"] at GET /unreadable.RouteParam(name=ids) is ignored: its entry "x" cannot be read
+as the type of its items, integer.` A number or a boolean in a list of strings is still its text (`[1]` is
+`listOf("1")`), as a member of a string enum is.
+
+Proof (the typed test failed before the fix):
+
+- Typed: `ListDefaultSpec`, "a list default with an entry that cannot be read as the type of the items is ignored
+  whole, with a warning" (integer, number, boolean, an array and a `null` in a list of strings).
+- Renderer: `ListDefaultSpec`, golden `client/list-default`, path `/unreadable`, and the warnings.
+- Runtime: `ListDefaultRuntimeTest.aDefaultWithAnEntryThatCannotBeReadIsNotSent`: `unreadable.get()` requests
+  `?ok=1&ok=2` only.
+- No other golden changed; the integration clients are regenerated without a change and without such a warning.
+
+Not done: a list of any other item type (a date, a UUID, a `$ref`, an object, free-form JSON) still has no default
+literal in the renderer and no warning; read in `collectionEntryLiteral`, not reproduced. No document of the corpus
+was run for this finding; whether one has such a default is not known.
 
 ## Decided and built on 2026-11-24 (`e8e463bf`): a list default
 
@@ -55,8 +86,8 @@ Still open from the list of 2026-11-22 below: the wording of the warning for a p
 (`DELETE /documents.RouteParam(name=how)`), and an enum default that cannot be read as the declared type. A scalar
 default on an array is read as a list of one entry, since `cf018e02` with a warning
 (`issues/inline-enum-list-default-qualifier.md`, "Second finding"). A list default of another item type with an entry
-that is not of that type (`[1, "x"]` for integers) is still left out without a warning (`toListLiteral` returns no
-literal); seen while reading, not reproduced.
+that is not of that type (`[1, "x"]` for integers) was left out without a warning; reproduced and fixed in `63bc0cad`,
+see the section above.
 
 ## Fixed on 2026-11-22 (`a9f9fe6b`)
 
