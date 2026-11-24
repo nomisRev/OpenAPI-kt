@@ -2,6 +2,7 @@ package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.list.default.Api
 import io.github.nomisrev.render.test.client.list.default.Nullable
+import io.github.nomisrev.render.test.client.list.default.Plan
 import io.github.nomisrev.render.test.client.list.default.Scalar
 import io.github.nomisrev.render.test.client.list.default.Schedule
 import io.ktor.client.HttpClient
@@ -39,6 +40,24 @@ class ListDefaultRuntimeTest {
         assertEquals("sort=created_at&tags=new", query())
         api.scalar.get(sort = listOf(Scalar.Get.Sort.Id, Scalar.Get.Sort.CreatedAt), tags = null)
         assertEquals("sort=id&sort=created_at", query())
+    }
+
+    @Test
+    fun aDefaultOfDatesDateTimesUuidsAndAReferencedEnumIsSent(): Unit = runBlocking {
+        api.items.get()
+        // `leap`, a day that does not exist, has no default.
+        assertEquals(
+            "days=2020-01-31&moments=2020-01-31T10%3A00%3A00Z&ids=123e4567-e89b-12d3-a456-426614174000&states=off",
+            query(),
+        )
+        // The defaults that can be read are those of the properties; the others are arguments the caller gives.
+        val plan = Plan(pets = emptyList(), points = emptyList(), leap = emptyList(), single = emptyList())
+        api.items.post(plan)
+        assertEquals(
+            """{"days":["2020-01-31"],"moments":["2020-01-31T10:00:00Z"],"ids":["123e4567-e89b-12d3-a456-426614174000"],""" +
+                """"states":["off"],"none":[],"pets":[],"points":[],"leap":[],"single":[]}""",
+            assertIs<TextContent>(requests.single().body).text,
+        )
     }
 
     @Test

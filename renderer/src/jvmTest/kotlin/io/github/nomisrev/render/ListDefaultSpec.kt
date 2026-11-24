@@ -27,6 +27,11 @@ import kotlin.test.assertTrue
  *   (nullable strings) `listOf(null, "a")`. The default was ignored, and for strings it was the text `"null"`.
  *   `strict` has the same default and items that are not nullable: `null` is no member, the default is ignored with
  *   the warning. The body `Schedule` has the property `active` with that default.
+ * - `/items`: items of the other types (`issues/enum-default-not-in-enum.md`, "2026-11-25"). A default that can be
+ *   read is generated: `days` (dates), `moments` (date-times), `ids` (UUIDs), `states` (a `$ref` to an enum), and the
+ *   empty list of objects, `none`. One that cannot is ignored with a warning: `pets` (a `$ref` to an object), `points`
+ *   (inline objects), `leap` (a day that does not exist), and `single`, an object where an array is declared. The
+ *   body `Plan` has them all as properties; the parameters are those a query can send.
  */
 val listDefaultSpec by testSuite {
     renderSpec(listDefaultDocument, "client/list-default") { apiTree, config -> apiTree.render(config) }
@@ -59,6 +64,15 @@ val listDefaultSpec by testSuite {
 }
 
 private val listDefaultWarnings = listOf(
+    "Default value [\"2021-02-29\"] at GET /items.RouteParam(name=leap) is ignored: its entry \"2021-02-29\" cannot be " +
+        "read as the type of its items, date.",
+    "Default value [\"2021-02-29\"] at Plan.leap is ignored: its entry \"2021-02-29\" cannot be read as the type of its " +
+        "items, date.",
+    "Default value [{\"name\":\"Rex\"}] at Plan.pets is ignored: no default is generated for a list of objects.",
+    "Default value [{\"x\":1}] at Plan.points is ignored: no default is generated for a list of objects.",
+    "Default value {\"x\":1} at Plan.single is not an array, which the schema declares, and is ignored: no default is " +
+        "generated for a list of objects.",
+
     "Default value [null,\"start\"] at GET /nullable.RouteParam(name=strict) is ignored: its entry null is not a " +
         "member of the enum [\"start\", \"stop\"].",
     "GET /nullable parameter active: items are nullable, but a null item has no defined serialization in a query; " +
@@ -82,6 +96,24 @@ private fun query(name: String, schema: String): String = """{ "in": "query", "n
 private fun get(vararg parameters: String): String =
     """{ "get": { "parameters": [${parameters.joinToString()}], "responses": { "204": { "description": "ok" } } } }"""
 
+private const val Point = """{ "type": "object", "properties": { "x": { "type": "integer" } } }"""
+
+/** The array schemas of `/items` and of `Plan`, by the name of the parameter and the property. */
+private val itemDefaults: Map<String, String> = mapOf(
+    "days" to """{ "type": "array", "default": ["2020-01-31"], "items": { "type": "string", "format": "date" } }""",
+    "moments" to """{ "type": "array", "default": ["2020-01-31T10:00:00Z"], "items": { "type": "string", "format": "date-time" } }""",
+    "ids" to """{ "type": "array", "default": ["123e4567-e89b-12d3-a456-426614174000"], "items": { "type": "string", "format": "uuid" } }""",
+    "states" to """{ "type": "array", "default": ["off"], "items": { "${'$'}ref": "#/components/schemas/State" } }""",
+    "none" to """{ "type": "array", "default": [], "items": $Point }""",
+    "pets" to """{ "type": "array", "default": [{ "name": "Rex" }], "items": { "${'$'}ref": "#/components/schemas/Pet" } }""",
+    "points" to """{ "type": "array", "default": [{ "x": 1 }], "items": $Point }""",
+    "leap" to """{ "type": "array", "default": ["2021-02-29"], "items": { "type": "string", "format": "date" } }""",
+    "single" to """{ "type": "array", "default": { "x": 1 }, "items": $Point }""",
+)
+
+/** Those of [itemDefaults] that a query can send: a list of objects has no serialization there. */
+private val queryItemDefaults = setOf("days", "moments", "ids", "states", "leap")
+
 private val listDefaultDocument = """
     {
       "openapi": "3.0.3",
@@ -97,6 +129,14 @@ private val listDefaultDocument = """
             query("names", """{ "type": "array", "default": [null, "a"], "items": { "type": "string" } }"""),
             query("ok", """{ "type": "array", "default": [1, 2], "items": { "type": "integer" } }"""),
         )},
+        "/items": {
+          "get": { "parameters": [${itemDefaults.entries.filter { it.key in queryItemDefaults }.joinToString { [name, schema] -> query(name, schema) }}],
+            "responses": { "204": { "description": "ok" } } },
+          "post": {
+            "requestBody": { "required": true, "content": { "application/json": { "schema": {
+              "${'$'}ref": "#/components/schemas/Plan" } } } },
+            "responses": { "204": { "description": "ok" } } }
+        },
         "/nullable": {
           "get": { "parameters": [
               ${query("active", """{ "type": "array", "default": [null, "start"], "items": { "type": "string", "enum": ["start", "stop"], "nullable": true } }""")},
@@ -110,7 +150,12 @@ private val listDefaultDocument = """
             "responses": { "204": { "description": "ok" } } }
         }
       },
-      "components": { "schemas": { "Schedule": {
+      "components": { "schemas": {
+        "State": { "type": "string", "enum": ["on", "off"] },
+        "Pet": { "type": "object", "properties": { "name": { "type": "string" } } },
+        "Plan": { "type": "object", "required": [${itemDefaults.keys.joinToString { "\"$it\"" }}], "properties": {
+          ${itemDefaults.entries.joinToString { [name, schema] -> "\"$name\": $schema" }} } },
+        "Schedule": {
         "type": "object",
         "required": ["active"],
         "properties": {

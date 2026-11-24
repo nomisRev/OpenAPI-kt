@@ -251,9 +251,10 @@ internal fun ResolvedSchema.enumListDefault(
     val members = entries.map { entry -> entry to enum.memberOf(entry) }
     val noMember = members.firstOrNull { it.second == null && !permitted(it.first) }
     if (noMember != null) {
+        val members = enum.values.joinToString(", ", "[", "]") { it.memberText() }
         ctx.registry().warn(
-            "Default value $declared at ${name.describe()} is ignored: its entry ${noMember.first} is not a member " +
-                "of the enum ${enum.values.joinToString(", ", "[", "]") { it.memberText() }}."
+            if (declared is JsonArray || declared is JsonPrimitive) "${ignoredListDefault(declared)}: its entry ${noMember.first} is not a member of the enum $members."
+            else "${ignoredListDefault(declared)}: it is not a member of the enum $members."
         )
         return null
     }

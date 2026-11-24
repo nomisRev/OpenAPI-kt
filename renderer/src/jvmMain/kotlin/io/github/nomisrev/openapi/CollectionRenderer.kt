@@ -61,19 +61,20 @@ private fun Model.collectionEntryLiteral(
         is Model.Primitive.Double -> raw.toDoubleOrNull()?.let { CodeBlock.of("%L", it) }
         is Model.Primitive.Boolean -> raw.toBooleanStrictOrNull()?.let { CodeBlock.of("%L", it) }
         is Model.Enum -> CodeBlock.of("%T.%L", enumTypeName(context.toClassName(config)), entryNames().nameOf(raw))
+        // The typed layer keeps an entry that these read only (`collectionDefault`).
+        is Model.Date -> CodeBlock.of("%T.parse(%S)", ClassName("kotlinx.datetime", "LocalDate"), raw)
+        is Model.DateTime -> CodeBlock.of("%T.parse(%S)", ClassName("kotlin.time", "Instant"), raw)
+        is Model.Uuid -> CodeBlock.of("%T.parse(%S)", ClassName("kotlin.uuid", "Uuid"), raw)
 
         is Model.ByteArray,
         is Model.RawResponse,
         is Model.Collection,
         is Model.Dictionary,
-        is Model.Date,
-        is Model.DateTime,
         is Model.DiscriminatedObject,
         is Model.FreeFormJson,
         is Model.Object,
         is Model.Primitive.Unit,
         is Model.Reference,
         is Model.AnyOf,
-        is Model.OneOf,
-        is Model.Uuid -> null
+        is Model.OneOf -> null
     }

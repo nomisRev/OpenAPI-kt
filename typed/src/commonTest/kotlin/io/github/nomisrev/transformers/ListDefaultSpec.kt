@@ -112,6 +112,96 @@ val listDefaultSpec by testSuite {
         )
     }
 
+    test("a list default of dates, date-times and UUIDs is read, and ignored with a warning when an entry is none") {
+        suspend fun read(yaml: String, expected: List<String?>) {
+            val [model, warnings] = modelWithWarnings(Schema.fromYaml(yaml))
+            assertEquals(Model.Default.Value(expected), assertIs<Model.Collection>(model).default, yaml)
+            assertEquals(emptyList(), warnings, yaml)
+        }
+        suspend fun ignored(yaml: String, warning: String) {
+            val [model, warnings] = modelWithWarnings(Schema.fromYaml(yaml))
+            assertEquals(null, assertIs<Model.Collection>(model).default, yaml)
+            assertEquals(listOf(warning), warnings, yaml)
+        }
+        read("type: array\nitems: { type: string, format: date }\ndefault: ['2020-01-31']", listOf("2020-01-31"))
+        read("type: array\nitems: { type: string, format: date-time }\ndefault: ['2020-01-31T10:00:00Z']", listOf("2020-01-31T10:00:00Z"))
+        read(
+            "type: array\nitems: { type: string, format: uuid }\ndefault: ['123e4567-e89b-12d3-a456-426614174000']",
+            listOf("123e4567-e89b-12d3-a456-426614174000"),
+        )
+        read("type: array\nitems: { type: string, format: date, nullable: true }\ndefault: [null, '2020-01-31']", listOf(null, "2020-01-31"))
+        ignored(
+            "type: array\nitems: { type: string, format: date }\ndefault: ['2020-02-31']",
+            "Default value [\"2020-02-31\"] at GET /test is ignored: its entry \"2020-02-31\" cannot be read as the type of its items, date.",
+        )
+        ignored(
+            "type: array\nitems: { type: string, format: date-time }\ndefault: ['yesterday']",
+            "Default value [\"yesterday\"] at GET /test is ignored: its entry \"yesterday\" cannot be read as the type of its items, date-time.",
+        )
+        ignored(
+            "type: array\nitems: { type: string, format: uuid }\ndefault: ['123']",
+            "Default value [\"123\"] at GET /test is ignored: its entry \"123\" cannot be read as the type of its items, uuid.",
+        )
+    }
+
+    test("a list default of items no default is written for is ignored with a warning, and an empty one is kept") {
+        suspend fun ignored(yaml: String, warning: String) {
+            val [model, warnings] = modelWithWarnings(Schema.fromYaml(yaml))
+            assertEquals(null, assertIs<Model.Collection>(model).default, yaml)
+            assertEquals(listOf(warning), warnings, yaml)
+        }
+        ignored(
+            "type: array\nitems: { type: object, properties: { a: { type: integer } } }\ndefault: [{ a: 1 }]",
+            "Default value [{\"a\":1}] at GET /test is ignored: no default is generated for a list of objects.",
+        )
+        ignored(
+            "type: array\nitems: { type: array, items: { type: integer } }\ndefault: [[1]]",
+            "Default value [[1]] at GET /test is ignored: no default is generated for a list of lists.",
+        )
+        ignored(
+            "type: array\nitems: { type: object, additionalProperties: { type: integer } }\ndefault: [{ a: 1 }]",
+            "Default value [{\"a\":1}] at GET /test is ignored: no default is generated for a list of maps.",
+        )
+        ignored(
+            "type: array\ndefault: [1]",
+            "Default value [1] at GET /test is ignored: no default is generated for a list of values of any type.",
+        )
+        val [empty, warnings] = modelWithWarnings(
+            Schema.fromYaml("type: array\nitems: { type: object, properties: { a: { type: integer } } }\ndefault: []")
+        )
+        assertEquals(Model.Default.Value(emptyList()), assertIs<Model.Collection>(empty).default)
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("an object default on an array is ignored with a warning") {
+        suspend fun ignored(yaml: String, warning: String) {
+            val [model, warnings] = modelWithWarnings(Schema.fromYaml(yaml))
+            assertEquals(null, assertIs<Model.Collection>(model).default, yaml)
+            assertEquals(listOf(warning), warnings, yaml)
+        }
+        ignored(
+            "type: array\nitems: { type: object, properties: { a: { type: integer } } }\ndefault: { a: 1 }",
+            "Default value {\"a\":1} at GET /test is not an array, which the schema declares, and is ignored: no default " +
+                "is generated for a list of objects.",
+        )
+        // A scalar where the items are objects: one warning says both.
+        ignored(
+            "type: array\nitems: { type: object, properties: { a: { type: integer } } }\ndefault: eval",
+            "Default value \"eval\" at GET /test is not an array, which the schema declares, and is ignored: no default " +
+                "is generated for a list of objects.",
+        )
+        ignored(
+            "type: array\nitems: { type: string }\ndefault: { a: 1 }",
+            "Default value {\"a\":1} at GET /test is not an array, which the schema declares, and is ignored: it cannot be " +
+                "read as one entry of the type of its items, string.",
+        )
+        ignored(
+            "type: array\nitems: { type: string, enum: [start, stop] }\ndefault: { a: 1 }",
+            "Default value {\"a\":1} at GET /test is not an array, which the schema declares, and is ignored: it is not a " +
+                "member of the enum [\"start\", \"stop\"].",
+        )
+    }
+
     test("a list default is read without a warning") {
         val [model, warnings] = modelWithWarnings(Schema.fromYaml("type: array\nitems: { type: string }\ndefault: [a, b]"))
         assertEquals(Model.Default.Value(listOf("a", "b")), assertIs<Model.Collection>(model).default)
