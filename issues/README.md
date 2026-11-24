@@ -388,6 +388,23 @@ preferences, in the memory of the assistant.
   - `normalizedForSharingKey` and `normalizedForCompatibility` drop the target of a reference, so two array bodies
     whose items differ in a `$ref` target only would share one `Item`.
 
+### Decided on 2026-11-24, not built yet
+
+Answers of the owner to the list below (the numbers are those of the list):
+
+- 1: lower priority. Where a document is so wrong that parser, typed layer and generator have nothing correct to
+  build, the report says how an overlay or a transformer of the document solves it; nothing is built for it now.
+  The parked Graph and `Casemicrosoft…` questions (13) are treated the same way.
+- 3 and 8: to be fixed. A name that is not an identifier gets a usable one, and the empty member of a path enum is a
+  step like the others. The exact names are proposed in the reports and not confirmed yet.
+- 5: a nullable component may have the default `null`. Which of the two options of the report that means is not
+  confirmed yet.
+- 9: dropped with a warning (proposed: the whole default, since a default with fewer entries is a value the document
+  does not state; not confirmed).
+- 10: followed, if following is correct. It is: RFC 6901 evaluates a pointer against the document, and a Reference
+  Object stands for its target (OAS 3.0.3 §4.7.23), which is how the tools that wrote these documents read it.
+- 12: stays as it is; every refused operation is a warning in the build output.
+
 ### Decisions that are open
 
 1. The 45 documents that fail in typed with a fault of their own (all but rebilly.com). The rule is to accept what
