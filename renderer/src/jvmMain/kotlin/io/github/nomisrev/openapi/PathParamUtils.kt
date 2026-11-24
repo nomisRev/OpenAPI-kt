@@ -24,8 +24,8 @@ internal fun String.toPathClassName(topLevel: Boolean): String =
 
 /** The words of this segment in PascalCase, which start with a digit when the segment does: [routeSegmentSimpleName]. */
 private fun PathSegment.routeSegmentWords(): String = when (this) {
-    is PathSegment.Parameter -> name.toPascalCase() + "Path"
-    is PathSegment.OverloadedParameter -> name.toPascalCase() + "Path"
+    is PathSegment.Parameter -> name.toPathParamClassWords() + "Path"
+    is PathSegment.OverloadedParameter -> name.toPathParamClassWords() + "Path"
     is PathSegment.FixedValue -> wireValue.pathNameSource().toPascalCase()
     is PathSegment.Literal -> navigationName.pathNameSource().toPascalCase()
     is PathSegment.Composite -> composite()
@@ -45,8 +45,8 @@ internal val PathSegment.Literal.navigationName: String
 
 /** The name of the navigation property, or function, from a node's class to this segment's child class. */
 private fun PathSegment.navigationMemberName(): String = when (this) {
-    is PathSegment.Parameter -> name.toCamelCase()
-    is PathSegment.OverloadedParameter -> name.toCamelCase()
+    is PathSegment.Parameter -> name.toPathParamName()
+    is PathSegment.OverloadedParameter -> name.toPathParamName()
     is PathSegment.FixedValue -> name.pathNameSource().toParamName()
     is PathSegment.Literal -> navigationName.pathNameSource().toParamName()
     is PathSegment.Composite -> composite()

@@ -58,7 +58,21 @@ fun String.toParamName(): String {
 internal const val ClientStateName = "__client"
 
 /** The name of the private field that holds this path parameter in a generated class: `_realm` for `realm`. */
-internal fun String.toStateName(): String = "_" + toCamelCase()
+internal fun String.toStateName(): String = "_" + toPathParamName()
+
+/**
+ * The name of the navigation function of this path parameter, and of its argument: the camel case name with the
+ * sanitising of [toParamName], so that `insight_id:` is `insightId`. A character that is not a letter, a digit or `_`
+ * is `_`, and is left out at the start and the end; the name is not escaped, KotlinPoet escapes a keyword. The path
+ * is matched and requested by the name as declared, never by this one.
+ */
+internal fun String.toPathParamName(): String = toCamelCase().identifierCharacters()
+
+/** The words the class of this path parameter is named from, as [toPathParamName]: `InsightId` for `insight_id:`. */
+internal fun String.toPathParamClassWords(): String = toPascalCase().identifierCharacters()
+
+private fun String.identifierCharacters(): String =
+    map { if (it.isLetterOrDigit() || it == '_') it else '_' }.joinToString("").trim('_').ifEmpty { this }
 
 fun String.unescapeBackticks(): String =
     if (startsWith("`") && endsWith("`") && length >= 2) substring(1, length - 1) else this

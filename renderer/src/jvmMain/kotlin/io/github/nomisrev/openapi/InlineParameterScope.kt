@@ -118,7 +118,7 @@ internal fun Model.inlinePathParameterTypeOrNull(): Model? =
     nestedOrNull()?.takeIf { (it as? Model.ContextHolder)?.context?.head is NamingContext.Path }
 
 /** The class of the inline type of the path parameter [name], in this class of the parameter's own step. */
-internal fun ClassName.inlinePathParameterClassName(name: String): ClassName = nestedClass(name.toPascalCase())
+internal fun ClassName.inlinePathParameterClassName(name: String): ClassName = nestedClass(name.toPathParamClassWords())
 
 /**
  * The type of the path parameter [name], as the navigation function to its step and every class below the step name

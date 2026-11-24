@@ -5,6 +5,7 @@ import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.PathSegment
 import io.github.nomisrev.openapi.isFlattenablePathUnion
+import io.github.nomisrev.openapi.namingPathParametersWithoutIdentifier
 import io.github.nomisrev.openapi.parsePathSegments
 import io.github.nomisrev.openapi.toPathSegment
 import io.github.nomisrev.openapi.wireValue
@@ -34,8 +35,8 @@ import kotlin.collections.orEmpty
 
 context(ctx: Registry)
 suspend fun OpenAPI.toRoutes(): List<Route> =
-    paths.paths.entries.flatMap { [path, declared] ->
-        val pathItem = declared.resolve(path, this)
+    paths.paths.entries.flatMap { [declaredPath, declared] ->
+        val [path, pathItem] = declared.resolve(declaredPath, this).namingPathParameters(declaredPath, warn = true)
         val pathParams = pathItem.parameters
         listOfNotNull(
             pathItem.get?.let { toRoute(path, HttpMethod.Get, it.withParams(pathParams)) },
@@ -50,6 +51,43 @@ suspend fun OpenAPI.toRoutes(): List<Route> =
     }.flatMap { route ->
         route.expandFiniteEnumPathSegments()
     }
+
+/**
+ * The path [path] and this path item of it with a name for each path parameter whose name has no letter or digit
+ * ([namingPathParametersWithoutIdentifier]): the template expressions of the path, and the path parameters the path
+ * item and its operations declare under those names. Everything that is generated for the path is named from the
+ * result; [warn] reports each parameter that is named.
+ */
+context(ctx: Registry)
+private fun PathItem.namingPathParameters(path: String, warn: Boolean): Pair<String, PathItem> {
+    val [named, renamed] = namingPathParametersWithoutIdentifier(path)
+    if (renamed.isEmpty()) return path to this
+    if (warn) {
+        renamed.forEach { [declared, name] ->
+            ctx.warn(
+                "Path '$path': the path parameter '$declared' has no letter or digit, so it is generated as '$name'. " +
+                    "The path is requested as written."
+            )
+        }
+    }
+    fun List<ReferenceOr<Parameter>>.named(): List<ReferenceOr<Parameter>> = map { parameter ->
+        val resolved = parameter.resolve()
+        val name = renamed[resolved.name].takeIf { resolved.input == Parameter.Input.Path } ?: return@map parameter
+        ReferenceOr.Value(resolved.copy(name = name))
+    }
+    fun Operation.named(): Operation = copy(parameters = parameters.named())
+    return named to copy(
+        parameters = parameters.named(),
+        get = get?.named(),
+        put = put?.named(),
+        post = post?.named(),
+        delete = delete?.named(),
+        options = options?.named(),
+        head = head?.named(),
+        patch = patch?.named(),
+        trace = trace?.named(),
+    )
+}
 
 /**
  * Resolves a path item that is a `$ref` to a `components.pathItems` entry, following aliases of path item components
@@ -97,7 +135,7 @@ private fun Operation.withParams(pathParams: List<ReferenceOr<io.github.nomisrev
  */
 context(ctx: Registry)
 internal suspend fun OpenAPI.operationSegments(path: String, method: HttpMethod): List<PathSegment>? {
-    val pathItem = paths.paths[path]?.resolve(path, this) ?: return null
+    val [path, pathItem] = paths.paths[path]?.resolve(path, this)?.namingPathParameters(path, warn = false) ?: return null
     val operation = when (method) {
         HttpMethod.Get -> pathItem.get
         HttpMethod.Put -> pathItem.put

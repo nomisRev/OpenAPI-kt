@@ -277,6 +277,32 @@ fun pathTemplateParameterNames(path: String): List<String> =
         tokenizeSegment(segment).filterIsInstance<SegmentToken.Expression>().map { it.name }
     }
 
+/**
+ * [path] with a name for every template expression whose name has no letter or digit (`{...}`, `{--}`, `{}`), and
+ * the name each such expression is given. Such a name names nothing in generated code, so the parameter is named
+ * after its location and its position among such parameters of the path, counted from 0: `path0`, `path1`. A number
+ * that another parameter of the path has is not taken again. The name of a path parameter is never sent, only its
+ * value where the expression stands, so the request is the one the document describes.
+ */
+fun namingPathParametersWithoutIdentifier(path: String): Pair<String, Map<String, String>> {
+    val names = pathTemplateParameterNames(path).distinct()
+    val withoutIdentifier = names.filter { it.none(Char::isLetterOrDigit) }
+    if (withoutIdentifier.isEmpty()) return path to emptyMap()
+    val taken = names.toMutableSet()
+    val renamed = withoutIdentifier.associateWith {
+        generateSequence(0) { it + 1 }.map { "path$it" }.first(taken::add)
+    }
+    val named = path.substringBefore('#').split("/").joinToString("/") { segment ->
+        tokenizeSegment(segment).joinToString("") { token ->
+            when (token) {
+                is SegmentToken.Text -> token.value
+                is SegmentToken.Expression -> "{${renamed[token.name] ?: token.name}}"
+            }
+        }
+    }
+    return (if ('#' in path) named + "#" + path.substringAfter('#') else named) to renamed
+}
+
 private val PlainExpressionName = Regex("[A-Za-z0-9_$][A-Za-z0-9_.\\-$\\[\\]@]*")
 
 /**

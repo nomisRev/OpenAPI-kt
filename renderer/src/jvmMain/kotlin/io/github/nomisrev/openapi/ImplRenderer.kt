@@ -177,7 +177,7 @@ internal fun PathSegment.addConcreteNavigationMember(
         is PathSegment.Parameter ->
             builder.addConcreteParameterNavigationMember(
                 functionName = memberName,
-                parameters = listOf(name.toCamelCase() to model.pathParameterTypeName(config, name, childClassName)),
+                parameters = listOf(name.toPathParamName() to model.pathParameterTypeName(config, name, childClassName)),
                 childClassName = childClassName,
                 currentAccumulatedParams = currentAccumulatedParams,
             )
@@ -228,7 +228,7 @@ private fun TypeSpec.Builder.addOverloadedNavigationMembers(
     parentClassName: ClassName,
     config: RenderConfig,
 ) {
-    val paramName = segment.name.toCamelCase()
+    val paramName = segment.name.toPathParamName()
     val enumClassNames = segment.enumClassNames(parentClassName, config)
     enumClassNames.forEach { [case, enumClassName] ->
         val enumModel = case.model as Model.Enum
