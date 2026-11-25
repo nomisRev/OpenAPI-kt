@@ -551,11 +551,12 @@ A method that is renamed because a document adds a media type is accepted: it is
     ([media-type-named-like-member-of-any](media-type-named-like-member-of-any.md)).
 14. Parked by the owner: microsoft.com:graph (class-file name of 258 bytes, operation classes by `operationId`) and
     the capitalisation of `Casemicrosoft…`. `generateOpenApi` empties its output directory since `2a74ce0c`.
-15. [response-media-type-methods](response-media-type-methods.md), 2026-11-25: one method after grouping is `invoke`,
-    which is what is built. The example that was to change, OpenAI `GET /videos/{video_id}/content`, has two groups
-    of different types (`video/mp4` and `image/webp` as bytes, `application/json` as a string) and so two methods,
-    `videoMp4()` and `json()`; `get()` for it contradicts "a named method stays where the response groups differ".
-    Open: as it is, the first group as `invoke`, or another name for a group of several media types.
+15. Decided and built on 2026-11-25 in `963439a3` ([response-media-type-methods](response-media-type-methods.md)): one
+    method after grouping is `invoke`, which is what was built already, and a method of several response media
+    types is named after all of them, joined with `Or`: OpenAI `GET /videos/{video_id}/content` is
+    `videoMp4OrImageWebp()` next to `json()`, and under rule 3 `jsonAcceptingVideoMp4OrImageWebp`. The names of
+    types did not change. Open: whether the cases of a status that is no success status (`JsonNotFound` for a group)
+    follow the same rule.
 
 ## Suggested order
 

@@ -3,6 +3,8 @@
 **Status:** built in `2b9ab244`, after four findings in the same code (`b01fc5f3`, `60659bdb`, `ea9ed809`, `6a809da2`;
 the last is taken out again in `449f08bc`, see finding d).
 The regression of `2b9ab244` in the statuses that are no success status is fixed in `5107fcbc` (see "2026-11-25").
+A method of several response media types is named after all of them since `963439a3` (see the last section; the
+sections before it still say `json()` and `videoMp4()` for such a method, as they were written).
 The places marked "chosen" below were not decided by the owner and wait for confirmation.
 
 Decided by the owner on 2026-11-24 (`issues/README.md`, "Third round"). This report first describes the design, then
@@ -320,3 +322,35 @@ What is to decide, for an operation with several groups, one of which has severa
    `get.pdf()`), and it makes one media type the default of the operation.
 3. Another name for a group of several media types than its first member (the name says `mp4` and the method
    accepts `image/webp` too).
+
+## 2026-11-25: a method of several media types is named after all of them (built in `963439a3`)
+
+Decision of the owner, on the question above (option 3): a group of several response media types that give one
+Kotlin type is named after all its members, joined with `Or` in the order of the document. OpenAI
+`GET /videos/{video_id}/content` is `videoMp4OrImageWebp()` next to `json()`. This holds wherever a group names
+something: the method, and under rule 3 the part after `Accepting`. A group of one media type is unchanged, and one
+group with no request choice stays `invoke`. The names of types do not change.
+
+What was built (`responseMediaTypeMethodNames` and `responseMediaTypeGroupName` in `ContentTypeStrategy.kt`):
+
+- The name of a method is the name of each of its media types by the rules of the request side
+  (`requestMediaTypeNames`), joined with `Or`: `jsonOrXml()`, `yamlOrCbor()`, `jsonOrTextPlain()`. Under rule 3:
+  `jsonAcceptingTextPlainOrTextCsv(body)`. The method a request media type is paired with keeps the name of the
+  request media type (`xml(body)` accepts JSON and XML).
+- Chosen: two media types of one group with one name (`text/plain` and `application/text-plain`, both a string) say
+  it once, `textPlain`.
+- Two methods with one name are numbered from 2 with the warning of finding c, a method of media types before the
+  method of a range; the warning lists the media types of each method.
+- Not changed, by "do not change type names": `Response`, `JsonXmlResponse`, `CborYamlResponse`, and the cases of a
+  status that is no success status, which are still named after the first media type of their group
+  (`JsonNotFound` for JSON and XML of one type). Whether those cases follow the rule is for the owner to say.
+
+Tests, failing before: `ContentTypeStrategyTest` (the grouping and the names, numbering included);
+`ResponseMediaTypeMethodsSpec` (`/grouped`, `/grouped-inline`, `/grouped-statuses`, `/grouped-strings`,
+`/two-groups`, and the new path `/grouped-crossed` for rule 3); `ResponseMediaTypeMethodsRuntimeTest` calls each
+renamed method and reads a response of every media type of the group
+(`aGroupOfResponseMediaTypesIsNamedAfterAllOfThemAfterAccepting`).
+
+Integration clients: OpenAI `GET /videos/{video_id}/content` is `videoMp4OrImageWebp(variant)` (was `videoMp4`);
+no hand-written code calls it. GitHub, YouTrack and the round-trip example did not change. No other real document
+was run.
