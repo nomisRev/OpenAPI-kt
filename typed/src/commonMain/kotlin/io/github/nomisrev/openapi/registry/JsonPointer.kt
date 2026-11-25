@@ -43,22 +43,58 @@ internal fun String.decodePointerToken(): String {
 internal fun List<String>.toLocalPointer(): String =
     joinToString(separator = "", prefix = "#") { "/" + it.replace("~", "~0").replace("/", "~1") }
 
-/** What a pointer evaluates to in the document: [node] at its end, or the [token] that [found] at [at] does not have. */
+/**
+ * What a pointer evaluates to in the document: [Found.node] at its end, the [Missing.token] that [Missing.found] at
+ * [Missing.at] does not have, or the reference [Cycle.ref] at [Cycle.at] that leads back to itself when it is
+ * followed to find [Cycle.token].
+ */
 internal sealed interface PointerTarget {
-    class Found(val node: Any) : PointerTarget
+    /**
+     * [tokens] are the reference tokens of [node] where the document defines it: those of the pointer, in which the
+     * way up to a `$ref` that was followed is replaced by the way to the target of that `$ref`. What is generated
+     * for the node is found by them, so a type lives where the document defines it.
+     */
+    class Found(val node: Any, val tokens: List<String>) : PointerTarget
     class Missing(val at: List<String>, val token: String, val found: Any) : PointerTarget
+    class Cycle(val at: List<String>, val token: String, val ref: String) : PointerTarget
 }
 
 /**
  * Evaluates a pointer against the document as the parser read it: the model is walked, a step per keyword it keeps.
- * A `$ref` on the way is not followed: an object that is a reference has no other members.
+ *
+ * A JSON Pointer is evaluated against the document (RFC 6901), and a Reference Object stands for its target
+ * (OAS 3.0.3, 4.7.23): when a step lands on a `$ref` and the pointer goes on, the walk continues in the target of
+ * that `$ref`, also when that target is reached by a pointer with a `$ref` on its own way, or is a `$ref` again. The
+ * object at the end of the pointer is not followed: a pointer to a `$ref` is that `$ref`. A `$ref` into another
+ * document is not followed, and has no members.
  */
-internal fun OpenAPI.at(tokens: List<String>): PointerTarget {
+internal fun OpenAPI.at(tokens: List<String>): PointerTarget = at(tokens, emptySet())
+
+/** [at], while the references [following] are being followed: one of them on the way again is a [PointerTarget.Cycle]. */
+private fun OpenAPI.at(tokens: List<String>, following: Set<String>): PointerTarget {
     var node: Any = this
+    var defined = emptyList<String>()
     tokens.forEachIndexed { index, token ->
+        var followed = following
+        while (true) {
+            val reference = node.unwrapped() as? ReferenceOr.Reference ?: break
+            val target = reference.ref.localPointerTokens() ?: break
+            if (reference.ref in followed) return PointerTarget.Cycle(tokens.take(index), token, reference.ref)
+            followed = followed + reference.ref
+            when (val found = at(target, followed)) {
+                is PointerTarget.Found -> {
+                    node = found.node
+                    defined = found.tokens
+                }
+                // The target of a reference of the document that does not resolve: reported where the pointer stands.
+                is PointerTarget.Missing -> return PointerTarget.Missing(tokens.take(index), token, node)
+                is PointerTarget.Cycle -> return found
+            }
+        }
         node = node.member(token) ?: return PointerTarget.Missing(tokens.take(index), token, node)
+        defined = defined + token
     }
-    return PointerTarget.Found(node)
+    return PointerTarget.Found(node, defined)
 }
 
 /**
@@ -78,6 +114,11 @@ internal fun <A : Any> OpenAPI.pointerTarget(
     return when (val target = at(tokens)) {
         is PointerTarget.Missing ->
             fail("does not resolve: ${target.at.toLocalPointer()} is ${target.found.pointerKind()} without '${target.token}'.")
+
+        is PointerTarget.Cycle -> fail(
+            "does not resolve: ${target.at.toLocalPointer()} is a reference to ${target.ref}, which is followed to " +
+                "find '${target.token}' and leads back to itself."
+        )
 
         is PointerTarget.Found -> when (val node = target.node) {
             is ReferenceOr.Reference -> node
@@ -130,16 +171,17 @@ internal fun OpenAPI.forEachReference(block: (ref: String, path: List<String>) -
 }
 
 /**
- * The reference tokens of what a local reference leads to in the end: a target that is a `$ref` itself is followed.
- * `null` for a reference that is no pointer into this document, that does not resolve, or that leads back to itself.
+ * The reference tokens of what a local reference leads to in the end, where the document defines it: a target that is
+ * a `$ref` itself is followed, and so is a `$ref` on the way ([PointerTarget.Found.tokens]). `null` for a reference
+ * that is no pointer into this document, that does not resolve, or that leads back to itself.
  */
 internal fun OpenAPI.finalPointerTokens(ref: String): List<String>? {
     val visited = mutableSetOf<String>()
     var current = ref
     while (visited.add(current)) {
         val tokens = current.localPointerTokens() ?: return null
-        val node = (at(tokens) as? PointerTarget.Found)?.node ?: return null
-        current = (node as? ReferenceOr.Reference)?.ref ?: return tokens
+        val found = at(tokens) as? PointerTarget.Found ?: return null
+        current = (found.node as? ReferenceOr.Reference)?.ref ?: return found.tokens
     }
     return null
 }

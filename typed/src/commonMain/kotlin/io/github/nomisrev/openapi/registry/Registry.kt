@@ -190,7 +190,9 @@ class Registry(
 
     /** The component schema a pointer leads into: `User` for `#/components/schemas/User/properties/id`. */
     internal fun pointerRootOrNull(ref: String): String? {
-        val tokens = ref.localPointerTokens() ?: return null
+        val written = ref.localPointerTokens() ?: return null
+        // Where the document defines the target: a `$ref` on the way of the pointer leads into another component.
+        val tokens = (openAPI.at(written) as? PointerTarget.Found)?.tokens ?: written
         return tokens.getOrNull(2)?.takeIf { tokens[0] == "components" && tokens[1] == "schemas" }
     }
 
@@ -592,7 +594,10 @@ class Registry(
                 }
                 target = schemaAt(targetRef)
             }
-            val tokens = targetRef.localPointerTokens() ?: error("Schema reference $targetRef is not a JSON Pointer.")
+            val written = targetRef.localPointerTokens() ?: error("Schema reference $targetRef is not a JSON Pointer.")
+            // The target where the document defines it: a `$ref` on the way of the pointer was followed
+            // ([PointerTarget.Found.tokens]), and what the target generates is found by the place it is defined at.
+            val tokens = (openAPI.at(written) as? PointerTarget.Found)?.tokens ?: written
             // `#/components/schemas/a~1b` is the component `a/b`.
             if (tokens.size == SchemaPointerSize && tokens.take(2) == listOf("components", "schemas")) {
                 return copy(ref = SchemasPrefix + tokens.last()).resolve(name, context, block)

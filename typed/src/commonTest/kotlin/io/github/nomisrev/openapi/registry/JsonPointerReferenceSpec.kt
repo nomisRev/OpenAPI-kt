@@ -682,6 +682,59 @@ val JsonPointerReferenceSpec by testSuite {
 
     // Diagnostics.
 
+    // A `$ref` on the way of a pointer: a Reference Object stands for its target, so the walk continues there.
+
+    test("a pointer that walks through the reference of a response body continues in the component it refers to") {
+        val users = """"/users": { "get": { "responses": { "200": ${json(ref("#/components/schemas/User"))} } } }"""
+        val body = "#/paths/~1users/get/responses/200/content/application~1json/schema"
+        suspend fun through(tail: String) = resolve(users, schemas(User, Admin, holderOf("$body/$tail")), "User", "Admin", "Holder")
+        // A target that generates a type is the class its component declares, as for the pointer into the component.
+        val address = through("properties/address")
+        assertEquals(address.component("User").property("address").asReference(), address.use())
+        assertEquals(holder("#/components/schemas/User/properties/address").use(), address.use())
+        val role = through("properties/role")
+        assertEquals(role.component("User").property("role").asReference(), role.use())
+        // A target that generates no type is that type.
+        val id = through("properties/id")
+        assertEquals(id.component("User").property("id"), id.use())
+        // No use of a response body is recorded: the type lives in the component.
+        assertEquals(emptyMap(), address.responseBodyUses)
+    }
+
+    test("a pointer that walks through a property that is a reference continues in its target, also when that is reached by a pointer") {
+        val wrapper = """"Wrapper": { "type": "object", "properties": { "user": ${ref("#/components/schemas/User")} } }"""
+        // `Alias.user` is a pointer to `Wrapper.user`, which is a reference to `User`.
+        val alias = """"Alias": { "type": "object", "properties": { "user": ${ref("#/components/schemas/Wrapper/properties/user")} } }"""
+        // `Far.home` is a pointer whose own way has a reference on it.
+        val far = """"Far": { "type": "object", "properties": { "home": ${ref("#/components/schemas/Alias/properties/user/properties/address")} } }"""
+        suspend fun through(pointer: String) =
+            resolve(Ping, schemas(User, Admin, wrapper, alias, far, holderOf(pointer)), "User", "Admin", "Holder")
+        listOf(
+            "#/components/schemas/Wrapper/properties/user/properties/address",
+            "#/components/schemas/Alias/properties/user/properties/address",
+            "#/components/schemas/Far/properties/home",
+        ).forEach { pointer ->
+            val resolved = through(pointer)
+            assertEquals(resolved.component("User").property("address").asReference(), resolved.use(), pointer)
+        }
+        val city = through("#/components/schemas/Far/properties/home/properties/city")
+        assertIs<Model.Primitive.String>(city.use())
+    }
+
+    test("a pointer whose way leads back to itself through a reference fails naming the reference it followed") {
+        val loop = """"Loop": { "type": "object", "properties": { "a": ${ref("#/components/schemas/Loop/properties/a/properties/x")} } }"""
+        val failure = assertFailsWith<IllegalStateException> {
+            resolve(Ping, schemas(User, Admin, loop, holderOf("#/components/schemas/Loop/properties/a/properties/x")), "Holder")
+        }
+        assertEquals(
+            "Schema reference #/components/schemas/Loop/properties/a/properties/x at " +
+                "#/components/schemas/Loop/properties/a, #/components/schemas/Holder/properties/use does not resolve: " +
+                "#/components/schemas/Loop/properties/a is a reference to #/components/schemas/Loop/properties/a/properties/x, " +
+                "which is followed to find 'properties' and leads back to itself.",
+            failure.message,
+        )
+    }
+
     test("a schema pointer that does not resolve fails naming the reference, where it stands and what is there") {
         val failure = assertFailsWith<IllegalStateException> { holder("#/components/schemas/User/properties/nope") }
         assertEquals(
