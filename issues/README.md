@@ -367,6 +367,28 @@ Nothing new: every one is a shape the generator refuses on purpose.
 Decided and done on 2026-11-22 (`347f754e`): such an operation is left out whole and reported as a warning and in the KDoc of
 the client class; the Gradle task succeeds and writes the other operations. These documents no longer stop here.
 
+## Census of 2026-11-25
+
+At `cee8cd38` (`exploration/build/census-2026-11-25`): 1,496 of 1,548 documents compile (1,481 on 2026-11-23), and no
+document fails to compile. Every document whose outcome changed got better; none got worse.
+
+| Outcome | 2026-11-23 | 2026-11-25 |
+| --- | ---: | ---: |
+| compile | 1,481 | 1,496 |
+| fail to compile | 14 | 0 |
+| compile timed out | 0 | 1 (microsoft.com:graph, which failed before; parked) |
+| fail in typed | 45 | 44 |
+| fail while files are written | 1 | 0 |
+| fail to parse | 1 | 1 (codat.io:accounting) |
+| not fetched | 1 | 1 |
+| generate no files | 5 | 5 |
+
+Newly compiling: amazonaws.com:s3, anchore.io, art19.com, atlassian.com:jira, brainbi.net, brex.io,
+codat.io:sync-for-commerce, nordigen.com, orthanc-server.com, rapidapi.com:idealspot-geodata, shutterstock.com,
+telnyx.com, twitter.com:current, vtex.local:VTEX_TEMPLATE, wiremock.org:admin. The 44 that fail in typed are the
+documents with a fault of their own (lower priority, decided 2026-11-24), rebilly.com, and dnd5eapi.co, which now
+resolves its pointers and stops on `Conflicting concrete route 'GET /api/monsters'` (not reduced).
+
 ## Where the work stands on 2026-11-24
 
 State at `a4e4bfb5` (nothing pushed). The census of 2026-11-23 is the last full one: 1,481 of 1,548 documents compile.
