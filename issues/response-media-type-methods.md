@@ -276,3 +276,40 @@ types with one name are numbered, with a warning" (failed before). No golden and
 Not built, by the decision of the owner of the same day: the method of a request media type named like a member of
 `Any` (`toString(body: Pet? = null)`, of which a call without arguments is `Any.toString`). No document of the
 corpus has such a media type.
+
+## 2026-11-25: one method after grouping is `invoke`; `GET /videos/{video_id}/content` has two (not changed, needs a decision)
+
+Decision of the owner: when an operation ends up with exactly one method after the response media types are grouped
+(rule 1) and the request has no choice (no body, or one request media type), that method is the plain `invoke`
+(`get()`, `post(body)`), not a method named after the first media type of the group. A named method stays only
+where the caller really chooses: several request media types, or response groups of different types. As the example
+of what must change, OpenAI `GET /videos/{video_id}/content` was named: today `videoMp4()`, accepting `video/mp4`
+and `image/webp`; it must be `get()`.
+
+What was found, before anything was built:
+
+- The rule is what `2b9ab244` built. `contentTypeStrategy()` (`ContentTypeStrategy.kt`) groups the success media
+  types by Kotlin type, and one group is `ContentTypeStrategy.SingleContentType`: the operation has `invoke`, which
+  accepts every media type of the group. `ResponseMediaTypeMethodsSpec` pins it ("response media types of one type
+  are one method that accepts each": `/same` is `operator fun invoke(): Pet`, `/strings` is
+  `operator fun invoke(): String`), and so do the goldens `client/response-separate-methods` and
+  `client/json-string-bodies`. No operation of a golden or of an integration client has one group and a named
+  method.
+- `GET /videos/{video_id}/content` does not have one method after grouping. Its `200` declares three media types:
+  `video/mp4` and `image/webp`, both bytes, and `application/json`, a string. That is two groups of different types,
+  so two methods: `videoMp4(variant): ByteArray`, which accepts `video/mp4` and `image/webp`, and
+  `json(variant): String`. `videoMp4` is named so because a group of several media types is named after the first
+  of them in the document ("Some response media types give one type" above); the pin is "the response media types of
+  one type next to another are one method that accepts them" (`/grouped`: `json(): Pet` next to `pdf(): ByteArray`).
+- By the decision as it is worded this operation keeps its named methods: the caller chooses between the bytes and
+  the JSON string, which are response groups of different types. `get()` for it contradicts that sentence, so
+  nothing was changed, and no hand-written integration code calls either method.
+
+What is to decide, for an operation with several groups, one of which has several media types:
+
+1. As it is: `videoMp4()` and `json()`.
+2. The first group of the document is `invoke`, the others are named: `get(): ByteArray` and `get.json(): String`.
+   This is a rule for every split operation (`get.json(): Pet` and `get.pdf()` would be `get(): Pet` and
+   `get.pdf()`), and it makes one media type the default of the operation.
+3. Another name for a group of several media types than its first member (the name says `mp4` and the method
+   accepts `image/webp` too).

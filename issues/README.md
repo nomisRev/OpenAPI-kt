@@ -525,6 +525,11 @@ A method that is renamed because a document adds a media type is accepted: it is
     `Any`, and the methods that send no optional body (`json()`, `pdf()`).
 14. Parked by the owner: microsoft.com:graph (class-file name of 258 bytes, operation classes by `operationId`) and
     the capitalisation of `Casemicrosoft…`. `generateOpenApi` empties its output directory since `2a74ce0c`.
+15. [response-media-type-methods](response-media-type-methods.md), 2026-11-25: one method after grouping is `invoke`,
+    which is what is built. The example that was to change, OpenAI `GET /videos/{video_id}/content`, has two groups
+    of different types (`video/mp4` and `image/webp` as bytes, `application/json` as a string) and so two methods,
+    `videoMp4()` and `json()`; `get()` for it contradicts "a named method stays where the response groups differ".
+    Open: as it is, the first group as `invoke`, or another name for a group of several media types.
 
 ## Suggested order
 
