@@ -1,6 +1,6 @@
 # Parameters with an empty name or a name containing `:` produce unusable argument names
 
-**Status:** fixed in `137983e3` (2026-11-24): `query0` for a name without a letter or digit, `insightId` for `insight_id:`; brainbi.net, orthanc-server.com and rapidapi.com:idealspot-geodata compile
+**Status:** fixed in `137983e3` (2026-11-24) and, for form and multipart fields (`field0`) and two warnings, in `1b65f311` (2026-11-25): `query0` for a name without a letter or digit, `insightId` for `insight_id:`; brainbi.net, orthanc-server.com and rapidapi.com:idealspot-geodata compile
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile
 **Impact:** 2 of 1,547 documents (brainbi.net, rapidapi.com:idealspot-geodata)
@@ -9,6 +9,52 @@
 Related: `keyword-path-parameter-unescaped-at-use-sites.md` covers the unescaped *use* of `_` (brainbi.net) and of
 keyword names. This report is about what the name should be in the first place: the missing diagnostic for an empty
 name and the unsanitised `:`.
+
+## Built on 2026-11-25 (`1b65f311`): form and multipart fields, and two warnings
+
+Decision of the owner: a form or multipart field whose name has no letter or digit follows the rule of parameters:
+`field0`, `field1`, with a warning, sent under exactly the name the document gives, and the next free number when
+`field0` is a real field or parameter. The warning for `{insight_id:}` names the argument as generated, and a
+warning about a parameter renamed to `path0` quotes the path as the document writes it.
+
+Built:
+
+- `operationArguments` (`renderer/.../OperationArguments.kt`): the fields of the body whose wire name has no letter
+  or digit are named `field<n>` from 0, in the order of the document, past the names the other fields and the
+  parameters have. Warning (`RenameReason.LocatedField`): `POST /form: request body property '' is generated as
+  argument 'field1': the name has no letter or digit, so the argument is named 'field' and its position among such
+  fields of the request body.` Chosen: a property of a flattened JSON body of such a name is an argument by the same
+  rule (it is the same kind of argument); the property of its class is not renamed.
+- `pathTemplateProblems` ends "It is generated as a path parameter named 'insightId'." (`'format'` for `{.format}`).
+  The name is `String.toPathParameterName()`, moved with `toCamelCase` to `typed/.../StringUtils.kt`; the renderer's
+  `toPathParamName()` calls it, so the warning and the generated code cannot differ.
+- A path segment keeps the name the document gives its parameter (`PathSegment.declared`, `declaredName` of
+  `Parameter`, `OverloadedParameter` and `Composite.Part.Param`), set when the path is parsed from the names
+  `namingPathParameters` records in the registry. `Route.documentPath` and `NamingContext.describe()` print it:
+  `GET /folders/{...}: parameter '' (in query) is generated as argument 'query0': …`, `Ignoring header parameter
+  Accept of GET /folders/{...}: …`, `Default value "new" at GET /folders/....RouteParam(name=tags) …` (this last
+  form never had braces). The warnings of the renderer about an operation use `documentPath`.
+
+Tests: `ParameterNameWithoutIdentifierSpec` (golden `client/parameter-name-without-identifier`: `/form` with `""`,
+`...`, a real `field0` and `name`; `/upload`, multipart, with `""` and `--`; `/folders/{...}` with a query parameter
+`""`, a scalar default on an array and an `Accept` header), whose second test asserts every warning and failed
+before; `ParameterNameWithoutIdentifierRuntimeTest`: the form is sent as `=empty&...=dots&field0=real&name=n`, the
+multipart parts are named `""`, `--` and `name`. `CompositePathSegmentSpec` and typed `PathSegmentSpec` for the
+names in the warning.
+
+Real documents, generated and compiled without a census: brainbi.net [7feff951ba2385533f01] and
+rapidapi.com:idealspot-geodata [cf1304b961a7e2795d0d], `compile exit 0` each; idealspot's two warnings say
+`insightId`. The integration clients are regenerated without a change.
+
+Left as it is:
+
+- A path parameter without a letter or digit whose type is an enum or a union that is expanded or split keeps
+  `path0` in a message after that step (`replacePathSegment` builds the segment anew). Not in the corpus.
+- The warnings of `pathTemplateProblems` for such a path (an expression without a declared parameter) are made
+  from the named path and say `/files/{path0}`. The warnings about the path as a tree node
+  (`Path '…' is generated as …`) were not looked at.
+- The property of a class (a schema, or the class of a flattened body) with such a name is still `_`.
+- The points of 2026-11-24 below that are not named here.
 
 ## Built on 2026-11-24 (`137983e3`)
 
@@ -30,10 +76,8 @@ Proof (the golden was generated before the renderer change first: ``invoke(`_`: 
 
 Left as it is:
 
-- The warning for `{insight_id:}` still ends "It is generated as a path parameter named 'insight_id:'"; the argument is `insightId`.
 - A `$ref` that is a JSON Pointer into a path with a parameter that is renamed to `path0` is named from the path as declared (`Registry.kt:415`), not from `/files/{path0}`. Not tried; not in the corpus.
 - A header with the empty name is generated as `header0` and sent as declared; whether Ktor sends a header without a name was not tried.
-- Form and multipart fields and the properties of a class with such a name are not arguments named by this rule (`toParamName()` still gives `_`).
 
 ## Status on 2026-11-22
 

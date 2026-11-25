@@ -445,6 +445,9 @@ The numbers are those of the list below.
   taken) and is sent under the name the document gives; such a path parameter is `path0`, named in the typed layer.
   `insight_id:` is `insightId` and `InsightIdPath`. A warning for each. brainbi.net, orthanc-server.com and
   rapidapi.com:idealspot-geodata compile.
+- 3, continued on 2026-11-25, `1b65f311`: a form or multipart field without a letter or digit is `field0`, `field1`
+  by the same rule; the warning for `{insight_id:}` says `insightId`; a warning about an operation of a path with a
+  parameter that is `path0` quotes the path as the document writes it.
 - 8, [path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md), `73b3cc7c`:
   the member `""` of a path enum is the step `empty` (class `Empty`), which requests the path with the empty
   segment, with a warning; a path node without a name is an error diagnostic. brex.io compiles; cpy.re:peertube
