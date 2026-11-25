@@ -484,7 +484,10 @@ The numbers are those of the list below.
   still stops in typed on its form body.
 - 8, continued on 2026-11-25, `1a1815d8`: next to a member the document names `empty`, the member `""` is `empty2`; a name
   of the document is never renamed by one the generator gives (`slash` of a trailing slash too). `empty2` for
-  `GET c/` is a known issue the owner accepted; no corpus document has the pair.
+  `GET c/` is a known issue the owner accepted; no corpus document has the pair. Accepted on 2026-11-25 as the
+  same known issue ([path-literal-segment-not-a-kotlin-identifier](path-literal-segment-not-a-kotlin-identifier.md)):
+  `/owners/` next to `/owners/slash` gives `slash` to the path the document wrote and `slash2` to the path that
+  ends in a slash. No code change.
 - Without a number, [enum-default-not-in-enum](enum-default-not-in-enum.md), `63bc0cad`: a list default of strings,
   integers, numbers or booleans with an entry that cannot be read as that type is ignored whole, with a warning (it
   was left out without one; a `null` in a list of strings was the text `"null"`). Not in a document that was run.

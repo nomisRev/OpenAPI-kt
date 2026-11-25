@@ -1,10 +1,23 @@
 # A literal path segment becomes a class name verbatim: `entities:search` does not compile, `-` has no name at all
 
-**Status:** fixed (branch openapi-3.2-streaming). A `:` splits a literal segment into a chain like the text of `{name}:cancel` (`PathSegment.toSteps`): `/v1/entities:search` is `api.v1.entities.search.get()`, request path unchanged, and `entities` is shared with `/v1/entities`; next to `/v1/entities/search` the step is `colonSearch`. Only `:` splits (`secret-scanning`, `a.b`, `lists.json` stay one step). A leading `:` joins the first step to its parent, a trailing one trails the last, a segment of colons only stays one step. Names of literal and fixed-value steps treat every character that is not a letter or digit as a word break (`a@b` and `a=b` are `AB`; a collision is numbered with a warning), and a segment without a letter or digit is spelled with the `SeparatorWords` (`-` is `dash`, `...` is `dotDotDot`; added: apostrophe, parens, percent, brackets, braces, question, less, greater, caret, quote, backslash, backtick, space; any other character is `u<hex>`). Still open: `$` in a literal is still written unescaped in the request string (`dollar-in-path-literal-interpolated.md`); `#`/`?` keys.
+**Status:** fixed (branch openapi-3.2-streaming). A `:` splits a literal segment into a chain like the text of `{name}:cancel` (`PathSegment.toSteps`): `/v1/entities:search` is `api.v1.entities.search.get()`, request path unchanged, and `entities` is shared with `/v1/entities`; next to `/v1/entities/search` the step is `colonSearch`. Only `:` splits (`secret-scanning`, `a.b`, `lists.json` stay one step). A leading `:` joins the first step to its parent, a trailing one trails the last, a segment of colons only stays one step. Names of literal and fixed-value steps treat every character that is not a letter or digit as a word break (`a@b` and `a=b` are `AB`; a collision is numbered with a warning), and a segment without a letter or digit is spelled with the `SeparatorWords` (`-` is `dash`, `...` is `dotDotDot`; added: apostrophe, parens, percent, brackets, braces, question, less, greater, caret, quote, backslash, backtick, space; any other character is `u<hex>`). Still open: `$` in a literal is still written unescaped in the request string (`dollar-in-path-literal-interpolated.md`); `#`/`?` keys. Known issue, accepted by the owner on 2026-11-25: `/owners/` next to `/owners/slash` is `slash2`, see "2026-11-25" below.
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile (`:` in a class name) / emit (empty class name)
 **Impact:** about 93 of 1,547 documents observed: ~91 fail to compile on a literal segment with `:` (googleapis.com custom verbs such as `/v1/entities:search`, adobe.com:aem, clever-cloud.com, google.com), 2 crash at emit on a segment `-` (googleapis.com:firebaseappcheck, amazonaws.com:codeguruprofiler). 128 documents contain such a segment; 212 more get class names that only exist in back-ticks
 **Source spec valid:** yes for `:`, `-`, `$`, `~`, `@`, `=`, `,` (all `pchar`); no for `#…` and `?…` inside a path key (AWS/APIs.guru artefact)
+
+## 2026-11-25: a trailing slash next to a segment `slash` is `slash2` (known issue, accepted)
+
+The empty segment of a trailing slash is the step `slash`. Since `1a1815d8` a name the document writes is never
+renamed by a name the generator gives, so `/owners/` next to `/owners/slash` gives `slash` to the path the document
+wrote (`owners.slash.get()` requests `/owners/slash`) and `slash2` to the path that ends in a slash
+(`owners.slash2.get()` requests `/owners/`), with a warning for the numbered step. Before `1a1815d8` it was the
+other way round. Accepted by the owner on 2026-11-25 as the same known issue as `empty2` for the member `""` of a
+path enum next to a member `empty`
+([path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md)): the
+name is odd, any word the generator invents can clash with a segment of the document in the same way, and no
+document of the corpus has the pair. No code is changed. Pinned by the golden `client/path-identifier-collision`
+(`Owners.kt`) and `PathSegmentCollisionRuntimeTest`.
 
 ## Symptom
 

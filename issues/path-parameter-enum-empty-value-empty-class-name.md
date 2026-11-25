@@ -2,7 +2,7 @@
 
 Found 2026-11-23 (census `exploration/build/census-2026-11-22-fixes`, at `065d42f1`; re-run at `8383c7f1`).
 
-**Status:** fixed in `73b3cc7c` (2026-11-24): the member `""` is the step `empty`, with a warning; brex.io compiles. Since `1a1815d8` (2026-11-25) a member the document names `empty` keeps that name and `""` is `empty2`; that name is a known issue the owner accepted
+**Status:** fixed in `73b3cc7c` (2026-11-24): the member `""` is the step `empty`, with a warning; brex.io compiles. Since `1a1815d8` (2026-11-25) a member the document names `empty` keeps that name and `""` is `empty2`; that name is a known issue the owner accepted, as `slash2` for a trailing slash next to a segment `slash` is
 
 ## Built on 2026-11-25 (`1a1815d8`): the member the document names keeps its name
 
@@ -26,6 +26,10 @@ document was run, none has the pair.
 Known issue, accepted by the owner on 2026-11-25: `empty2` for `GET c/` is an odd name, and any other word the
 generator invents can clash with a member of the document in the same way. No document of the corpus has the pair
 (`""` next to `empty`, or a trailing slash next to a segment `slash`).
+
+The trailing slash, accepted by the owner on 2026-11-25 as the same known issue: `/owners/` next to `/owners/slash`
+gives `slash` to the path the document wrote and `slash2` to the path that ends in a slash, which was chosen above
+without asking. `owners.slash2.get()` for `GET /owners/` is as odd as `empty2`; no code is changed for it.
 
 ## Built on 2026-11-24 (`73b3cc7c`)
 
