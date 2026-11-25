@@ -495,6 +495,10 @@ The numbers are those of the list below.
   any item type is generated or ignored with a warning. Dates, date-times and UUIDs are generated; for objects,
   lists, maps and unions only the empty list is, and any other default is a warning. An object where an array is
   declared is ignored with a warning.
+- Without a number, 2026-11-25, [enum-default-not-in-enum](enum-default-not-in-enum.md), `eb560327`: the default of
+  one date, date-time or UUID is generated when it can be read (`LocalDate.parse("2020-01-31")`) and ignored with a
+  warning when it cannot; a default on an object, a map, a binary value, a value of any type or a union, for which
+  none is generated, is a warning. No default disappears without one. OpenAI has 30 new warnings (unions).
 - Without a number (it needed no decision), [inline-enum-list-default-qualifier](inline-enum-list-default-qualifier.md),
   `c33fd966`: see "Work that needs no decision".
 
