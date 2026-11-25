@@ -1,6 +1,6 @@
 # Parameters with an empty name or a name containing `:` produce unusable argument names
 
-**Status:** fixed in `137983e3` (2026-11-24) and, for form and multipart fields (`field0`) and two warnings, in `1b65f311` (2026-11-25): `query0` for a name without a letter or digit, `insightId` for `insight_id:`; brainbi.net, orthanc-server.com and rapidapi.com:idealspot-geodata compile
+**Status:** fixed in `137983e3` (2026-11-24), for form and multipart fields (`field0`) and two warnings in `1b65f311` (2026-11-25), and for class properties (`property0`) and the warnings about a path template in `d1dbc72b` (2026-11-25): `query0` for a name without a letter or digit, `insightId` for `insight_id:`; brainbi.net, orthanc-server.com and rapidapi.com:idealspot-geodata compile
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** compile
 **Impact:** 2 of 1,547 documents (brainbi.net, rapidapi.com:idealspot-geodata)
@@ -9,6 +9,57 @@
 Related: `keyword-path-parameter-unescaped-at-use-sites.md` covers the unescaped *use* of `_` (brainbi.net) and of
 keyword names. This report is about what the name should be in the first place: the missing diagnostic for an empty
 name and the unsanitised `:`.
+
+## Built on 2026-11-25 (`d1dbc72b`): class properties, and the warnings that still said `{path0}`
+
+Decision of the owner: a property of a class whose name has no letter or digit follows the rule of parameters and
+form fields: `property0`, `property1`, with a warning, serialized under exactly the name of the document
+(`@SerialName`), and the next free number when `property0` is a real property. Every warning quotes a path as the
+document writes it.
+
+Built:
+
+- `propertyNames` (`renderer/.../PropertyNames.kt`), which names the properties of every class: the properties whose
+  JSON name has no letter or digit (`""`, `...`, `--`, `_`, also `*` and `$`) are named `property<n>` from 0, in the
+  order of the document, past the names the other properties have. They were `_` (and `_2` for a second one), and
+  the code that builds a flattened body said `Body(_ = field0)`, which does not compile. Warning
+  (`propertyNameWithoutIdentifierDiagnostics`): `Class OddNames: property '...' is generated as 'property1': the
+  name has no letter or digit, so the property is named 'property' and its position among such properties of the
+  class. It is serialized as '...'.`
+- Chosen: the type such a property declares inline is named after the generated name, `Property0`
+  (`nestedTypeNames`); it was `Unnamed`.
+- `pathTemplateProblems` (`typed/.../PathSegment.kt`) takes the names the document gives the parameters that are
+  generated as `path0` (`Registry.declaredPathParameterNames`) and quotes the path, its segments and its parameters
+  with them: `Path '/bare/{--}' has the template expression '{--}' without a declared path parameter. …`. It does
+  not report such a name as "not a plain parameter name" a second time: the warning that names it `path0` says so.
+- A path parameter of such a name whose type is an enum or a union, as it is today:
+  - an enum is a step per member, as every enum in a path (`kinds.a`, `kinds.b` for `/kinds/{...}`); the parameter
+    is gone, and a warning of the operation of a member names that step, `GET /kinds/a: …`, as for any enum;
+  - a union of scalars is one parameter, and its warnings said `{--}` already;
+  - a union with an enum (`anyOf` a string and an enum) is a step per member and the parameter `path0` for the rest.
+    The warnings of that last operation said `GET /open/{path0}`; this was the same rule and is fixed
+    (`rebuildDynamicPathSegment` in `typed/.../routes/Route.kt` keeps the declared name): `GET /open/{--}`.
+
+Tests: `PropertyNameWithoutIdentifierSpec` (golden `client/property-name-without-identifier`: `OddNames`, `TakenName`
+with a real `property0`, `DashNames`, `NestedName` with an inline object, `POST /flat` with a flattened body; its
+tests of the names and of every warning failed before, and the golden did not compile) and
+`PropertyNameWithoutIdentifierRoundTripTest`, which decodes and encodes each class through its serializer
+(`{"":"empty","...":3,"name":"n"}`) and sends the flattened body as `{"":"empty","name":"n"}`.
+`ParameterNameWithoutIdentifierSpec` has `/bare/{--}`, `/kinds/{...}` and `/open/{--}` and their warnings (the one of
+`GET /open/{--}` failed before); typed `PathSegmentSpec`, "pathTemplateProblems quotes a path whose parameter is named
+path0 as the document writes it" (written with the change; it was not run against the code before).
+
+Real documents, generated and compiled without a census, `compile exit 0` each: nic.at:domainfinder
+[efc6b0fa3bf1021ade9f] (`''`), lufthansa.com:public [d8d1b22560b54b0aea65] (`'$'`), contract-p.fit
+[80ed0134546eb5e81a98] (`'*'`, two classes). stoplight.io [a34485b0e3aee8e63040] has `''` too and stops in typed on
+a default that is no Boolean, as before. spoonacular.com, mist.com and sendgrid.com have such a property and were
+not run. The integration clients are regenerated without a change.
+
+Left as it is:
+
+- A property named `$` could be the Kotlin property `` `$` ``; it is `property0` by the rule as it is worded (no
+  letter or digit), as a parameter `$` is `query0`.
+- A discriminated base or a union whose cases name such a property: not tried.
 
 ## Built on 2026-11-25 (`1b65f311`): form and multipart fields, and two warnings
 
@@ -51,9 +102,10 @@ Left as it is:
 - A path parameter without a letter or digit whose type is an enum or a union that is expanded or split keeps
   `path0` in a message after that step (`replacePathSegment` builds the segment anew). Not in the corpus.
 - The warnings of `pathTemplateProblems` for such a path (an expression without a declared parameter) are made
-  from the named path and say `/files/{path0}`. The warnings about the path as a tree node
-  (`Path '…' is generated as …`) were not looked at.
-- The property of a class (a schema, or the class of a flattened body) with such a name is still `_`.
+  from the named path and say `/files/{path0}` (fixed in `d1dbc72b`, see above). The warnings about the path as a
+  tree node (`Path '…' is generated as …`) were not looked at.
+- The property of a class (a schema, or the class of a flattened body) with such a name is still `_` (fixed in
+  `d1dbc72b`, see above).
 - The points of 2026-11-24 below that are not named here.
 
 ## Built on 2026-11-24 (`137983e3`)
