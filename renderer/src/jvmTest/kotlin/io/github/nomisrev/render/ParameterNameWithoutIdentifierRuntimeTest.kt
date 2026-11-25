@@ -6,6 +6,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
@@ -20,16 +21,21 @@ import kotlin.test.assertEquals
  */
 class ParameterNameWithoutIdentifierRuntimeTest {
     private val requests = mutableListOf<HttpRequestData>()
+    private val bodies = mutableListOf<String>()
 
     private val api =
         Api(HttpClient(MockEngine { request ->
             requests += request
+            bodies += request.body.toByteArray().decodeToString()
             respond("", HttpStatusCode.NoContent)
         }) {
             install(ContentNegotiation) { json() }
         })
 
-    private fun request(): HttpRequestData = requests.single().also { requests.clear() }
+    private fun request(): HttpRequestData = requests.single().also { requests.clear() }.also {
+        // The body of the one request stays for the test to read.
+        while (bodies.size > 1) bodies.removeFirst()
+    }
 
     private fun HttpRequestData.pathAndQuery(): String =
         url.encodedPath + url.encodedQuery.let { if (it.isEmpty()) "" else "?$it" }
@@ -57,6 +63,23 @@ class ParameterNameWithoutIdentifierRuntimeTest {
         assertEquals("/many?=a&...=b&_=c", request.pathAndQuery())
         assertEquals("h", request.headers["--"])
         assertEquals("__=k", request.headers[HttpHeaders.Cookie])
+    }
+
+    @Test
+    fun aFormFieldIsSentUnderTheNameTheDocumentGives(): Unit = runBlocking {
+        api.form.post(field1 = "empty", field2 = "dots", field0 = "real", name = "n")
+        request()
+        assertEquals("=empty&...=dots&field0=real&name=n", bodies.single())
+    }
+
+    @Test
+    fun aMultipartFieldIsSentUnderTheNameTheDocumentGives(): Unit = runBlocking {
+        api.upload.post(field0 = "empty", field1 = "dashes", name = "n")
+        request()
+        // The name of each part as it is written, quoted or not, and its value.
+        val parts = Regex("form-data; name=(.*)\r\n(?:.*\r\n)*?\r\n(.*)\r\n").findAll(bodies.single())
+            .map { it.groupValues[1].removeSurrounding("\"") to it.groupValues[2] }.toList()
+        assertEquals(listOf("" to "empty", "--" to "dashes", "name" to "n"), parts)
     }
 
     @Test

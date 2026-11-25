@@ -62,6 +62,7 @@ context(ctx: Registry)
 private fun PathItem.namingPathParameters(path: String, warn: Boolean): Pair<String, PathItem> {
     val [named, renamed] = namingPathParametersWithoutIdentifier(path)
     if (renamed.isEmpty()) return path to this
+    ctx.declaredPathParameterNames[named] = renamed.entries.associate { [declared, name] -> name to declared }
     if (warn) {
         renamed.forEach { [declared, name] ->
             ctx.warn(
@@ -150,8 +151,13 @@ internal suspend fun OpenAPI.operationSegments(path: String, method: HttpMethod)
     return pathSegments(path, resolveParameters(path, method, operation.withParams(pathItem.parameters)).inputs)
 }
 
+context(ctx: Registry)
 private fun pathSegments(path: String, params: List<Route.Input>): List<PathSegment> =
-    parsePathSegments(path, params.filter { it.input == Parameter.Input.Path }.associate { it.name to it.type })
+    parsePathSegments(
+        path,
+        params.filter { it.input == Parameter.Input.Path }.associate { it.name to it.type },
+        ctx.declaredPathParameterNames[path].orEmpty(),
+    )
 
 context(ctx: Registry)
 private suspend fun toRoute(path: String, method: HttpMethod, operation: Operation): Route {
@@ -187,6 +193,17 @@ data class Route(
      */
     val ignoredParameters: List<Parameter> = emptyList(),
 ) {
+    /** The path as the document writes it, for a message: [path] with the declared name of every parameter. */
+    val documentPath: String
+        get() = segments.joinToString(separator = "/", prefix = "/") { segment ->
+            when (segment) {
+                is PathSegment.FixedValue -> segment.wireValue
+                is PathSegment.Literal -> segment.name
+                is PathSegment.Parameter, is PathSegment.OverloadedParameter -> "{${segment.declared}}"
+                is PathSegment.Composite -> segment.declared
+            }
+        }
+
     val path: String
         get() = segments.joinToString(separator = "/", prefix = "/") { segment ->
             when (segment) {

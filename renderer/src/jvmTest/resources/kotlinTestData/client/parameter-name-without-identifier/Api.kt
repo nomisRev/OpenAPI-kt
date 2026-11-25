@@ -21,9 +21,15 @@ public class Api internal constructor(
 
   public val taken: Taken = Taken(__client)
 
+  public val form: Form = Form(__client)
+
+  public val upload: Upload = Upload(__client)
+
   public val insights: Insights = Insights(__client)
 
   public val files: Files = Files(__client)
+
+  public val folders: Folders = Folders(__client)
 
   public val pairs: Pairs = Pairs(__client)
 

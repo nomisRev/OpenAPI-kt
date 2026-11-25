@@ -61,6 +61,13 @@ class Registry(
 
     fun warnings(): List<String> = warnings.keys.toList()
 
+    /**
+     * For each path whose parameters without a letter or digit are generated under a name of their own
+     * (`/files/{path0}` for `/files/{...}`), the name the document gives each such parameter, by the generated one:
+     * a segment of the path knows it ([io.github.nomisrev.openapi.PathSegment.declared]), for the messages.
+     */
+    val declaredPathParameterNames: MutableMap<String, Map<String, String>> = mutableMapOf()
+
     /** The category of each warning that has one, by its message. */
     fun warningCategories(): Map<String, String> =
         warnings.entries.mapNotNull { [message, category] -> category?.let { message to it } }.toMap()

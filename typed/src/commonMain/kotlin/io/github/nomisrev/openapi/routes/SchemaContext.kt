@@ -42,7 +42,7 @@ suspend fun resolveParameters(
         .filter { it.input == Parameter.Input.Path }.mapTo(mutableSetOf()) { it.name }
     pathTemplateProblems(path, declaredPathParameters).forEach(ctx::warn)
     val parameters = withMissingPathParameters(operation.parameters, pathParameters)
-    val segments = parsePathSegments(path, emptyMap())
+    val segments = parsePathSegments(path, emptyMap(), ctx.declaredPathParameterNames[path].orEmpty())
     // Per OpenAPI spec, a unique parameter is identified by (name, in).
     // Path-level parameters are prepended before operation-level ones (see withParams).
     // When both declare the same (name, in), the operation-level definition takes precedence.

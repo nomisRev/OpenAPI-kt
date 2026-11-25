@@ -219,12 +219,12 @@ val compositePathSegmentSpec by testSuite {
             listOf(
                 "Path '/search?format=json' contains '?', which a path template does not have. It is sent as written.",
                 "Path '/insights/{insight_id:}' has the template expression '{insight_id:}', which is not a plain " +
-                    "parameter name. It is generated as a path parameter named 'insight_id:'.",
+                    "parameter name. It is generated as a path parameter named 'insightId'.",
                 "Path '/tags/{arn}#tagKeys' has a fragment ('#tagKeys'), which a path template does not have. " +
                     "The fragment is not sent: the request is for 'tags/{arn}'. It stays in the generated names, " +
                     "so paths that differ only by their fragment stay separate.",
                 "Path '/nasa/{id}{.format}' has the template expression '{.format}', which is not a plain " +
-                    "parameter name. It is generated as a path parameter named '.format'.",
+                    "parameter name. It is generated as a path parameter named 'format'.",
                 "Path '/nasa/{id}{.format}' has the template expression '{.format}' without a declared path " +
                     "parameter. It is generated as a required string parameter.",
                 "Path '/undeclared/{name}.json' has the template expression '{name}' without a declared path " +

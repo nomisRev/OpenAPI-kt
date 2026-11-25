@@ -24,6 +24,10 @@ import kotlin.test.assertTrue
  * - `/taken`: next to a parameter that is named `query0`, `...` is `query1`.
  * - `/insights/{insight_id:}`: argument `insightId`, class `InsightIdPath` (rapidapi.com:idealspot-geodata).
  * - `/files/{...}` and `/pairs/{--}/{...}`: `path0`, and `path0` and `path1`.
+ * - `/folders/{...}`: an operation with warnings of its own, which quote the path as the document writes it.
+ * - `/form`: the form fields `""` and `...` next to a field that is named `field0`: `field1`, `field2`, each sent
+ *   under the name the document gives.
+ * - `/upload`: the multipart fields `""` and `--`: `field0`, `field1`.
  */
 val parameterNameWithoutIdentifierSpec by testSuite {
     renderSpec(
@@ -38,6 +42,8 @@ val parameterNameWithoutIdentifierSpec by testSuite {
         val located = "the name has no letter or digit, so the argument is named after its location and its " +
             "position among such parameters of the operation."
         val path = "The path is requested as written."
+        val field = "the name has no letter or digit, so the argument is named 'field' and its position among such " +
+            "fields of the request body."
         assertEquals(
             listOf(
                 "GET /customers: parameter '' (in query) is generated as argument 'query0': $located",
@@ -48,13 +54,24 @@ val parameterNameWithoutIdentifierSpec by testSuite {
                 "GET /many: parameter '--' (in header) is generated as argument 'header0': $located",
                 "GET /many: parameter '__' (in cookie) is generated as argument 'cookie0': $located",
                 "GET /taken: parameter '...' (in query) is generated as argument 'query1': $located",
+                // A warning of an operation quotes its path as the document writes it, not as `/folders/{path0}`.
+                "GET /folders/{...}: parameter '' (in query) is generated as argument 'query0': $located",
+                "Default value \"new\" at GET /folders/....RouteParam(name=tags) is not an array, which the schema " +
+                    "declares: it is read as the list of that one entry, [\"new\"].",
+                "Ignoring header parameter Accept of GET /folders/{...}: OpenAPI ignores a header parameter named " +
+                    "Accept, Content-Type or Authorization; the client chooses the Accept header from the declared responses.",
+                "Path '/folders/{...}': the path parameter '...' has no letter or digit, so it is generated as 'path0'. $path",
+                "POST /form: request body property '' is generated as argument 'field1': $field",
+                "POST /form: request body property '...' is generated as argument 'field2': $field",
+                "POST /upload: request body property '' is generated as argument 'field0': $field",
+                "POST /upload: request body property '--' is generated as argument 'field1': $field",
                 "Path '/files/{...}': the path parameter '...' has no letter or digit, so it is generated as 'path0'. $path",
                 "Path '/pairs/{--}/{...}': the path parameter '--' has no letter or digit, so it is generated as 'path0'. $path",
                 "Path '/pairs/{--}/{...}': the path parameter '...' has no letter or digit, so it is generated as 'path1'. $path",
                 "Path '/insights/{insight_id:}' has the template expression '{insight_id:}', which is not a plain " +
-                    "parameter name. It is generated as a path parameter named 'insight_id:'.",
+                    "parameter name. It is generated as a path parameter named 'insightId'.",
                 "Path '/insights/{insight_id:}/query' has the template expression '{insight_id:}', which is not a plain " +
-                    "parameter name. It is generated as a path parameter named 'insight_id:'.",
+                    "parameter name. It is generated as a path parameter named 'insightId'.",
             ).sorted(),
             result.diagnostics.map { it.message }.sorted(),
         )
@@ -67,6 +84,13 @@ private fun parameter(name: String, location: String, required: Boolean = false)
 
 private fun get(vararg parameters: String): String =
     """{ "get": { "parameters": [${parameters.joinToString()}], "responses": { "204": { "description": "ok" } } } }"""
+
+/** A `POST` with a body of [mediaType] that is an object of the string [fields], all required. */
+private fun post(mediaType: String, vararg fields: String): String =
+    """{ "post": { "requestBody": { "required": true, "content": { "$mediaType": { "schema": { "type": "object",
+      "required": [${fields.joinToString { "\"$it\"" }}],
+      "properties": { ${fields.joinToString { "\"$it\": { \"type\": \"string\" }" }} } } } } },
+      "responses": { "204": { "description": "ok" } } } }"""
 
 private val parameterNameWithoutIdentifierDocument = """
     {
@@ -83,9 +107,17 @@ private val parameterNameWithoutIdentifierDocument = """
             parameter("__", "cookie"),
         )},
         "/taken": ${get(parameter("query0", "query"), parameter("...", "query"))},
+        "/form": ${post("application/x-www-form-urlencoded", "", "...", "field0", "name")},
+        "/upload": ${post("multipart/form-data", "", "--", "name")},
         "/insights/{insight_id:}": ${get(parameter("insight_id:", "path", required = true))},
         "/insights/{insight_id:}/query": ${get(parameter("insight_id:", "path", required = true))},
         "/files/{...}": ${get(parameter("...", "path", required = true))},
+        "/folders/{...}": ${get(
+            parameter("...", "path", required = true),
+            parameter("", "query"),
+            """{ "name": "tags", "in": "query", "schema": { "type": "array", "default": "new", "items": { "type": "string" } } }""",
+            """{ "name": "Accept", "in": "header", "schema": { "type": "string" } }""",
+        )},
         "/pairs/{--}/{...}": ${get(parameter("--", "path", required = true), parameter("...", "path", required = true))}
       }
     }

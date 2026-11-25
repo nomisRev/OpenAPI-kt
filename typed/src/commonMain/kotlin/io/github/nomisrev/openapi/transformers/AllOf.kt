@@ -133,7 +133,7 @@ private suspend fun ResolvedSchema.resolveMerged(merged: Schema, context: Schema
 internal fun NamingContext.describe(): String {
     val head = when (val head = head) {
         is NamingContext.Reference -> head.name
-        is NamingContext.Path -> "${head.method.value} /${head.segments.joinToString("/") { it.name }}"
+        is NamingContext.Path -> "${head.method.value} /${head.segments.joinToString("/") { it.declared }}"
     }
     return (listOf(head) + nested.map { nested ->
         when (nested) {

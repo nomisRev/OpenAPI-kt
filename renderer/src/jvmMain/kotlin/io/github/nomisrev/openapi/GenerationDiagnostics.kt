@@ -245,7 +245,7 @@ private fun Route.renamedArgumentDiagnostics(config: RenderConfig): List<Generat
         .map { rename ->
             GenerationDiagnostic(
                 severity = GenerationDiagnosticSeverity.Warning,
-                message = "${method.value} $path: ${rename.subject} is generated as argument " +
+                message = "${method.value} $documentPath: ${rename.subject} is generated as argument " +
                     "'${rename.name.unescapeBackticks()}': ${rename.reason.explanation}",
             )
         } + renamedBodyTypeDiagnostics(config)
@@ -260,7 +260,7 @@ private fun Route.renamedBodyTypeDiagnostics(config: RenderConfig): List<Generat
         val subject = hoisted.property?.let { "request body property '$it'" } ?: "the additional properties of the request body"
         GenerationDiagnostic(
             severity = GenerationDiagnosticSeverity.Warning,
-            message = "${method.value} $path: the type of $subject is generated as '${hoisted.name}': ${reason.explanation}",
+            message = "${method.value} $documentPath: the type of $subject is generated as '${hoisted.name}': ${reason.explanation}",
         )
     }
 
@@ -347,11 +347,11 @@ private fun Route.responseMediaTypeMethodRenames(): List<String> {
         val name = requestMediaTypeNames(listOf(method.contentType)).single()
         if (method.name == name) return@mapNotNull null
         if (name in MembersOfAnyWithoutArguments) {
-            return@mapNotNull "${this.method.value} $path: the method of the response media type ${method.contentType} would " +
+            return@mapNotNull "${this.method.value} $documentPath: the method of the response media type ${method.contentType} would " +
                 "hide the member '$name' of Any, so it is '${method.name}'."
         }
         val first = strategy.methods.first { it.name == name }
-        "${this.method.value} $path: the response media types ${first.contentType} and ${method.contentType} would both be " +
+        "${this.method.value} $documentPath: the response media types ${first.contentType} and ${method.contentType} would both be " +
             "the method '$name', so ${method.contentType} is '${method.name}'."
     }
 }
@@ -377,7 +377,7 @@ private fun Route.requestMediaTypeMethodRenames(): List<String> {
         val name = requestMediaTypeNames(listOf(variant.contentType)).single()
         if (method == name) return@mapNotNull null
         val first = methods.first { it.second == name }.first
-        "${this.method.value} $path: the request media types ${first.contentType} and ${variant.contentType} would both be " +
+        "${this.method.value} $documentPath: the request media types ${first.contentType} and ${variant.contentType} would both be " +
             "the method '$name', so ${variant.contentType} is '$method'."
     }
 }
@@ -402,7 +402,7 @@ private fun Route.requestBodyDiagnostics(): List<GenerationDiagnostic> {
         diagnostics += bodies.unsendableVariants().map { unsendable ->
             GenerationDiagnostic(
                 severity = GenerationDiagnosticSeverity.Warning,
-                message = "Skipping unsupported ${unsendable.kind} for ${method.value} $path " +
+                message = "Skipping unsupported ${unsendable.kind} for ${method.value} $documentPath " +
                     "(${unsendable.contentType})${unsendable.skipped}.",
             )
         }
@@ -413,7 +413,7 @@ private fun Route.requestBodyDiagnostics(): List<GenerationDiagnostic> {
         diagnostics += GenerationDiagnostic(
             severity = GenerationDiagnosticSeverity.Error,
             message =
-                "${method.value} $path ($contentType) would generate more than " +
+                "${method.value} $documentPath ($contentType) would generate more than " +
                     "$FlattenedBodyMaxOverloads flattened request-body overloads. " +
                     "Generation stops instead of silently falling back to a nested body parameter.",
         )
@@ -496,6 +496,7 @@ private fun Route.parameterRefusals(): List<String> =
  * would send another request than the document declares. The other operations of the document are generated, so this
  * is a warning, and the class of the client lists it ([notGeneratedKdoc]).
  */
+/** [path] is the path as the document writes it ([Route.documentPath]). */
 internal data class OperationNotGenerated(val method: HttpMethod, val path: String, val reasons: List<String>) {
     /** The reasons as one sentence, as the warning and the documentation of the client give them. */
     val reason: String get() = reasons.joinToString("; ") + "."
@@ -512,7 +513,7 @@ internal data class OperationNotGenerated(val method: HttpMethod, val path: Stri
 const val OperationNotGeneratedCategory: String = "operation-not-generated"
 
 private fun Route.notGeneratedOrNull(): OperationNotGenerated? =
-    (parameterRefusals() + requestBodyRefusals()).takeIf { it.isNotEmpty() }?.let { OperationNotGenerated(method, path, it) }
+    (parameterRefusals() + requestBodyRefusals()).takeIf { it.isNotEmpty() }?.let { OperationNotGenerated(method, documentPath, it) }
 
 /** The operations of the document that are not generated for a shape the client cannot send, in the order of the tree. */
 internal fun ApiTree.operationsNotGenerated(): List<OperationNotGenerated> =
@@ -558,7 +559,7 @@ private fun Route.withSupportedRequestBodiesOnly(): Route {
         Route.Bodies.Variant(entry.key, entry.value).isSupportedForGeneration()
     }
     check(supportedTypes.isNotEmpty()) {
-        "${method.value} $path has no request body variant the client can send, but no diagnostic reports it"
+        "${method.value} $documentPath has no request body variant the client can send, but no diagnostic reports it"
     }
     return copy(body = bodies.copy(types = supportedTypes))
 }
@@ -628,7 +629,7 @@ private fun Route.ignoredParameterDiagnostics(): List<GenerationDiagnostic> =
         GenerationDiagnostic(
             severity = GenerationDiagnosticSeverity.Warning,
             message =
-                "Ignoring header parameter ${parameter.name}$allowed of ${method.value} $path: OpenAPI ignores " +
+                "Ignoring header parameter ${parameter.name}$allowed of ${method.value} $documentPath: OpenAPI ignores " +
                     "a header parameter named Accept, Content-Type or Authorization; ${parameter.ignoredBecause()}.",
         )
     }

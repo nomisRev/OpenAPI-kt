@@ -66,13 +66,10 @@ internal fun String.toStateName(): String = "_" + toPathParamName()
  * is `_`, and is left out at the start and the end; the name is not escaped, KotlinPoet escapes a keyword. The path
  * is matched and requested by the name as declared, never by this one.
  */
-internal fun String.toPathParamName(): String = toCamelCase().identifierCharacters()
+internal fun String.toPathParamName(): String = toPathParameterName()
 
 /** The words the class of this path parameter is named from, as [toPathParamName]: `InsightId` for `insight_id:`. */
 internal fun String.toPathParamClassWords(): String = toPascalCase().identifierCharacters()
-
-private fun String.identifierCharacters(): String =
-    map { if (it.isLetterOrDigit() || it == '_') it else '_' }.joinToString("").trim('_').ifEmpty { this }
 
 fun String.unescapeBackticks(): String =
     if (startsWith("`") && endsWith("`") && length >= 2) substring(1, length - 1) else this
@@ -91,18 +88,6 @@ fun String.toJsNameValue(): String {
         .replace("-", "minus")
     val sanitized = symbolic.replace(InvalidJsIdentifierCharsRegex, "").ifEmpty { "unnamed" }
     return if (sanitized.firstOrNull()?.isDigit() == true) "_$sanitized" else sanitized
-}
-
-fun String.toCamelCase(): String {
-    val words = splitToWords()
-        .map(String::trim)
-        .filter(String::isNotEmpty)
-    if (words.isEmpty()) return this
-    val head = words.first().lowercase()
-    val tail = words.drop(1).joinToString("") { word ->
-        word.lowercase().replaceFirstChar { char -> char.titlecase() }
-    }
-    return head + tail
 }
 
 /** The name [toEnumValueName] has always given a value that has a letter or digit, which may not compile. */

@@ -7,13 +7,27 @@ import kotlinx.serialization.Serializable
 sealed interface PathSegment {
     val name: String
 
+    /**
+     * The segment as the document writes it, where it is not [name]: a path parameter whose name has no letter or
+     * digit is generated under a name of its own (`path0`, [namingPathParametersWithoutIdentifier]), and a message
+     * about its path still says `{...}`.
+     */
+    val declared: String get() = name
+
     @Serializable
     @SerialName("Literal")
     data class Literal(override val name: String) : PathSegment
 
     @Serializable
     @SerialName("Parameter")
-    data class Parameter(override val name: String, val model: Model) : PathSegment
+    data class Parameter(
+        override val name: String,
+        val model: Model,
+        /** The name the document gives the parameter, see [PathSegment.declared]. */
+        val declaredName: String = name,
+    ) : PathSegment {
+        override val declared: String get() = declaredName
+    }
 
     @Serializable
     @SerialName("FixedValue")
@@ -41,6 +55,9 @@ sealed interface PathSegment {
         override val name: String
             get() = parts.joinToString("") { it.template }
 
+        override val declared: String
+            get() = parts.joinToString("") { part -> if (part is Part.Param) "{${part.declaredName}}" else part.template }
+
         val parameters: List<Part.Param>
             get() = parts.filterIsInstance<Part.Param>()
 
@@ -58,7 +75,7 @@ sealed interface PathSegment {
 
             @Serializable
             @SerialName("Param")
-            data class Param(val name: String, val model: Model) : Part {
+            data class Param(val name: String, val model: Model, val declaredName: String = name) : Part {
                 override val template: String
                     get() = "{$name}"
             }
@@ -89,7 +106,11 @@ sealed interface PathSegment {
     data class OverloadedParameter(
         override val name: String,
         val type: Model.Union,
+        /** The name the document gives the parameter, see [PathSegment.declared]. */
+        val declaredName: String = name,
     ) : PathSegment {
+        override val declared: String get() = declaredName
+
         val cases: List<Model.Union.Case>
             get() = type.cases
     }
@@ -148,7 +169,7 @@ fun PathSegment.toSteps(): List<PathStep> {
             is PathSegment.Composite.Part.Fragment -> text("#${part.value}")
             is PathSegment.Composite.Part.Param -> {
                 // A union of scalars is a navigation function per case, as it is for a whole segment.
-                steps += PathStep(part.model.toPathSegment(part.name), pending, fromComposite = true)
+                steps += PathStep(part.model.toPathSegment(part.name, part.declaredName), pending, fromComposite = true)
                 pending = ""
             }
             is PathSegment.Composite.Part.FixedValue -> {
@@ -204,6 +225,8 @@ private val DefaultPathParameterType = Model.Primitive.String(
 fun parsePathSegments(
     path: String,
     pathParamTypes: Map<String, Model>,
+    /** The name the document gives each parameter of [path] that is generated under another, see [PathSegment.declared]. */
+    declaredNames: Map<String, String> = emptyMap(),
 ): List<PathSegment> {
     val relative = path.trimStart('/')
     if (relative.isEmpty()) return emptyList()
@@ -211,7 +234,7 @@ fun parsePathSegments(
     val fragment = if ('#' in relative) relative.substringAfter('#') else null
     val segments = relative.substringBefore('#').split("/")
     return segments.mapIndexed { index, segment ->
-        parseSegment(segment, fragment.takeIf { index == segments.lastIndex }, pathParamTypes)
+        parseSegment(segment, fragment.takeIf { index == segments.lastIndex }, pathParamTypes, declaredNames)
     }
 }
 
@@ -219,20 +242,26 @@ fun parsePathSegments(
  * A segment that is exactly `{name}` is a parameter and one without an expression a literal, as before composite
  * segments; anything else (`{id}.json`, `{a}{b}`, `v{version}`, or any segment with a fragment) is a [PathSegment.Composite].
  */
-private fun parseSegment(segment: String, fragment: String?, pathParamTypes: Map<String, Model>): PathSegment {
+private fun parseSegment(
+    segment: String,
+    fragment: String?,
+    pathParamTypes: Map<String, Model>,
+    declaredNames: Map<String, String>,
+): PathSegment {
+    fun declared(name: String) = declaredNames[name] ?: name
     fun typeOf(name: String) = pathParamTypes[name] ?: DefaultPathParameterType
     if (fragment == null && segment.startsWith("{") && segment.endsWith("}") &&
         segment.count { it == '{' } == 1 && segment.count { it == '}' } == 1
     ) {
         val paramName = segment.removeSurrounding("{", "}")
-        return typeOf(paramName).toPathSegment(paramName)
+        return typeOf(paramName).toPathSegment(paramName, declared(paramName))
     }
     val tokens = tokenizeSegment(segment)
     if (fragment == null && tokens.none { it is SegmentToken.Expression }) return PathSegment.Literal(segment)
     val parts = tokens.map { token ->
         when (token) {
             is SegmentToken.Text -> PathSegment.Composite.Part.Text(token.value)
-            is SegmentToken.Expression -> PathSegment.Composite.Part.Param(token.name, typeOf(token.name))
+            is SegmentToken.Expression -> PathSegment.Composite.Part.Param(token.name, typeOf(token.name), declared(token.name))
         }
     } + listOfNotNull(fragment?.let { PathSegment.Composite.Part.Fragment(it) })
     return PathSegment.Composite(parts)
@@ -333,7 +362,7 @@ fun pathTemplateProblems(path: String, declared: Set<String>): List<String> {
     val names = pathTemplateParameterNames(path).distinct()
     names.filterNot { PlainExpressionName.matches(it) }.forEach { name ->
         problems += "Path '$path' has the template expression '{$name}', which is not a plain parameter name. " +
-            "It is generated as a path parameter named '$name'."
+            "It is generated as a path parameter named '${name.toPathParameterName()}'."
     }
     names.filterNot { it in declared }.forEach { name ->
         problems += "Path '$path' has the template expression '{$name}' without a declared path parameter. " +
@@ -346,8 +375,8 @@ fun pathTemplateProblems(path: String, declared: Set<String>): List<String> {
     return problems
 }
 
-internal fun Model.toPathSegment(paramName: String): PathSegment = when (this) {
-    is Model.Union -> toPathSegmentOrOverload(paramName)
+internal fun Model.toPathSegment(paramName: String, declaredName: String = paramName): PathSegment = when (this) {
+    is Model.Union -> toPathSegmentOrOverload(paramName, declaredName)
     is Model.ByteArray,
     is Model.RawResponse,
     is Model.Collection,
@@ -360,12 +389,12 @@ internal fun Model.toPathSegment(paramName: String): PathSegment = when (this) {
     is Model.Object,
     is Model.Primitive,
     is Model.Reference,
-    is Model.Uuid -> PathSegment.Parameter(paramName, this)
+    is Model.Uuid -> PathSegment.Parameter(paramName, this, declaredName)
 }
 
-internal fun Model.Union.toPathSegmentOrOverload(paramName: String): PathSegment {
-    if (!isFlattenablePathUnion()) return PathSegment.Parameter(paramName, this)
-    return PathSegment.OverloadedParameter(paramName, this)
+internal fun Model.Union.toPathSegmentOrOverload(paramName: String, declaredName: String = paramName): PathSegment {
+    if (!isFlattenablePathUnion()) return PathSegment.Parameter(paramName, this, declaredName)
+    return PathSegment.OverloadedParameter(paramName, this, declaredName)
 }
 
 internal fun Model.Union.isFlattenablePathUnion(): Boolean =

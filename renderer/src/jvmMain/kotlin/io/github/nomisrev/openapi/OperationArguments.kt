@@ -42,6 +42,10 @@ internal enum class RenameReason(val explanation: String) {
         "the name has no letter or digit, so the argument is named after its location and its position among such " +
             "parameters of the operation."
     ),
+    LocatedField(
+        "the name has no letter or digit, so the argument is named 'field' and its position among such fields of " +
+            "the request body."
+    ),
 }
 
 /** An argument whose Kotlin name is not the one its wire name gives it. */
@@ -118,7 +122,8 @@ private fun String.upperFirst(): String = replaceFirstChar(Char::uppercase)
  *
  * 0. A parameter whose name has no letter or digit (`""`, `...`, `--`) is named after its location and its position
  *    among such parameters of the operation, from 0 (`query0`, `query1`, `header0`), past a number that a parameter
- *    or a field of the body has by its own name. It is sent under the name it is declared with.
+ *    or a field of the body has by its own name. It is sent under the name it is declared with. A field of a form
+ *    or multipart body, or a property of a flattened body, of such a name is `field0`, `field1` by the same rule.
  * 1. A property or field of the body that has the name of a parameter gets the prefix `body` (`ids` is `bodyIds`): the
  *    parameter keeps its name.
  * 2. Of parameters that have one Kotlin name, those with symbols that can be spelled ([SpelledSymbols]) are spelled
@@ -137,11 +142,15 @@ internal fun Route.operationArguments(body: List<BodyArgument> = emptyList()): O
     // A name without a letter or digit (`""`, `...`, `--`, `_`) names nothing in Kotlin: the argument is named after
     // the location and the position among such parameters of that location, from 0, past a number that is taken.
     val [located, named] = params.partition { slot -> slot.input.name.none(Char::isLetterOrDigit) }
-    val declaredNames = named.mapTo(mutableSetOf()) { it.name } + fields.map { it.name }
+    // The same for a field of a form or a multipart body, or a property of a flattened body: `field0`, `field1`.
+    val [locatedFields, namedFields] = fields.partition { slot -> slot.wireName.none(Char::isLetterOrDigit) }
+    val declaredNames = named.mapTo(mutableSetOf()) { it.name } + namedFields.map { it.name }
     for ([location, group] in located.groupBy { it.input.input }) {
         val free = generateSequence(0) { it + 1 }.map { "${location.value}$it" }.filter { it !in declaredNames }.iterator()
         group.forEach { slot -> slot.rename(free.next(), RenameReason.Located) }
     }
+    val freeFields = generateSequence(0) { it + 1 }.map { "field$it" }.filter { it !in declaredNames }.iterator()
+    locatedFields.forEach { slot -> slot.rename(freeFields.next(), RenameReason.LocatedField) }
     // Spell the symbols of parameters that would collide.
     for (group in params.groupBy { it.name }.values.filter { it.size > 1 }) {
         for (slot in group) {

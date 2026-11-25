@@ -324,7 +324,7 @@ val PathSegmentSpec by testSuite {
         assertEquals(
             listOf(
                 "Path '/a/{.format}' has the template expression '{.format}', which is not a plain parameter " +
-                    "name. It is generated as a path parameter named '.format'."
+                    "name. It is generated as a path parameter named 'format'."
             ),
             pathTemplateProblems("/a/{.format}", setOf(".format"))
         )
