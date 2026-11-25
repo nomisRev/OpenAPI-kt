@@ -387,7 +387,9 @@ Newly compiling: amazonaws.com:s3, anchore.io, art19.com, atlassian.com:jira, br
 codat.io:sync-for-commerce, nordigen.com, orthanc-server.com, rapidapi.com:idealspot-geodata, shutterstock.com,
 telnyx.com, twitter.com:current, vtex.local:VTEX_TEMPLATE, wiremock.org:admin. The 44 that fail in typed are the
 documents with a fault of their own (lower priority, decided 2026-11-24), rebilly.com, and dnd5eapi.co, which now
-resolves its pointers and stops on `Conflicting concrete route 'GET /api/monsters'` (not reduced).
+resolves its pointers and stops on `Conflicting concrete route 'GET /api/monsters'`: reduced on 2026-11-25 in
+[concrete-path-next-to-enum-path-parameter](concrete-path-next-to-enum-path-parameter.md), a valid document, open
+for a decision.
 
 ## Where the work stands on 2026-11-24
 
@@ -547,8 +549,7 @@ A method that is renamed because a document adds a media type is accepted: it is
 9. Decided and built, see above ([enum-default-not-in-enum](enum-default-not-in-enum.md)).
 10. Decided and built on 2026-11-25 in `35b3475a` ([ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md)): a
     `$ref` on the way of a pointer is followed, and the type is the one the document defines at the end of the walk.
-    codat.io:sync-for-commerce compiles; dnd5eapi.co now stops in typed on `Conflicting concrete route`, which is
-    not reduced.
+    codat.io:sync-for-commerce compiles; dnd5eapi.co now stops in typed on `Conflicting concrete route`, see 16.
 11. Names: two shared groups of bodies (`JsonXmlBody` next to `CborYamlBody`); a digit path segment below another
     step (back-ticked `2`, or `Plain2`); the cases of a union of inline objects are still joined from their
     properties (`ItemsAndOk`). `jsonJson` is gone: decided in the third round and built in `2b9ab244`
@@ -569,6 +570,12 @@ A method that is renamed because a document adds a media type is accepted: it is
     `videoMp4OrImageWebp()` next to `json()`, and under rule 3 `jsonAcceptingVideoMp4OrImageWebp`. The names of
     types did not change. Open: whether the cases of a status that is no success status (`JsonNotFound` for a group)
     follow the same rule.
+
+16. [concrete-path-next-to-enum-path-parameter](concrete-path-next-to-enum-path-parameter.md), 2026-11-25:
+    `/api/monsters` next to `/api/{endpoint}` whose enum has the member `monsters` (dnd5eapi.co, a valid document;
+    concrete paths are matched first) is refused as `Conflicting concrete route` when the two operations differ, by
+    a rule a test pins since `252c451d`. Open: the concrete path wins with a warning for the member that is not
+    generated, or as it is and an overlay for the document.
 
 ## Suggested order
 
