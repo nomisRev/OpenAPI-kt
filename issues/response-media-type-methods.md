@@ -145,7 +145,9 @@ one name, with a warning (findings c and d below).
   different types.
 - Whether `Accept` should also list the media types that only an error status declares.
 - A response body that is the target of a JSON Pointer `$ref` is named by its media type in the typed layer, so two
-  equal inline schemas of which one is such a target count as different types and still split.
+  equal inline schemas of which one is such a target count as different types and still split. Looked at on
+  2026-11-25 and left: it is not the rule of pointers; `issues/ref-json-pointer-not-resolved.md` ("2026-11-25") says
+  what a change needs.
 - The method of a request media type named `toString` or `hashCode` (finding d).
 
 ## Findings in the same code

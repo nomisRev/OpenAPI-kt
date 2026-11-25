@@ -1,10 +1,62 @@
 # `$ref` is resolved by component name, not as a JSON Pointer
 
-**Status:** open
+**Status:** open; a `$ref` on the way of a pointer is followed since `35b3475a` (2026-11-25)
 **Confirmed:** census 2026-11-14 (branch openapi-3.2-streaming)
 **Stage:** typed
 **Impact:** 26 of 1,547 documents fail on it (21 as `Schema <pointer> not found in [...]`, 5 as `Reference #/... does not point to a component in #/components/<section>/`); 1 more (enode.io) contains such references but fails in parse first. Every census document that has a `$ref` other than `#/components/<section>/<name>` fails.
 **Source spec valid:** mixed — 25 valid (any JSON Pointer into the document is a legal reference target), 1 invalid (rumble.run points a schema `$ref` at a Response Object).
+
+## Decided and built on 2026-11-25 (`35b3475a`): a `$ref` on the way of a pointer is followed
+
+Decision of the owner: follow it. A JSON Pointer is evaluated against the document (RFC 6901) and a Reference Object
+stands for its target (OAS 3.0.3 §4.7.23), so when a step of the pointer lands on `{"$ref": …}` and the pointer goes
+on, the walk continues in the target, also when that target is itself reached by a pointer. The resolved type lives
+where the document defines it.
+
+Built (`OpenAPI.at`, `typed/.../registry/JsonPointer.kt`):
+
+- A step that stands on a local `$ref` with tokens left to go continues in the target of that `$ref`. The target is
+  evaluated the same way, so a `$ref` on its own way, and a target that is a `$ref` again, are followed too. The
+  object at the end of the pointer is not followed there: a pointer to a `$ref` is that `$ref`, as before. A `$ref`
+  into another document is not followed.
+- The walk returns, next to the object it found, the tokens of that object where the document defines it
+  (`PointerTarget.Found.tokens`): the way up to a `$ref` that was followed is replaced by the way to its target.
+  `resolvePointer`, `finalPointerTokens` and `pointerRootOrNull` use these tokens, so the existing "resolved in
+  place" rules decide by the place of the final target: the class of that target is the type of the reference, or
+  the target is modelled where the reference stands when it has no class of its own.
+- A way that leads back to itself fails: `Schema reference #/components/schemas/Loop/properties/a/properties/x at …
+  does not resolve: #/components/schemas/Loop/properties/a is a reference to
+  #/components/schemas/Loop/properties/a/properties/x, which is followed to find 'properties' and leads back to
+  itself.`
+
+Tests: three in the typed `JsonPointerReferenceSpec` (through the `$ref` of a response body; through a property that
+is a `$ref`, and through a target that is reached by such a pointer; the cycle), all failing before.
+`JsonPointerThroughReferenceSpec` (golden `client/json-pointer-through-reference`) and
+`JsonPointerThroughReferenceRuntimeTest`: `Branding.logo.square` is `Branding.Logo.Full`, `GET /logos` and
+`GET /far` return `Branding.Logo`, and in an `allOf` (the shape of dnd5eapi.co) `Monster.Special.damage` is
+`List<Monster.Actions.Damage>`. The integration clients are regenerated without a change.
+
+The two documents, generated and compiled without a census on 2026-11-25:
+
+- codat.io:sync-for-commerce [f2241f987ecc68b32e34]: `compile exit 0`. `Branding.Button.default` and `.hover` and
+  `Branding.Logo.square` are `Logo.Full`. Two warnings, both about `nullable` next to a `$ref`.
+- dnd5eapi.co [a2e0c95949a21ce9db43]: its pointers resolve; it now stops in typed on another cause:
+  `Conflicting concrete route 'GET /api/monsters'` (one with the query parameter `challenge_rating` and one without;
+  presumably a path with an enum path parameter that is expanded to `monsters` next to the path `/api/monsters`).
+  Not reduced, and no report covers it yet.
+
+Looked at and not changed, the point "a response body that is a JSON Pointer target still splits equal schemas per
+media type" (seen 2026-11-25, `issues/response-media-type-methods.md`): it is not this rule. Whether two response
+media types give one Kotlin type is decided in the renderer (`kotlinTypeKey`, `ContentTypeStrategy.kt`) by comparing
+the models, and a body that is a target carries its media type and `isTarget` in its naming context
+(`NamingContext.ResponseBody`), so that it is a class of its own which a reference never shares with a case of
+another result; the equal body of the other media type has another context and compares as different. Making them
+one type needs the comparison to leave that context out and the class of the pointed body
+(`ResponseBodyClassNames.kt`, which finds it by the model the operation reads) to be the shared `Response`; that is
+a change of the sharing of response bodies, with its own proof, and no document that was run has the shape.
+
+Still open: a pointer through a `$ref` into another document; a `$ref` on the way that carries sibling keywords
+(OAS 3.1) continues in its target without them.
 
 ## Status on 2026-11-23
 

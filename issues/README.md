@@ -508,8 +508,10 @@ A method that is renamed because a document adds a media type is accepted: it is
 8. Decided and built, see above
    ([path-parameter-enum-empty-value-empty-class-name](path-parameter-enum-empty-value-empty-class-name.md)).
 9. Decided and built, see above ([enum-default-not-in-enum](enum-default-not-in-enum.md)).
-10. [ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md): follow a `$ref` on the way of a pointer, or
-    keep refusing (2 documents).
+10. Decided and built on 2026-11-25 in `35b3475a` ([ref-json-pointer-not-resolved](ref-json-pointer-not-resolved.md)): a
+    `$ref` on the way of a pointer is followed, and the type is the one the document defines at the end of the walk.
+    codat.io:sync-for-commerce compiles; dnd5eapi.co now stops in typed on `Conflicting concrete route`, which is
+    not reduced.
 11. Names: two shared groups of bodies (`JsonXmlBody` next to `CborYamlBody`); a digit path segment below another
     step (back-ticked `2`, or `Plain2`); the cases of a union of inline objects are still joined from their
     properties (`ItemsAndOk`). `jsonJson` is gone: decided in the third round and built in `2b9ab244`
