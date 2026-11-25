@@ -17,7 +17,7 @@ public class Grouped internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun json(): Pet {
+    public suspend fun jsonOrXml(): Pet {
       val response = __client.get("grouped") {
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)

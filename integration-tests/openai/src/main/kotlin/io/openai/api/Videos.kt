@@ -162,7 +162,7 @@ public class Videos internal constructor(
         private val __client: HttpClient,
         private val _videoId: String,
       ) {
-        public suspend fun videoMp4(variant: VideoContentVariant? = null): ByteArray {
+        public suspend fun videoMp4OrImageWebp(variant: VideoContentVariant? = null): ByteArray {
           val response = __client.get("videos/${this._videoId.encodeURLParameter()}/content") {
             `header`(HttpHeaders.Accept, ContentType("video", "mp4"))
             `header`(HttpHeaders.Accept, ContentType("image", "webp"))

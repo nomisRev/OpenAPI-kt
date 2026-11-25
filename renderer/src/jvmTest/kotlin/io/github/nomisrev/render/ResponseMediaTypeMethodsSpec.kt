@@ -33,15 +33,18 @@ import kotlin.test.assertFalse
  *    - `/crossed-first`: XML or a form, answered as PDF or JSON: `xml(body)` and `form(name)` accept PDF, the first.
  *    - `/crossed-optional`: an optional body: `json()` and `pdf()` send none.
  *
- * Where only some response media types give one type, those are one method, named after the first of them, which
- * accepts them all; the type they share is `Response`, next to `YamlResponse` (as `Body` next to `YamlBody`), and two
+ * Where only some response media types give one type, those are one method, named after all of them joined with `Or`
+ * in the order of the document (`jsonOrXml`), which accepts them all; the type they share is `Response`, next to `YamlResponse` (as `Body` next to `YamlBody`), and two
  * such groups have the names of their media types (`JsonXmlResponse`, `CborYamlResponse`).
- *    - `/grouped`: a component as JSON and as XML, bytes as PDF: `json(): Pet`, `pdf(): ByteArray`.
- *    - `/grouped-inline`: one inline object as JSON and XML, another as YAML: `json(): Response`, `yaml(): YamlResponse`.
- *    - `/two-groups`: one inline object as JSON and XML, another as YAML and CBOR.
+ *    - `/grouped`: a component as JSON and as XML, bytes as PDF: `jsonOrXml(): Pet`, `pdf(): ByteArray`.
+ *    - `/grouped-inline`: one inline object as JSON and XML, another as YAML: `jsonOrXml(): Response`,
+ *      `yaml(): YamlResponse`.
+ *    - `/two-groups`: one inline object as JSON and XML, another as YAML and CBOR: `jsonOrXml()`, `yamlOrCbor()`.
  *    - `/grouped-statuses`: with a `404`: the sealed `Response` and `TextCsvResponse` share the case `NotFound`.
- *    - `/grouped-strings`: a string as JSON and as text, bytes as PDF: `json(): String` reads either by its
+ *    - `/grouped-strings`: a string as JSON and as text, bytes as PDF: `jsonOrTextPlain(): String` reads either by its
  *      `Content-Type`.
+ *    - `/grouped-crossed`: JSON or XML, answered as a component as JSON or a string as text or CSV: `json(body)`,
+ *      `xml(body)`, `jsonAcceptingTextPlainOrTextCsv(body)`, `xmlAcceptingTextPlainOrTextCsv(body)`.
  *    - `/coverage`: `201` declares JSON only: the result of `xml()` has no case `Created`, so the types differ.
  */
 val responseMediaTypeMethodsSpec by testSuite {
@@ -161,20 +164,20 @@ val responseMediaTypeMethodsSpec by testSuite {
 
     test("the response media types of one type next to another are one method that accepts them") {
         val files = generated()
-        assertEquals(listOf("fun json(): Pet", "fun pdf(): ByteArray"), files.functionsOf("Grouped"))
+        assertEquals(listOf("fun jsonOrXml(): Pet", "fun pdf(): ByteArray"), files.functionsOf("Grouped"))
         assertEquals(listOf(jsonAndXml, pdf), files.fileOf("Grouped").accepted())
-        assertEquals(listOf("fun json(): String", "fun pdf(): ByteArray"), files.functionsOf("GroupedStrings"))
+        assertEquals(listOf("fun jsonOrTextPlain(): String", "fun pdf(): ByteArray"), files.functionsOf("GroupedStrings"))
         assertEquals(listOf(listOf("Application.Json", "Text.Plain"), pdf), files.fileOf("GroupedStrings").accepted())
     }
 
     test("the inline type several response media types share is Response, next to the type of another") {
         val files = generated()
-        assertEquals(listOf("fun json(): Response", "fun yaml(): YamlResponse"), files.functionsOf("GroupedInline"))
+        assertEquals(listOf("fun jsonOrXml(): Response", "fun yaml(): YamlResponse"), files.functionsOf("GroupedInline"))
         val file = files.fileOf("GroupedInline")
         assertEquals(1, file.count("class Response"))
         assertEquals(1, file.count("class YamlResponse"))
 
-        assertEquals(listOf("fun json(): Response", "fun textCsv(): TextCsvResponse"), files.functionsOf("GroupedStatuses"))
+        assertEquals(listOf("fun jsonOrXml(): Response", "fun textCsv(): TextCsvResponse"), files.functionsOf("GroupedStatuses"))
         val statuses = files.fileOf("GroupedStatuses")
         assertEquals(1, statuses.count("sealed interface Response"))
         assertEquals(1, statuses.count("sealed interface TextCsvResponse"))
@@ -183,13 +186,28 @@ val responseMediaTypeMethodsSpec by testSuite {
     test("two groups of response media types have the names of their media types") {
         val files = generated()
         assertEquals(
-            listOf("fun json(): JsonXmlResponse", "fun yaml(): CborYamlResponse"),
+            listOf("fun jsonOrXml(): JsonXmlResponse", "fun yamlOrCbor(): CborYamlResponse"),
             files.functionsOf("TwoGroups"),
         )
         assertEquals(
             listOf(jsonAndXml, listOf("\"application\", \"yaml\"", "\"application\", \"cbor\"")),
             files.fileOf("TwoGroups").accepted(),
         )
+    }
+
+    test("a group of response media types is named after all of them, also after Accepting") {
+        val files = generated()
+        assertEquals(
+            listOf(
+                "fun json(body: Pet): Pet",
+                "fun xml(body: Pet): Pet",
+                "fun jsonAcceptingTextPlainOrTextCsv(body: Pet): String",
+                "fun xmlAcceptingTextPlainOrTextCsv(body: Pet): String",
+            ),
+            files.functionsOf("GroupedCrossed"),
+        )
+        val text = listOf("Text.Plain", "\"text\", \"csv\"")
+        assertEquals(listOf(json, json, text, text), files.fileOf("GroupedCrossed").accepted())
     }
 
     test("a status that one response media type does not declare makes the types differ") {
@@ -257,6 +275,11 @@ internal val responseMediaTypeMethodsDocument = """
           "application/json": { "schema": { "type": "string" } },
           "text/plain": { "schema": { "type": "string" } },
           "application/pdf": $BYTES } } } } },
+        "/grouped-crossed": { "post": { "requestBody": $JSON_OR_XML_BODY, "responses": {
+          "200": { "description": "ok", "content": {
+            "application/json": $PET,
+            "text/plain": { "schema": { "type": "string" } },
+            "text/csv": { "schema": { "type": "string" } } } } } } },
         "/coverage": { "get": { "responses": {
           "200": { "description": "ok", "content": { "application/json": $PET, "application/xml": $PET } },
           "201": { "description": "made", "content": { "application/json": $PET } } } } }

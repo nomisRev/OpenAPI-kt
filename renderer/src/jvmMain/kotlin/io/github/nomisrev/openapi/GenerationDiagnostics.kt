@@ -347,11 +347,12 @@ private fun PathNode.responseMediaTypeMethodRenames(): List<String> =
 private fun Route.responseMediaTypeMethodRenames(): List<String> {
     val strategy = returns.contentTypeStrategy() as? ContentTypeStrategy.SeparateMethods ?: return emptyList()
     return strategy.methods.mapNotNull { method ->
-        val name = responseMediaTypeMethodNames(listOf(method.contentType)).single()
+        val name = responseMediaTypeGroupName(method.accepts)
         if (method.name == name) return@mapNotNull null
         val first = strategy.methods.first { it.name == name }
-        "${this.method.value} $documentPath: the response media types ${first.contentType} and ${method.contentType} would both be " +
-            "the method '$name', so ${method.contentType} is '${method.name}'."
+        "${this.method.value} $documentPath: the response media types ${first.accepts.joinToString(", ")} and " +
+            "${method.accepts.joinToString(", ")} would both be the method '$name', so ${method.accepts.joinToString(", ")} is " +
+            "'${method.name}'."
     }
 }
 

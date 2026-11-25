@@ -22,7 +22,7 @@ public class TwoGroups internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun json(): JsonXmlResponse {
+    public suspend fun jsonOrXml(): JsonXmlResponse {
       val response = __client.get("two-groups") {
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
@@ -31,7 +31,7 @@ public class TwoGroups internal constructor(
       return response.body()
     }
 
-    public suspend fun yaml(): CborYamlResponse {
+    public suspend fun yamlOrCbor(): CborYamlResponse {
       val response = __client.get("two-groups") {
         `header`(HttpHeaders.Accept, ContentType("application", "yaml"))
         `header`(HttpHeaders.Accept, ContentType("application", "cbor"))

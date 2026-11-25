@@ -43,6 +43,8 @@ public class Api internal constructor(
 
   public val groupedStrings: GroupedStrings = GroupedStrings(__client)
 
+  public val groupedCrossed: GroupedCrossed = GroupedCrossed(__client)
+
   public val coverage: Coverage = Coverage(__client)
 
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {

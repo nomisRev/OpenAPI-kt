@@ -46,8 +46,8 @@ internal sealed interface ContentTypeStrategy {
 
 /**
  * A method of an operation whose success media types give different Kotlin types: the media types that give one
- * type, [accepts], in the order of the document. It is named after the first of them, [contentType]: [name] is
- * `json`, `pdf`. [responseTypeName] is the name of the type it returns, where the operation declares one for it:
+ * type, [accepts], in the order of the document, of which [contentType] is the first. It is named after all of them
+ * ([responseMediaTypeMethodNames]): [name] is `json`, `pdf`, `videoMp4OrImageWebp`. [responseTypeName] is the name of the type it returns, where the operation declares one for it:
  * - `JsonResponse` for the type of one media type;
  * - `Response` for the type several media types share, next to the types of single media types, as the request body
  *   several media types share is `Body` next to `YamlBody`;
@@ -62,13 +62,36 @@ internal data class ResponseMediaTypeMethod(
 )
 
 /**
- * The names of the methods of the response media types [contentTypes] of one operation, in the order of the document,
- * by the rules that name the methods of request media types ([requestMediaTypeNames]): `json`, `xml`, `textPlain`,
- * `form`, `multipart`, a range by its type (`image`, `any`), and media types with one name numbered from 2
- * (`textPlain`, `textPlain2`), a media type before a range.
+ * The names of the methods of the response media types of one operation, in the order of the document. Each of
+ * [groups] is the media types of one method, those that give one Kotlin type. A method is named after all its media
+ * types, joined with `Or` in the order of the document ([responseMediaTypeGroupName]): `json`, `pdf`,
+ * `videoMp4OrImageWebp`. Methods with one name are numbered from 2 (`textPlain`, `textPlain2`), a method of media
+ * types before the method of a range, as the methods of request media types are ([requestMediaTypeNames]).
  */
-internal fun responseMediaTypeMethodNames(contentTypes: List<ContentType>): List<String> =
-    requestMediaTypeNames(contentTypes)
+internal fun responseMediaTypeMethodNames(groups: List<List<ContentType>>): List<String> {
+    val taken = mutableSetOf<String>()
+    val names = arrayOfNulls<String>(groups.size)
+    for (ranges in listOf(false, true)) {
+        groups.forEachIndexed { position, group ->
+            if (group.all { it.isWildcard() } != ranges) return@forEachIndexed
+            val base = responseMediaTypeGroupName(group)
+            var name = base
+            var index = 2
+            while (!taken.add(name)) name = "$base${index++}"
+            names[position] = name
+        }
+    }
+    return names.map(::requireNotNull)
+}
+
+/**
+ * The name of the media types of one method of a response, before it is numbered: the name of each by the rules of
+ * the request side ([requestMediaTypeNames]: `json`, `xml`, `textPlain`, `form`, `multipart`, a range by its type),
+ * joined with `Or` in the order of the document, `jsonOrXml`. Media types of one name are named once.
+ */
+internal fun responseMediaTypeGroupName(group: List<ContentType>): String =
+    group.map { requestMediaTypeNames(listOf(it)).single() }.distinct()
+        .reduce { name, next -> "${name}Or${next.replaceFirstChar { it.uppercase() }}" }
 
 internal sealed interface ResponseStatus {
     val returnType: Route.ReturnType
@@ -240,14 +263,14 @@ internal fun defaultBodyTypeName(
  * - Every success media type gives the same Kotlin type: no. The whole result counts: the type each success status
  *   declares for the media type ([returnTypeKey]).
  * - Otherwise the media types that give one type are one method ([ResponseMediaTypeMethod]), in the order of the
- *   document. Methods with one name are numbered ([responseMediaTypeMethodNames]).
+ *   document, named after all of them (`videoMp4OrImageWebp`). Methods with one name are numbered ([responseMediaTypeMethodNames]).
  */
 internal fun Route.Returns.contentTypeStrategy(): ContentTypeStrategy {
     val successContentTypes = successContentTypes()
     if (successContentTypes.size <= 1) return ContentTypeStrategy.SingleContentType
     val groups = successContentTypes.groupBy { returnTypeKey(it) }.values.toList()
     if (groups.size == 1) return ContentTypeStrategy.SingleContentType
-    val names = responseMediaTypeMethodNames(groups.map { it.first() })
+    val names = responseMediaTypeMethodNames(groups)
     val shared = groups.count { it.size > 1 }
     return ContentTypeStrategy.SeparateMethods(
         groups.zip(names) { group, name ->

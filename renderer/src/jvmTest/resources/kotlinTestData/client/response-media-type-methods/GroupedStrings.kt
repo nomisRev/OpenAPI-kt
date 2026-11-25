@@ -21,7 +21,7 @@ public class GroupedStrings internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun json(): String {
+    public suspend fun jsonOrTextPlain(): String {
       val response = __client.get("grouped-strings") {
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Text.Plain)

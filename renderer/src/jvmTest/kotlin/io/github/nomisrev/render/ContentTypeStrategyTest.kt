@@ -72,7 +72,7 @@ class ContentTypeStrategyTest {
 
         cases.forEach { [contentType, expected] ->
             assertEquals(expected, contentTypeToIdentifier(contentType))
-            assertEquals(listOf(expected.replaceFirstChar { it.lowercase() }), responseMediaTypeMethodNames(listOf(contentType)))
+            assertEquals(listOf(expected.replaceFirstChar { it.lowercase() }), responseMediaTypeMethodNames(listOf(listOf(contentType))))
         }
     }
 
@@ -83,7 +83,19 @@ class ContentTypeStrategyTest {
             listOf("textPlain", "json", "textPlain2", "any", "form", "multipart"),
             responseMediaTypeMethodNames(
                 listOf("text/plain", "application/json", "application/text-plain", "*/*", "application/x-www-form-urlencoded", "multipart/form-data")
-                    .map(ContentType::parse),
+                    .map { listOf(ContentType.parse(it)) },
+            ),
+        )
+        // A method of several media types is named after all of them; one name is said once, and two methods of one name are numbered.
+        assertEquals(
+            listOf("videoMp4OrImageWebp", "json", "textPlain", "videoMp4OrImageWebp2"),
+            responseMediaTypeMethodNames(
+                listOf(
+                    listOf("video/mp4", "image/webp"),
+                    listOf("application/json"),
+                    listOf("text/plain", "application/text-plain"),
+                    listOf("application/video-mp4", "application/image-webp"),
+                ).map { group -> group.map(ContentType::parse) },
             ),
         )
         assertEquals(
@@ -265,11 +277,11 @@ class ContentTypeStrategyTest {
         val grouped = routeReturns(
             HttpStatusCode.OK to returnType(ContentType.Application.Json to pet, xml to pet, pdf to stringModel()),
         ).contentTypeStrategy() as io.github.nomisrev.openapi.ContentTypeStrategy.SeparateMethods
-        assertEquals(listOf("json" to listOf(ContentType.Application.Json, xml), "pdf" to listOf(pdf)), grouped.methods.map { it.name to it.accepts })
+        assertEquals(listOf("jsonOrXml" to listOf(ContentType.Application.Json, xml), "pdf" to listOf(pdf)), grouped.methods.map { it.name to it.accepts })
         assertEquals(listOf("Response", "PdfResponse"), grouped.methods.map { it.responseTypeName })
-        assertEquals("json", grouped.pairedWith(xml).name)
+        assertEquals("jsonOrXml", grouped.pairedWith(xml).name)
         assertEquals("pdf", grouped.pairedWith(pdf).name)
-        assertEquals("json", grouped.pairedWith(ContentType.Text.Plain).name)
+        assertEquals("jsonOrXml", grouped.pairedWith(ContentType.Text.Plain).name)
     }
 
     private fun stringModel(): Model.Primitive.String =

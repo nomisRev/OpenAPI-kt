@@ -191,40 +191,52 @@ class ResponseMediaTypeMethodsRuntimeTest {
 
     @Test
     fun theMediaTypesOfOneTypeAreOneMethodNextToTheOther(): Unit = runBlocking {
-        assertEquals(listOf(json, xml), sent { grouped.get.json() }.accepted)
+        assertEquals(listOf(json, xml), sent { grouped.get.jsonOrXml() }.accepted)
         assertEquals(listOf(pdf), sent { grouped.get.pdf() }.accepted)
-        for (contentType in listOf(json, xml)) assertEquals(Pet("Rex"), api(contentType, rex).grouped.get.json())
+        for (contentType in listOf(json, xml)) assertEquals(Pet("Rex"), api(contentType, rex).grouped.get.jsonOrXml())
         assertContentEquals("%PDF".encodeToByteArray(), api(pdf, "%PDF").grouped.get.pdf())
 
-        assertEquals(listOf(json, "text/plain"), sent { groupedStrings.get.json() }.accepted)
-        assertEquals("a", api(json, "\"a\"").groupedStrings.get.json())
-        assertEquals("\"a\"", api("text/plain", "\"a\"").groupedStrings.get.json())
+        assertEquals(listOf(json, "text/plain"), sent { groupedStrings.get.jsonOrTextPlain() }.accepted)
+        assertEquals("a", api(json, "\"a\"").groupedStrings.get.jsonOrTextPlain())
+        assertEquals("\"a\"", api("text/plain", "\"a\"").groupedStrings.get.jsonOrTextPlain())
         assertEquals(listOf(pdf), sent { groupedStrings.get.pdf() }.accepted)
     }
 
     @Test
     fun theInlineTypeSeveralMediaTypesShareIsReadFromEach(): Unit = runBlocking {
         for (contentType in listOf(json, xml)) {
-            assertEquals(GroupedInline.Get.Response(a = "x"), api(contentType, """{"a":"x"}""").groupedInline.get.json())
-            assertEquals(TwoGroups.Get.JsonXmlResponse(a = "x"), api(contentType, """{"a":"x"}""").twoGroups.get.json())
+            assertEquals(GroupedInline.Get.Response(a = "x"), api(contentType, """{"a":"x"}""").groupedInline.get.jsonOrXml())
+            assertEquals(TwoGroups.Get.JsonXmlResponse(a = "x"), api(contentType, """{"a":"x"}""").twoGroups.get.jsonOrXml())
         }
         assertEquals(GroupedInline.Get.YamlResponse(b = 1), api("application/yaml", """{"b":1}""").groupedInline.get.yaml())
         assertEquals(listOf("application/yaml"), sent { groupedInline.get.yaml() }.accepted)
 
-        assertEquals(listOf("application/yaml", "application/cbor"), sent { twoGroups.get.yaml() }.accepted)
+        assertEquals(listOf("application/yaml", "application/cbor"), sent { twoGroups.get.yamlOrCbor() }.accepted)
         for (contentType in listOf("application/yaml", "application/cbor")) {
-            assertEquals(TwoGroups.Get.CborYamlResponse(b = 1), api(contentType, """{"b":1}""").twoGroups.get.yaml())
+            assertEquals(TwoGroups.Get.CborYamlResponse(b = 1), api(contentType, """{"b":1}""").twoGroups.get.yamlOrCbor())
         }
     }
 
     @Test
     fun theSealedResponsesOfTwoMethodsShareTheCaseOfAnotherStatus(): Unit = runBlocking {
-        assertEquals(listOf(json, xml), sent { groupedStatuses.get.json() }.accepted)
+        assertEquals(listOf(json, xml), sent { groupedStatuses.get.jsonOrXml() }.accepted)
         assertEquals(listOf("text/csv"), sent { groupedStatuses.get.textCsv() }.accepted)
-        assertEquals(GroupedStatuses.Get.Response.Ok(Pet("Rex")), api(xml, rex).groupedStatuses.get.json())
+        assertEquals(GroupedStatuses.Get.Response.Ok(Pet("Rex")), api(xml, rex).groupedStatuses.get.jsonOrXml())
         assertEquals(GroupedStatuses.Get.TextCsvResponse.Ok("a,b"), api("text/csv", "a,b").groupedStatuses.get.textCsv())
         val notFound = GroupedStatuses.Get.NotFound("gone")
-        assertEquals(notFound, api(json, "\"gone\"", HttpStatusCode.NotFound).groupedStatuses.get.json())
+        assertEquals(notFound, api(json, "\"gone\"", HttpStatusCode.NotFound).groupedStatuses.get.jsonOrXml())
         assertEquals(notFound, api(json, "\"gone\"", HttpStatusCode.NotFound).groupedStatuses.get.textCsv())
+    }
+
+    @Test
+    fun aGroupOfResponseMediaTypesIsNamedAfterAllOfThemAfterAccepting(): Unit = runBlocking {
+        val text = listOf("text/plain", "text/csv")
+        assertSent(listOf(json), json, tomSent, sentWithBody { groupedCrossed.post.json(tom) })
+        assertSent(listOf(json), xml, tomSent, sentWithBody { groupedCrossed.post.xml(tom) })
+        assertSent(text, json, tomSent, sentWithBody { groupedCrossed.post.jsonAcceptingTextPlainOrTextCsv(tom) })
+        assertSent(text, xml, tomSent, sentWithBody { groupedCrossed.post.xmlAcceptingTextPlainOrTextCsv(tom) })
+        for (contentType in text) {
+            assertEquals("a,b", api(contentType, "a,b").groupedCrossed.post.xmlAcceptingTextPlainOrTextCsv(tom))
+        }
     }
 }
