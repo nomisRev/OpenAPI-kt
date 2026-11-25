@@ -96,17 +96,6 @@ class ContentTypeStrategyTest {
     }
 
     @Test
-    fun `a response media type named like a member of Any without arguments takes the first free number`() {
-        assertEquals(
-            listOf("toString3", "hashCode2", "toString2", "equals"),
-            responseMediaTypeMethodNames(
-                listOf("application/to-string", "application/hash-code", "application/to-string2", "application/equals")
-                    .map(ContentType::parse),
-            ),
-        )
-    }
-
-    @Test
     fun `response strategy ignores non-success statuses and deduplicates success content types`() {
         val returns = routeReturns(
             HttpStatusCode.OK to returnType(ContentType.Application.Json to stringModel()),

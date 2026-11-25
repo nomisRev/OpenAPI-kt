@@ -68,13 +68,4 @@ class ResponseMediaTypeFindingsRuntimeTest {
         assertEquals(7L, api("application/text-plain", "7").sameName.get.textPlain2())
         assertEquals("application/text-plain", accept().first())
     }
-
-    @Test
-    fun theMethodsNamedLikeAMemberOfAnyAcceptTheirMediaType(): Unit = runBlocking {
-        assertContentEquals(byteArrayOf(1, 2), api("application/hash-code", "\u0001\u0002").membersOfAny.get.hashCode2())
-        assertEquals("application/hash-code", accept().first())
-
-        assertEquals("text", api("application/to-string", "text").membersOfAny.get.toString2())
-        assertEquals("application/to-string", accept().first())
-    }
 }

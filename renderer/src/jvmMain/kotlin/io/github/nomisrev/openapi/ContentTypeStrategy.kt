@@ -66,22 +66,9 @@ internal data class ResponseMediaTypeMethod(
  * by the rules that name the methods of request media types ([requestMediaTypeNames]): `json`, `xml`, `textPlain`,
  * `form`, `multipart`, a range by its type (`image`, `any`), and media types with one name numbered from 2
  * (`textPlain`, `textPlain2`), a media type before a range.
- *
- * A method without arguments that is named like a member of `Any` ([MembersOfAnyWithoutArguments]) would hide it,
- * which does not compile: the name of `application/to-string` is numbered too, with the first free number,
- * `toString2`.
  */
-internal fun responseMediaTypeMethodNames(contentTypes: List<ContentType>): List<String> {
-    val names = requestMediaTypeNames(contentTypes)
-    val taken = names.toMutableSet()
-    return names.map { name ->
-        if (name !in MembersOfAnyWithoutArguments) name
-        else generateSequence(2) { it + 1 }.map { "$name$it" }.first(taken::add)
-    }
-}
-
-/** The members of `Any` that a method of a response media type, which may take no argument, would hide. */
-internal val MembersOfAnyWithoutArguments: Set<String> = setOf("hashCode", "toString")
+internal fun responseMediaTypeMethodNames(contentTypes: List<ContentType>): List<String> =
+    requestMediaTypeNames(contentTypes)
 
 internal sealed interface ResponseStatus {
     val returnType: Route.ReturnType

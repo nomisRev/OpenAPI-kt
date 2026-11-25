@@ -342,17 +342,13 @@ private fun PathNode.responseMediaTypeMethodRenames(): List<String> =
 
 /**
  * Why a method of a response media type of this operation is numbered ([responseMediaTypeMethodNames]): another
- * response media type of the operation has its name, or a member of `Any` has.
+ * response media type of the operation has its name.
  */
 private fun Route.responseMediaTypeMethodRenames(): List<String> {
     val strategy = returns.contentTypeStrategy() as? ContentTypeStrategy.SeparateMethods ?: return emptyList()
     return strategy.methods.mapNotNull { method ->
-        val name = requestMediaTypeNames(listOf(method.contentType)).single()
+        val name = responseMediaTypeMethodNames(listOf(method.contentType)).single()
         if (method.name == name) return@mapNotNull null
-        if (name in MembersOfAnyWithoutArguments) {
-            return@mapNotNull "${this.method.value} $documentPath: the method of the response media type ${method.contentType} would " +
-                "hide the member '$name' of Any, so it is '${method.name}'."
-        }
         val first = strategy.methods.first { it.name == name }
         "${this.method.value} $documentPath: the response media types ${first.contentType} and ${method.contentType} would both be " +
             "the method '$name', so ${method.contentType} is '${method.name}'."
