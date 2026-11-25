@@ -16,6 +16,11 @@ internal data class PropertyNameCollision(val kotlinName: String, val allocated:
 internal class PropertyNames(
     private val names: Map<String, String>,
     val collisions: List<PropertyNameCollision>,
+    /**
+     * The properties whose JSON name has no letter or digit, each with the name it is generated as (`property0`), in
+     * the order of the document.
+     */
+    val located: List<Pair<String, String>> = emptyList(),
 ) {
     /** The name of the property [jsonName], as written in generated code: back-ticked when it is not an identifier. */
     operator fun get(jsonName: String): String = names[jsonName] ?: jsonName.toParamName()
@@ -44,15 +49,25 @@ internal fun Model.Object.propertyNames(): PropertyNames = propertyNames(propert
  * 4. What is left gets the first free number from 2, as [uniqueNames] does for path segments: `xAxis2` for `x-axis`
  *    next to `xAxis`.
  *
+ * Before any of this, a property whose JSON name has no letter or digit (`""`, `...`, `--`, `_`), which names nothing in
+ * Kotlin, is `property0`, `property1`, counted over such properties of the class in the order of the document and
+ * past a number that another property has by its own name, as a parameter of such a name is `query0` and a form
+ * field `field0` ([operationArguments]). It keeps its name on the wire.
+ *
  * The types the properties of a class declare inline are named by [nestedTypeNames].
  */
 internal fun propertyNames(jsonNames: Collection<String>): PropertyNames {
-    val wanted = jsonNames.associateWith { it.toParamName() }
+    val [unnamed, named] = jsonNames.partition { it.none(Char::isLetterOrDigit) }
+    val wanted = named.associateWith { it.toParamName() }
     val groups = wanted.entries.groupBy({ it.value }, { it.key }).filterValues { it.size > 1 }
-    if (groups.isEmpty()) return PropertyNames.None
+    if (groups.isEmpty() && unnamed.isEmpty()) return PropertyNames.None
 
     val names = mutableMapOf<String, String>()
+    val declared = wanted.values.mapTo(mutableSetOf()) { it.unescapeBackticks() }
+    val free = generateSequence(0) { it + 1 }.map { "property$it" }.filter { it !in declared }.iterator()
+    val located = unnamed.map { jsonName -> jsonName to free.next().also { names[jsonName] = it } }
     val taken = wanted.values.filterNot { it in groups }.mapTo(mutableSetOf()) { it.unescapeBackticks() }
+    taken += located.map { it.second }
     fun take(jsonName: String, name: String): Boolean =
         taken.add(name).also { free -> if (free) names[jsonName] = name.escaped() }
 
@@ -74,6 +89,7 @@ internal fun propertyNames(jsonNames: Collection<String>): PropertyNames {
         collisions = groups.map { [name, members] ->
             PropertyNameCollision(name.unescapeBackticks(), members.map { it to names.getValue(it).unescapeBackticks() })
         },
+        located = located,
     )
 }
 
@@ -120,6 +136,8 @@ private fun Model.declaresTypeUnder(context: NamingContext): Boolean = when (thi
  *    would be the name of the property, `_0`: the type is named with the class that declares it, `Hours0` in `Hours`.
  * 4. A property that starts with a symbol is named without it, capitalised ([propertyTypeName]). When that name is
  *    taken, by another type or by a property, `@` is spelled `At` and `$` is spelled `Dollar`.
+ *    A property without a letter or digit has no name of its own: its type is named after the name the property is
+ *    generated as, `Property0` for `property0` ([propertyNames]).
  * 5. A type that still has the name of a property or of another of these types gets the first free number from 2.
  *    That is the type of a property that keeps a capitalised JSON name as it is written (`Foo` next to `FOO`, the
  *    first rule of [propertyNames]): `val Foo: Foo2`.
@@ -150,8 +168,9 @@ internal fun Model.Object.nestedTypeNames(owner: () -> String): Map<String, Stri
         jsonName.startsWithLetter() && current(jsonName).first().isUpperCase() && current(jsonName) !in propertyNames
     }
     val taken = kept.mapTo(mutableSetOf(), ::current)
+    val located = names.located.toMap()
     renamed.forEach { jsonName ->
-        val rest = current(jsonName).trimStart('_')
+        val rest = located[jsonName] ?: current(jsonName).trimStart('_')
         val capitalised = rest.replaceFirstChar(Char::uppercase)
         val candidates = listOfNotNull(
             when {
@@ -199,6 +218,20 @@ internal fun List<Model.Object>.propertyNameCollisionDiagnostics(config: RenderC
         }
         "Class ${model.context.toClassName(config).simpleNames.joinToString(".")}: $described. " +
             "Each has its own name on the wire; check that the document means them to be different properties."
+    }.distinct().map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it) }
+
+/**
+ * A warning for each property whose JSON name has no letter or digit and that is generated as `property0`
+ * ([propertyNames]): the class, the name of the document, under which it is serialized, and the Kotlin name.
+ */
+internal fun List<Model.Object>.propertyNameWithoutIdentifierDiagnostics(config: RenderConfig): List<GenerationDiagnostic> =
+    flatMap { model ->
+        val owner = model.context.toClassName(config).simpleNames.joinToString(".")
+        model.propertyNames().located.map { [jsonName, kotlinName] ->
+            "Class $owner: property '$jsonName' is generated as '$kotlinName': the name has no letter or digit, so the " +
+                "property is named 'property' and its position among such properties of the class. It is serialized " +
+                "as '$jsonName'."
+        }
     }.distinct().map { GenerationDiagnostic(GenerationDiagnosticSeverity.Warning, it) }
 
 /** `'a' and 'b'`, `'a', 'b' and 'c'`. */

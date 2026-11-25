@@ -40,7 +40,7 @@ suspend fun resolveParameters(
     val pathParameters = pathTemplateParameterNames(path)
     val declaredPathParameters = operation.parameters.map { it.resolve() }
         .filter { it.input == Parameter.Input.Path }.mapTo(mutableSetOf()) { it.name }
-    pathTemplateProblems(path, declaredPathParameters).forEach(ctx::warn)
+    pathTemplateProblems(path, declaredPathParameters, ctx.declaredPathParameterNames[path].orEmpty()).forEach(ctx::warn)
     val parameters = withMissingPathParameters(operation.parameters, pathParameters)
     val segments = parsePathSegments(path, emptyMap(), ctx.declaredPathParameterNames[path].orEmpty())
     // Per OpenAPI spec, a unique parameter is identified by (name, in).

@@ -321,15 +321,21 @@ fun namingPathParametersWithoutIdentifier(path: String): Pair<String, Map<String
     val renamed = withoutIdentifier.associateWith {
         generateSequence(0) { it + 1 }.map { "path$it" }.first(taken::add)
     }
-    val named = path.substringBefore('#').split("/").joinToString("/") { segment ->
+    return path.withTemplateExpressionNames(renamed) to renamed
+}
+
+/** This path with the template expressions named in [names] under the name [names] gives each. */
+private fun String.withTemplateExpressionNames(names: Map<String, String>): String {
+    if (names.isEmpty()) return this
+    val named = substringBefore('#').split("/").joinToString("/") { segment ->
         tokenizeSegment(segment).joinToString("") { token ->
             when (token) {
                 is SegmentToken.Text -> token.value
-                is SegmentToken.Expression -> "{${renamed[token.name] ?: token.name}}"
+                is SegmentToken.Expression -> "{${names[token.name] ?: token.name}}"
             }
         }
     }
-    return (if ('#' in path) named + "#" + path.substringAfter('#') else named) to renamed
+    return if ('#' in this) named + "#" + substringAfter('#') else named
 }
 
 private val PlainExpressionName = Regex("[A-Za-z0-9_$][A-Za-z0-9_.\\-$\\[\\]@]*")
@@ -339,8 +345,19 @@ private val PlainExpressionName = Regex("[A-Za-z0-9_$][A-Za-z0-9_.\\-$\\[\\]@]*"
  * (not part of a path template; it is not sent), a `?` (not part of a path template; it is sent as written), an
  * unbalanced brace, an expression whose name is not a plain name (`{.format}`, `{insight_id:}`, `{}`), and an
  * expression without a declared path parameter in [declared], which is a required string.
+ *
+ * [generatedPath] and [declared] have the names the parameters are generated under. A parameter whose name has no
+ * letter or digit is generated under a name of its own (`path0`, [namingPathParametersWithoutIdentifier]), and
+ * [declaredNames] has the name the document gives each of those: every problem quotes the path, its segments and
+ * its parameters as the document writes them (`/files/{...}`, never `/files/{path0}`).
  */
-fun pathTemplateProblems(path: String, declared: Set<String>): List<String> {
+fun pathTemplateProblems(
+    generatedPath: String,
+    declared: Set<String>,
+    declaredNames: Map<String, String> = emptyMap(),
+): List<String> {
+    val path = generatedPath.withTemplateExpressionNames(declaredNames)
+    val declaredParameters = declared.mapTo(mutableSetOf()) { declaredNames[it] ?: it }
     val problems = mutableListOf<String>()
     val relative = path.trimStart('/')
     if ('#' in relative) {
@@ -360,15 +377,16 @@ fun pathTemplateProblems(path: String, declared: Set<String>): List<String> {
             problems += "Path '$path' has an unbalanced brace in the segment '$segment'. It is sent as written."
         }
     val names = pathTemplateParameterNames(path).distinct()
-    names.filterNot { PlainExpressionName.matches(it) }.forEach { name ->
+    // A name without a letter or digit has its own warning, which says what it is generated as.
+    names.filterNot { PlainExpressionName.matches(it) || it in declaredNames.values }.forEach { name ->
         problems += "Path '$path' has the template expression '{$name}', which is not a plain parameter name. " +
             "It is generated as a path parameter named '${name.toPathParameterName()}'."
     }
-    names.filterNot { it in declared }.forEach { name ->
+    names.filterNot { it in declaredParameters }.forEach { name ->
         problems += "Path '$path' has the template expression '{$name}' without a declared path parameter. " +
             "It is generated as a required string parameter."
     }
-    declared.filterNot { it in names }.forEach { name ->
+    declaredParameters.filterNot { it in names }.forEach { name ->
         problems += "Path '$path' declares the path parameter '$name', which matches no template expression in the " +
             "path. It is not sent."
     }

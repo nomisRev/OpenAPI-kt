@@ -69,7 +69,8 @@ internal fun ApiTree.generationDiagnostics(config: RenderConfig): List<Generatio
         rendered.requestMediaTypeMethodDiagnostics() +
         rendered.renamedEnumEntryDiagnostics(renderedConfig) +
         rendered.renumberedUnionCaseDiagnostics(renderedConfig) +
-        rendered.objects().propertyNameCollisionDiagnostics(renderedConfig)
+        rendered.objects().propertyNameCollisionDiagnostics(renderedConfig) +
+        rendered.objects().propertyNameWithoutIdentifierDiagnostics(renderedConfig)
 }
 
 /** Every object of the models and of the operations of this tree, once: those the classes are generated from. */

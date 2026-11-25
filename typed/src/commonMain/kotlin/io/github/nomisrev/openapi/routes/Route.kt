@@ -547,7 +547,7 @@ private suspend fun Route.expandFiniteEnumPathSegmentAt(index: Int): List<Route>
         .filter { it.enumModel == null }
         .map(ResolvedPathEnumCase::original)
 
-    val dynamicRoute = union.rebuildDynamicPathSegment(segment.name, dynamicCases)?.let { [replacementSegment, replacementType] ->
+    val dynamicRoute = union.rebuildDynamicPathSegment(segment.name, segment.declared, dynamicCases)?.let { [replacementSegment, replacementType] ->
         replacePathSegment(
             index = index,
             paramName = segment.name,
@@ -638,6 +638,7 @@ private suspend fun Model.Union.resolvedPathEnumCases(): List<ResolvedPathEnumCa
 
 private fun Model.Union.rebuildDynamicPathSegment(
     paramName: String,
+    declaredName: String,
     dynamicCases: List<Model.Union.Case>,
 ): Pair<PathSegment, Model>? {
     if (dynamicCases.isEmpty()) return null
@@ -653,9 +654,9 @@ private fun Model.Union.rebuildDynamicPathSegment(
     val dynamicSegment = when (dynamicModel) {
         is Model.Union -> {
             if (dynamicModel.isFlattenablePathUnion()) {
-                PathSegment.OverloadedParameter(paramName, dynamicModel)
+                PathSegment.OverloadedParameter(paramName, dynamicModel, declaredName)
             } else {
-                PathSegment.Parameter(paramName, dynamicModel)
+                PathSegment.Parameter(paramName, dynamicModel, declaredName)
             }
         }
 
@@ -671,7 +672,7 @@ private fun Model.Union.rebuildDynamicPathSegment(
         is Model.Object,
         is Model.Primitive,
         is Model.Reference,
-        is Model.Uuid -> dynamicModel.toPathSegment(paramName)
+        is Model.Uuid -> dynamicModel.toPathSegment(paramName, declaredName)
     }
 
     return dynamicSegment to dynamicModel

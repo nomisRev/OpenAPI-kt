@@ -29,6 +29,12 @@ public class Api internal constructor(
 
   public val files: Files = Files(__client)
 
+  public val bare: Bare = Bare(__client)
+
+  public val kinds: Kinds = Kinds(__client)
+
+  public val `open`: Open = Open(__client)
+
   public val folders: Folders = Folders(__client)
 
   public val pairs: Pairs = Pairs(__client)

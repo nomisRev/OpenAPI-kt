@@ -24,6 +24,9 @@ import kotlin.test.assertTrue
  * - `/taken`: next to a parameter that is named `query0`, `...` is `query1`.
  * - `/insights/{insight_id:}`: argument `insightId`, class `InsightIdPath` (rapidapi.com:idealspot-geodata).
  * - `/files/{...}` and `/pairs/{--}/{...}`: `path0`, and `path0` and `path1`.
+ * - `/bare/{--}`: no path parameter is declared: the warning about the template quotes the path as written.
+ * - `/kinds/{...}`: an enum: the steps `a` and `b`, as for any enum in a path.
+ * - `/open/{--}`: a string or an enum: the steps `a` and `b` and the parameter `path0`, whose warnings say `{--}`.
  * - `/folders/{...}`: an operation with warnings of its own, which quote the path as the document writes it.
  * - `/form`: the form fields `""` and `...` next to a field that is named `field0`: `field1`, `field2`, each sent
  *   under the name the document gives.
@@ -66,6 +69,19 @@ val parameterNameWithoutIdentifierSpec by testSuite {
                 "POST /upload: request body property '' is generated as argument 'field0': $field",
                 "POST /upload: request body property '--' is generated as argument 'field1': $field",
                 "Path '/files/{...}': the path parameter '...' has no letter or digit, so it is generated as 'path0'. $path",
+                // A warning about the template of such a path quotes it as the document writes it too.
+                "Path '/bare/{--}': the path parameter '--' has no letter or digit, so it is generated as 'path0'. $path",
+                "Path '/bare/{--}' has the template expression '{--}' without a declared path parameter. It is " +
+                    "generated as a required string parameter.",
+                // An enum is a step per member, and a warning about the operation of a member names that step.
+                "GET /kinds/a: parameter '' (in query) is generated as argument 'query0': $located",
+                "GET /kinds/b: parameter '' (in query) is generated as argument 'query0': $located",
+                "Path '/kinds/{...}': the path parameter '...' has no letter or digit, so it is generated as 'path0'. $path",
+                // A union with an enum is a step per member and the parameter for the rest, quoted as written.
+                "GET /open/a: parameter '' (in query) is generated as argument 'query0': $located",
+                "GET /open/b: parameter '' (in query) is generated as argument 'query0': $located",
+                "GET /open/{--}: parameter '' (in query) is generated as argument 'query0': $located",
+                "Path '/open/{--}': the path parameter '--' has no letter or digit, so it is generated as 'path0'. $path",
                 "Path '/pairs/{--}/{...}': the path parameter '--' has no letter or digit, so it is generated as 'path0'. $path",
                 "Path '/pairs/{--}/{...}': the path parameter '...' has no letter or digit, so it is generated as 'path1'. $path",
                 "Path '/insights/{insight_id:}' has the template expression '{insight_id:}', which is not a plain " +
@@ -112,6 +128,16 @@ private val parameterNameWithoutIdentifierDocument = """
         "/insights/{insight_id:}": ${get(parameter("insight_id:", "path", required = true))},
         "/insights/{insight_id:}/query": ${get(parameter("insight_id:", "path", required = true))},
         "/files/{...}": ${get(parameter("...", "path", required = true))},
+        "/bare/{--}": ${get()},
+        "/kinds/{...}": ${get(
+            """{ "name": "...", "in": "path", "required": true, "schema": { "type": "string", "enum": ["a", "b"] } }""",
+            parameter("", "query"),
+        )},
+        "/open/{--}": ${get(
+            """{ "name": "--", "in": "path", "required": true, "schema": { "anyOf": [
+              { "type": "string" }, { "type": "string", "enum": ["a", "b"] } ] } }""",
+            parameter("", "query"),
+        )},
         "/folders/{...}": ${get(
             parameter("...", "path", required = true),
             parameter("", "query"),

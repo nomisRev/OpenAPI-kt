@@ -310,6 +310,21 @@ val PathSegmentSpec by testSuite {
         Eq(input.expected, parsePathSegments(input.path, input.pathParamTypes))
     }
 
+    test("pathTemplateProblems quotes a path whose parameter is named path0 as the document writes it") {
+        assertEquals(
+            listOf(
+                "Path '/files/{...}/{id}#all' has a fragment ('#all'), which a path template does not have. " +
+                    "The fragment is not sent: the request is for 'files/{...}/{id}'. It stays in the generated names, " +
+                    "so paths that differ only by their fragment stay separate.",
+                "Path '/files/{...}/{id}#all' has the template expression '{...}' without a declared path parameter. " +
+                    "It is generated as a required string parameter.",
+                "Path '/files/{...}/{id}#all' declares the path parameter '--', which matches no template expression " +
+                    "in the path. It is not sent.",
+            ),
+            pathTemplateProblems("/files/{path0}/{id}#all", setOf("id", "path1"), mapOf("path0" to "...", "path1" to "--"))
+        )
+    }
+
     test("pathTemplateProblems reports what a path template does not allow, and nothing for a plain one") {
         assertEquals(emptyList(), pathTemplateProblems("/media/{id}.{ext}", setOf("id", "ext")))
         assertEquals(emptyList(), pathTemplateProblems("/pets/{petId}/", setOf("petId")))
