@@ -2,7 +2,30 @@
 
 Found 2026-11-23 (census `exploration/build/census-2026-11-22-fixes`, at `065d42f1`; re-run at `8383c7f1`).
 
-**Status:** fixed in `73b3cc7c` (2026-11-24): the member `""` is the step `empty`, with a warning; brex.io compiles
+**Status:** fixed in `73b3cc7c` (2026-11-24): the member `""` is the step `empty`, with a warning; brex.io compiles. Since `1a1815d8` (2026-11-25) a member the document names `empty` keeps that name and `""` is `empty2`; that name is a known issue the owner accepted
+
+## Built on 2026-11-25 (`1a1815d8`): the member the document names keeps its name
+
+Decision of the owner: with `enum ["", "empty"]` the real member keeps `empty` and the member `""` takes the number,
+`empty2`. A name the document wrote is never renamed by a name the generator invented. Until now the member declared
+first kept the name, so `""` was `empty` and `empty` was `empty2`.
+
+Built: `uniqueNames` (`renderer/.../PathParamUtils.kt`) names the nodes whose name the document writes first, and
+after them those whose name the generator gives (`PathSegment.hasGeneratedName`: the member `""`, which is `empty`,
+and the empty segment of a trailing slash, which is `slash`). Chosen, by the same rule: `/owners/` next to
+`/owners/slash` is `slash2`, and `/owners/slash` is `slash` (it was the other way round). The numbered step is
+reported: `Path '/d/' is generated as 'empty2' (class Empty2): another path segment has this Kotlin name by what the
+document writes, which is kept; this name is given by the generator, so it is numbered.`
+
+Tests: `PathEnumEmptyValueSpec` (`/d/{kind}` with `enum ["", "empty"]` and the new `/e/{kind}` with
+`enum ["empty", ""]`; the warning test failed before) and `PathEnumEmptyValueRuntimeTest`: `d.empty.get()` requests
+`/d/empty`, `d.empty2.get()` requests `/d/`, the same for `e`. The golden `client/path-identifier-collision` and
+`PathSegmentCollisionRuntimeTest` for `slash`. The integration clients are regenerated without a change; no real
+document was run, none has the pair.
+
+Known issue, accepted by the owner on 2026-11-25: `empty2` for `GET c/` is an odd name, and any other word the
+generator invents can clash with a member of the document in the same way. No document of the corpus has the pair
+(`""` next to `empty`, or a trailing slash next to a segment `slash`).
 
 ## Built on 2026-11-24 (`73b3cc7c`)
 

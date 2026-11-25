@@ -452,6 +452,9 @@ The numbers are those of the list below.
   the member `""` of a path enum is the step `empty` (class `Empty`), which requests the path with the empty
   segment, with a warning; a path node without a name is an error diagnostic. brex.io compiles; cpy.re:peertube
   still stops in typed on its form body.
+- 8, continued on 2026-11-25, `1a1815d8`: next to a member the document names `empty`, the member `""` is `empty2`; a name
+  of the document is never renamed by one the generator gives (`slash` of a trailing slash too). `empty2` for
+  `GET c/` is a known issue the owner accepted; no corpus document has the pair.
 - Without a number, [enum-default-not-in-enum](enum-default-not-in-enum.md), `63bc0cad`: a list default of strings,
   integers, numbers or booleans with an entry that cannot be read as that type is ignored whole, with a warning (it
   was left out without one; a `null` in a list of strings was the text `"null"`). Not in a document that was run.
