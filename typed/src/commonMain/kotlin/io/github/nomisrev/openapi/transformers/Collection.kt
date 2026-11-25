@@ -253,7 +253,7 @@ private fun Model.primitiveTypeLabel(): String? = when (this) {
 
 /** Whether the JSON value [entry] is a value of this primitive, read as the text of a default is read. */
 @OptIn(ExperimentalUuidApi::class)
-private fun Model.reads(entry: JsonElement): Boolean {
+internal fun Model.reads(entry: JsonElement): Boolean {
     // `null` is an entry where the items are nullable, and of no type where they are not.
     if (entry is JsonNull) return isNullable
     if (entry !is JsonPrimitive) return false

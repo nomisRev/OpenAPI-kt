@@ -696,10 +696,14 @@ internal fun Model.defaultLiteral(
             }
         }
 
+        // The typed layer keeps a default that these read only: what a list default writes for an entry.
+        is Model.Date -> default.toLiteral { value -> collectionEntryLiteral(value, config) { it } }
+        is Model.DateTime -> default.toLiteral { value -> collectionEntryLiteral(value, config) { it } }
+        is Model.Uuid -> default.toLiteral { value -> collectionEntryLiteral(value, config) { it } }
+
+        // No default is generated for these, which the typed layer reports (`warnDefaultNotGenerated`).
         is Model.ByteArray,
         is Model.RawResponse,
-        is Model.Date,
-        is Model.DateTime,
         is Model.Dictionary,
         is Model.DiscriminatedObject,
         is Model.FreeFormJson,
@@ -707,8 +711,7 @@ internal fun Model.defaultLiteral(
         is Model.Primitive,
         is Model.Reference,
         is Model.AnyOf,
-        is Model.OneOf,
-        is Model.Uuid -> null
+        is Model.OneOf -> null
     }
 
 /** The class of an enum as a default names it: below [renderedClassName] where its context says [originalClassName]. */

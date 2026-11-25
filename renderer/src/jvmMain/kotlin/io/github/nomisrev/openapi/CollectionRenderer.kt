@@ -48,7 +48,7 @@ internal fun List<String?>.toListLiteral(
         }
     }
 
-private fun Model.collectionEntryLiteral(
+internal fun Model.collectionEntryLiteral(
     raw: String,
     config: RenderConfig,
     enumTypeName: (ClassName) -> TypeName,

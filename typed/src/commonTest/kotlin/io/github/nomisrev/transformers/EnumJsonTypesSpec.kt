@@ -157,11 +157,16 @@ val enumJsonTypesSpec by testSuite {
             )
         )
         assertTrue(model !is Model.Enum, model.toString())
-        assertEquals(1, warnings.size, warnings.toString())
+        // The default of the declared type, a value of any type, is not generated: the second warning.
+        assertEquals(2, warnings.size, warnings.toString())
         assertTrue(
-            "GET /test" in warnings.single() && "type object" in warnings.single() &&
-                "the declared type is used" in warnings.single(),
-            warnings.single(),
+            "GET /test" in warnings.first() && "type object" in warnings.first() &&
+                "the declared type is used" in warnings.first(),
+            warnings.first(),
+        )
+        assertEquals(
+            "Default value {} at GET /test is ignored: no default is generated for a value of any type.",
+            warnings.last(),
         )
     }
 

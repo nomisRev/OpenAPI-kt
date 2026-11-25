@@ -81,8 +81,11 @@ private suspend fun ResolvedSchema.toPrimitive(): Model =
         Schema.Type.Basic.String -> when (schema.format) {
             "binary" -> Model.ByteArray(description(), isNullable, schema.title)
             "uuid" -> Model.Uuid(description(), isNullable, schema.title)
+                .let { it.copy(default = formatDefault(it, "uuid")) }
             "date" -> Model.Date(description(), isNullable, schema.title)
+                .let { it.copy(default = formatDefault(it, "date")) }
             "date-time" -> Model.DateTime(description(), isNullable, schema.title)
+                .let { it.copy(default = formatDefault(it, "date-time")) }
             else -> Model.Primitive.String(
                 default = default("String", acceptsString = true, onLiteral = String::toString) { it.joinToString() },
                 description = description(),
@@ -90,6 +93,27 @@ private suspend fun ResolvedSchema.toPrimitive(): Model =
                 isNullable = isNullable,
                 title = schema.title
             )
+        }
+    }
+
+/**
+ * The `default` of this schema of a string format that has a Kotlin type of its own, [model] (a date, a date-time, a
+ * UUID), as the text the generated default parses (`LocalDate.parse`, `Instant.parse`, `Uuid.parse`). A default that
+ * the type does not read (a day that does not exist, a number, an object) is ignored with a warning that names the
+ * schema, the default and the type, [label], as the entry of a list default is ([collectionDefault]): no default is
+ * left out without one.
+ */
+context(ctx: Registry.Scope)
+private fun ResolvedSchema.formatDefault(model: Model, label: String): Model.Default<String>? =
+    when (val default = schema.default) {
+        null -> null
+        JsonNull -> nullDefault(isNullable)
+        is JsonPrimitive if model.reads(default) -> Model.Default.Value(default.content)
+        else -> {
+            ctx.registry().warn(
+                "Default value $default at ${name.describe()} is ignored: it cannot be read as the type of its schema, $label."
+            )
+            null
         }
     }
 

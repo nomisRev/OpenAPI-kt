@@ -233,21 +233,27 @@ sealed interface Model {
     data class Uuid(
         override val description: String?,
         override val isNullable: Boolean,
-        override val title: String?
+        override val title: String?,
+        /** The `default` of the schema, as the text that `Uuid.parse` reads; one that cannot be read is no default. */
+        val default: Default<String>? = null,
     ) : Model
 
     @Serializable
     data class Date(
         override val description: String?,
         override val isNullable: Boolean,
-        override val title: String?
+        override val title: String?,
+        /** The `default` of the schema, as the text that `LocalDate.parse` reads; one that cannot be read is no default. */
+        val default: Default<String>? = null,
     ) : Model
 
     @Serializable
     data class DateTime(
         override val description: String?,
         override val isNullable: Boolean,
-        override val title: String?
+        override val title: String?,
+        /** The `default` of the schema, as the text that `Instant.parse` reads; one that cannot be read is no default. */
+        val default: Default<String>? = null,
     ) : Model
 
     @Serializable
@@ -619,6 +625,9 @@ private fun Model.withoutNullDefault(): Model = when (this) {
     is Model.Primitive.String -> if (default == Model.Default.Null) copy(default = null) else this
     is Model.Enum -> if (default == Model.Default.Null) copy(default = null) else this
     is Model.Collection -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Date -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.DateTime -> if (default == Model.Default.Null) copy(default = null) else this
+    is Model.Uuid -> if (default == Model.Default.Null) copy(default = null) else this
     is Model.OneOf -> if (default == Model.Default.Null) copy(default = null) else this
     is Model.AnyOf -> if (default == Model.Default.Null) copy(default = null) else this
     else -> this

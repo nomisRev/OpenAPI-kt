@@ -36,6 +36,7 @@ import io.github.nomisrev.openapi.registry.withDefinitions
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.transformers.discriminatedSubtypeOrNull
 import io.github.nomisrev.openapi.transformers.nullType
+import kotlinx.serialization.json.JsonNull
 
 class SchemaTransformerEngine internal constructor(
     private val plugins: List<SchemaTransformerPlugin>,
@@ -69,6 +70,33 @@ class SchemaTransformerEngine internal constructor(
             schema.schema.allOf.orEmpty().any { it is ReferenceOr.Value<Schema> && it.value.not != null }
         if (!declares) return
         registry().warn("Schema ${schema.name.describe()}: `not` is not generated, so the type also admits the values it excludes.")
+    }
+
+    /**
+     * The `default` of a schema whose [model] no default is generated for (an object, a map, a binary value, a value
+     * of any type, a union, a reference to another schema): reported, so that no default is left out without a
+     * word. The default of the other models is read, or reported, where the model is built (a primitive, an enum, a
+     * list, a date, a date-time, a UUID). `null` is what such a value is without the keyword and is not reported.
+     */
+    private fun Registry.Scope.warnDefaultNotGenerated(schema: ResolvedSchema, model: Model) {
+        val default = schema.schema.default ?: return
+        if (default is JsonNull) return
+        val kind = model.kindWithoutDefault() ?: return
+        registry().warn("Default value $default at ${schema.name.describe()} is ignored: no default is generated for $kind.")
+    }
+
+    /** What a warning calls this model when no default is generated for it, `null` when its default is read. */
+    private fun Model.kindWithoutDefault(): String? = when (this) {
+        // The class of a component that is a scalar, a list or a map: the default is the one of the value it holds.
+        is Model.Object if isScalarWrapper || isTransparentWrapper ->
+            properties.values.singleOrNull()?.model?.kindWithoutDefault()
+        is Model.Object, is Model.DiscriminatedObject -> "an object"
+        is Model.Dictionary -> "a map"
+        is Model.ByteArray, is Model.RawResponse -> "a binary value"
+        is Model.FreeFormJson, is Model.Primitive.Unit -> "a value of any type"
+        is Model.AnyOf, is Model.OneOf -> "a union"
+        is Model.Reference -> "a reference to another schema"
+        is Model.Primitive, is Model.Enum, is Model.Collection, is Model.Date, is Model.DateTime, is Model.Uuid -> null
     }
 
     /** Keywords that say something no generated type does, or nothing a value can satisfy: reported. */
@@ -128,6 +156,7 @@ class SchemaTransformerEngine internal constructor(
         val permitsNull = schema.isNullable || schema.schema.hasNullEnumMember()
         val model = runChain(ctx, registry, schema, context, plugins)
             .let { if (permitsNull && !it.isNullable) it.with(isNullable = true) else it }
+        warnDefaultNotGenerated(schema, model)
 
         // Interceptor chain
         return interceptors.fold(model) { acc, interceptor ->
