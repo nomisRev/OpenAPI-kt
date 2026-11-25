@@ -1850,8 +1850,9 @@ val clientSpec by testSuite {
             listOf(
                 "Path '/secret_scanning' is generated as 'secretScanning2' (class SecretScanning2): " +
                     "an earlier path segment has the same Kotlin name.",
-                "Path '/owners/slash' is generated as 'slash2' (class Slash2): " +
-                    "an earlier path segment has the same Kotlin name.",
+                // The segment `slash` keeps the name the document writes; the empty segment's name is the generator's.
+                "Path '/owners/' is generated as 'slash2' (class Slash2): another path segment has this Kotlin name " +
+                    "by what the document writes, which is kept; this name is given by the generator, so it is numbered.",
                 "Path '/accounts/{account_id}' is generated as 'accountId2' (class AccountIdPath2): " +
                     "an earlier path segment has the same Kotlin name.",
             ),

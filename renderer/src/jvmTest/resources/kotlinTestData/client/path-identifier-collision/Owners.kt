@@ -9,9 +9,9 @@ public class Owners internal constructor(
 ) {
   public val `get`: Get = Get(__client)
 
-  public val slash: Slash = Slash(__client)
-
   public val slash2: Slash2 = Slash2(__client)
+
+  public val slash: Slash = Slash(__client)
 
   public class Get internal constructor(
     private val __client: HttpClient,
@@ -22,7 +22,7 @@ public class Owners internal constructor(
     }
   }
 
-  public class Slash internal constructor(
+  public class Slash2 internal constructor(
     private val __client: HttpClient,
   ) {
     public val `get`: Get = Get(__client)
@@ -37,7 +37,7 @@ public class Owners internal constructor(
     }
   }
 
-  public class Slash2 internal constructor(
+  public class Slash internal constructor(
     private val __client: HttpClient,
   ) {
     public val `get`: Get = Get(__client)

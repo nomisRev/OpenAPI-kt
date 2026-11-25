@@ -47,8 +47,9 @@ class PathSegmentCollisionRuntimeTest {
             expectRequest("a.b") { api.aB.get() }
             expectRequest("a-b") { api.aB2.post() }
             expectRequest("owners") { api.owners.get() }
-            expectRequest("owners/") { api.owners.slash.get() }
-            expectRequest("owners/slash") { api.owners.slash2.get() }
+            // The segment the document names `slash` keeps the name; the empty segment is numbered.
+            expectRequest("owners/") { api.owners.slash2.get() }
+            expectRequest("owners/slash") { api.owners.slash.get() }
             expectRequest("accounts/a%2Fb") { api.accounts.accountId("a/b").get() }
             expectRequest("accounts/a%2Fb/members") { api.accounts.accountId2("a/b").members.get() }
         }

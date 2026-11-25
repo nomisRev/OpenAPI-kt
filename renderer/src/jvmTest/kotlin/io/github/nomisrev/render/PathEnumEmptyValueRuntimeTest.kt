@@ -48,10 +48,15 @@ class PathEnumEmptyValueRuntimeTest {
     }
 
     @Test
-    fun theMemberNamedEmptyIsNumbered(): Unit = runBlocking {
+    fun theMemberNamedEmptyKeepsItsNameAndTheEmptyMemberIsNumbered(): Unit = runBlocking {
         api.d.empty.get()
-        assertEquals("/d/", path())
-        api.d.empty2.get()
         assertEquals("/d/empty", path())
+        api.d.empty2.get()
+        assertEquals("/d/", path())
+        // The same whichever member the document writes first.
+        api.e.empty.get()
+        assertEquals("/e/empty", path())
+        api.e.empty2.get()
+        assertEquals("/e/", path())
     }
 }

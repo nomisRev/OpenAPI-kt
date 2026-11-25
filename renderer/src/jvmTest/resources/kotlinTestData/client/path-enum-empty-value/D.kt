@@ -7,11 +7,11 @@ import io.ktor.client.request.`get`
 public class D internal constructor(
   private val __client: HttpClient,
 ) {
-  public val empty: Empty = Empty(__client)
-
   public val empty2: Empty2 = Empty2(__client)
 
-  public class Empty internal constructor(
+  public val empty: Empty = Empty(__client)
+
+  public class Empty2 internal constructor(
     private val __client: HttpClient,
   ) {
     public val `get`: Get = Get(__client)
@@ -26,7 +26,7 @@ public class D internal constructor(
     }
   }
 
-  public class Empty2 internal constructor(
+  public class Empty internal constructor(
     private val __client: HttpClient,
   ) {
     public val `get`: Get = Get(__client)

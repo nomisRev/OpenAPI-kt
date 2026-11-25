@@ -20,7 +20,8 @@ import kotlin.test.assertTrue
  *
  * - `/c/{kind}`: `enum ["", "B", "P"]` is `c.empty`, `c.b`, `c.p` (the reproducer).
  * - `/order/{type}/{search}`: a further segment below the empty one (brex.io), `order//{search}`.
- * - `/d/{kind}`: `enum ["", "empty"]`: the member `empty` is numbered, `d.empty2`, by `uniqueNames`.
+ * - `/d/{kind}`: `enum ["", "empty"]`: the member `empty` keeps the name the document gives it, and the member `""`,
+ *   whose name the generator gives, is numbered: `d.empty2`. `/e/{kind}`, `enum ["empty", ""]`, is the same.
  */
 val pathEnumEmptyValueSpec by testSuite {
     renderSpec(
@@ -34,12 +35,16 @@ val pathEnumEmptyValueSpec by testSuite {
         val result = OpenAPI.fromJson(pathEnumEmptyValueDocument).toApiTree().generateClientWithDiagnostics(config)
         val empty = "it is the member \"\" of the enum of the path parameter"
         val requested = "and requests the path with an empty segment there."
+        val taken = "another path segment has this Kotlin name by what the document writes, which is kept; this " +
+            "name is given by the generator, so it is numbered."
         assertEquals(
             listOf(
                 "Path '/c/' is generated as 'empty' (class Empty): $empty 'kind', $requested",
                 "Path '/order/' is generated as 'empty' (class Empty): $empty 'type', $requested",
-                "Path '/d/' is generated as 'empty' (class Empty): $empty 'kind', $requested",
-                "Path '/d/empty' is generated as 'empty2' (class Empty2): an earlier path segment has the same Kotlin name.",
+                "Path '/d/' is generated as 'empty2' (class Empty2): $empty 'kind', $requested",
+                "Path '/d/' is generated as 'empty2' (class Empty2): $taken",
+                "Path '/e/' is generated as 'empty2' (class Empty2): $empty 'kind', $requested",
+                "Path '/e/' is generated as 'empty2' (class Empty2): $taken",
             ).sorted(),
             result.diagnostics.map { it.message }.sorted(),
         )
@@ -92,6 +97,9 @@ private val pathEnumEmptyValueDocument = """
           "responses": { "204": { "description": "ok" } } } },
         "/d/{kind}": { "get": {
           "parameters": [${enumParameter("kind", "", "empty")}],
+          "responses": { "204": { "description": "ok" } } } },
+        "/e/{kind}": { "get": {
+          "parameters": [${enumParameter("kind", "empty", "")}],
           "responses": { "204": { "description": "ok" } } } }
       }
     }

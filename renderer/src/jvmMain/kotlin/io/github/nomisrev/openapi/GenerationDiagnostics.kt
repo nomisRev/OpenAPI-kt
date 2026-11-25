@@ -277,6 +277,9 @@ private fun List<PathNode>.renamedPathDiagnostics(
         val path = "$parentPath${node.joinedBy}${node.segment.templateText()}${node.trailing}"
         val generatedAs = "Path '$path' is generated as '${name.memberName.unescapeBackticks()}' (class ${name.simpleName})"
         val reason = when {
+            name.suffix != null && node.segment.hasGeneratedName() ->
+                "another path segment has this Kotlin name by what the document writes, which is kept; this name is " +
+                    "given by the generator, so it is numbered."
             name.suffix != null -> "an earlier path segment has the same Kotlin name."
             name.typeWord != null ->
                 "operations declare this path parameter as different types, so there is a navigation function for " +

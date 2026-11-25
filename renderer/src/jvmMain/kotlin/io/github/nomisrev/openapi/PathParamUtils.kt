@@ -162,7 +162,10 @@ private fun PathNode.separatorWord(): String? {
  * another) keep one member name, as overloads of one navigation function, and each class is named with its type,
  * whatever the order of the spec: `id(id: String): IdStringPath` and `id(id: Long): IdLongPath`.
  *
- * Of what still collides, the node declared first keeps the name, and a later one with a name already taken is
+ * Of what still collides, a node whose name the document writes keeps it before one whose name the generator gives
+ * (`empty` for the member `""`, `slash` for an empty segment, [hasGeneratedName]): with `enum ["", "empty"]` the
+ * member `empty` is `empty` and the member `""` is `empty2`. Among the others the node declared first keeps the
+ * name, and a later one with a name already taken is
  * suffixed with the first number from 2 that is free, on both its class and member: `/secret-scanning` is
  * `secretScanning: SecretScanning` and `/secret_scanning` is `secretScanning2: SecretScanning2`. Every node that does
  * not collide keeps its name, so adding a colliding path to a spec renames only that path.
@@ -198,7 +201,10 @@ internal fun List<PathNode>.uniqueNames(operations: Set<HttpMethod>, topLevel: B
     val takenMembers = bases.mapTo(mutableSetOf()) { it.second.unescapeBackticks() }
     val seenClasses = mutableSetOf<String>()
     val seenMembers = mutableSetOf<String>()
-    return bases.mapIndexed { index, [simpleName, memberName] ->
+    // A name the document wrote is never renamed by a name the generator gives: those are named after the others.
+    val order = indices.sortedBy { this[it].segment.hasGeneratedName() }
+    val names = arrayOfNulls<PathNodeName>(size)
+    for (index in order) names[index] = bases[index].let { [simpleName, memberName] ->
         val separator = this[index].joinedBy.removePrefix("/").takeIf { separators[index] != null }
         val member = memberName.unescapeBackticks()
         val typeWord = typeWords[index]
@@ -206,7 +212,7 @@ internal fun List<PathNode>.uniqueNames(operations: Set<HttpMethod>, topLevel: B
         val memberTaken = !seenMembers.add(member) && typeWord == null
         val collides = !seenClasses.add(simpleName.lowercase()) or memberTaken
         if (!collides) {
-            return@mapIndexed PathNodeName(simpleName.toPathClassName(topLevel), memberName, suffix = null, separator = separator, typeWord = typeWord)
+            return@let PathNodeName(simpleName.toPathClassName(topLevel), memberName, suffix = null, separator = separator, typeWord = typeWord)
         }
         val suffix = generateSequence(2) { it + 1 }.first { n ->
             "$simpleName$n".lowercase() !in takenClasses && "$member$n" !in takenMembers
@@ -218,4 +224,15 @@ internal fun List<PathNode>.uniqueNames(operations: Set<HttpMethod>, topLevel: B
         val escaped = if (memberName.startsWith("`") && !suffixed.isValidParamName()) "`$suffixed`" else suffixed
         PathNodeName("$simpleName$suffix".toPathClassName(topLevel), escaped, suffix, separator, typeWord)
     }
+    return names.map(::requireNotNull)
+}
+
+/**
+ * Whether the name of this segment is one the generator gives, because the document writes none: `empty` for the
+ * member `""` of an enum path parameter, `slash` for the empty segment of a trailing slash ([navigationName]).
+ */
+internal fun PathSegment.hasGeneratedName(): Boolean = when (this) {
+    is PathSegment.FixedValue -> wireValue.isEmpty()
+    is PathSegment.Literal -> name.isEmpty()
+    else -> false
 }
