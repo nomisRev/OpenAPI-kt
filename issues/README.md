@@ -385,8 +385,11 @@ preferences, in the memory of the assistant.
   - `60659bdb`: a `404` with an inline object under two media types was read as `response.body<Response.NotFound>()`,
     the case without a serializer; it is built from the body it holds.
   - `ea9ed809`: two response media types with one method name are numbered (`textPlain`, `textPlain2`), with a warning.
-  - `6a809da2`: the method of a response media type named like a member of `Any` is numbered (`hashCode2`,
-    `toString2`), with a warning. The name is chosen without asking.
+  - `6a809da2`: the method of a response media type named like a member of `Any` was numbered (`hashCode2`,
+    `toString2`). Taken out again on 2026-11-25 in `449f08bc` by the decision of the owner:
+    [media-type-named-like-member-of-any](media-type-named-like-member-of-any.md) is a known issue that is not
+    implemented (such a media type gives a method that hides a member of `Any` or does not compile; not in the
+    corpus).
 - Built on 2026-11-24 in `2b9ab244`: the three rules for the methods of several response media types (see "Third
   round" below).
 - Seen on 2026-11-23 and not reduced or proved; each needs a failing test first:
@@ -521,8 +524,9 @@ A method that is renamed because a document adds a media type is accepted: it is
     media types of different types is decided and fixed on 2026-11-25 in `5107fcbc` (a case per type, read by
     `Content-Type`, in every operation; one case where the types are equal; ranges and `default` too). Still open
     there: whether `Accept` lists media types only an error declares, a status one media type does not declare, the
-    names `Response` / `JsonXmlResponse` of shared response types, `toString2` for a name that hides a member of
-    `Any`, and the methods that send no optional body (`json()`, `pdf()`).
+    names `Response` / `JsonXmlResponse` of shared response types, and the methods that send no optional body
+    (`json()`, `pdf()`). A name that hides a member of `Any` is no longer open: a known issue, not implemented
+    ([media-type-named-like-member-of-any](media-type-named-like-member-of-any.md)).
 14. Parked by the owner: microsoft.com:graph (class-file name of 258 bytes, operation classes by `operationId`) and
     the capitalisation of `Casemicrosoft…`. `generateOpenApi` empties its output directory since `2a74ce0c`.
 15. [response-media-type-methods](response-media-type-methods.md), 2026-11-25: one method after grouping is `invoke`,
@@ -616,6 +620,8 @@ Counts are documents affected; see each report for how they were counted.
   [form-field-union-of-scalars-refused](form-field-union-of-scalars-refused.md) (2),
   [stripe-deepobject-arrays](stripe-deepobject-arrays.md) (1, by design).
 - Names and scoping:
+  [media-type-named-like-member-of-any](media-type-named-like-member-of-any.md) (0; known issue, not implemented by
+  the owner's decision of 2026-11-25),
   [route-inline-type-owner-class-mismatch](route-inline-type-owner-class-mismatch.md) (6),
   [server-case-name-not-identifier](server-case-name-not-identifier.md) (6),
   [property-name-equals-nested-class-name](property-name-equals-nested-class-name.md) (5),

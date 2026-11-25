@@ -1,6 +1,7 @@
 # The methods of an operation with several response media types
 
-**Status:** built in `2b9ab244`, after four findings in the same code (`b01fc5f3`, `60659bdb`, `ea9ed809`, `6a809da2`).
+**Status:** built in `2b9ab244`, after four findings in the same code (`b01fc5f3`, `60659bdb`, `ea9ed809`, `6a809da2`;
+the last is taken out again in `449f08bc`, see finding d).
 The regression of `2b9ab244` in the statuses that are no success status is fixed in `5107fcbc` (see "2026-11-25").
 The places marked "chosen" below were not decided by the owner and wait for confirmation.
 
@@ -148,7 +149,8 @@ one name, with a warning (findings c and d below).
   equal inline schemas of which one is such a target count as different types and still split. Looked at on
   2026-11-25 and left: it is not the rule of pointers; `issues/ref-json-pointer-not-resolved.md` ("2026-11-25") says
   what a change needs.
-- The method of a request media type named `toString` or `hashCode` (finding d).
+- A media type named `toString`, `hashCode` or `equals`, on either side: a known issue, not implemented by the
+  owner's decision of 2026-11-25 ([media-type-named-like-member-of-any](media-type-named-like-member-of-any.md)).
 
 ## Findings in the same code
 
@@ -207,7 +209,12 @@ The type a method returns is named after the method. Each numbered method is a w
 so application/text-plain is 'textPlain2'.` The request side numbered without a warning
 until `022f4c7a` (see "2026-11-25" below).
 
-### d. A response media type named like a member of `Any` did not compile (fixed in `6a809da2`)
+### d. A response media type named like a member of `Any` does not compile (`6a809da2`, taken out again in `449f08bc`)
+
+Known issue, not implemented by the owner's decision of 2026-11-25; see
+[media-type-named-like-member-of-any](media-type-named-like-member-of-any.md). What follows describes `6a809da2`,
+which `449f08bc` reverts: the methods are `hashCode()` and `toString()` again, and the path `/members-of-any` is no
+longer in `ResponseMediaTypeFindingsSpec`.
 
 ```json
 "200": { "content": {
