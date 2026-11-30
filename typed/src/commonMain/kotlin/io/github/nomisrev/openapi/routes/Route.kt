@@ -34,8 +34,8 @@ import kotlin.collections.mapNotNullTo
 import kotlin.collections.orEmpty
 
 context(ctx: Registry)
-suspend fun OpenAPI.toRoutes(): List<Route> =
-    paths.paths.entries.flatMap { [declaredPath, declared] ->
+suspend fun OpenAPI.toRoutes(): List<Route> {
+    val routes = paths.paths.entries.flatMap { [declaredPath, declared] ->
         val [path, pathItem] = declared.resolve(declaredPath, this).namingPathParameters(declaredPath, warn = true)
         val pathParams = pathItem.parameters
         listOfNotNull(
@@ -48,9 +48,27 @@ suspend fun OpenAPI.toRoutes(): List<Route> =
             pathItem.trace?.let { toRoute(path, HttpMethod.Trace, it.withParams(pathParams)) },
             pathItem.patch?.let { toRoute(path, HttpMethod.Patch, it.withParams(pathParams)) },
         )
-    }.flatMap { route ->
-        route.expandFiniteEnumPathSegments()
     }
+    val concreteOperations = routes.filter { route ->
+        route.segments.all { segment ->
+            segment is PathSegment.Literal ||
+                (segment is PathSegment.Composite && segment.parts.none { it is PathSegment.Composite.Part.Param })
+        }
+    }.mapTo(mutableSetOf()) { it.method to it.path }
+
+    return routes.flatMap { route ->
+        route.expandFiniteEnumPathSegments().filterNot { expanded ->
+            val shadowed = expanded !== route && (expanded.method to expanded.path) in concreteOperations
+            if (shadowed) {
+                ctx.warn(
+                    "${route.method.value} ${route.documentPath}: the enum expansion to '${expanded.path}' is skipped " +
+                        "because the explicit operation at that path takes precedence."
+                )
+            }
+            shadowed
+        }
+    }
+}
 
 /**
  * The path [path] and this path item of it with a name for each path parameter whose name has no letter or digit

@@ -1,6 +1,6 @@
 # A concrete path next to a path whose enum parameter has that segment as a member stops the document
 
-**Status:** open, needs a decision (found 2026-11-25; nothing is changed)
+**Status:** fixed by option 1 (found 2026-11-25). An explicit operation takes precedence over an enum expansion with the same HTTP method and path.
 **Confirmed:** dnd5eapi.co [a2e0c95949a21ce9db43], census 2026-11-25 (branch openapi-3.2-streaming, at `3a7859d2`)
 **Stage:** typed (`IllegalArgumentException: Conflicting concrete route 'GET /api/monsters'`)
 **Impact:** 1 document of the census of 2026-11-25. Until `35b3475a` it stopped earlier, on its JSON Pointer
@@ -54,7 +54,7 @@ parameters=[query:challenge_rating:List<Double>], body=null, returns=default=nul
 Control, the same document without the query parameter (`<scratchpad>/f5/same-shape.json`): `compile exit 0`, one
 `api.monsters.get()` and one `api.classes.get()`. Two routes of one method and path that are equal are kept once.
 
-## Root cause
+## Original cause
 
 - `typed/src/commonMain/kotlin/io/github/nomisrev/openapi/routes/Route.kt:51-53` and `:481-492`
   (`expandFiniteEnumPathSegments`): every route with a path parameter that is a closed enum becomes a route per
@@ -95,5 +95,16 @@ has no other cause.
 3. Both operations on one step, as overloads or as two methods. Not truthful: the templated operation is never the
    one a request for `/api/monsters` reaches.
 
-Option 1 is what the specification describes and what the author of the document means. It was not built: the
-rejection is a pinned rule, and the two questions under option 1 are the owner's.
+## Resolution
+
+The generator collects explicit operations before expanding enum path parameters. It skips each expansion
+that lands on an explicit operation with the same method and path, and warns with the original template
+and the concrete path. Conflicting expansions without an explicit operation still go through the existing
+collision check.
+
+The explicit operation supports both calls because its query parameter is optional.
+
+```kotlin
+api.monsters.get()
+api.monsters.get(challengeRating = listOf(2.0))
+```

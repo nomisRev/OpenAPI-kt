@@ -30,7 +30,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -511,7 +510,7 @@ val apiTreeSpec by testSuite {
         assertSeparatePathParameterNodes(listOf(flattenedPet, wrappedPet))
     }
 
-    test("toApiTree rejects conflicting explicit literal and unrolled enum literal routes") {
+    test("toApiTree prefers an explicit route over an expanded enum route in either order") {
         val enumPathParameter = ReferenceOr.value(
             Parameter(
                 name = "workflowId",
@@ -519,33 +518,44 @@ val apiTreeSpec by testSuite {
                 schema = ReferenceOr.value(Schema.string.copy(enum = enumOf("queued", "in-progress"))),
             )
         )
-        val api = OpenAPI(
-            info = Info("Workflows", "1.0"),
-            paths = [
-                "/workflows/{workflowId}/runs" to PathItem(
-                    get = Operation(
-                        parameters = listOf(enumPathParameter),
-                        responses = Responses(200, Response())
-                    )
-                ),
-                "/workflows/queued/runs" to PathItem(
-                    get = Operation(
-                        responses = Responses(204, Response())
-                    )
-                ),
-            ],
+        val paths = listOf(
+            "/workflows/{workflowId}/runs" to PathItem(
+                get = Operation(
+                    parameters = listOf(enumPathParameter),
+                    responses = Responses(200, Response())
+                )
+            ),
+            "/workflows/queued/runs" to PathItem(
+                get = Operation(
+                    summary = "List queued runs",
+                    parameters = listOf(
+                        ReferenceOr.value(
+                            Parameter(
+                                name = "limit",
+                                input = Parameter.Input.Query,
+                                schema = ReferenceOr.value(Schema.string),
+                            )
+                        )
+                    ),
+                    responses = Responses(204, Response())
+                )
+            ),
         )
 
-        val error = assertFailsWith<IllegalArgumentException> {
-            api.toApiTree("Workflows")
+        for (ordered in listOf(paths, paths.reversed())) {
+            val tree = OpenAPI(info = Info("Workflows", "1.0"), paths = Paths(ordered.toMap())).toApiTree()
+            val operations = tree.children.single().children.associate { node ->
+                val operation = node.children.single().operations.getValue(HttpMethod.Get)
+                operation.path to operation
+            }
+            val queued = operations.getValue("/workflows/queued/runs")
+            assertEquals("List queued runs", queued.summary)
+            assertEquals("limit", queued.parameters.single().name)
+            assertTrue(tree.warnings.any {
+                it.startsWith("GET /workflows/{workflowId}/runs:") && "'/workflows/queued/runs'" in it
+            })
+            assertEquals(emptyList(), operations.getValue("/workflows/in-progress/runs").parameters)
         }
-        val message = requireNotNull(error.message)
-        assertTrue(
-            message.startsWith("Conflicting concrete route 'GET /workflows/queued/runs': "),
-            message,
-        )
-        assertTrue(message.contains("200:[]"), message)
-        assertTrue(message.contains("204:[]"), message)
     }
 
     test("buildTree realistic mixed API fragment") {

@@ -389,10 +389,7 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
 
 **Waiting for an answer of the owner.**
 
-1. [concrete-path-next-to-enum-path-parameter](concrete-path-next-to-enum-path-parameter.md) (dnd5eapi.co): the
-   concrete path wins and the enum member it covers is not generated, with a warning (proposed), or the document
-   stays refused and gets an overlay.
-2. Chosen without asking, to confirm or veto: a parameter type shared in the class of a path counts as taken for
+- Chosen without asking, to confirm or veto: a parameter type shared in the class of a path counts as taken for
    `BodyDelete` (five more operations of s3 say `BodyTagging`); `$` and `*` as property names are `property0` and
    the inline type under such a property is `Property0`; only success responses decide the split and fill
    `Accept`; the cases of a status that is no success status keep the name of the first media type of their group
@@ -401,6 +398,8 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
 
 **Work that needs no answer.**
 
+- Resolved after this handoff: the explicit operation wins over the matching enum expansion, with a warning
+  ([dnd5eapi.co route conflict](concrete-path-next-to-enum-path-parameter.md)).
 - A census, to cover the three fixes named under "State".
 - Not proved yet, each needs a failing test first: a binary body under `multipart/*` is sent as raw bytes labelled
   `multipart/form-data`; `normalizedForSharingKey` drops the target of a reference, so two array bodies whose items
