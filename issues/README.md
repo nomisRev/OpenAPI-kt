@@ -408,8 +408,8 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
 - Resolved after this handoff: success media-type methods with equal inline payloads share the response model
   referenced by a JSON Pointer. Each method still requests its own representation.
 - Union defaults that select one supported scalar case are generated. Ambiguous and unsupported defaults still produce a warning.
-- Two typed tests (`PathSegmentSpec`, `ScalarDefaultSpec`) and the warning for `/bare/{--}` were never seen failing
-  before their fix.
+- Verified the required-date default with a constructor-source assertion: it fails on `59d9bc44` (no initializer)
+  and passes with the fix from `eb560327` on this branch.
 - Responses in XML, YAML and CBOR are tested through the JSON converter registered under those media types: the
   choice by `Content-Type` is proved, reading XML is not.
 
@@ -417,6 +417,10 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
 report is to say how an overlay or a transformer of the document solves it (item 1 of the list below; rebilly.com
 and two documents with an unreadable primitive default are among them). Parked: microsoft.com:graph (its compile
 now times out) and the capitalisation of `Casemicrosoft…`.
+
+- Undeclared path parameters such as `GET /bare/{--}`: document how an overlay or transformer adds the missing
+  required path parameter using its wire name (`--`) and the endpoint’s schema. Track the warning and the related
+  `PathSegmentSpec` diagnostic check with this case. [Issue notes](parameter-name-empty-or-not-an-identifier.md)
 
 ## Census of 2026-11-25
 

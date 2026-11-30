@@ -4,10 +4,12 @@ import de.infix.testBalloon.framework.core.testSuite
 import io.github.nomisrev.openapi.GenerationDiagnosticSeverity
 import io.github.nomisrev.openapi.KmpTarget
 import io.github.nomisrev.openapi.RenderConfig
+import io.github.nomisrev.openapi.generateModels
 import io.github.nomisrev.openapi.generateClientWithDiagnostics
 import io.github.nomisrev.openapi.parser.OpenAPI
 import io.github.nomisrev.openapi.render
 import io.github.nomisrev.openapi.toApiTree
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -26,6 +28,12 @@ import kotlin.test.assertTrue
  */
 val scalarDefaultSpec by testSuite {
     renderSpec(scalarDefaultDocument, "client/scalar-default") { apiTree, config -> apiTree.render(config) }
+
+    test("a required date has its schema default in the Kotlin constructor") {
+        val config = RenderConfig(modelPackage = "test", apiPackage = "test", targets = setOf(KmpTarget.JVM))
+        val event = OpenAPI.fromJson(scalarDefaultDocument).toApiTree().generateModels(config).single { it.name == "Event" }
+        assertContains(event.toString(), """val start: LocalDate = LocalDate.parse("2020-01-31")""")
+    }
 
     test("a default that is not generated is reported, and one that is generated is not") {
         val result = OpenAPI.fromJson(scalarDefaultDocument).toApiTree().generateClientWithDiagnostics(
