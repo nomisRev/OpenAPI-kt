@@ -145,6 +145,24 @@ private fun Route.pointedResponseBodies(): List<PointedResponseBody> {
     }
 }
 
+internal fun Model.responseBodyContext(): NamingContext.ResponseBody? =
+    if (isRouteInlineModel()) (this as Model.ContextHolder).context.nested.singleOrNull() as? NamingContext.ResponseBody else null
+
+/**
+ * In a success status with separate media-type methods, refer to the declared pointer target when another
+ * representation has the same inline payload. The status cases still belong to their respective response types.
+ */
+internal fun Route.ReturnType.sharedResponseBody(model: Model?): Model? {
+    if (model == null || !model.isRouteInlineModel()) return model
+    val key by lazy { model.normalizedForSharingKey() }
+    // A reference to the whole body must point to a payload class, even if a nested target was declared first.
+    val target = types.values.filter { candidate ->
+        candidate.responseBodyContext() != null && candidate.normalizedForSharingKey() == key
+    }.maxByOrNull { it.responseBodyContext()?.isTarget == true } ?: return model
+    if (target === model) return model
+    return Model.Reference((target as Model.ContextHolder).context, model.description, model.isNullable, model.title)
+}
+
 /**
  * The class this operation declares for [body], as [buildResponseTypeSpec] and [buildMultiContentTypeResponseSpecs]
  * declare it, or `null` when they declare none: the body of a media type that is not the one the operation reads, or
@@ -204,6 +222,15 @@ private fun Route.responseBodyClassName(
 
         is ContentTypeStrategy.SeparateMethods -> {
             val interfaces = strategy.methods.associate { it.contentType to methodClassName.nestedClass(it.responseTypeName) }
+            val success = slot is ResponseSlot.Exact && slot.statusCode.isSuccessStatusCode() ||
+                slot is ResponseSlot.Range && slot.range.value.startsWith('2')
+            if (sealed && success) {
+                val shared = returnType.sharedResponseBody(model)
+                if (shared is Model.Reference) {
+                    val owner = pointedResponseBodies().first { it.context == shared.context }
+                    return responseBodyClassName(config, methodClassName, owner)
+                }
+            }
             when (slot) {
                 is ResponseSlot.Exact if !sealed ->
                     strategy.successContentTypes.firstOrNull { returns.singlePreferredModelOrNull(it) === model }

@@ -26,8 +26,7 @@ import kotlin.test.assertFalse
  * - `GET /projects` has several responses, and only `owner` inside the body of `200` is the target of a reference:
  *   the case stays the body, and `GET /owners` returns the class it declares, `Response.Ok.Owner`.
  * - `GET /reports` answers in JSON and in XML, with a method and a result for each. The JSON body of `200` is the
- *   target of a reference: `JsonResponse.OkJsonBody`, which `GET /reports/latest` returns. The XML body, which no
- *   reference leads into, is the case itself.
+ *   target of a reference: `JsonResponse.OkJsonBody`, which `GET /reports/latest` returns. The XML success case holds that same body.
  * - `GET /tags` returns a list of objects: `GET /tags/first` returns the class of its item.
  * - No reference leads into `GET /teams`: it is generated as it would be without any of the above.
  */
@@ -46,11 +45,20 @@ val jsonPointerResponseBodySpec by testSuite {
 
     test("the body of the one response of an operation is its Response, declared once, and what a reference to it is") {
         val code = generated()
-        assertEquals(1, Regex("""data class Response\(""").findAll(code.values.joinToString("\n")).count())
+        assertEquals(1, Regex("""data class Response\(""").findAll(code.getValue("Users")).count())
         assertContains(code.getValue("Users"), "public suspend operator fun invoke(): Response")
         assertContains(code.getValue("Me"), "public suspend operator fun invoke(): Users.IdPath.Get.Response")
         assertContains(code.getValue("Summary"), "val user: Users.IdPath.Get.Response?")
         assertContains(code.getValue("Companies"), "public suspend operator fun invoke(): Users.IdPath.Get.Response.Company")
+    }
+
+    test("equal response schemas keep their media type methods and share the pointer target") {
+        val code = generated()
+        val pets = code.getValue("Pets")
+        assertContains(pets, "fun json(): Response")
+        assertContains(pets, "fun vndApiJson(): Response")
+        assertEquals(1, Regex("""data class \w+\(""").findAll(pets).count())
+        assertContains(code.getValue("Featured"), "fun invoke(): Pets.Get.Response")
     }
 
     test("a body of several responses that is the target of a reference is a class of its own, declared once") {
@@ -96,6 +104,20 @@ val jsonPointerResponseBodySpec by testSuite {
         assertContains(reports, "public suspend operator fun invoke(): Reports.Get.JsonResponse.OkJsonBody")
     }
 
+    test("a whole-body pointer keeps the payload type when a nested target is declared first") {
+        val nested = """{ "type": "object", "properties": { "owner": $Report } }"""
+        val pointer = "#/paths/~1reports/get/responses/200/content/application~1xml/schema/properties/owner"
+        val document = jsonPointerResponseBodyDocument.replace(
+            """"application/json": { "schema": $Report }, "application/xml": { "schema": $Report }""",
+            """"application/xml": { "schema": $nested }, "application/json": { "schema": $nested }""",
+        ).replace(""""/reports/latest":""", """
+            "/reportOwner": { "get": { "responses": { "200": ${json(ref(pointer))} } } },
+            "/reports/latest":""")
+        val code = generated(document)
+        assertContains(code.getValue("Reports"), "fun invoke(): Reports.Get.JsonResponse.OkJsonBody")
+        assertContains(code.getValue("ReportOwner"), "fun invoke(): Reports.Get.JsonResponse.OkJsonBody.Owner")
+    }
+
     test("an operation no reference leads into is generated as it is without the references") {
         val alone = """{ "openapi": "3.0.3", "info": { "title": "Api", "version": "0.0.1" }, "paths": { $Teams } }"""
         assertEquals(generated(alone).getValue("Teams"), generated().getValue("Teams"))
@@ -130,6 +152,11 @@ internal val jsonPointerResponseBodyDocument = """
       "openapi": "3.0.3",
       "info": { "title": "Api", "version": "0.0.1" },
       "paths": {
+        "/pets": { "get": { "responses": { "200": { "description": "ok", "content": {
+          "application/json": { "schema": $Report },
+          "application/vnd.api+json": { "schema": $Report }
+        } } } } },
+        "/featured": { "get": { "responses": { "200": ${json(ref(body("~1pets", "200")))} } } },
         "/users/{id}": { "get": {
           "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
           "responses": { "200": ${json("""{ "type": "object", "required": ["id"], "properties": {

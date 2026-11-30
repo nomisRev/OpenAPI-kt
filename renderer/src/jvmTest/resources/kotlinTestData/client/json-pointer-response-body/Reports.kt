@@ -36,7 +36,7 @@ public class Reports internal constructor(
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
       }
       return when (response.status.value) {
-        200 -> response.body<XmlResponse.Ok>()
+        200 -> XmlResponse.Ok(response.body())
         400 -> response.body<BadRequest>()
         else -> throw ResponseException(response, "")
       }
@@ -54,9 +54,8 @@ public class Reports internal constructor(
     }
 
     public sealed interface XmlResponse {
-      @Serializable
       public data class Ok(
-        public val title: String,
+        public val `value`: JsonResponse.OkJsonBody,
       ) : XmlResponse
     }
 

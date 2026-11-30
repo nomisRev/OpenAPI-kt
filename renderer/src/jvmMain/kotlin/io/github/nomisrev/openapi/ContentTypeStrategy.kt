@@ -272,17 +272,32 @@ internal fun Route.Returns.contentTypeStrategy(): ContentTypeStrategy {
     if (groups.size == 1) return ContentTypeStrategy.SingleContentType
     val names = responseMediaTypeMethodNames(groups)
     val shared = groups.count { it.size > 1 }
-    return ContentTypeStrategy.SeparateMethods(
-        groups.zip(names) { group, name ->
-            val typeName = when {
-                group.size == 1 -> name.replaceFirstChar { it.uppercase() }
-                shared == 1 -> ""
-                else -> group.map { mediaType -> requestMediaTypeNames(listOf(mediaType)).single().replaceFirstChar { it.uppercase() } }
-                    .sorted().joinToString("")
-            }
-            ResponseMediaTypeMethod(contentType = group.first(), name = name, responseTypeName = "${typeName}Response", accepts = group)
+    val methods = groups.zip(names) { group, name ->
+        val typeName = when {
+            group.size == 1 -> name.replaceFirstChar { it.uppercase() }
+            shared == 1 -> ""
+            else -> group.map { mediaType -> requestMediaTypeNames(listOf(mediaType)).single().replaceFirstChar { it.uppercase() } }
+                .sorted().joinToString("")
         }
-    )
+        ResponseMediaTypeMethod(contentType = group.first(), name = name, responseTypeName = "${typeName}Response", accepts = group)
+    }
+    val direct = responses.values.singleOrNull()?.takeUnless { needsSealedInterface() }
+        ?: return ContentTypeStrategy.SeparateMethods(methods)
+    // Pointer targets have their own naming context. Keep the negotiated methods, but declare equal payloads once.
+    if (direct.types.values.none { it.responseBodyContext() != null }) return ContentTypeStrategy.SeparateMethods(methods)
+    val inlineGroups = methods.mapNotNull { method ->
+        val model = direct.modelForMediaType(method.contentType)?.takeIf { it.isRouteInlineModel() }
+        model?.normalizedForSharingKey()?.let { it to method }
+    }.groupBy({ it.first }, { it.second })
+    val sharedNames = buildMap {
+        for (group in inlineGroups.values.filter { it.size > 1 }) {
+            val name = if (group.size == methods.size) "Response" else group.first().responseTypeName
+            group.forEach { put(it.contentType, name) }
+        }
+    }
+    return ContentTypeStrategy.SeparateMethods(methods.map { method ->
+        sharedNames[method.contentType]?.let { method.copy(responseTypeName = it) } ?: method
+    })
 }
 
 /** The media types of the success responses of this operation, parameters aside, in the order of the document. */

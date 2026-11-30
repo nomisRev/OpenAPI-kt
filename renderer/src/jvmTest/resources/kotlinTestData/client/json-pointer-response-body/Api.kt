@@ -13,6 +13,10 @@ import kotlin.Unit
 public class Api internal constructor(
   private val __client: HttpClient,
 ) : AutoCloseable {
+  public val pets: Pets = Pets(__client)
+
+  public val featured: Featured = Featured(__client)
+
   public val users: Users = Users(__client)
 
   public val me: Me = Me(__client)

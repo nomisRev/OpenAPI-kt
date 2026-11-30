@@ -405,7 +405,8 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
   `multipart/form-data`.
 - Resolved after this handoff: array items that reference different component types get distinct Kotlin types.
   Media types whose items reference the same component still share one type.
-- A response body that is the target of a JSON Pointer still gets a type per media type where the schemas are equal.
+- Resolved after this handoff: success media-type methods with equal inline payloads share the response model
+  referenced by a JSON Pointer. Each method still requests its own representation.
 - The default of a union is stored and never written (a warning since `eb560327`).
 - Two typed tests (`PathSegmentSpec`, `ScalarDefaultSpec`) and the warning for `/bare/{--}` were never seen failing
   before their fix.

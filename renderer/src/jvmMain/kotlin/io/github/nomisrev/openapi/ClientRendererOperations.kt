@@ -181,12 +181,12 @@ private fun TypeSpec.Builder.addOperationResponseType(context: OperationTypeSpec
 
         is ContentTypeStrategy.SeparateMethods -> {
             if (context.route.returns.isSeparateMethodsDirectResponse()) {
-                strategy.successContentTypes.forEach { contentType ->
+                strategy.methods.distinctBy { it.responseTypeName }.forEach { method ->
                     context.route.separateMethodDirectInlineTypeSpecOrNull(
                         config = context.config,
                         methodClassName = context.methodClassName,
                         inlineModelScope = context.inlineModelScope,
-                        contentType = contentType,
+                        contentType = method.contentType,
                     )?.let(::addType)
                 }
             } else {

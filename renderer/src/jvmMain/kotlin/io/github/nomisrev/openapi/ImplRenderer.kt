@@ -656,7 +656,7 @@ private fun Route.addMultiContentTypeSealedResponseStatusCases(
     val responseClassName = methodClassName.nestedClass(returns.responseTypeName(contentType))
     for ([statusCode, returnTypeEntry] in returns.responses.entries.sortedBy { it.key.value }) {
         if (statusCode.isSuccessStatusCode()) {
-            val model = returnTypeEntry.modelForMediaType(contentType)
+            val model = returnTypeEntry.sharedResponseBody(returnTypeEntry.modelForMediaType(contentType))
             if (model == null) {
                 if (returnTypeEntry.types.isEmpty()) {
                     code.addStatement(

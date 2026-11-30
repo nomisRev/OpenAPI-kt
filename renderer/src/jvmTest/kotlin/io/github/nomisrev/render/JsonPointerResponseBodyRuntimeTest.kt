@@ -2,6 +2,7 @@ package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.json.pointer.response.body.Api
 import io.github.nomisrev.render.test.client.json.pointer.response.body.Orders
+import io.github.nomisrev.render.test.client.json.pointer.response.body.Pets
 import io.github.nomisrev.render.test.client.json.pointer.response.body.Projects
 import io.github.nomisrev.render.test.client.json.pointer.response.body.Reports
 import io.github.nomisrev.render.test.client.json.pointer.response.body.Summary
@@ -28,15 +29,28 @@ import kotlin.test.assertEquals
 class JsonPointerResponseBodyRuntimeTest {
     private val requests = mutableListOf<HttpRequestData>()
 
-    private fun api(response: String, status: HttpStatusCode = HttpStatusCode.OK) =
+    private fun api(response: String, status: HttpStatusCode = HttpStatusCode.OK, mediaType: String = "application/json") =
         Api(HttpClient(MockEngine { request ->
             requests += request
-            respond(response, status, headersOf(HttpHeaders.ContentType, "application/json"))
+            respond(response, status, headersOf(HttpHeaders.ContentType, mediaType))
         }) {
             install(ContentNegotiation) { json() }
         })
 
     private fun paths(): List<String> = requests.map { it.url.encodedPath }
+
+    @Test
+    fun bothRepresentationsAndThePointerDecodeTheSameModel(): Unit = runBlocking {
+        val client = api("""{"title":"Milo"}""")
+        val json: Pets.Get.Response = client.pets.get.json()
+        assertEquals("application/json", requests.last().headers[HttpHeaders.Accept])
+        val vendor: Pets.Get.Response = api("""{"title":"Milo"}""", mediaType = "application/vnd.api+json").pets.get.vndApiJson()
+        assertEquals("application/vnd.api+json", requests.last().headers[HttpHeaders.Accept])
+        val featured: Pets.Get.Response = client.featured.get()
+        assertEquals(Pets.Get.Response("Milo"), json)
+        assertEquals(json, vendor)
+        assertEquals(json, featured)
+    }
 
     @Test
     fun theBodyOfTheOneResponseIsWhatBothOperationsReturn(): Unit = runBlocking {
@@ -100,6 +114,8 @@ class JsonPointerResponseBodyRuntimeTest {
         val latest: Reports.Get.JsonResponse.OkJsonBody = api("""{"title":"Q1"}""").reports.latest.get()
         assertEquals<Any?>(Reports.Get.JsonResponse.Ok(latest), api("""{"title":"Q1"}""").reports.get.json())
         assertEquals("application/json", requests.last().headers[HttpHeaders.Accept])
+        assertEquals(Reports.Get.XmlResponse.Ok(latest), api("""{"title":"Q1"}""").reports.get.xml())
+        assertEquals("application/xml", requests.last().headers[HttpHeaders.Accept])
     }
 
     @Test

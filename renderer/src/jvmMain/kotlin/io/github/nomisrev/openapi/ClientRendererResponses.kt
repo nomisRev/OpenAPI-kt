@@ -65,7 +65,7 @@ internal fun Route.buildMultiContentTypeResponseSpecs(
 
         for ([statusCode, returnType] in returns.responses.entries.sortedBy { it.key.value }) {
             if (!statusCode.isSuccessStatusCode()) continue
-            val model = returnType.modelForMediaType(contentType) ?: continue
+            val model = returnType.sharedResponseBody(returnType.modelForMediaType(contentType)) ?: continue
             val rendering = buildMultiContentTypeResponseCaseTypeSpec(
                 config = config,
                 responseClassName = responseClassName,
@@ -87,7 +87,7 @@ internal fun Route.buildMultiContentTypeResponseSpecs(
                     config = config,
                     ownerClassName = responseClassName,
                     caseName = ResponseStatus.Range(range, returnType).caseName,
-                    model = returnType.modelForContentType(contentType),
+                    model = returnType.sharedResponseBody(returnType.modelForContentType(contentType)),
                     superinterfaces = listOf(responseClassName),
                     inlineModelScope = inlineModelScope,
                 )

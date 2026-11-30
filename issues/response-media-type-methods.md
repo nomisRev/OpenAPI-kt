@@ -147,10 +147,8 @@ one name, with a warning (findings c and d below).
 - Decided and fixed in `5107fcbc`, see "2026-11-25": a status that is no success status with several media types of
   different types.
 - Whether `Accept` should also list the media types that only an error status declares.
-- A response body that is the target of a JSON Pointer `$ref` is named by its media type in the typed layer, so two
-  equal inline schemas of which one is such a target count as different types and still split. Looked at on
-  2026-11-25 and left: it is not the rule of pointers; `issues/ref-json-pointer-not-resolved.md` ("2026-11-25") says
-  what a change needs.
+- Resolved: equal inline success payloads share the model referenced by a JSON Pointer. The media-type methods
+  retain their respective `Accept` headers, including when a sealed result wraps the payload.
 - A media type named `toString`, `hashCode` or `equals`, on either side: a known issue, not implemented by the
   owner's decision of 2026-11-25 ([media-type-named-like-member-of-any](media-type-named-like-member-of-any.md)).
 
