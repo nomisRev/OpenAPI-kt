@@ -66,6 +66,9 @@ internal val scalarDefaultDocument = """
       "openapi": "3.0.3",
       "info": { "title": "Api", "version": "1" },
       "paths": {
+        "/settings": { "get": { "responses": { "200": { "description": "ok", "content": {
+          "application/json": { "schema": { "${'$'}ref": "#/components/schemas/SettingsModel" } }
+        } } } } },
         "/events": {
           "get": {
             "parameters": [
@@ -79,6 +82,12 @@ internal val scalarDefaultDocument = """
         "/events/last": { "get": { "responses": { "200": { "description": "ok", "content": $EventRef } } } }
       },
       "components": { "schemas": {
+        "CountChoice": { "anyOf": [{ "type": "string" }, { "type": "integer" }], "default": -9223372036854775808 },
+        "SettingsModel": { "type": "object", "required": ["value", "count", "quoted"], "properties": {
+          "value": { "oneOf": [{ "type": "string" }, { "type": "integer" }], "default": "x" },
+          "count": { "${'$'}ref": "#/components/schemas/CountChoice" },
+          "quoted": { "nullable": true, "oneOf": [{ "type": "string" }, { "type": "integer" }], "default": "1" }
+        } },
         "Event": { "type": "object", "required": ["start"], "properties": {
           "day": $Day, "at": $At, "id": $Id,
           "start": $Day,

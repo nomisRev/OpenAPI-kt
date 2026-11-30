@@ -281,16 +281,12 @@ private fun Model.EnumValue.memberText(): String = when (this) {
     else -> wireValue()
 }
 
-/** The default of a schema generated as text, such as a union, where the JSON `null` is no default text. */
+/** Keep the JSON kind so a string default such as `"1"` selects a different case from the number `1`. */
 context(ctx: Registry.Scope)
-fun ResolvedSchema.default(permitsNull: Boolean): Model.Default<String>? = when (val defaultValue = schema.default) {
+fun ResolvedSchema.unionDefault(permitsNull: Boolean): Model.Default<JsonElement>? = when (val value = schema.default) {
     null -> null
     JsonNull -> nullDefault(permitsNull)
-    is JsonPrimitive -> Model.Default.Value(defaultValue.content)
-    is JsonArray if defaultValue.isEmpty() -> null
-    is JsonArray if defaultValue.all { it is JsonPrimitive } ->
-        throw IllegalArgumentException("Multiple default values not supported for ${name.describe()}.")
-    else -> Model.Default.Value(defaultValue.toString())
+    else -> Model.Default.Value(value)
 }
 
 /**

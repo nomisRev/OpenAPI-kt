@@ -98,7 +98,8 @@ val scalarDefaultSpec by testSuite {
         ignored("type: object\ndefault: {}", "a value of any type", "{}")
         ignored("default: x", "a value of any type", "\"x\"")
         ignored("type: string\nformat: binary\ndefault: abc", "a binary value", "\"abc\"")
-        ignored("oneOf: [{ type: string }, { type: integer }]\ndefault: x", "a union", "\"x\"")
+        ignored("oneOf: [{ type: array, items: { type: integer } }, { type: string }]\ndefault: [1, 2]", "a union", "[1,2]")
+        ignored("oneOf: [{ type: string }, { type: integer }]\ndefault: true", "a union", "true")
     }
 
     test("a default that is generated, and an object without one, have no warning") {

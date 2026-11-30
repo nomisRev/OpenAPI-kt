@@ -3,6 +3,7 @@ package io.github.nomisrev.openapi
 import io.github.nomisrev.openapi.transformers.nestedOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlin.jvm.JvmInline
 
 @Serializable
@@ -466,7 +467,7 @@ sealed interface Model {
     sealed interface Union : Model, ContextHolder {
         override val context: NamingContext
         val cases: List<Case>
-        val default: Default<String>?
+        val default: Default<JsonElement>?
         override val description: String?
         override val title: String?
         val dispatch: UnionDispatch
@@ -501,7 +502,7 @@ sealed interface Model {
     data class OneOf(
         override val context: NamingContext,
         override val cases: List<Union.Case>,
-        override val default: Default<String>?,
+        override val default: Default<JsonElement>?,
         override val description: String?,
         override val title: String?,
         override val dispatch: UnionDispatch,
@@ -514,7 +515,7 @@ sealed interface Model {
     data class AnyOf(
         override val context: NamingContext,
         override val cases: List<Union.Case>,
-        override val default: Default<String>?,
+        override val default: Default<JsonElement>?,
         override val description: String?,
         override val title: String?,
         override val dispatch: UnionDispatch,

@@ -25,8 +25,8 @@ fun Model.default(default: Model.Default<*>?): Model = when (this) {
     is Model.Primitive.Int -> copy(default = default as Model.Default<Int>?)
     is Model.Primitive.Long -> copy(default = default as Model.Default<Long>?)
     is Model.Primitive.String -> copy(default = default as Model.Default<String>?)
-    is Model.OneOf -> copy(default = default as Model.Default<String>?)
-    is Model.AnyOf -> copy(default = default as Model.Default<String>?)
+    is Model.OneOf -> copy(default = default as Model.Default<kotlinx.serialization.json.JsonElement>?)
+    is Model.AnyOf -> copy(default = default as Model.Default<kotlinx.serialization.json.JsonElement>?)
     is Model.Reference,
     is Model.Uuid,
     is Model.Primitive.Unit,

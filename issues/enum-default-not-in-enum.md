@@ -55,7 +55,7 @@ Not changed, and seen:
 
 - A default of a primitive that cannot be read still stops the document in typed (`Default value "" at … is not a
   Integer.`, vtex.local:Price-Simulations; open decision 1 of the README).
-- The default of a union is kept in the model and never written; it is now a warning, not a generated value.
+- A union default that selects one supported scalar case generates its Kotlin constructor. Ambiguous or unsupported defaults produce a warning.
 - The default of a component that is a scalar is the default of the value its class holds, not of a property that
   refers to the component.
 

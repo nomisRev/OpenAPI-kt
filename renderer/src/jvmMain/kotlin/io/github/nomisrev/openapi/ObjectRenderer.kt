@@ -26,6 +26,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.jvm.JvmInline
 
 private val UuidType = ClassName("kotlin.uuid", "Uuid")
@@ -368,8 +369,8 @@ private fun renderProperty(
             when {
                 isOptionalNullable -> defaultValue(config.optionalAbsent(packageName))
                 !property.isRequired -> defaultValue(CodeBlock.of("null"))
-                property.model.isNullable && literalDefault != null -> defaultValue(CodeBlock.of("null"))
-                property.model.isNullable -> {}
+                property.model.isNullable && literalDefault != null && property.model.unionForDefault(config) == null ->
+                    defaultValue(CodeBlock.of("null"))
                 literalDefault != null ->
                     defaultValue(
                         literalDefault.checkedForType(typeName) {
@@ -701,6 +702,17 @@ internal fun Model.defaultLiteral(
         is Model.DateTime -> default.toLiteral { value -> collectionEntryLiteral(value, config) { it } }
         is Model.Uuid -> default.toLiteral { value -> collectionEntryLiteral(value, config) { it } }
 
+        is Model.Union, is Model.Reference -> unionForDefault(config)?.let { union ->
+            val owner = (toTypeName(config).copy(nullable = false) as ClassName)
+                .rendered(originalClassName, renderedClassName, externalTypeNames)
+            union.default.toLiteral { value ->
+                val case = union.scalarDefaultCase() ?: return@toLiteral null
+                val name = union.cases.caseSimpleNames(config)[union.cases.indexOf(case)]
+                val literal = case.model.collectionEntryLiteral((value as JsonPrimitive).content, config) { it }
+                CodeBlock.of("%T.%N(%L)", owner, name, requireNotNull(literal))
+            }.takeUnless { union.default == Model.Default.Null && !isNullable }
+        }
+
         // No default is generated for these, which the typed layer reports (`warnDefaultNotGenerated`).
         is Model.ByteArray,
         is Model.RawResponse,
@@ -708,11 +720,11 @@ internal fun Model.defaultLiteral(
         is Model.DiscriminatedObject,
         is Model.FreeFormJson,
         is Model.Object,
-        is Model.Primitive,
-        is Model.Reference,
-        is Model.AnyOf,
-        is Model.OneOf -> null
+        is Model.Primitive -> null
     }
+
+private fun Model.unionForDefault(config: RenderConfig): Model.Union? =
+    (if (this is Model.Reference) config.requestBodyModels[context] ?: config.resolve(this) else this) as? Model.Union
 
 /** The class of an enum as a default names it: below [renderedClassName] where its context says [originalClassName]. */
 private fun ClassName.rendered(

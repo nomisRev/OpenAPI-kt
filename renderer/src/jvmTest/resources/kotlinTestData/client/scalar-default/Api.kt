@@ -13,6 +13,8 @@ import kotlin.Unit
 public class Api internal constructor(
   private val __client: HttpClient,
 ) : AutoCloseable {
+  public val settings: Settings = Settings(__client)
+
   public val events: Events = Events(__client)
 
   public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {

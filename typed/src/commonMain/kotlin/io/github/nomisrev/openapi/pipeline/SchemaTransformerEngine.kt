@@ -3,6 +3,7 @@ package io.github.nomisrev.openapi.pipeline
 import io.github.nomisrev.openapi.transformers.describe
 import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.Model
+import io.github.nomisrev.openapi.scalarDefaultCase
 import io.github.nomisrev.openapi.hasNullEnumMember
 import io.github.nomisrev.openapi.isOnlyNullEnum
 import io.github.nomisrev.openapi.parser.Schema
@@ -74,7 +75,7 @@ class SchemaTransformerEngine internal constructor(
 
     /**
      * The `default` of a schema whose [model] no default is generated for (an object, a map, a binary value, a value
-     * of any type, a union, a reference to another schema): reported, so that no default is left out without a
+     * of any type, a union without a representable default, a reference to another schema): reported, so that no default is left out without a
      * word. The default of the other models is read, or reported, where the model is built (a primitive, an enum, a
      * list, a date, a date-time, a UUID). `null` is what such a value is without the keyword and is not reported.
      */
@@ -94,7 +95,7 @@ class SchemaTransformerEngine internal constructor(
         is Model.Dictionary -> "a map"
         is Model.ByteArray, is Model.RawResponse -> "a binary value"
         is Model.FreeFormJson, is Model.Primitive.Unit -> "a value of any type"
-        is Model.AnyOf, is Model.OneOf -> "a union"
+        is Model.Union -> if (scalarDefaultCase() == null) "a union" else null
         is Model.Reference -> "a reference to another schema"
         is Model.Primitive, is Model.Enum, is Model.Collection, is Model.Date, is Model.DateTime, is Model.Uuid -> null
     }

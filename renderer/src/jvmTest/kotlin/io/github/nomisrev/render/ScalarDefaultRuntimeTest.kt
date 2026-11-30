@@ -1,6 +1,8 @@
 package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.scalar.default.Api
+import io.github.nomisrev.render.test.client.scalar.default.CountChoice
+import io.github.nomisrev.render.test.client.scalar.default.SettingsModel
 import io.github.nomisrev.render.test.client.scalar.default.Event
 import io.github.nomisrev.render.test.client.scalar.default.Optional
 import io.ktor.client.HttpClient
@@ -42,6 +44,17 @@ class ScalarDefaultRuntimeTest {
         })
 
     private val uuid = "123e4567-e89b-12d3-a456-426614174000"
+
+    @Test
+    fun unionDefaultsUseTheirDeclaredJsonKinds() {
+        val settings = SettingsModel()
+        assertEquals(SettingsModel.Value.CaseString("x"), settings.value)
+        assertEquals(CountChoice.CaseLong(Long.MIN_VALUE), settings.count)
+        assertEquals(SettingsModel.Quoted.CaseString("1"), settings.quoted)
+        val wire = """{"value":"x","count":-9223372036854775808,"quoted":"1"}"""
+        assertEquals(wire, Json.encodeToString(SettingsModel.serializer(), settings))
+        assertEquals(settings, Json.decodeFromString(SettingsModel.serializer(), wire))
+    }
 
     @Test
     fun theDefaultOfADateADateTimeAndAUuidParameterIsSent(): Unit = runBlocking {

@@ -407,7 +407,7 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
   Media types whose items reference the same component still share one type.
 - Resolved after this handoff: success media-type methods with equal inline payloads share the response model
   referenced by a JSON Pointer. Each method still requests its own representation.
-- The default of a union is stored and never written (a warning since `eb560327`).
+- Union defaults that select one supported scalar case are generated. Ambiguous and unsupported defaults still produce a warning.
 - Two typed tests (`PathSegmentSpec`, `ScalarDefaultSpec`) and the warning for `/bare/{--}` were never seen failing
   before their fix.
 - Responses in XML, YAML and CBOR are tested through the JSON converter registered under those media types: the

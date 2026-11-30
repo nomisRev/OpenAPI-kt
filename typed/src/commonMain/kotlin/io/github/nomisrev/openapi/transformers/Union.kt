@@ -51,7 +51,7 @@ suspend fun ResolvedSchema.buildOneOf(
     return Model.OneOf(
         name,
         cases,
-        default(isNullable || subtypes.hasNullableMember()),
+        unionDefault(isNullable || subtypes.hasNullableMember()),
         description(),
         schema.title,
         dispatch,
@@ -78,7 +78,7 @@ suspend fun ResolvedSchema.buildAnyOf(
     return Model.AnyOf(
         name,
         cases,
-        default(isNullable || subtypes.hasNullableMember()),
+        unionDefault(isNullable || subtypes.hasNullableMember()),
         description(),
         schema.title,
         dispatch,
