@@ -410,8 +410,9 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
 - Union defaults that select one supported scalar case are generated. Ambiguous and unsupported defaults still produce a warning.
 - Verified the required-date default with a constructor-source assertion: it fails on `59d9bc44` (no initializer)
   and passes with the fix from `eb560327` on this branch.
-- Responses in XML, YAML and CBOR are tested through the JSON converter registered under those media types: the
-  choice by `Content-Type` is proved, reading XML is not.
+- Closed the XML, YAML and CBOR codec follow-up. The [runtime dispatch test](../renderer/src/jvmTest/kotlin/io/github/nomisrev/render/ResponseStatusMediaTypeCasesRuntimeTest.kt)
+  checks that the same operation and HTTP status yield distinct Kotlin result cases according to the response
+  `Content-Type`. Ktor and the configured converter handle payload decoding.
 
 **Lower priority, by the decision of 2026-11-24.** The 44 documents that fail in typed: for each shape of fault the
 report is to say how an overlay or a transformer of the document solves it (item 1 of the list below; rebilly.com
