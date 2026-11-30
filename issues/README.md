@@ -367,6 +367,56 @@ Nothing new: every one is a shape the generator refuses on purpose.
 Decided and done on 2026-11-22 (`347f754e`): such an operation is left out whole and reported as a warning and in the KDoc of
 the client class; the Gradle task succeeds and writes the other operations. These documents no longer stop here.
 
+## Where the work stands on 2026-11-30
+
+Read this section first. It replaces "Where the work stands on 2026-11-24" below as the place to start; that section
+and the reports it names keep the detail of each decision and fix.
+
+**State.** Branch `openapi-3.2-streaming`, last work on 2026-11-25, last code commit `eb560327`. Nothing is pushed.
+The last census (2026-11-25, at `cee8cd38`, next section): 1,496 of 1,548 documents compile and none fails to
+compile. Three fixes came after that census and are covered by tests and single documents only: `963439a3` (a
+method of several response media types is named after all of them), `d1dbc72b` (`property0`), `eb560327` (scalar
+defaults of dates and UUIDs).
+
+**Done on 2026-11-24 and 2026-11-25.** Every decision of the list of 2026-11-24 except 1 is built: `generateOpenApi`
+empties its output directory; a `null` multipart field is left out; server variable and list defaults that the
+document gets wrong are a warning; the `null` of a nullable component lives in its uses; one enum for parameters
+that differ in the default only; `BodyDelete`; `query0` / `path0` / `field0` / `property0` and `insightId`; the step
+`empty`; a `$ref` on the way of a pointer is followed; the methods of several response media types (no split where
+the type is one, `jsonAcceptingPdf` where request and response both give a choice, `videoMp4OrImageWebp` for a
+group); a status that is no success status with several media types has a case per type. Known issues the owner
+accepted and that are not built: a media type named like a member of `Any`, `empty2` and `slash2`.
+
+**Waiting for an answer of the owner.**
+
+1. [concrete-path-next-to-enum-path-parameter](concrete-path-next-to-enum-path-parameter.md) (dnd5eapi.co): the
+   concrete path wins and the enum member it covers is not generated, with a warning (proposed), or the document
+   stays refused and gets an overlay.
+2. Chosen without asking, to confirm or veto: a parameter type shared in the class of a path counts as taken for
+   `BodyDelete` (five more operations of s3 say `BodyTagging`); `$` and `*` as property names are `property0` and
+   the inline type under such a property is `Property0`; only success responses decide the split and fill
+   `Accept`; the cases of a status that is no success status keep the name of the first media type of their group
+   (`JsonNotFound`); when the first server has a variable without a usable default, the client has no default
+   server.
+
+**Work that needs no answer.**
+
+- A census, to cover the three fixes named under "State".
+- Not proved yet, each needs a failing test first: a binary body under `multipart/*` is sent as raw bytes labelled
+  `multipart/form-data`; `normalizedForSharingKey` drops the target of a reference, so two array bodies whose items
+  differ in a `$ref` target only would share one `Item`.
+- A response body that is the target of a JSON Pointer still gets a type per media type where the schemas are equal.
+- The default of a union is stored and never written (a warning since `eb560327`).
+- Two typed tests (`PathSegmentSpec`, `ScalarDefaultSpec`) and the warning for `/bare/{--}` were never seen failing
+  before their fix.
+- Responses in XML, YAML and CBOR are tested through the JSON converter registered under those media types: the
+  choice by `Content-Type` is proved, reading XML is not.
+
+**Lower priority, by the decision of 2026-11-24.** The 44 documents that fail in typed: for each shape of fault the
+report is to say how an overlay or a transformer of the document solves it (item 1 of the list below; rebilly.com
+and two documents with an unreadable primitive default are among them). Parked: microsoft.com:graph (its compile
+now times out) and the capitalisation of `Casemicrosoft…`.
+
 ## Census of 2026-11-25
 
 At `cee8cd38` (`exploration/build/census-2026-11-25`): 1,496 of 1,548 documents compile (1,481 on 2026-11-23), and no
