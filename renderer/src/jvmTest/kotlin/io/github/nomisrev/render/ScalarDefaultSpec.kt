@@ -91,9 +91,10 @@ internal val scalarDefaultDocument = """
       },
       "components": { "schemas": {
         "CountChoice": { "anyOf": [{ "type": "string" }, { "type": "integer" }], "default": -9223372036854775808 },
-        "SettingsModel": { "type": "object", "required": ["value", "count", "quoted"], "properties": {
+        "SettingsModel": { "type": "object", "required": ["value", "count", "quoted", "minimum"], "properties": {
           "value": { "oneOf": [{ "type": "string" }, { "type": "integer" }], "default": "x" },
           "count": { "${'$'}ref": "#/components/schemas/CountChoice" },
+          "minimum": { "type": "integer", "format": "int64", "default": -9223372036854775808 },
           "quoted": { "nullable": true, "oneOf": [{ "type": "string" }, { "type": "integer" }], "default": "1" }
         } },
         "Event": { "type": "object", "required": ["start"], "properties": {

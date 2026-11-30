@@ -677,7 +677,7 @@ internal fun Model.defaultLiteral(
     when (this) {
         is Model.Primitive.String -> default.toLiteral { value -> CodeBlock.of("%S", value) }
         is Model.Primitive.Int -> default.toLiteral { value -> CodeBlock.of("%L", value) }
-        is Model.Primitive.Long -> default.toLiteral { value -> CodeBlock.of("%LL", value) }
+        is Model.Primitive.Long -> default.toLiteral(Long::kotlinLiteral)
         is Model.Primitive.Float -> default.toLiteral { value -> CodeBlock.of("%Lf", value) }
         is Model.Primitive.Double -> default.toLiteral { value -> CodeBlock.of("%L", value) }
         is Model.Primitive.Boolean -> default.toLiteral { value -> CodeBlock.of("%L", value) }

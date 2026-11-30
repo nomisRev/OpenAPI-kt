@@ -27,6 +27,8 @@ public data class SettingsModel(
   @Required
   public val count: CountChoice = CountChoice.CaseLong(Long.MIN_VALUE),
   @Required
+  public val minimum: Long = Long.MIN_VALUE,
+  @Required
   public val quoted: Quoted? = Quoted.CaseString("1"),
 ) {
   @Serializable(with = Quoted.Serializer::class)

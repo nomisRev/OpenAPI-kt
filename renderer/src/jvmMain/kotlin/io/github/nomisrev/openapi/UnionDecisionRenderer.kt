@@ -1175,7 +1175,7 @@ private class DecisionRenderer(
             // An integer of an enum of JSON values, which compares numbers by their value.
             is Model.EnumValue.Long if check == EnumCheck.Double -> CodeBlock.of("%L", member.value.toDouble())
             is Model.EnumValue.Int if check == EnumCheck.Integer -> CodeBlock.of("%LL", member.value)
-            is Model.EnumValue.Long if check == EnumCheck.Integer -> CodeBlock.of("%LL", member.value)
+            is Model.EnumValue.Long if check == EnumCheck.Integer -> member.value.kotlinLiteral()
             is Model.EnumValue.Double if check == EnumCheck.Double -> CodeBlock.of("%L", member.value)
             is Model.EnumValue.Float if check == EnumCheck.Float -> CodeBlock.of("%Lf", member.value)
             is Model.EnumValue.Boolean if check == EnumCheck.Boolean -> CodeBlock.of("%L", member.value)

@@ -48,6 +48,9 @@ internal fun List<String?>.toListLiteral(
         }
     }
 
+internal fun Long.kotlinLiteral(): CodeBlock =
+    if (this == Long.MIN_VALUE) CodeBlock.of("%T.MIN_VALUE", Long::class) else CodeBlock.of("%LL", this)
+
 internal fun Model.collectionEntryLiteral(
     raw: String,
     config: RenderConfig,
@@ -56,7 +59,7 @@ internal fun Model.collectionEntryLiteral(
     when (this) {
         is Model.Primitive.String -> CodeBlock.of("%S", raw)
         is Model.Primitive.Int -> raw.toIntOrNull()?.let { CodeBlock.of("%L", it) }
-        is Model.Primitive.Long -> raw.toLongOrNull()?.let { if (it == Long.MIN_VALUE) CodeBlock.of("%T.MIN_VALUE", Long::class) else CodeBlock.of("%LL", it) }
+        is Model.Primitive.Long -> raw.toLongOrNull()?.kotlinLiteral()
         is Model.Primitive.Float -> raw.toFloatOrNull()?.let { CodeBlock.of("%Lf", it) }
         is Model.Primitive.Double -> raw.toDoubleOrNull()?.let { CodeBlock.of("%L", it) }
         is Model.Primitive.Boolean -> raw.toBooleanStrictOrNull()?.let { CodeBlock.of("%L", it) }

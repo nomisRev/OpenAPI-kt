@@ -49,9 +49,10 @@ class ScalarDefaultRuntimeTest {
     fun unionDefaultsUseTheirDeclaredJsonKinds() {
         val settings = SettingsModel()
         assertEquals(SettingsModel.Value.CaseString("x"), settings.value)
+        assertEquals(Long.MIN_VALUE, settings.minimum)
         assertEquals(CountChoice.CaseLong(Long.MIN_VALUE), settings.count)
         assertEquals(SettingsModel.Quoted.CaseString("1"), settings.quoted)
-        val wire = """{"value":"x","count":-9223372036854775808,"quoted":"1"}"""
+        val wire = """{"value":"x","count":-9223372036854775808,"minimum":-9223372036854775808,"quoted":"1"}"""
         assertEquals(wire, Json.encodeToString(SettingsModel.serializer(), settings))
         assertEquals(settings, Json.decodeFromString(SettingsModel.serializer(), wire))
     }

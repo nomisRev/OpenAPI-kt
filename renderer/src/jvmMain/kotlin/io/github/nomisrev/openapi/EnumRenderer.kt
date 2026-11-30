@@ -81,7 +81,7 @@ internal fun Model.Enum.typedKind(): TypedEnumKind? {
 
 private fun Model.EnumValue.typedLiteral(): CodeBlock = when (this) {
     is Model.EnumValue.Int -> CodeBlock.of("%L", value)
-    is Model.EnumValue.Long -> CodeBlock.of("%LL", value)
+    is Model.EnumValue.Long -> value.kotlinLiteral()
     is Model.EnumValue.Float -> CodeBlock.of("%Lf", value)
     is Model.EnumValue.Double -> CodeBlock.of("%L", value)
     is Model.EnumValue.Boolean -> CodeBlock.of("%L", value)
@@ -158,7 +158,7 @@ private fun Model.EnumValue.jsonPrimitiveLiteral(): CodeBlock = when (this) {
     is Model.EnumValue.String -> CodeBlock.of("%T(%S)", JsonPrimitiveEnumValueType, value)
     is Model.EnumValue.Long ->
         if (value in Int.MIN_VALUE..Int.MAX_VALUE) CodeBlock.of("%T(%L)", JsonPrimitiveEnumValueType, value)
-        else CodeBlock.of("%T(%LL)", JsonPrimitiveEnumValueType, value)
+        else CodeBlock.of("%T(%L)", JsonPrimitiveEnumValueType, value.kotlinLiteral())
     is Model.EnumValue.Int -> CodeBlock.of("%T(%L)", JsonPrimitiveEnumValueType, value)
     is Model.EnumValue.Double -> CodeBlock.of("%T(%L)", JsonPrimitiveEnumValueType, value)
     is Model.EnumValue.Float -> CodeBlock.of("%T(%Lf)", JsonPrimitiveEnumValueType, value)
