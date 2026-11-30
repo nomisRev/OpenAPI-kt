@@ -78,6 +78,31 @@ val requestCollectionElementSpec by testSuite {
         assertContains(withForm, "fun form(a: String)")
     }
 
+    test("array item sharing preserves the target of an owner reference") {
+        fun items(owner: String) = listOf("""{ "type": "object", "required": ["owner"], "properties": {
+            "owner": { "${'$'}ref": "#/components/schemas/$owner" }
+        } }""")
+        val document = """{
+          "openapi": "3.1.0", "info": { "title": "Api", "version": "1" },
+          "paths": { "/imports": { "post": {
+            "requestBody": { "required": true, "content": {
+              "application/json": { "schema": ${items("Person")} },
+              "application/xml": { "schema": ${items("Team")} },
+              "application/vnd.api+json": { "schema": ${items("Person")} }
+            } }, "responses": { $NoContent }
+          } } }, "components": { "schemas": { "Person": $RequiredA, "Team": $RequiredA } }
+        }"""
+        val files = OpenAPI.fromJson(document).toApiTree().generateClientWithDiagnostics(
+            RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM)),
+        ).files
+        val imports = files.single { it.name == "Imports" }.toString()
+        assertContains(imports, "fun json(body: List<Item>)")
+        assertContains(imports, "fun xml(body: List<Item2>)")
+        assertContains(imports, "fun vndApiJson(body: List<Item>)")
+        assertContains(imports, Regex("""data class Item\(\s+public val owner: Person"""))
+        assertContains(imports, Regex("""data class Item2\(\s+public val owner: Team"""))
+    }
+
     test("the element of the body and the element of a response never have one name for two types") {
         val code = generated().files.associate { it.name to it.toString() }
         val different = code.getValue("ResponseDifferent")

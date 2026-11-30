@@ -611,11 +611,7 @@ private fun Model.clearedCompatibilityMetadata(): Model =
     else if (this is Model.Primitive.Long) copy(description = null, title = null)
     else if (this is Model.Primitive.String) copy(description = null, title = null)
     else if (this is Model.Primitive.Unit) copy(description = null, title = null)
-    else if (this is Model.Reference) copy(
-        context = SharedPathNodeNamingContext,
-        description = null,
-        title = null,
-    )
+    else if (this is Model.Reference) copy(description = null, title = null)
     else if (this is Model.Uuid) copy(description = null, title = null)
     else if (this is Model.RawResponse) copy(description = null, title = null)
     else error("Unsupported model: $this")

@@ -37,11 +37,7 @@ private fun Model.clearedSharingMetadata(): Model =
     else if (this is Model.Primitive.Long) copy(description = null, title = null)
     else if (this is Model.Primitive.String) copy(description = null, title = null)
     else if (this is Model.Primitive.Unit) copy(description = null, title = null)
-    else if (this is Model.Reference) copy(
-        context = SharedNamingContext,
-        description = null,
-        title = null,
-    )
+    else if (this is Model.Reference) copy(description = null, title = null)
     else if (this is Model.Uuid) copy(description = null, title = null)
     else error("Unsupported model: $this")
 

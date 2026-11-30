@@ -29,7 +29,9 @@ import io.github.nomisrev.openapi.routes.SchemaContext
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -145,6 +147,22 @@ val apiTreeSpec by testSuite {
             ApiTree(name = "Empty", operations = emptyMap(), children = emptyList(), servers = emptyList()),
             emptyList<Route>().buildTree("Empty"),
         )
+    }
+
+    test("concrete routes with distinct request body reference targets conflict") {
+        fun upload(target: String): Route {
+            val model = Model.Reference(NamingContext.reference(target, SchemaContext.Write), null, false, null)
+            val json = ContentType.Application.Json
+            val body = Route.Body.SetBody(json, model, null, emptyMap())
+            return route(HttpMethod.Post, literal("imports")).copy(
+                body = Route.Bodies(required = true, types = mapOf(json to body), extensions = emptyMap()),
+            )
+        }
+
+        val error = assertFailsWith<IllegalArgumentException> {
+            listOf(upload("Person"), upload("Team")).buildTree("Imports")
+        }
+        assertContains(error.message.orEmpty(), "Conflicting concrete route 'POST /imports'")
     }
 
     test("buildTree root-level operation") {

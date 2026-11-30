@@ -15,7 +15,9 @@ remove.bg, clickmeter.com, microsoft.com:cognitiveservices-Training, smart-me.co
 
 Decided 2026-11-23 and done in `a4e4bfb5`: a type that several media types share is `Body`, one that a single media type has is named after it (`Body` next to `YamlBody`); a nested type that differing bodies share is `Body.Realm`, nested in the class `Body` when there is one and in a namespace `object Body` otherwise. Not decided: two shared groups (JSON and XML share one body, YAML and CBOR another) keep the joined names `JsonXmlBody` and `CborYamlBody`.
 
-Left open: a form that is the only media type and a `$ref` still names its field types by the path (`Post.Body.Protocol`); sharing of nested types is one level deep; a shared nested type in the `Body` namespace is not a target a pointer reference can share; `normalizedForSharingKey` and `normalizedForCompatibility` drop the target of a reference, so two list bodies whose items differ in a `$ref` target only would share one `Item` (read, not run).
+Left open: a form that is the only media type and a `$ref` still names its field types by the path (`Post.Body.Protocol`); sharing of nested types is one level deep; a shared nested type in the `Body` namespace is not a target a pointer reference can share.
+
+Resolved: list items that differ only in a referenced component now generate distinct item types.
 
 ## Reproducer
 

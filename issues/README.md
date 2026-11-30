@@ -401,9 +401,10 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
 - Resolved after this handoff: the explicit operation wins over the matching enum expansion, with a warning
   ([dnd5eapi.co route conflict](concrete-path-next-to-enum-path-parameter.md)).
 - A census, to cover the three fixes named under "State".
-- Not proved yet, each needs a failing test first: a binary body under `multipart/*` is sent as raw bytes labelled
-  `multipart/form-data`; `normalizedForSharingKey` drops the target of a reference, so two array bodies whose items
-  differ in a `$ref` target only would share one `Item`.
+- Not proved yet, needs a failing test first: a binary body under `multipart/*` is sent as raw bytes labelled
+  `multipart/form-data`.
+- Resolved after this handoff: array items that reference different component types get distinct Kotlin types.
+  Media types whose items reference the same component still share one type.
 - A response body that is the target of a JSON Pointer still gets a type per media type where the schemas are equal.
 - The default of a union is stored and never written (a warning since `eb560327`).
 - Two typed tests (`PathSegmentSpec`, `ScalarDefaultSpec`) and the warning for `/bare/{--}` were never seen failing
