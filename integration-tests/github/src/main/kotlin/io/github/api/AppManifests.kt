@@ -16,6 +16,7 @@ import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 import kotlinx.serialization.EncodeDefault
@@ -184,6 +185,9 @@ public class AppManifests internal constructor(
               public object Serializer : KSerializer<Permissions> {
                 override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+                private val knownNames: Set<String> =
+                    setOf("issues", "checks", "metadata", "contents", "deployments")
+
                 override fun serialize(encoder: Encoder, `value`: Permissions) {
                   val json = (encoder as JsonEncoder).json
                   val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -194,6 +198,9 @@ public class AppManifests internal constructor(
                     }
                   }
                   value.additional?.forEach {
+                    require(it.key !in knownNames) {
+                      "Permissions.additional contains declared JSON property '" + it.key + "'"
+                    }
                     content[it.key] = json.encodeToJsonElement(String.serializer(), it.value)
                   }
                   encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -202,7 +209,6 @@ public class AppManifests internal constructor(
                 override fun deserialize(decoder: Decoder): Permissions {
                   val json = (decoder as JsonDecoder).json
                   val element = decoder.decodeSerializableValue(JsonObject.serializer())
-                  val knownNames = setOf("issues", "checks", "metadata", "contents", "deployments")
                   val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
                   val additional = (element - knownNames)
                     .mapValues { json.decodeFromJsonElement(String.serializer(), it.value) }
@@ -215,6 +221,9 @@ public class AppManifests internal constructor(
             public object Serializer : KSerializer<Created> {
               override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+              private val knownNames: Set<String> =
+                  setOf("id", "slug", "node_id", "client_id", "owner", "name", "description", "external_url", "html_url", "created_at", "updated_at", "permissions", "events", "installations_count", "client_secret", "webhook_secret", "pem")
+
               override fun serialize(encoder: Encoder, `value`: Created) {
                 val json = (encoder as JsonEncoder).json
                 val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -225,6 +234,9 @@ public class AppManifests internal constructor(
                   }
                 }
                 value.additional?.forEach {
+                  require(it.key !in knownNames) {
+                    "Created.additional contains declared JSON property '" + it.key + "'"
+                  }
                   content[it.key] = it.value
                 }
                 encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -233,7 +245,6 @@ public class AppManifests internal constructor(
               override fun deserialize(decoder: Decoder): Created {
                 val json = (decoder as JsonDecoder).json
                 val element = decoder.decodeSerializableValue(JsonObject.serializer())
-                val knownNames = setOf("id", "slug", "node_id", "client_id", "owner", "name", "description", "external_url", "html_url", "created_at", "updated_at", "permissions", "events", "installations_count", "client_secret", "webhook_secret", "pem")
                 val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
                 val additional = JsonObject(element - knownNames).ifEmpty { null }
                 return known.copy(additional = additional)

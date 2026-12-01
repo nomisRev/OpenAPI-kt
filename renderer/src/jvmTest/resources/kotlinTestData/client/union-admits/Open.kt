@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.union.admits
 import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.KeepGeneratedSerializer
@@ -26,6 +27,8 @@ public data class Open(
   public object Serializer : KSerializer<Open> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> = setOf("name")
+
     override fun serialize(encoder: Encoder, `value`: Open) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -36,6 +39,9 @@ public data class Open(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "Open.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = it.value
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -44,7 +50,6 @@ public data class Open(
     override fun deserialize(decoder: Decoder): Open {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("name")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = JsonObject(element - knownNames).ifEmpty { null }
       return known.copy(additional = additional)

@@ -5,6 +5,7 @@ import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -55,6 +56,8 @@ public data class CopilotDotcomChat(
   public object Serializer : KSerializer<CopilotDotcomChat> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> = setOf("total_engaged_users", "models")
+
     override fun serialize(encoder: Encoder, `value`: CopilotDotcomChat) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -65,6 +68,9 @@ public data class CopilotDotcomChat(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "CopilotDotcomChat.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = it.value
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -73,7 +79,6 @@ public data class CopilotDotcomChat(
     override fun deserialize(decoder: Decoder): CopilotDotcomChat {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("total_engaged_users", "models")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = JsonObject(element - knownNames).ifEmpty { null }
       return known.copy(additional = additional)

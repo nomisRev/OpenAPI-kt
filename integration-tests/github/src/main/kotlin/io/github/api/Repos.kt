@@ -248,6 +248,7 @@ import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
+import kotlin.collections.Set
 import kotlin.jvm.JvmInline
 import kotlin.jvm.JvmName
 import kotlin.time.Instant
@@ -6016,6 +6017,9 @@ public class Repos internal constructor(
               public object Serializer : KSerializer<Completed> {
                 override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+                private val knownNames: Set<String> =
+                    setOf("name", "head_sha", "details_url", "external_id", "status", "started_at", "conclusion", "completed_at", "output", "actions")
+
                 override fun serialize(encoder: Encoder, `value`: Completed) {
                   val json = (encoder as JsonEncoder).json
                   val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -6026,6 +6030,9 @@ public class Repos internal constructor(
                     }
                   }
                   value.additional?.forEach {
+                    require(it.key !in knownNames) {
+                      "Completed.additional contains declared JSON property '" + it.key + "'"
+                    }
                     content[it.key] = it.value
                   }
                   encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -6034,7 +6041,6 @@ public class Repos internal constructor(
                 override fun deserialize(decoder: Decoder): Completed {
                   val json = (decoder as JsonDecoder).json
                   val element = decoder.decodeSerializableValue(JsonObject.serializer())
-                  val knownNames = setOf("name", "head_sha", "details_url", "external_id", "status", "started_at", "conclusion", "completed_at", "output", "actions")
                   val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
                   val additional = JsonObject(element - knownNames).ifEmpty { null }
                   return known.copy(additional = additional)
@@ -6085,6 +6091,9 @@ public class Repos internal constructor(
               public object Serializer : KSerializer<QueuedOrInProgress> {
                 override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+                private val knownNames: Set<String> =
+                    setOf("name", "head_sha", "details_url", "external_id", "status", "started_at", "conclusion", "completed_at", "output", "actions")
+
                 override fun serialize(encoder: Encoder, `value`: QueuedOrInProgress) {
                   val json = (encoder as JsonEncoder).json
                   val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -6095,6 +6104,9 @@ public class Repos internal constructor(
                     }
                   }
                   value.additional?.forEach {
+                    require(it.key !in knownNames) {
+                      "QueuedOrInProgress.additional contains declared JSON property '" + it.key + "'"
+                    }
                     content[it.key] = it.value
                   }
                   encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -6103,7 +6115,6 @@ public class Repos internal constructor(
                 override fun deserialize(decoder: Decoder): QueuedOrInProgress {
                   val json = (decoder as JsonDecoder).json
                   val element = decoder.decodeSerializableValue(JsonObject.serializer())
-                  val knownNames = setOf("name", "head_sha", "details_url", "external_id", "status", "started_at", "conclusion", "completed_at", "output", "actions")
                   val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
                   val additional = JsonObject(element - knownNames).ifEmpty { null }
                   return known.copy(additional = additional)
@@ -6435,6 +6446,9 @@ public class Repos internal constructor(
               public object Serializer : KSerializer<Body> {
                 override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+                private val knownNames: Set<String> =
+                    setOf("name", "details_url", "external_id", "started_at", "status", "conclusion", "completed_at", "output", "actions")
+
                 override fun serialize(encoder: Encoder, `value`: Body) {
                   val json = (encoder as JsonEncoder).json
                   val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -6445,6 +6459,9 @@ public class Repos internal constructor(
                     }
                   }
                   value.additional?.forEach {
+                    require(it.key !in knownNames) {
+                      "Body.additional contains declared JSON property '" + it.key + "'"
+                    }
                     content[it.key] = it.value
                   }
                   encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -6453,7 +6470,6 @@ public class Repos internal constructor(
                 override fun deserialize(decoder: Decoder): Body {
                   val json = (decoder as JsonDecoder).json
                   val element = decoder.decodeSerializableValue(JsonObject.serializer())
-                  val knownNames = setOf("name", "details_url", "external_id", "started_at", "status", "conclusion", "completed_at", "output", "actions")
                   val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
                   val additional = JsonObject(element - knownNames).ifEmpty { null }
                   return known.copy(additional = additional)

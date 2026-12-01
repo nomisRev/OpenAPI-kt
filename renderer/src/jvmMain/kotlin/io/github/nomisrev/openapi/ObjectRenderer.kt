@@ -242,7 +242,7 @@ fun Model.Object.toTypeSpec(
         additionalProperty != null && caseTag != null -> {
             val additionalName = freeNestedName("AdditionalPropertiesSerializer", nestedNames + serializerName)
             builder.addType(
-                serializerTypeSpec(config, effectiveClassName, renderedProperties, additionalProperty.kind, additionalName)
+                serializerTypeSpec(effectiveClassName, renderedProperties, additionalProperty.kind, additionalName)
             )
             builder.addType(
                 taggedCaseSerializerTypeSpec(config, serializerName, effectiveClassName, CodeBlock.of("%N", additionalName), caseTag)
@@ -250,7 +250,7 @@ fun Model.Object.toTypeSpec(
         }
 
         additionalProperty != null -> builder.addType(
-            serializerTypeSpec(config, effectiveClassName, renderedProperties, additionalProperty.kind, serializerName)
+            serializerTypeSpec(effectiveClassName, renderedProperties, additionalProperty.kind, serializerName)
         )
 
         caseTag != null ->
@@ -444,7 +444,6 @@ private fun renderJsonObjectAdditionalProperty(): RenderedAdditionalProperty {
 }
 
 private fun serializerTypeSpec(
-    config: RenderConfig,
     className: ClassName,
     renderedProperties: List<RenderedProperty>,
     additionalPropertyKind: AdditionalPropertyKind,
@@ -458,13 +457,18 @@ private fun serializerTypeSpec(
                 .initializer("generatedSerializer().descriptor")
                 .build()
         )
+        .addProperty(
+            PropertySpec.builder("knownNames", Set::class.asClassName().parameterizedBy(STRING), KModifier.PRIVATE)
+                .initializer("setOf(%L)", renderedProperties.joinToCode { CodeBlock.of("%S", it.jsonName) })
+                .build()
+        )
         .addFunction(
             FunSpec.builder("serialize")
                 .addModifiers(KModifier.OVERRIDE)
                 .addParameter("encoder", EncoderType)
                 .addParameter("value", className)
                 .addCode(
-                    serializerSerializeCode(config, additionalPropertyKind)
+                    serializerSerializeCode(className, additionalPropertyKind)
                 )
                 .build()
         )
@@ -474,7 +478,7 @@ private fun serializerTypeSpec(
                 .returns(className)
                 .addParameter("decoder", DecoderType)
                 .addCode(
-                    serializerDeserializeCode(config, renderedProperties, additionalPropertyKind)
+                    serializerDeserializeCode(additionalPropertyKind)
                 )
                 .build()
         )
@@ -511,7 +515,7 @@ internal fun freeNestedName(preferred: String, taken: Set<String>): String =
         .first { it !in taken }
 
 private fun serializerSerializeCode(
-    config: RenderConfig,
+    className: ClassName,
     additionalPropertyKind: AdditionalPropertyKind
 ): CodeBlock =
     CodeBlock.builder()
@@ -526,45 +530,29 @@ private fun serializerSerializeCode(
         .addStatement("content[it.key] = it.value")
         .endControlFlow()
         .endControlFlow()
+        .beginControlFlow("value.additional?.forEach")
+        .beginControlFlow("require(it.key !in knownNames)")
+        .addStatement("%S + it.key + %S", "${className.simpleName}.additional contains declared JSON property '", "'")
+        .endControlFlow()
         .apply {
             when (additionalPropertyKind) {
-                AdditionalPropertyKind.Json -> {
-                    beginControlFlow("value.additional?.forEach")
-                    addStatement("content[it.key] = it.value")
-                    endControlFlow()
-                }
-
-                is AdditionalPropertyKind.Typed -> {
-                    beginControlFlow("value.additional?.forEach")
-                    addStatement(
-                        "content[it.key] = json.encodeToJsonElement(%L, it.value)",
-                        additionalPropertyKind.serializer
-                    )
-                    endControlFlow()
-                }
+                AdditionalPropertyKind.Json -> addStatement("content[it.key] = it.value")
+                is AdditionalPropertyKind.Typed -> addStatement(
+                    "content[it.key] = json.encodeToJsonElement(%L, it.value)",
+                    additionalPropertyKind.serializer
+                )
             }
         }
+        .endControlFlow()
         .addStatement("encoder.encodeSerializableValue(%T.serializer(), %T(content))", JsonObjectType, JsonObjectType)
         .build()
 
 private fun serializerDeserializeCode(
-    config: RenderConfig,
-    renderedProperties: List<RenderedProperty>,
     additionalPropertyKind: AdditionalPropertyKind
 ): CodeBlock =
     CodeBlock.builder()
         .addStatement("val json = (decoder as %T).json", JsonDecoderType)
         .addStatement("val element = decoder.decodeSerializableValue(%T.serializer())", JsonObjectType)
-        .apply {
-            if (renderedProperties.isEmpty()) {
-                addStatement("val knownNames = emptySet<%T>()", String::class)
-            } else {
-                addStatement(
-                    "val knownNames = setOf(%L)",
-                    renderedProperties.joinToCode(separator = ", ") { CodeBlock.of("%S", it.jsonName) }
-                )
-            }
-        }
         .addStatement(
             "val known = json.decodeFromJsonElement(generatedSerializer(), %T(element.filterKeys { it in knownNames }))",
             JsonObjectType

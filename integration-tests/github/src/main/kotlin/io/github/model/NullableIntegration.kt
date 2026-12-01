@@ -6,6 +6,7 @@ import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.List
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 import kotlinx.serialization.EncodeDefault
@@ -138,6 +139,9 @@ public data class NullableIntegration(
     public object Serializer : KSerializer<Permissions> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> =
+          setOf("issues", "checks", "metadata", "contents", "deployments")
+
       override fun serialize(encoder: Encoder, `value`: Permissions) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -148,6 +152,9 @@ public data class NullableIntegration(
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Permissions.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = json.encodeToJsonElement(String.serializer(), it.value)
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -156,7 +163,6 @@ public data class NullableIntegration(
       override fun deserialize(decoder: Decoder): Permissions {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("issues", "checks", "metadata", "contents", "deployments")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = (element - knownNames)
           .mapValues { json.decodeFromJsonElement(String.serializer(), it.value) }

@@ -4,6 +4,7 @@ import kotlin.Boolean
 import kotlin.Int
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -38,6 +39,8 @@ public sealed interface Union {
     public object Serializer : KSerializer<Name> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("name")
+
       override fun serialize(encoder: Encoder, `value`: Name) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -48,6 +51,9 @@ public sealed interface Union {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Name.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -56,7 +62,6 @@ public sealed interface Union {
       override fun deserialize(decoder: Decoder): Name {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("name")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)

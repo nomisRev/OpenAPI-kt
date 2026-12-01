@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.optional.nullable.variants
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -29,6 +30,8 @@ public data class WithAdditional(
   public object Serializer : KSerializer<WithAdditional> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> = setOf("id", "note")
+
     override fun serialize(encoder: Encoder, `value`: WithAdditional) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -39,6 +42,9 @@ public data class WithAdditional(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "WithAdditional.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = json.encodeToJsonElement(String.serializer(), it.value)
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -47,7 +53,6 @@ public data class WithAdditional(
     override fun deserialize(decoder: Decoder): WithAdditional {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("id", "note")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = (element - knownNames)
         .mapValues { json.decodeFromJsonElement(String.serializer(), it.value) }

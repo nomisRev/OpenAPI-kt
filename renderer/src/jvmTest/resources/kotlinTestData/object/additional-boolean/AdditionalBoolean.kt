@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.object_.additional.boolean
 import kotlin.Int
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -28,6 +29,8 @@ public data class AdditionalBoolean(
   public object Serializer : KSerializer<AdditionalBoolean> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> = setOf("name", "age")
+
     override fun serialize(encoder: Encoder, `value`: AdditionalBoolean) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -38,6 +41,9 @@ public data class AdditionalBoolean(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "AdditionalBoolean.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = it.value
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -46,7 +52,6 @@ public data class AdditionalBoolean(
     override fun deserialize(decoder: Decoder): AdditionalBoolean {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("name", "age")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = JsonObject(element - knownNames).ifEmpty { null }
       return known.copy(additional = additional)

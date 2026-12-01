@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.discriminator.without.mapping
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -34,6 +35,8 @@ public sealed interface Object {
     public object Serializer : KSerializer<Default> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("type", "links")
+
       override fun serialize(encoder: Encoder, `value`: Default) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -44,6 +47,9 @@ public sealed interface Object {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Default.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -52,7 +58,6 @@ public sealed interface Object {
       override fun deserialize(decoder: Decoder): Default {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("type", "links")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -75,6 +80,8 @@ public sealed interface Object {
     public object Serializer : KSerializer<Account> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("type", "links", "username")
+
       override fun serialize(encoder: Encoder, `value`: Account) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -85,6 +92,9 @@ public sealed interface Object {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Account.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -93,7 +103,6 @@ public sealed interface Object {
       override fun deserialize(decoder: Decoder): Account {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("type", "links", "username")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -118,6 +127,8 @@ public sealed interface Object {
     public object Serializer : KSerializer<Team> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("type", "links", "username", "members")
+
       override fun serialize(encoder: Encoder, `value`: Team) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -128,6 +139,9 @@ public sealed interface Object {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Team.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -136,7 +150,6 @@ public sealed interface Object {
       override fun deserialize(decoder: Decoder): Team {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("type", "links", "username", "members")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -172,6 +185,8 @@ public sealed interface Object {
     public object Serializer : KSerializer<PipelineSelector> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("type", "links", "pattern")
+
       override fun serialize(encoder: Encoder, `value`: PipelineSelector) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -182,6 +197,9 @@ public sealed interface Object {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "PipelineSelector.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -190,7 +208,6 @@ public sealed interface Object {
       override fun deserialize(decoder: Decoder): PipelineSelector {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("type", "links", "pattern")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)

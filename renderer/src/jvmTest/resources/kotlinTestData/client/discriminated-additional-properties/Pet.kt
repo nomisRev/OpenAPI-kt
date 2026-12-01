@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.discriminated.additional.propertie
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -35,6 +36,8 @@ public sealed interface Pet {
     public object AdditionalPropertiesSerializer : KSerializer<Default> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("name")
+
       override fun serialize(encoder: Encoder, `value`: Default) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -45,6 +48,9 @@ public sealed interface Pet {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Default.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -53,7 +59,6 @@ public sealed interface Pet {
       override fun deserialize(decoder: Decoder): Default {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("name")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -76,6 +81,8 @@ public sealed interface Pet {
     public object AdditionalPropertiesSerializer : KSerializer<Cat> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("name", "huntingSkill")
+
       override fun serialize(encoder: Encoder, `value`: Cat) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -86,6 +93,9 @@ public sealed interface Pet {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Cat.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -94,7 +104,6 @@ public sealed interface Pet {
       override fun deserialize(decoder: Decoder): Cat {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("name", "huntingSkill")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -117,6 +126,8 @@ public sealed interface Pet {
     public object AdditionalPropertiesSerializer : KSerializer<Dog> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("name", "packSize")
+
       override fun serialize(encoder: Encoder, `value`: Dog) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -127,6 +138,9 @@ public sealed interface Pet {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Dog.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -135,7 +149,6 @@ public sealed interface Pet {
       override fun deserialize(decoder: Decoder): Dog {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("name", "packSize")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)

@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.discriminator.without.mapping
 import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -32,6 +33,8 @@ public sealed interface DirectoryObjectWrite {
     public object Serializer : KSerializer<Default> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("objectType")
+
       override fun serialize(encoder: Encoder, `value`: Default) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -42,6 +45,9 @@ public sealed interface DirectoryObjectWrite {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Default.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -50,7 +56,6 @@ public sealed interface DirectoryObjectWrite {
       override fun deserialize(decoder: Decoder): Default {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("objectType")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -73,6 +78,8 @@ public sealed interface DirectoryObjectWrite {
     public object Serializer : KSerializer<User> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("objectType", "mail", "displayName")
+
       override fun serialize(encoder: Encoder, `value`: User) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -83,6 +90,9 @@ public sealed interface DirectoryObjectWrite {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "User.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -91,7 +101,6 @@ public sealed interface DirectoryObjectWrite {
       override fun deserialize(decoder: Decoder): User {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("objectType", "mail", "displayName")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -113,6 +122,8 @@ public sealed interface DirectoryObjectWrite {
     public object AdditionalPropertiesSerializer : KSerializer<ADGroup> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("displayName", "mailEnabled")
+
       override fun serialize(encoder: Encoder, `value`: ADGroup) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -123,6 +134,9 @@ public sealed interface DirectoryObjectWrite {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "ADGroup.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -131,7 +145,6 @@ public sealed interface DirectoryObjectWrite {
       override fun deserialize(decoder: Decoder): ADGroup {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("displayName", "mailEnabled")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -153,6 +166,8 @@ public sealed interface DirectoryObjectWrite {
     public object AdditionalPropertiesSerializer : KSerializer<Application> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("appId")
+
       override fun serialize(encoder: Encoder, `value`: Application) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -163,6 +178,9 @@ public sealed interface DirectoryObjectWrite {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Application.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -171,7 +189,6 @@ public sealed interface DirectoryObjectWrite {
       override fun deserialize(decoder: Decoder): Application {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("appId")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)

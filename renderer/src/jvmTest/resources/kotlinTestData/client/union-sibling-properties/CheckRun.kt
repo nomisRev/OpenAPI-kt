@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.union.sibling.properties
 import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
@@ -50,6 +51,8 @@ public sealed interface CheckRun {
     public object Serializer : KSerializer<Completed> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("name", "status", "conclusion")
+
       override fun serialize(encoder: Encoder, `value`: Completed) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -60,6 +63,9 @@ public sealed interface CheckRun {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Completed.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -68,7 +74,6 @@ public sealed interface CheckRun {
       override fun deserialize(decoder: Decoder): Completed {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("name", "status", "conclusion")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)
@@ -101,6 +106,8 @@ public sealed interface CheckRun {
     public object Serializer : KSerializer<QueuedOrInProgress> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("name", "status", "conclusion")
+
       override fun serialize(encoder: Encoder, `value`: QueuedOrInProgress) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -111,6 +118,9 @@ public sealed interface CheckRun {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "QueuedOrInProgress.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = it.value
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -119,7 +129,6 @@ public sealed interface CheckRun {
       override fun deserialize(decoder: Decoder): QueuedOrInProgress {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("name", "status", "conclusion")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = JsonObject(element - knownNames).ifEmpty { null }
         return known.copy(additional = additional)

@@ -5,6 +5,7 @@ import kotlin.Int
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -31,6 +32,8 @@ public data class Counted(
   public object Serializer : KSerializer<Counted> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> = setOf("name")
+
     override fun serialize(encoder: Encoder, `value`: Counted) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -41,6 +44,9 @@ public data class Counted(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "Counted.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = json.encodeToJsonElement(Int.serializer(), it.value)
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -49,7 +55,6 @@ public data class Counted(
     override fun deserialize(decoder: Decoder): Counted {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("name")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = (element - knownNames)
         .mapValues { json.decodeFromJsonElement(Int.serializer(), it.value) }

@@ -4,6 +4,7 @@ import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -30,6 +31,8 @@ public data class TextBag(
   public object Serializer : KSerializer<TextBag> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> = setOf("name")
+
     override fun serialize(encoder: Encoder, `value`: TextBag) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -40,6 +43,9 @@ public data class TextBag(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "TextBag.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = json.encodeToJsonElement(String.serializer(), it.value)
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -48,7 +54,6 @@ public data class TextBag(
     override fun deserialize(decoder: Decoder): TextBag {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("name")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = (element - knownNames)
         .mapValues { json.decodeFromJsonElement(String.serializer(), it.value) }

@@ -2,6 +2,7 @@ package io.github.model
 
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -123,6 +124,9 @@ public data class CopilotOrganizationDetails(
   public object Serializer : KSerializer<CopilotOrganizationDetails> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> =
+        setOf("seat_breakdown", "public_code_suggestions", "ide_chat", "platform_chat", "cli", "seat_management_setting", "plan_type")
+
     override fun serialize(encoder: Encoder, `value`: CopilotOrganizationDetails) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -133,6 +137,9 @@ public data class CopilotOrganizationDetails(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "CopilotOrganizationDetails.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = it.value
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -141,7 +148,6 @@ public data class CopilotOrganizationDetails(
     override fun deserialize(decoder: Decoder): CopilotOrganizationDetails {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("seat_breakdown", "public_code_suggestions", "ide_chat", "platform_chat", "cli", "seat_management_setting", "plan_type")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = JsonObject(element - knownNames).ifEmpty { null }
       return known.copy(additional = additional)

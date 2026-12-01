@@ -3,6 +3,7 @@ package io.github.model
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.Set
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -49,6 +50,9 @@ public data class CopilotUsageMetricsDay(
   public object Serializer : KSerializer<CopilotUsageMetricsDay> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> =
+        setOf("date", "total_active_users", "total_engaged_users", "copilot_ide_code_completions", "copilot_ide_chat", "copilot_dotcom_chat", "copilot_dotcom_pull_requests")
+
     override fun serialize(encoder: Encoder, `value`: CopilotUsageMetricsDay) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -59,6 +63,9 @@ public data class CopilotUsageMetricsDay(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "CopilotUsageMetricsDay.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = it.value
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -67,7 +74,6 @@ public data class CopilotUsageMetricsDay(
     override fun deserialize(decoder: Decoder): CopilotUsageMetricsDay {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("date", "total_active_users", "total_engaged_users", "copilot_ide_code_completions", "copilot_ide_chat", "copilot_dotcom_chat", "copilot_dotcom_pull_requests")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = JsonObject(element - knownNames).ifEmpty { null }
       return known.copy(additional = additional)

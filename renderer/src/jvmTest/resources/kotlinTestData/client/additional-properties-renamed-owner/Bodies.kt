@@ -10,6 +10,7 @@ import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -65,6 +66,8 @@ public class Bodies internal constructor(
       public object Serializer : KSerializer<Open> {
         override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+        private val knownNames: Set<String> = setOf("y")
+
         override fun serialize(encoder: Encoder, `value`: Open) {
           val json = (encoder as JsonEncoder).json
           val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -75,6 +78,9 @@ public class Bodies internal constructor(
             }
           }
           value.additional?.forEach {
+            require(it.key !in knownNames) {
+              "Open.additional contains declared JSON property '" + it.key + "'"
+            }
             content[it.key] = json.encodeToJsonElement(AdditionalProperties.serializer(), it.value)
           }
           encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -83,7 +89,6 @@ public class Bodies internal constructor(
         override fun deserialize(decoder: Decoder): Open {
           val json = (decoder as JsonDecoder).json
           val element = decoder.decodeSerializableValue(JsonObject.serializer())
-          val knownNames = setOf("y")
           val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
           val additional = (element - knownNames)
             .mapValues { json.decodeFromJsonElement(AdditionalProperties.serializer(), it.value) }

@@ -5,6 +5,7 @@ import kotlin.Int
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -34,6 +35,8 @@ public data class AdditionalSerializer(
   public object Serializer : KSerializer<AdditionalSerializer> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> = setOf("snake_case", "optionalFlag", "requiredNullable")
+
     override fun serialize(encoder: Encoder, `value`: AdditionalSerializer) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -44,6 +47,9 @@ public data class AdditionalSerializer(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "AdditionalSerializer.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = json.encodeToJsonElement(Int.serializer(), it.value)
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -52,7 +58,6 @@ public data class AdditionalSerializer(
     override fun deserialize(decoder: Decoder): AdditionalSerializer {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("snake_case", "optionalFlag", "requiredNullable")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = (element - knownNames)
         .mapValues { json.decodeFromJsonElement(Int.serializer(), it.value) }

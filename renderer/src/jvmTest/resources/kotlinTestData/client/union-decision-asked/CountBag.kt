@@ -5,6 +5,7 @@ import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -31,6 +32,8 @@ public data class CountBag(
   public object Serializer : KSerializer<CountBag> {
     override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+    private val knownNames: Set<String> = setOf("name")
+
     override fun serialize(encoder: Encoder, `value`: CountBag) {
       val json = (encoder as JsonEncoder).json
       val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -41,6 +44,9 @@ public data class CountBag(
         }
       }
       value.additional?.forEach {
+        require(it.key !in knownNames) {
+          "CountBag.additional contains declared JSON property '" + it.key + "'"
+        }
         content[it.key] = json.encodeToJsonElement(Long.serializer(), it.value)
       }
       encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -49,7 +55,6 @@ public data class CountBag(
     override fun deserialize(decoder: Decoder): CountBag {
       val json = (decoder as JsonDecoder).json
       val element = decoder.decodeSerializableValue(JsonObject.serializer())
-      val knownNames = setOf("name")
       val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
       val additional = (element - knownNames)
         .mapValues { json.decodeFromJsonElement(Long.serializer(), it.value) }

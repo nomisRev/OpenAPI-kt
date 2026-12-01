@@ -6,6 +6,7 @@ import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
 import kotlin.collections.Map
+import kotlin.collections.Set
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -66,6 +67,8 @@ public sealed interface Pet {
     public object AdditionalPropertiesSerializer : KSerializer<Dog> {
       override val descriptor: SerialDescriptor = generatedSerializer().descriptor
 
+      private val knownNames: Set<String> = setOf("name", "packSize")
+
       override fun serialize(encoder: Encoder, `value`: Dog) {
         val json = (encoder as JsonEncoder).json
         val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as JsonObject
@@ -76,6 +79,9 @@ public sealed interface Pet {
           }
         }
         value.additional?.forEach {
+          require(it.key !in knownNames) {
+            "Dog.additional contains declared JSON property '" + it.key + "'"
+          }
           content[it.key] = json.encodeToJsonElement(Long.serializer(), it.value)
         }
         encoder.encodeSerializableValue(JsonObject.serializer(), JsonObject(content))
@@ -84,7 +90,6 @@ public sealed interface Pet {
       override fun deserialize(decoder: Decoder): Dog {
         val json = (decoder as JsonDecoder).json
         val element = decoder.decodeSerializableValue(JsonObject.serializer())
-        val knownNames = setOf("name", "packSize")
         val known = json.decodeFromJsonElement(generatedSerializer(), JsonObject(element.filterKeys { it in knownNames }))
         val additional = (element - knownNames)
           .mapValues { json.decodeFromJsonElement(Long.serializer(), it.value) }
