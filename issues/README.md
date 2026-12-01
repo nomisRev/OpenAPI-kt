@@ -401,8 +401,7 @@ accepted and that are not built: a media type named like a member of `Any`, `emp
 - Resolved after this handoff: the explicit operation wins over the matching enum expansion, with a warning
   ([dnd5eapi.co route conflict](concrete-path-next-to-enum-path-parameter.md)).
 - A census, to cover the three fixes named under "State".
-- Not proved yet, needs a failing test first: a binary body under `multipart/*` is sent as raw bytes labelled
-  `multipart/form-data`.
+- Resolved after this handoff: a binary body under `multipart/*` is sent as a multipart form with one `file` part.
 - Resolved after this handoff: array items that reference different component types get distinct Kotlin types.
   Media types whose items reference the same component still share one type.
 - Resolved after this handoff: success media-type methods with equal inline payloads share the response model

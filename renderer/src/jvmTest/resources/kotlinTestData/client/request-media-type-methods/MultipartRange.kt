@@ -6,8 +6,6 @@ import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import kotlin.ByteArray
 import kotlin.String
 
@@ -19,10 +17,13 @@ public class MultipartRange internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend fun multipart2(body: ByteArray) {
+    public suspend fun multipart2(body: ByteArray?) {
       val response = __client.post("multipart-range") {
-        contentType(ContentType.MultiPart.FormData)
-        setBody(body)
+        setBody(MultiPartFormDataContent(formData {
+          if (body != null) {
+            append("file", body)
+          }
+        }))
       }
       if (response.status.value != 204) throw ResponseException(response, "")
     }

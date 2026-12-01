@@ -1095,7 +1095,7 @@ private fun addBodyCode(
             arguments,
         )
         is Route.Body.Multipart.Value -> code.addMultipartValueBodyCode(config, body, arguments)
-        is Route.Body.Multipart.Ref -> code.addMultipartRefBodyCode(bodyMayBeNull, arguments.body)
+        is Route.Body.Multipart.Ref -> code.addMultipartRefBodyCode(body, bodyMayBeNull, arguments.body)
     }
 }
 
@@ -1241,24 +1241,27 @@ private fun CodeBlock.Builder.appendStatement(
     }
 }
 
-private fun CodeBlock.Builder.addMultipartRefBodyCode(bodyMayBeNull: Boolean, bodyArgument: String) {
-    if (!bodyMayBeNull) {
-        addStatement(
-            "%M(%T.MultiPart.FormData)",
-            ContentTypeFunMember,
-            ContentTypeType,
-        )
-        addStatement("%M(%L)", SetBodyMember, bodyArgument)
+private fun CodeBlock.Builder.addMultipartRefBodyCode(
+    body: Route.Body.Multipart.Ref,
+    bodyMayBeNull: Boolean,
+    bodyArgument: String,
+) {
+    if (bodyMayBeNull) beginControlFlow("%L?.let", bodyArgument)
+    val value = if (bodyMayBeNull) "it" else bodyArgument
+    if (body.value is Model.ByteArray) {
+        add("%M(%T(%M {\n", SetBodyMember, MultiPartFormDataContentType, FormDataMember)
+        indent()
+        val nullablePart = body.value.isNullable && !bodyMayBeNull
+        if (nullablePart) beginControlFlow("if (%L != null)", value)
+        addStatement("append(%S, %L)", "file", value)
+        if (nullablePart) endControlFlow()
+        unindent()
+        add("}))\n")
     } else {
-        beginControlFlow("%L?.let", bodyArgument)
-        addStatement(
-            "%M(%T.MultiPart.FormData)",
-            ContentTypeFunMember,
-            ContentTypeType,
-        )
-        addStatement("%M(it)", SetBodyMember)
-        endControlFlow()
+        addStatement("%M(%T.MultiPart.FormData)", ContentTypeFunMember, ContentTypeType)
+        addStatement("%M(%L)", SetBodyMember, value)
     }
+    if (bodyMayBeNull) endControlFlow()
 }
 
 /**

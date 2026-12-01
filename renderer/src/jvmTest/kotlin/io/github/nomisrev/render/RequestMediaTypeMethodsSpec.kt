@@ -158,7 +158,7 @@ val requestMediaTypeMethodsSpec by testSuite {
 
     test("multipart/form-data keeps its name next to the range of every multipart subtype, which is numbered") {
         assertEquals(
-            listOf("fun multipart2(body: ByteArray)", "fun multipart(name: String)"),
+            listOf("fun multipart2(body: ByteArray?)", "fun multipart(name: String)"),
             generated().functionsOf("MultipartRange"),
         )
     }
@@ -301,7 +301,7 @@ private val requestMediaTypeMethodsDocument = """
         } },
         "/multipart-range": { "post": {
           "requestBody": { "required": true, "content": {
-            "multipart/*": { "schema": { "type": "string", "format": "binary" } },
+            "multipart/*": { "schema": { "type": "string", "format": "binary", "nullable": true } },
             "multipart/form-data": { "schema": { "type": "object", "required": ["name"], "properties": {
               "name": { "type": "string" } } } } } },
           "responses": { "204": { "description": "ok" } }

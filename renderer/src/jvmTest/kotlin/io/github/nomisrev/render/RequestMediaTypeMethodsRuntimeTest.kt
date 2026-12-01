@@ -290,11 +290,24 @@ class RequestMediaTypeMethodsRuntimeTest {
         api.multipartRange.post.multipart("a b")
         assertMultipart(listOf("name" to "a b"), request())
 
-        val bytes = byteArrayOf(1, 2, 3)
+        api.multipartRange.post.multipart2(null)
+        assertMultipart(emptyList(), request())
+
+        val bytes = byteArrayOf(0, -1, 13, 10, 42)
         api.multipartRange.post.multipart2(bytes)
         request().let {
-            assertEquals("multipart/form-data", it.contentType?.toString())
-            assertContentEquals(bytes, it.body)
+            val contentType = requireNotNull(it.contentType)
+            assertEquals(ContentType.MultiPart.FormData, contentType.withoutParameters())
+            val boundary = requireNotNull(contentType.parameter("boundary"))
+            val wire = requireNotNull(it.body).toString(Charsets.ISO_8859_1)
+            val headers = wire.substringBefore("\r\n\r\n").lines()
+            assertEquals("--$boundary", headers.first())
+            assertEquals("file", headers.single { header -> header.startsWith("Content-Disposition:", ignoreCase = true) }
+                .substringAfter("name=").trim('"'))
+            assertContentEquals(
+                bytes + "\r\n--$boundary--\r\n".encodeToByteArray(),
+                wire.substringAfter("\r\n\r\n").toByteArray(Charsets.ISO_8859_1),
+            )
         }
     }
 
