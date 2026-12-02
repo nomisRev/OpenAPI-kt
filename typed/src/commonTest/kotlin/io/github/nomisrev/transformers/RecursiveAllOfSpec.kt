@@ -203,4 +203,44 @@ val recursiveAllOfSpec by testSuite {
             pet.cases.map { assertIs<Model.Object>(it.model, "${it.model}").properties.keys },
         )
     }
+
+    // Found with the fixtures of oasdiff's allOf merge (flatten/allof/testdata): each overflowed the stack.
+    val obj = { name: String -> """{ "type": "object", "properties": { "$name": { "type": "string" } } }""" }
+
+    test("a child of a base that lists it as its only branch is the base's other keywords") {
+        val schemas = """
+            "A": { "type": "object", "properties": { "a": { "type": "string" } }, "oneOf": [${ref("B")}] },
+            "B": { "type": "object", "allOf": [${ref("A")}] }
+        """.trimIndent()
+        assertEquals(setOf("a"), assertIs<Model.Object>(model("B", schemas)).properties.keys)
+        assertEquals(setOf("a"), assertIs<Model.Object>(model("A", schemas)).properties.keys)
+    }
+
+    test("a child of a base that lists it through an alias is the base's other keywords and its own") {
+        val schemas = """
+            "First": { "type": "object", "oneOf": [${ref("Second")}, ${obj("prop1")}] },
+            "Second": { "type": "object", "allOf": [${ref("Third")}] },
+            "Third": { "type": "object", "allOf": [${ref("First")}, ${obj("thirdProperty")}] }
+        """.trimIndent()
+        assertEquals(setOf("thirdProperty"), assertIs<Model.Object>(model("Third", schemas)).properties.keys)
+        assertEquals(setOf("thirdProperty"), assertIs<Model.Object>(model("Second", schemas)).properties.keys)
+        assertEquals(2, assertIs<Model.Union>(model("First", schemas)).cases.size)
+    }
+
+    test("schemas that are an allOf of each other are what their other members are") {
+        val schemas = """
+            "Base": { "type": "object", "allOf": [${ref("Complex")}] },
+            "Complex": { "type": "object", "allOf": [${ref("Base")}, ${ref("Nested")}] },
+            "Nested": ${obj("nested")}
+        """.trimIndent()
+        assertEquals(setOf("nested"), assertIs<Model.Object>(model("Complex", schemas)).properties.keys)
+        assertEquals(setOf("nested"), assertIs<Model.Object>(model("Base", schemas)).properties.keys)
+    }
+
+    test("schemas that are only an alias of each other are rejected instead of overflowing") {
+        val schemas = """"A": { "oneOf": [${ref("B")}] }, "B": { "allOf": [${ref("C")}] }, "C": { "anyOf": [${ref("A")}] }"""
+        val error = assertFails { model("A", schemas) }
+        assertIs<IllegalArgumentException>(error, "$error")
+        assertTrue("A" in error.message.orEmpty() && "B" in error.message.orEmpty(), error.message)
+    }
 }

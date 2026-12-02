@@ -884,14 +884,21 @@ private suspend fun ResolvedSchema.Reference.selfCase(
  * those of both too, [other]'s winning a clash; schemas that differ only in them merge as the same schema.
  */
 context(ctx: Registry.Scope)
-suspend fun Schema.merge(other: Schema): Schema {
+suspend fun Schema.merge(other: Schema): Schema = merge(other, emptySet())
+
+/**
+ * [merge], while the `allOf` of each of [expanding] is being merged: a member that is one of them is the schema being
+ * defined, which adds nothing to itself ([expandAllOf]).
+ */
+context(ctx: Registry.Scope)
+private suspend fun Schema.merge(other: Schema, expanding: Set<Schema>): Schema {
     val extensions = extensions + other.extensions
     if (withoutExtensions() == other.withoutExtensions()) return copy(extensions = extensions)
     val permitsNull = listOf(allOfNullability(), other.allOfNullability()).combine() == AllOfNullability.Permits
     val left = withoutNull()
     val right = other.withoutNull()
     // `withoutNull` can unwrap `{allOf: [X], nullable: true}` to X, so the required of both forms apply.
-    val merged = left.mergeNonNull(right)
+    val merged = left.mergeNonNull(right, expanding)
     // And what the members of a member that is an `allOf` itself require, which only its merge knows.
     val required = (required + left.required + other.required + right.required + merged.required).distinct()
     return merged.copy(nullable = if (permitsNull) true else null, required = required, extensions = extensions)
@@ -901,14 +908,14 @@ private fun Schema.withoutExtensions(): Schema = copy(extensions = emptyMap())
 
 @Suppress("UnsafeCallOnNullableType")
 context(ctx: Registry.Scope)
-private suspend fun Schema.mergeNonNull(other: Schema): Schema = when {
+private suspend fun Schema.mergeNonNull(other: Schema, expanding: Set<Schema>): Schema = when {
     this == other -> this
-    !allOf.isNullOrEmpty() || !other.allOf.isNullOrEmpty() -> mergeNestedAllOf(other)
+    !allOf.isNullOrEmpty() || !other.allOf.isNullOrEmpty() -> mergeNestedAllOf(other, expanding)
     // Branches of `required` only constrain the object the members declare: they are no cases to merge with.
-    unionBranchesOnlyConstrain() -> withoutConstraintBranches().mergeNonNull(other)
-    other.unionBranchesOnlyConstrain() -> mergeNonNull(other.withoutConstraintBranches())
-    compositeUnionOrNull() != null || other.compositeUnionOrNull() != null -> mergeCompositeUnion(other)
-    enumLikeValues()?.isNotEmpty() == true || other.enumLikeValues()?.isNotEmpty() == true -> mergeEnum(other)
+    unionBranchesOnlyConstrain() -> withoutConstraintBranches().mergeNonNull(other, expanding)
+    other.unionBranchesOnlyConstrain() -> mergeNonNull(other.withoutConstraintBranches(), expanding)
+    compositeUnionOrNull() != null || other.compositeUnionOrNull() != null -> mergeCompositeUnion(other, expanding)
+    enumLikeValues()?.isNotEmpty() == true || other.enumLikeValues()?.isNotEmpty() == true -> mergeEnum(other, expanding)
     type != null && type == other.type -> when (type!!) {
         Type.Basic.Array -> mergeCommon(other)
             .mergeCollectionConstraints(other)
@@ -925,19 +932,19 @@ private suspend fun Schema.mergeNonNull(other: Schema): Schema = when {
 
     // Every integer is a number, so only integers satisfy both; the number's format (float, double) does not apply.
     type == Type.Basic.Integer && other.type == Type.Basic.Number ->
-        mergeNonNull(other.copy(type = type, format = null))
+        mergeNonNull(other.copy(type = type, format = null), expanding)
 
     type == Type.Basic.Number && other.type == Type.Basic.Integer ->
-        copy(type = other.type, format = null).mergeNonNull(other)
+        copy(type = other.type, format = null).mergeNonNull(other, expanding)
 
     isObjectLike() && other.isObjectLike() -> mergeObject(other)
     isNonStructural() -> other.mergeCommon(this).mergeConstraints(this)
     other.isNonStructural() -> mergeCommon(other).mergeConstraints(other)
     // `additionalProperties` that only opens or closes the keys of an object constrains no value of another type.
     other.onlyOpensOrClosesObjects() && type?.permitsObject() == false ->
-        mergeNonNull(other.copy(additionalProperties = null))
+        mergeNonNull(other.copy(additionalProperties = null), expanding)
     onlyOpensOrClosesObjects() && other.type?.permitsObject() == false ->
-        copy(additionalProperties = null).mergeNonNull(other)
+        copy(additionalProperties = null).mergeNonNull(other, expanding)
     // A schema without `type` that shapes values (`items`, `properties`) is merged as the type it is modelled as.
     type == null || other.type == null -> {
         val implied = impliedType()
@@ -949,7 +956,7 @@ private suspend fun Schema.mergeNonNull(other: Schema): Schema = when {
                 "No value is both of type ${typeDescription(implied)} and of type ${other.typeDescription(otherImplied)}."
             )
         }
-        copy(type = implied).mergeNonNull(other.copy(type = otherImplied))
+        copy(type = implied).mergeNonNull(other.copy(type = otherImplied), expanding)
     }
 
     else -> throw ContradictoryDeclarations(
@@ -1020,13 +1027,32 @@ private fun Schema.withoutConstraintBranches(): Schema {
 }
 
 context(ctx: Registry.Scope)
-private suspend fun Schema.mergeNestedAllOf(other: Schema): Schema =
-    expandAllOf().merge(other.expandAllOf())
+private suspend fun Schema.mergeNestedAllOf(other: Schema, expanding: Set<Schema>): Schema =
+    expandAllOf(expanding).merge(other.expandAllOf(expanding), expanding)
 
+/**
+ * This schema with its `allOf` merged into it. A member that is one of [expanding], the schemas whose `allOf` is
+ * being merged to get here, leads back to the schema being defined: `Base: {allOf: [Complex]}` next to
+ * `Complex: {allOf: [Base, Nested]}`. A schema adds nothing to itself, so such a member is left out, with a warning,
+ * and both are what their other members are.
+ */
 context(ctx: Registry.Scope)
-private suspend fun Schema.expandAllOf(): Schema =
-    if (allOf.isNullOrEmpty()) this
-    else (allOf!!.map { it.peek().withoutUnionListing(this) } + copy(allOf = null)).reduce { acc, schema -> acc.merge(schema) }
+private suspend fun Schema.expandAllOf(expanding: Set<Schema> = emptySet()): Schema {
+    if (allOf.isNullOrEmpty()) return this
+    val inner = expanding + this
+    val members = allOf!!.mapNotNull { member ->
+        val schema = member.peek()
+        if (schema in inner) {
+            val name = (member as? ReferenceOr.Reference)?.let { " (`\$ref: ${it.ref}`)" }.orEmpty()
+            ctx.registry().warn(
+                "A member of an allOf$name is an allOf that leads back to it. A schema adds nothing to itself, so " +
+                    "that member is left out."
+            )
+            null
+        } else schema.withoutUnionListing(this)
+    }
+    return (members + copy(allOf = null)).reduce { acc, schema -> acc.merge(schema, inner) }
+}
 
 /**
  * This member of the `allOf` of [child], without its `oneOf` / `anyOf` when that lists [child] as a branch: a base
@@ -1037,8 +1063,21 @@ private suspend fun Schema.expandAllOf(): Schema =
 context(ctx: Registry.Scope)
 internal suspend fun Schema.withoutUnionListing(child: Schema): Schema {
     val branches = listOfNotNull(oneOf, anyOf).flatten()
-    if (branches.none { it is ReferenceOr.Reference && it.ref != "#" && it.peek() == child }) return this
+    if (branches.none { it is ReferenceOr.Reference && it.ref != "#" && it.isOrExtends(child, emptySet()) }) return this
     return copy(oneOf = null, anyOf = null)
+}
+
+/**
+ * Whether this `$ref` is [child], or an `allOf` with a member that is: `Second: {allOf: [Third]}` listed by the base
+ * that `Third` is an `allOf` of. The base lists `Third` through it.
+ */
+context(ctx: Registry.Scope)
+private suspend fun ReferenceOr.Reference.isOrExtends(child: Schema, visited: Set<String>): Boolean {
+    if (ref in visited) return false
+    val schema = peek()
+    return schema == child || schema.allOf.orEmpty().any { member ->
+        member is ReferenceOr.Reference && member.isOrExtends(child, visited + ref)
+    }
 }
 
 private enum class CompositeKind { OneOf, AnyOf }
@@ -1074,7 +1113,7 @@ private class Alternative(val description: String?, val schema: suspend () -> Sc
  * that cannot have them, such as a string, is that branch without them, with a warning.
  */
 context(ctx: Registry.Scope)
-private fun Schema.alternatives(): List<Alternative> {
+private fun Schema.alternatives(expanding: Set<Schema>): List<Alternative> {
     val unions = compositeUnions()
     if (unions.isEmpty()) return listOf(Alternative(null) { this })
     val declaredNextTo = Schema(required = required, properties = properties).takeUnless { it == Schema() }
@@ -1090,10 +1129,10 @@ private fun Schema.alternatives(): List<Alternative> {
     return combinations.map { combination ->
         val description = combination.joinToString(" with ") { it.first }
         Alternative(description) {
-            val branch = combination.map { it.second.peek() }.reduce { acc, schema -> acc.merge(schema) }
+            val branch = combination.map { it.second.peek() }.reduce { acc, schema -> acc.merge(schema, expanding) }
             if (declaredNextTo == null) branch
             else try {
-                branch.merge(declaredNextTo)
+                branch.merge(declaredNextTo, expanding)
             } catch (e: ContradictoryDeclarations) {
                 ctx.registry().warn(
                     "${description.replaceFirstChar(Char::uppercase)} cannot have the properties declared next to " +
@@ -1106,15 +1145,15 @@ private fun Schema.alternatives(): List<Alternative> {
 }
 
 context(ctx: Registry.Scope)
-private suspend fun Schema.mergeCompositeUnion(other: Schema): Schema {
+private suspend fun Schema.mergeCompositeUnion(other: Schema, expanding: Set<Schema>): Schema {
     // A branch no value of the other side satisfies admits no value: it is not generated, and that is reported.
     // Any other failure, an intersection that is not generated or a bug, is no fact about the branch and propagates.
     val dropped = mutableListOf<String>()
-    val rightAlternatives = other.alternatives()
-    val mergedBranches = alternatives().flatMap { left ->
+    val rightAlternatives = other.alternatives(expanding)
+    val mergedBranches = alternatives(expanding).flatMap { left ->
         rightAlternatives.mapNotNull { right ->
             try {
-                ReferenceOr.value(left.schema().merge(right.schema()))
+                ReferenceOr.value(left.schema().merge(right.schema(), expanding))
             } catch (e: ContradictoryDeclarations) {
                 val description = listOfNotNull(left.description, right.description).joinToString(" with ")
                 dropped += "${description.replaceFirstChar(Char::uppercase)} has no value in common with the other " +
@@ -1148,7 +1187,7 @@ private suspend fun Schema.mergeCompositeUnion(other: Schema): Schema {
 }
 
 context(ctx: Registry.Scope)
-private suspend fun Schema.mergeEnum(other: Schema): Schema {
+private suspend fun Schema.mergeEnum(other: Schema, expanding: Set<Schema>): Schema {
     val leftValues = enumMembers()
     val rightValues = other.enumMembers()
     return when {
@@ -1157,7 +1196,7 @@ private suspend fun Schema.mergeEnum(other: Schema): Schema {
             if (mergedValues.isEmpty()) {
                 throw ContradictoryDeclarations("Enum intersection is empty for allOf: $this, $other")
             }
-            copy(enum = null, `const` = null).merge(other.copy(enum = null, `const` = null)).copy(
+            copy(enum = null, `const` = null).merge(other.copy(enum = null, `const` = null), expanding).copy(
                 enum = mergedValues,
                 `const` = null,
                 default = mergedEnumDefault(mergedValues, default, other.default)
@@ -1165,13 +1204,13 @@ private suspend fun Schema.mergeEnum(other: Schema): Schema {
         }
 
         leftValues != null ->
-            copy(enum = null, `const` = null).merge(other).copy(
+            copy(enum = null, `const` = null).merge(other, expanding).copy(
                 enum = leftValues,
                 `const` = null,
                 default = mergedEnumDefault(leftValues, default, other.default)
             )
 
-        rightValues != null -> other.mergeEnum(this)
+        rightValues != null -> other.mergeEnum(this, expanding)
         else -> error("Expected at least one enum when merging enums")
     }
 }

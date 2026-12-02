@@ -11,6 +11,7 @@ import io.github.nomisrev.openapi.mergeMinimumBound
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.Schema
+import io.github.nomisrev.openapi.pipeline.plugins.composite.requireNoAliasCycle
 import io.github.nomisrev.openapi.pipeline.plugins.composite.singleBranch
 import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.registry.ResolvedSchema
@@ -68,7 +69,11 @@ private suspend fun ResolvedSchema.resolveAllOf(
         ?.let { own -> mergeMembers(allOf).mergeDeclaredNextTo(own, name.describe()) }
     if (merged != null) return resolveMerged(merged, context)
     return when (val single = allOf.singleOrNull()) {
-        is ReferenceOr.Reference if this is ResolvedSchema.Reference -> resolveMerged(single.peek(), context)
+        is ReferenceOr.Reference if this is ResolvedSchema.Reference -> {
+            requireNoAliasCycle(single, throughAllOf = true)
+            // A base that lists this component as a branch is, for the component, its other keywords.
+            resolveMerged(single.peek().withoutUnionListing(schema), context)
+        }
         else -> {
             val restated = if (this is ResolvedSchema.Reference) null else allOf.restatedRefOrNull()
             if (restated != null) {
