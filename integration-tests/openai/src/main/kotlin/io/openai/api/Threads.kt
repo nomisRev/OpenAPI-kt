@@ -141,8 +141,8 @@ public class Threads internal constructor(
         private val _threadId: String,
       ) {
         public suspend operator fun invoke(
-          limit: Long? = 20L,
-          order: Order? = Order.Desc,
+          limit: Long? = null,
+          order: Order? = null,
           after: String? = null,
           before: String? = null,
           runId: String? = null,
@@ -261,8 +261,8 @@ public class Threads internal constructor(
         private val _threadId: String,
       ) {
         public suspend operator fun invoke(
-          limit: Long? = 20L,
-          order: Order? = Order.Desc,
+          limit: Long? = null,
+          order: Order? = null,
           after: String? = null,
           before: String? = null,
         ): ListRunsResponse {
@@ -398,8 +398,8 @@ public class Threads internal constructor(
             private val _runId: String,
           ) {
             public suspend operator fun invoke(
-              limit: Long? = 20L,
-              order: Order? = Order.Desc,
+              limit: Long? = null,
+              order: Order? = null,
               after: String? = null,
               before: String? = null,
               include: List<Include>? = null,

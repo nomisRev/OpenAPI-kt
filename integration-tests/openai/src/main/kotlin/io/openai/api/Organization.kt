@@ -121,8 +121,8 @@ public class Organization internal constructor(
     ) {
       public suspend operator fun invoke(
         after: String? = null,
-        order: Order? = Order.Asc,
-        limit: Long? = 20L,
+        order: Order? = null,
+        limit: Long? = null,
       ): ApiKeyList {
         val response = __client.get("organization/admin_api_keys") {
           if (after != null) {
@@ -227,7 +227,7 @@ public class Organization internal constructor(
         actorIds: List<String>? = null,
         actorEmails: List<String>? = null,
         resourceIds: List<String>? = null,
-        limit: Long? = 20L,
+        limit: Long? = null,
         after: String? = null,
         before: String? = null,
       ): ListAuditLogsResponse {
@@ -297,9 +297,9 @@ public class Organization internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(
-        limit: Long? = 20L,
+        limit: Long? = null,
         after: String? = null,
-        order: Order? = Order.Desc,
+        order: Order? = null,
       ): ListCertificatesResponse {
         val response = __client.get("organization/certificates") {
           if (limit != null) {
@@ -449,10 +449,10 @@ public class Organization internal constructor(
       public suspend operator fun invoke(
         startTime: Long,
         endTime: Long? = null,
-        bucketWidth: BucketWidth? = BucketWidth.`1d`,
+        bucketWidth: BucketWidth? = null,
         projectIds: List<String>? = null,
         groupBy: List<GroupBy>? = null,
-        limit: Long? = 7L,
+        limit: Long? = null,
         page: String? = null,
       ): UsageResponse {
         val response = __client.get("organization/costs") {
@@ -507,9 +507,9 @@ public class Organization internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(
-        limit: Long? = 100L,
+        limit: Long? = null,
         after: String? = null,
-        order: Order? = Order.Asc,
+        order: Order? = null,
       ): GroupListResource {
         val response = __client.get("organization/groups") {
           if (limit != null) {
@@ -684,9 +684,9 @@ public class Organization internal constructor(
           private val _groupId: String,
         ) {
           public suspend operator fun invoke(
-            limit: Long? = 100L,
+            limit: Long? = null,
             after: String? = null,
-            order: Order? = Order.Desc,
+            order: Order? = null,
           ): UserListResource {
             val response = __client.get("organization/groups/${this._groupId.encodeURLParameter()}/users") {
               if (limit != null) {
@@ -764,7 +764,7 @@ public class Organization internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(limit: Long? = 20L, after: String? = null): InviteListResponse {
+      public suspend operator fun invoke(limit: Long? = null, after: String? = null): InviteListResponse {
         val response = __client.get("organization/invites") {
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
@@ -836,9 +836,9 @@ public class Organization internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(
-        limit: Long? = 20L,
+        limit: Long? = null,
         after: String? = null,
-        includeArchived: Boolean? = false,
+        includeArchived: Boolean? = null,
       ): ProjectListResponse {
         val response = __client.get("organization/projects") {
           if (limit != null) {
@@ -941,7 +941,7 @@ public class Organization internal constructor(
           private val __client: HttpClient,
           private val _projectId: String,
         ) {
-          public suspend operator fun invoke(limit: Long? = 20L, after: String? = null): ProjectApiKeyListResponse {
+          public suspend operator fun invoke(limit: Long? = null, after: String? = null): ProjectApiKeyListResponse {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/api_keys") {
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
@@ -1036,9 +1036,9 @@ public class Organization internal constructor(
           private val _projectId: String,
         ) {
           public suspend operator fun invoke(
-            limit: Long? = 20L,
+            limit: Long? = null,
             after: String? = null,
-            order: Order? = Order.Desc,
+            order: Order? = null,
           ): ListCertificatesResponse {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/certificates") {
               if (limit != null) {
@@ -1125,9 +1125,9 @@ public class Organization internal constructor(
           private val _projectId: String,
         ) {
           public suspend operator fun invoke(
-            limit: Long? = 20L,
+            limit: Long? = null,
             after: String? = null,
-            order: Order? = Order.Asc,
+            order: Order? = null,
           ): ProjectGroupListResource {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/groups") {
               if (limit != null) {
@@ -1204,7 +1204,7 @@ public class Organization internal constructor(
           private val _projectId: String,
         ) {
           public suspend operator fun invoke(
-            limit: Long? = 100L,
+            limit: Long? = null,
             after: String? = null,
             before: String? = null,
           ): ProjectRateLimitListResponse {
@@ -1275,7 +1275,7 @@ public class Organization internal constructor(
           private val __client: HttpClient,
           private val _projectId: String,
         ) {
-          public suspend operator fun invoke(limit: Long? = 20L, after: String? = null): Response {
+          public suspend operator fun invoke(limit: Long? = null, after: String? = null): Response {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/service_accounts") {
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
@@ -1378,7 +1378,7 @@ public class Organization internal constructor(
           private val __client: HttpClient,
           private val _projectId: String,
         ) {
-          public suspend operator fun invoke(limit: Long? = 20L, after: String? = null): Response {
+          public suspend operator fun invoke(limit: Long? = null, after: String? = null): Response {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/users") {
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
@@ -1525,9 +1525,9 @@ public class Organization internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(
-        limit: Long? = 1_000L,
+        limit: Long? = null,
         after: String? = null,
-        order: Order? = Order.Asc,
+        order: Order? = null,
       ): PublicRoleListResource {
         val response = __client.get("organization/roles") {
           if (limit != null) {
@@ -1634,7 +1634,7 @@ public class Organization internal constructor(
         public suspend operator fun invoke(
           startTime: Long,
           endTime: Long? = null,
-          bucketWidth: BucketWidth? = BucketWidth.`1d`,
+          bucketWidth: BucketWidth? = null,
           projectIds: List<String>? = null,
           userIds: List<String>? = null,
           apiKeyIds: List<String>? = null,
@@ -1702,7 +1702,7 @@ public class Organization internal constructor(
         public suspend operator fun invoke(
           startTime: Long,
           endTime: Long? = null,
-          bucketWidth: BucketWidth? = BucketWidth.`1d`,
+          bucketWidth: BucketWidth? = null,
           projectIds: List<String>? = null,
           userIds: List<String>? = null,
           apiKeyIds: List<String>? = null,
@@ -1770,7 +1770,7 @@ public class Organization internal constructor(
         public suspend operator fun invoke(
           startTime: Long,
           endTime: Long? = null,
-          bucketWidth: BucketWidth? = BucketWidth.`1d`,
+          bucketWidth: BucketWidth? = null,
           projectIds: List<String>? = null,
           groupBy: List<GroupBy>? = null,
           limit: Long? = null,
@@ -1826,7 +1826,7 @@ public class Organization internal constructor(
         public suspend operator fun invoke(
           startTime: Long,
           endTime: Long? = null,
-          bucketWidth: BucketWidth? = BucketWidth.`1d`,
+          bucketWidth: BucketWidth? = null,
           projectIds: List<String>? = null,
           userIds: List<String>? = null,
           apiKeyIds: List<String>? = null,
@@ -1902,7 +1902,7 @@ public class Organization internal constructor(
         public suspend operator fun invoke(
           startTime: Long,
           endTime: Long? = null,
-          bucketWidth: BucketWidth? = BucketWidth.`1d`,
+          bucketWidth: BucketWidth? = null,
           projectIds: List<String>? = null,
           userIds: List<String>? = null,
           apiKeyIds: List<String>? = null,
@@ -1970,7 +1970,7 @@ public class Organization internal constructor(
         public suspend operator fun invoke(
           startTime: Long,
           endTime: Long? = null,
-          bucketWidth: BucketWidth? = BucketWidth.`1d`,
+          bucketWidth: BucketWidth? = null,
           sources: List<Sources>? = null,
           sizes: List<Sizes>? = null,
           projectIds: List<String>? = null,
@@ -2068,7 +2068,7 @@ public class Organization internal constructor(
         public suspend operator fun invoke(
           startTime: Long,
           endTime: Long? = null,
-          bucketWidth: BucketWidth? = BucketWidth.`1d`,
+          bucketWidth: BucketWidth? = null,
           projectIds: List<String>? = null,
           userIds: List<String>? = null,
           apiKeyIds: List<String>? = null,
@@ -2136,7 +2136,7 @@ public class Organization internal constructor(
         public suspend operator fun invoke(
           startTime: Long,
           endTime: Long? = null,
-          bucketWidth: BucketWidth? = BucketWidth.`1d`,
+          bucketWidth: BucketWidth? = null,
           projectIds: List<String>? = null,
           groupBy: List<GroupBy>? = null,
           limit: Long? = null,
@@ -2193,7 +2193,7 @@ public class Organization internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(
-        limit: Long? = 20L,
+        limit: Long? = null,
         after: String? = null,
         emails: List<String>? = null,
       ): UserListResponse {

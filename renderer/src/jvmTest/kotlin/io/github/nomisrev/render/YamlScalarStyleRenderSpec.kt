@@ -22,8 +22,8 @@ val yamlScalarStyleRenderSpec by testSuite {
           /h:
             get:
               parameters:
-                - { name: limit, in: query, schema: { type: integer, default: '5' } }
-                - { name: code, in: query, schema: { type: string, default: '5' } }
+                - { name: limit, in: query, required: true, schema: { type: integer, default: '5' } }
+                - { name: code, in: query, required: true, schema: { type: string, default: '5' } }
               responses:
                 '200':
                   description: ok
@@ -75,7 +75,7 @@ val yamlScalarStyleRenderSpec by testSuite {
     test("a quoted default in a .yaml spec is read as the declared type, with a warning only for the integer") {
         val [files, warnings] = generate(OpenAPI.fromYaml(yaml))
         val operation = files.values.single { "limit:" in it }
-        assertTrue("limit: Long? = 5L" in operation && "code: String? = \"5\"" in operation, operation)
+        assertTrue("limit: Long = 5L" in operation && "code: String = \"5\"" in operation, operation)
         assertEquals(
             listOf("Default value \"5\" at GET /h.RouteParam(name=limit) is a string; read as the integer 5 because the schema declares type integer."),
             warnings.filter { it.startsWith("Default value") },
@@ -90,8 +90,8 @@ val yamlScalarStyleRenderSpec by testSuite {
               "info": { "title": "Api", "version": "0.0.1" },
               "paths": { "/h": { "get": {
                 "parameters": [
-                  { "name": "limit", "in": "query", "schema": { "type": "integer", "default": "5" } },
-                  { "name": "code", "in": "query", "schema": { "type": "string", "default": "5" } }
+                  { "name": "limit", "in": "query", "required": true, "schema": { "type": "integer", "default": "5" } },
+                  { "name": "code", "in": "query", "required": true, "schema": { "type": "string", "default": "5" } }
                 ],
                 "responses": { "200": { "description": "ok",
                   "content": { "application/json": { "schema": { "${'$'}ref": "#/components/schemas/Holder" } } } } } } } },

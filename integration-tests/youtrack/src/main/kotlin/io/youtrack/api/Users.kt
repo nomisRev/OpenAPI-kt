@@ -34,7 +34,7 @@ public class Users internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      fields: String? = "${'$'}type,banned,email,fullName,guest,id,login,ringId",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<UserRead> {
@@ -70,7 +70,7 @@ public class Users internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,banned,email,fullName,guest,id,login,ringId"): UserRead {
+      public suspend operator fun invoke(fields: String? = null): UserRead {
         val response = __client.get("users/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -103,7 +103,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,dateFieldFormat(${'$'}type,datePattern,id,pattern,presentation),id,locale(${'$'}type,community,id,language,locale,name),timezone(${'$'}type,id,offset,presentation)"): GeneralUserProfileRead {
+          public suspend operator fun invoke(fields: String? = null): GeneralUserProfileRead {
             val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/general") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -118,7 +118,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,dateFieldFormat(${'$'}type,datePattern,id,pattern,presentation),id,locale(${'$'}type,community,id,language,locale,name),timezone(${'$'}type,id,offset,presentation)", body: GeneralUserProfileWrite? = null): GeneralUserProfileRead {
+          public suspend operator fun invoke(fields: String? = null, body: GeneralUserProfileWrite? = null): GeneralUserProfileRead {
             val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/general") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -146,7 +146,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id"): NotificationsUserProfileRead {
+          public suspend operator fun invoke(fields: String? = null): NotificationsUserProfileRead {
             val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/notifications") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -161,7 +161,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: NotificationsUserProfileWrite? = null): NotificationsUserProfileRead {
+          public suspend operator fun invoke(fields: String? = null, body: NotificationsUserProfileWrite? = null): NotificationsUserProfileRead {
             val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/notifications") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -189,7 +189,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id,periodFormat(${'$'}type,id)"): TimeTrackingUserProfileRead {
+          public suspend operator fun invoke(fields: String? = null): TimeTrackingUserProfileRead {
             val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/timetracking") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -204,7 +204,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id,periodFormat(${'$'}type,id)", body: TimeTrackingUserProfileWrite? = null): TimeTrackingUserProfileRead {
+          public suspend operator fun invoke(fields: String? = null, body: TimeTrackingUserProfileWrite? = null): TimeTrackingUserProfileRead {
             val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/timetracking") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -232,7 +232,7 @@ public class Users internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId),query",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueFolderRead.SavedQuery> {
@@ -264,7 +264,7 @@ public class Users internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueFolderRead.Tag> {
@@ -294,7 +294,7 @@ public class Users internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,banned,email,fullName,guest,id,login,ringId"): UserRead.Me {
+      public suspend operator fun invoke(fields: String? = null): UserRead.Me {
         val response = __client.get("users/me") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

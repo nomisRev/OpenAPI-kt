@@ -18,7 +18,7 @@ public class Limits internal constructor(
   ) {
     public suspend operator fun invoke(
       maxResults: Long? = null,
-      maxResults2: String? = "all",
+      maxResults2: String? = null,
       maxResults3: Boolean? = null,
     ) {
       val response = __client.get("limits") {

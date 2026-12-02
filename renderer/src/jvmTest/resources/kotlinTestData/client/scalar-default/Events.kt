@@ -30,9 +30,9 @@ public class Events internal constructor(
   ) {
     @OptIn(ExperimentalUuidApi::class)
     public suspend operator fun invoke(
-      day: LocalDate? = LocalDate.parse("2020-01-31"),
-      at: Instant? = Instant.parse("2020-01-31T10:00:00Z"),
-      id: Uuid? = Uuid.parse("123e4567-e89b-12d3-a456-426614174000"),
+      day: LocalDate? = null,
+      at: Instant? = null,
+      id: Uuid? = null,
       leap: LocalDate? = null,
       trace: Uuid? = Uuid.parse("123e4567-e89b-12d3-a456-426614174000"),
     ) {

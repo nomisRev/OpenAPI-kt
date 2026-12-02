@@ -111,7 +111,7 @@ public class Conversations internal constructor(
         private val _conversationId: String,
       ) {
         public suspend operator fun invoke(
-          limit: Long? = 20L,
+          limit: Long? = null,
           order: Order? = null,
           after: String? = null,
           include: List<IncludeEnum>? = null,

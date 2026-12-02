@@ -410,7 +410,7 @@ public class Enterprises internal constructor(
           private val _enterprise: String,
         ) {
           public suspend operator fun invoke(
-            perPage: Long? = 30L,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
           ): Response {
@@ -1502,10 +1502,10 @@ public class Enterprises internal constructor(
               private val _configurationId: Long,
             ) {
               public suspend operator fun invoke(
-                perPage: Long? = 30L,
+                perPage: Long? = null,
                 before: String? = null,
                 after: String? = null,
-                status: String? = "all",
+                status: String? = null,
               ): Response {
                 val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}/repositories") {
                   if (perPage != null) {
@@ -1573,11 +1573,11 @@ public class Enterprises internal constructor(
             has: Has? = null,
             assignee: String? = null,
             scope: Scope? = null,
-            sort: Sort? = Sort.Created,
-            direction: Direction? = Direction.Desc,
+            sort: Sort? = null,
+            direction: Direction? = null,
             before: String? = null,
             after: String? = null,
-            perPage: Long? = 30L,
+            perPage: Long? = null,
           ): Response {
             val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/dependabot/alerts") {
               if (state != null) {
@@ -1764,7 +1764,7 @@ public class Enterprises internal constructor(
         private val __client: HttpClient,
         private val _enterprise: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -1880,7 +1880,7 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
             private val _enterpriseTeam: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<SimpleUser> {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
               val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -2032,7 +2032,7 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
             private val _enterpriseTeam: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<OrganizationSimple> {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<OrganizationSimple> {
               val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())

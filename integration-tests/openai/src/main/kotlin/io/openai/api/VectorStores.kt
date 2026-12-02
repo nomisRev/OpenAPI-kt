@@ -43,8 +43,8 @@ public class VectorStores internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      limit: Long? = 20L,
-      order: Order? = Order.Desc,
+      limit: Long? = null,
+      order: Order? = null,
       after: String? = null,
       before: String? = null,
     ): ListVectorStoresResponse {
@@ -221,8 +221,8 @@ public class VectorStores internal constructor(
             private val _batchId: String,
           ) {
             public suspend operator fun invoke(
-              limit: Long? = 20L,
-              order: Order? = Order.Desc,
+              limit: Long? = null,
+              order: Order? = null,
               after: String? = null,
               before: String? = null,
               filter: Filter? = null,
@@ -293,8 +293,8 @@ public class VectorStores internal constructor(
         private val _vectorStoreId: String,
       ) {
         public suspend operator fun invoke(
-          limit: Long? = 20L,
-          order: Order? = Order.Desc,
+          limit: Long? = null,
+          order: Order? = null,
           after: String? = null,
           before: String? = null,
           filter: Filter? = null,

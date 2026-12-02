@@ -34,7 +34,7 @@ public class Batches internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(after: String? = null, limit: Long? = 20L): ListBatchesResponse {
+    public suspend operator fun invoke(after: String? = null, limit: Long? = null): ListBatchesResponse {
       val response = __client.get("batches") {
         if (after != null) {
           this.url.encodedParameters.append("after", after.encodeURLParameter())

@@ -167,7 +167,7 @@ public class Responses internal constructor(
         private val _responseId: String,
       ) {
         public suspend operator fun invoke(
-          limit: Long? = 20L,
+          limit: Long? = null,
           order: Order? = null,
           after: String? = null,
           include: List<IncludeEnum>? = null,

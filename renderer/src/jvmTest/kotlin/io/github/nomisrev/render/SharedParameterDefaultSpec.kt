@@ -10,7 +10,7 @@ import io.github.nomisrev.openapi.render
  * two enums `Mode` in the class of the path, which did not compile. `SharedParameterDefaultRuntimeTest` sends the
  * requests.
  *
- * - `/p`: four operations, two with the default (atlassian.com:jira): one `P.Mode`, the default on each `invoke`.
+ * - `/p`: four operations, two with the default (atlassian.com:jira): all four share `P.Mode` and omit an unset query argument.
  * - `/`: the same for the class of the client.
  * - `/one`: two operations with the default and one without share `One.Mode` too.
  * - `/differ`: two groups that really differ (`enum [a, b]` twice, `enum [c, d]` twice). The first group, in the order

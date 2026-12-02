@@ -20,7 +20,7 @@ public class _2 internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(eventTypes: List<EventTypes>? = listOf(EventTypes.MessageCreate, EventTypes.ParticipantsLeave)) {
+      public suspend operator fun invoke(eventTypes: List<EventTypes>? = null) {
         val response = __client.get("2/events") {
           eventTypes?.forEach { this.url.encodedParameters.append("event_types", it.toString().encodeURLParameter()) }
         }

@@ -17,7 +17,7 @@ public class Scalar internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(sort: List<Sort>? = listOf(Sort.CreatedAt), tags: List<String>? = listOf("new")) {
+    public suspend operator fun invoke(sort: List<Sort>? = null, tags: List<String>? = null) {
       val response = __client.get("scalar") {
         sort?.forEach { this.url.encodedParameters.append("sort", it.value.encodeURLParameter()) }
         tags?.forEach { this.url.encodedParameters.append("tags", it.encodeURLParameter()) }

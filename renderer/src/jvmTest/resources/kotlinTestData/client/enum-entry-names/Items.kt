@@ -17,9 +17,9 @@ public class Items internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      ordering: Ordering? = Ordering.MinusLastActivity,
-      `operator`: Operator? = Operator.LessThanOrEqual,
-      kind: Kind? = Kind.Empty,
+      ordering: Ordering? = null,
+      `operator`: Operator? = null,
+      kind: Kind? = null,
     ) {
       val response = __client.get("items") {
         if (ordering != null) {

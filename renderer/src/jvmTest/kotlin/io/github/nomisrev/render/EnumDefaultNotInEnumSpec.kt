@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * - `how`, `source`, `tba`: a default that is no member and whose name is no entry.
  * - `test`: the default `no` next to the member ` no`: one Kotlin name, two values.
  * - `mode`: a component enum with a default that is no member.
- * - `kept`: a default that is a member stays.
+ * - `kept`: a valid default on an optional query parameter is omitted.
  * - `Record`: a required property with a default that is no member has no default, and one with a default that is a
  *   member keeps it.
  */
@@ -41,7 +41,7 @@ val enumDefaultNotInEnumSpec by testSuite {
         assertContains(code, "tba: Tba? = null")
         assertContains(code, "test: Test? = null")
         assertContains(code, "mode: Mode? = null")
-        assertContains(code, "kept: Kept? = Kept.B")
+        assertContains(code, "kept: Kept? = null")
         assertContains(code, "val status: Status,")
         assertContains(code, "val kind: Kind = Kind.A")
         assertFalse("Test.No" in code, code)

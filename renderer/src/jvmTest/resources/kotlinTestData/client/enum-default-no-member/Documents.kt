@@ -28,7 +28,7 @@ public class Documents internal constructor(
       tba: Tba? = null,
       test: Test? = null,
       mode: Mode? = null,
-      kept: Kept? = Kept.B,
+      kept: Kept? = null,
     ) {
       val response = __client.delete("documents") {
         if (how != null) {

@@ -25,10 +25,10 @@ public class Meter internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      rate: Rate? = Rate.`300`,
-      limit: Long? = 25L,
-      ratio: Double? = 1.5,
-      on: Boolean? = true,
+      rate: Rate? = null,
+      limit: Long? = null,
+      ratio: Double? = null,
+      on: Boolean? = null,
     ) {
       val response = __client.get("meter") {
         if (rate != null) {

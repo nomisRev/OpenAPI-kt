@@ -15,23 +15,9 @@ import kotlin.test.assertTrue
  * The `default` of an array parameter that the document should not have written as it did, and what the generator
  * reads from it. `ListDefaultRuntimeTest` sends the requests.
  *
- * - `/scalar`: a scalar `default` on an array (`issues/inline-enum-list-default-qualifier.md`, "Second finding";
- *   art19.com). OAS 3.0 says a default MUST conform to the type of its schema, so the document is wrong, and it is
- *   readable: the list of that one entry, with a warning. `sort` is an array of an enum, `tags` of strings.
- * - `/unreadable`: a list default with an entry that cannot be read as the type of the items
- *   (`issues/enum-default-not-in-enum.md`) is ignored whole, with a warning, as one with an entry that is no member of
- *   an enum is. `ids` (`[1, "x"]` for integers) and `flags` (`[true, "maybe"]`) had no default and no warning;
- *   `names` (`[null, "a"]` for strings that are not nullable) had the text `"null"`. `ok` keeps `[1, 2]`.
- * - `/nullable`: a `null` entry is an entry where the items are nullable (`issues/enum-default-not-in-enum.md`):
- *   `active` (`[null, "start"]`, items a nullable enum) is `List<Active?>? = listOf(null, Active.Start)`, `labels`
- *   (nullable strings) `listOf(null, "a")`. The default was ignored, and for strings it was the text `"null"`.
- *   `strict` has the same default and items that are not nullable: `null` is no member, the default is ignored with
- *   the warning. The body `Schedule` has the property `active` with that default.
- * - `/items`: items of the other types (`issues/enum-default-not-in-enum.md`, "2026-11-25"). A default that can be
- *   read is generated: `days` (dates), `moments` (date-times), `ids` (UUIDs), `states` (a `$ref` to an enum), and the
- *   empty list of objects, `none`. One that cannot is ignored with a warning: `pets` (a `$ref` to an object), `points`
- *   (inline objects), `leap` (a day that does not exist), and `single`, an object where an array is declared. The
- *   body `Plan` has them all as properties; the parameters are those a query can send.
+ * Optional query parameters are omitted when unset. Their schemas are still checked for unreadable
+ * defaults, including invalid dates, unknown enum members and null entries in a non-nullable list.
+ * Required model properties in Schedule and Plan exercise the corresponding Kotlin default literals.
  */
 val listDefaultSpec by testSuite {
     renderSpec(listDefaultDocument, "client/list-default") { apiTree, config -> apiTree.render(config) }
@@ -57,8 +43,8 @@ val listDefaultSpec by testSuite {
             RenderConfig(modelPackage = "test", apiPackage = "test", targets = setOf(KmpTarget.JVM))
         )
         val code = result.files.joinToString("\n") { it.toString() }
-        assertTrue("active: List<Active?>? = listOf(null, Active.Start)" in code, code)
-        assertTrue("typed: List<Typed?>? = listOf(Typed.Stop, null)" in code, code)
+        assertTrue("active: List<Active?>? = null" in code, code)
+        assertTrue("typed: List<Typed?>? = null" in code, code)
         assertTrue(result.diagnostics.none { "Default value" in it.message }, result.diagnostics.toString())
     }
 }

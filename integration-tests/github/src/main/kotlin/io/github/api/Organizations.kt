@@ -45,7 +45,7 @@ public class Organizations internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(since: Long? = null, perPage: Long? = 30L): Response {
+    public suspend operator fun invoke(since: Long? = null, perPage: Long? = null): Response {
       val response = __client.get("organizations") {
         if (since != null) {
           this.url.encodedParameters.append("since", since.toString())
@@ -284,7 +284,7 @@ public class Organizations internal constructor(
           private val __client: HttpClient,
           private val _org: String,
         ) {
-          public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+          public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
             val response = __client.get("organizations/${this._org.encodeURLParameter()}/dependabot/repository-access") {
               if (page != null) {
                 this.url.encodedParameters.append("page", page.toString())
@@ -442,8 +442,8 @@ public class Organizations internal constructor(
             private val _org: String,
           ) {
             public suspend operator fun invoke(
-              page: Long? = 1L,
-              perPage: Long? = 10L,
+              page: Long? = null,
+              perPage: Long? = null,
               scope: Scope? = null,
             ): Response {
               val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets") {

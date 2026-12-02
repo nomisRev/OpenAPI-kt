@@ -25,7 +25,7 @@ public class Search internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,id,suggestions(${'$'}type,caret,completionEnd,completionStart,description,id,matchingEnd,matchingStart,option,prefix,suffix)", body: SearchSuggestionsWrite? = null): SearchSuggestionsRead {
+      public suspend operator fun invoke(fields: String? = null, body: SearchSuggestionsWrite? = null): SearchSuggestionsRead {
         val response = __client.post("search/assist") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

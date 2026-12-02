@@ -38,8 +38,8 @@ public class Assistants internal constructor(
   ) {
     @Deprecated("Deprecated by the API provider")
     public suspend operator fun invoke(
-      limit: Long? = 20L,
-      order: Order? = Order.Desc,
+      limit: Long? = null,
+      order: Order? = null,
       after: String? = null,
       before: String? = null,
     ): ListAssistantsResponse {

@@ -744,6 +744,11 @@ private fun Route.Input.toParameterSpec(
 
     val typeName = if (!isRequired) baseTypeName.copy(nullable = true) else baseTypeName
 
+    // Omission lets the server apply its query default. An explicit value still goes through the encoder.
+    if (input == Parameter.Input.Query && !isRequired) {
+        return ParameterSpec.builder(argumentName, typeName).defaultValue("null").build()
+    }
+
     val literalDefault = if (publicModel is Model.Enum && publicModel.nestedOrNull() != null) {
         val enumClassName = resolvedInlineParameterClassName ?: publicModel.context.toClassName(config)
         when (val d = publicModel.default) {

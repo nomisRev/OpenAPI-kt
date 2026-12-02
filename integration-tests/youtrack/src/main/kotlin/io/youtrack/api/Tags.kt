@@ -31,7 +31,7 @@ public class Tags internal constructor(
   ) {
     public suspend operator fun invoke(
       query: String? = null,
-      fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<IssueFolderRead.Tag> {
@@ -57,7 +57,7 @@ public class Tags internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)", body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
+    public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
       val response = __client.post("tags") {
         if (fields != null) {
           this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -98,7 +98,7 @@ public class Tags internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)"): IssueFolderRead.Tag {
+      public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Tag {
         val response = __client.get("tags/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -113,7 +113,7 @@ public class Tags internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)", body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
+      public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
         val response = __client.post("tags/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -140,7 +140,7 @@ public class Tags internal constructor(
       ) {
         public suspend operator fun invoke(
           customFields: String? = null,
-          fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueRead> {

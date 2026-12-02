@@ -54,7 +54,7 @@ public class Issues internal constructor(
     public suspend operator fun invoke(
       query: String? = null,
       customFields: String? = null,
-      fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<IssueRead> {
@@ -86,7 +86,7 @@ public class Issues internal constructor(
     public suspend operator fun invoke(
       draftId: String? = null,
       muteUpdateNotifications: Boolean? = null,
-      fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+      fields: String? = null,
       body: IssueWrite? = null,
     ): IssueRead {
       val response = __client.post("issues") {
@@ -155,7 +155,7 @@ public class Issues internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))"): IssueRead {
+      public suspend operator fun invoke(fields: String? = null): IssueRead {
         val response = __client.get("issues/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -172,7 +172,7 @@ public class Issues internal constructor(
     ) {
       public suspend operator fun invoke(
         muteUpdateNotifications: Boolean? = null,
-        fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+        fields: String? = null,
         body: IssueWrite? = null,
       ): IssueRead {
         val response = __client.post("issues/${this._id.encodeURLParameter()}") {
@@ -210,7 +210,7 @@ public class Issues internal constructor(
           start: String? = null,
           end: String? = null,
           author: String? = null,
-          fields: String? = "${'$'}type,added,author(${'$'}type,id,login,ringId),category(${'$'}type,id),field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,removed,target,targetMember,timestamp",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<ActivityItem> {
@@ -257,7 +257,7 @@ public class Issues internal constructor(
           private val _id: String,
           private val _activityItemId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,added,author(${'$'}type,id,login,ringId),category(${'$'}type,id),field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,removed,target,targetMember,timestamp"): ActivityItem {
+          public suspend operator fun invoke(fields: String? = null): ActivityItem {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/activities/${this._activityItemId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -288,7 +288,7 @@ public class Issues internal constructor(
           author: String? = null,
           cursor: String? = null,
           activityId: String? = null,
-          fields: String? = "${'$'}type,activities(${'$'}type,added,author(${'$'}type,id,login,ringId),category(${'$'}type,id),field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,removed,target,targetMember,timestamp),afterCursor,beforeCursor,hasAfter,hasBefore,id",
+          fields: String? = null,
         ): ActivityCursorPage {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/activitiesPage") {
             if (categories != null) {
@@ -337,7 +337,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueAttachmentRead> {
@@ -361,7 +361,7 @@ public class Issues internal constructor(
         private val __client: HttpClient,
         private val _id: String,
       ) {
-        public suspend operator fun invoke(muteUpdateNotifications: Boolean? = null, fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url"): List<IssueAttachmentRead> {
+        public suspend operator fun invoke(muteUpdateNotifications: Boolean? = null, fields: String? = null): List<IssueAttachmentRead> {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments") {
             if (muteUpdateNotifications != null) {
               this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
@@ -376,7 +376,7 @@ public class Issues internal constructor(
 
         public suspend operator fun invoke(
           muteUpdateNotifications: Boolean? = null,
-          fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url",
+          fields: String? = null,
           files0: ByteArray? = null,
         ): List<IssueAttachmentRead> {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments") {
@@ -424,7 +424,7 @@ public class Issues internal constructor(
           private val _id: String,
           private val _issueAttachmentId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url"): IssueAttachmentRead {
+          public suspend operator fun invoke(fields: String? = null): IssueAttachmentRead {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/attachments/${this._issueAttachmentId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -440,7 +440,7 @@ public class Issues internal constructor(
           private val _id: String,
           private val _issueAttachmentId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url", body: IssueAttachmentWrite? = null): IssueAttachmentRead {
+          public suspend operator fun invoke(fields: String? = null, body: IssueAttachmentWrite? = null): IssueAttachmentRead {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments/${this._issueAttachmentId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -472,7 +472,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,attachments(${'$'}type,id),author(${'$'}type,id,login,ringId),created,deleted,id,text,updated,visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueCommentRead> {
@@ -499,7 +499,7 @@ public class Issues internal constructor(
         public suspend operator fun invoke(
           draftId: String? = null,
           muteUpdateNotifications: Boolean? = null,
-          fields: String? = "${'$'}type,attachments(${'$'}type,id),author(${'$'}type,id,login,ringId),created,deleted,id,text,updated,visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+          fields: String? = null,
           body: IssueCommentWrite? = null,
         ): IssueCommentRead {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/comments") {
@@ -551,7 +551,7 @@ public class Issues internal constructor(
           private val _id: String,
           private val _issueCommentId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,attachments(${'$'}type,id),author(${'$'}type,id,login,ringId),created,deleted,id,text,updated,visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))"): IssueCommentRead {
+          public suspend operator fun invoke(fields: String? = null): IssueCommentRead {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -569,7 +569,7 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(
             muteUpdateNotifications: Boolean? = null,
-            fields: String? = "${'$'}type,attachments(${'$'}type,id),author(${'$'}type,id,login,ringId),created,deleted,id,text,updated,visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+            fields: String? = null,
             body: IssueCommentWrite? = null,
           ): IssueCommentRead {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}") {
@@ -606,7 +606,7 @@ public class Issues internal constructor(
             private val _issueCommentId: String,
           ) {
             public suspend operator fun invoke(
-              fields: String? = "${'$'}type,id",
+              fields: String? = null,
               skip: Int? = null,
               top: Int? = null,
             ): List<ReactionRead> {
@@ -631,7 +631,7 @@ public class Issues internal constructor(
             private val _id: String,
             private val _issueCommentId: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: ReactionWrite? = null): ReactionRead {
+            public suspend operator fun invoke(fields: String? = null, body: ReactionWrite? = null): ReactionRead {
               val response = __client.post("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -674,7 +674,7 @@ public class Issues internal constructor(
               private val _issueCommentId: String,
               private val _reactionId: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,id"): ReactionRead {
+              public suspend operator fun invoke(fields: String? = null): ReactionRead {
                 val response = __client.get("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions/${this._reactionId.encodeURLParameter()}") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -702,7 +702,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,id,name,value(${'$'}type,id,name)",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueCustomFieldRead> {
@@ -736,7 +736,7 @@ public class Issues internal constructor(
           private val _id: String,
           private val _issueCustomFieldId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,value(${'$'}type,id,name)"): IssueCustomFieldRead {
+          public suspend operator fun invoke(fields: String? = null): IssueCustomFieldRead {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/customFields/${this._issueCustomFieldId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -754,7 +754,7 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(
             muteUpdateNotifications: Boolean? = null,
-            fields: String? = "${'$'}type,id,name,value(${'$'}type,id,name)",
+            fields: String? = null,
             body: IssueCustomFieldWrite? = null,
           ): IssueCustomFieldRead {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/customFields/${this._issueCustomFieldId.encodeURLParameter()}") {
@@ -789,7 +789,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueLink> {
@@ -823,7 +823,7 @@ public class Issues internal constructor(
           private val _id: String,
           private val _issueLinkId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)"): IssueLink {
+          public suspend operator fun invoke(fields: String? = null): IssueLink {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -851,7 +851,7 @@ public class Issues internal constructor(
             private val _issueLinkId: String,
           ) {
             public suspend operator fun invoke(
-              fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+              fields: String? = null,
               skip: Int? = null,
               top: Int? = null,
             ): List<IssueRead> {
@@ -878,7 +878,7 @@ public class Issues internal constructor(
           ) {
             public suspend operator fun invoke(
               muteUpdateNotifications: Boolean? = null,
-              fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+              fields: String? = null,
               body: IssueWrite? = null,
             ): IssueRead {
               val response = __client.post("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}/issues") {
@@ -934,7 +934,7 @@ public class Issues internal constructor(
         private val __client: HttpClient,
         private val _id: String,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,archived,customFields,id,leader(${'$'}type,id,login,ringId),name,shortName"): IssueFolderRead.Project {
+        public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Project {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/project") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -951,7 +951,7 @@ public class Issues internal constructor(
       ) {
         public suspend operator fun invoke(
           muteUpdateNotifications: Boolean? = null,
-          fields: String? = "${'$'}type,archived,customFields,id,leader(${'$'}type,id,login,ringId),name,shortName",
+          fields: String? = null,
           body: IssueFolderWrite.Project? = null,
         ): IssueFolderRead.Project {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/project") {
@@ -983,7 +983,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,archived,finish,id,isDefault,name,start",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<SprintRead> {
@@ -1019,7 +1019,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueFolderRead.Tag> {
@@ -1043,7 +1043,7 @@ public class Issues internal constructor(
         private val __client: HttpClient,
         private val _id: String,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)", body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
+        public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/tags") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1083,7 +1083,7 @@ public class Issues internal constructor(
           private val _id: String,
           private val _tagId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)"): IssueFolderRead.Tag {
+          public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Tag {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/tags/${this._tagId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1108,7 +1108,7 @@ public class Issues internal constructor(
         private val __client: HttpClient,
         private val _id: String,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,enabled,id"): IssueTimeTracker {
+        public suspend operator fun invoke(fields: String? = null): IssueTimeTracker {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/timeTracking") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1134,7 +1134,7 @@ public class Issues internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),created,creator(${'$'}type,id,login,ringId),date,duration(${'$'}type,id),id,text,updated",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<BaseWorkItemRead.IssueWorkItem> {
@@ -1160,7 +1160,7 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(
             muteUpdateNotifications: Boolean? = null,
-            fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),created,creator(${'$'}type,id,login,ringId),date,duration(${'$'}type,id),id,text,updated",
+            fields: String? = null,
             body: BaseWorkItemWrite.IssueWorkItem? = null,
           ): BaseWorkItemRead.IssueWorkItem {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/timeTracking/workItems") {
@@ -1207,7 +1207,7 @@ public class Issues internal constructor(
             private val _id: String,
             private val _issueWorkItemId: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),created,creator(${'$'}type,id,login,ringId),date,duration(${'$'}type,id),id,text,updated"): BaseWorkItemRead.IssueWorkItem {
+            public suspend operator fun invoke(fields: String? = null): BaseWorkItemRead.IssueWorkItem {
               val response = __client.get("issues/${this._id.encodeURLParameter()}/timeTracking/workItems/${this._issueWorkItemId.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1225,7 +1225,7 @@ public class Issues internal constructor(
           ) {
             public suspend operator fun invoke(
               muteUpdateNotifications: Boolean? = null,
-              fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),created,creator(${'$'}type,id,login,ringId),date,duration(${'$'}type,id),id,text,updated",
+              fields: String? = null,
               body: BaseWorkItemWrite.IssueWorkItem? = null,
             ): BaseWorkItemRead.IssueWorkItem {
               val response = __client.post("issues/${this._id.encodeURLParameter()}/timeTracking/workItems/${this._issueWorkItemId.encodeURLParameter()}") {
@@ -1263,7 +1263,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,id",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<VcsChangeRead> {
@@ -1289,7 +1289,7 @@ public class Issues internal constructor(
       ) {
         public suspend operator fun invoke(
           muteUpdateNotifications: Boolean? = null,
-          fields: String? = "${'$'}type,id",
+          fields: String? = null,
           body: VcsChangeWrite? = null,
         ): VcsChangeRead {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/vcsChanges") {
@@ -1336,7 +1336,7 @@ public class Issues internal constructor(
           private val _id: String,
           private val _vcsChangeId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id"): VcsChangeRead {
+          public suspend operator fun invoke(fields: String? = null): VcsChangeRead {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/vcsChanges/${this._vcsChangeId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1354,7 +1354,7 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(
             muteUpdateNotifications: Boolean? = null,
-            fields: String? = "${'$'}type,id",
+            fields: String? = null,
             body: VcsChangeWrite? = null,
           ): VcsChangeRead {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/vcsChanges/${this._vcsChangeId.encodeURLParameter()}") {

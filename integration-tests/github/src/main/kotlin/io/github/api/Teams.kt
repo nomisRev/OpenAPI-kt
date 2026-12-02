@@ -231,7 +231,7 @@ public class Teams internal constructor(
         private val _teamId: Long,
       ) {
         @Deprecated("Deprecated by the API provider")
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<OrganizationInvitation> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<OrganizationInvitation> {
           val response = __client.get("teams/${this._teamId}/invitations") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -262,9 +262,9 @@ public class Teams internal constructor(
       ) {
         @Deprecated("Deprecated by the API provider")
         public suspend operator fun invoke(
-          role: Role? = Role.All,
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          role: Role? = null,
+          perPage: Long? = null,
+          page: Long? = null,
         ): Response {
           val response = __client.get("teams/${this._teamId}/members") {
             if (role != null) {
@@ -554,7 +554,7 @@ public class Teams internal constructor(
         private val _teamId: Long,
       ) {
         @Deprecated("Deprecated by the API provider")
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("teams/${this._teamId}/repos") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -727,7 +727,7 @@ public class Teams internal constructor(
         private val _teamId: Long,
       ) {
         @Deprecated("Deprecated by the API provider")
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("teams/${this._teamId}/teams") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())

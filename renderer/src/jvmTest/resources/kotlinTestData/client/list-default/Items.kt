@@ -27,10 +27,10 @@ public class Items internal constructor(
   ) {
     @OptIn(ExperimentalUuidApi::class)
     public suspend operator fun invoke(
-      days: List<LocalDate>? = listOf(LocalDate.parse("2020-01-31")),
-      moments: List<Instant>? = listOf(Instant.parse("2020-01-31T10:00:00Z")),
-      ids: List<Uuid>? = listOf(Uuid.parse("123e4567-e89b-12d3-a456-426614174000")),
-      states: List<State>? = listOf(State.Off),
+      days: List<LocalDate>? = null,
+      moments: List<Instant>? = null,
+      ids: List<Uuid>? = null,
+      states: List<State>? = null,
       leap: List<LocalDate>? = null,
     ) {
       val response = __client.get("items") {

@@ -88,7 +88,7 @@ public class Users internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(since: Long? = null, perPage: Long? = 30L): Response {
+    public suspend operator fun invoke(since: Long? = null, perPage: Long? = null): Response {
       val response = __client.get("users") {
         if (since != null) {
           this.url.encodedParameters.append("since", since.toString())
@@ -503,7 +503,7 @@ public class Users internal constructor(
           public suspend operator fun invoke(
             subjectDigests: List<String>,
             predicateType: String? = null,
-            perPage: Long? = 30L,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
           ): Response {
@@ -742,7 +742,7 @@ public class Users internal constructor(
           private val _subjectDigest: String,
         ) {
           public suspend operator fun invoke(
-            perPage: Long? = 30L,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
             predicateType: String? = null,
@@ -879,7 +879,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Event> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Event> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/events") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -911,7 +911,7 @@ public class Users internal constructor(
             private val _username: String,
             private val _org: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Event> {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Event> {
               val response = __client.get("users/${this._username.encodeURLParameter()}/events/orgs/${this._org.encodeURLParameter()}") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -937,7 +937,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _username: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Event> {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Event> {
             val response = __client.get("users/${this._username.encodeURLParameter()}/events/public") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -963,7 +963,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<SimpleUser> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/followers") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -990,7 +990,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<SimpleUser> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/following") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -1046,8 +1046,8 @@ public class Users internal constructor(
       ) {
         public suspend operator fun invoke(
           since: Instant? = null,
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          perPage: Long? = null,
+          page: Long? = null,
         ): Response {
           val response = __client.get("users/${this._username.encodeURLParameter()}/gists") {
             if (since != null) {
@@ -1089,7 +1089,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<GpgKey> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<GpgKey> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/gpg_keys") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -1190,7 +1190,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<KeySimple> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<KeySimple> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/keys") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -1215,7 +1215,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<OrganizationSimple> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<OrganizationSimple> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/orgs") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -1255,8 +1255,8 @@ public class Users internal constructor(
         public suspend operator fun invoke(
           packageType: PackageType,
           visibility: Visibility? = null,
-          page: Long? = 1L,
-          perPage: Long? = 30L,
+          page: Long? = null,
+          perPage: Long? = null,
         ): Response {
           val response = __client.get("users/${this._username.encodeURLParameter()}/packages") {
             this.url.encodedParameters.append("package_type", packageType.value.encodeURLParameter())
@@ -2523,7 +2523,7 @@ public class Users internal constructor(
           q: String? = null,
           before: String? = null,
           after: String? = null,
-          perPage: Long? = 30L,
+          perPage: Long? = null,
         ): Response {
           val response = __client.get("users/${this._username.encodeURLParameter()}/projectsV2") {
             if (q != null) {
@@ -2628,7 +2628,7 @@ public class Users internal constructor(
             private val _projectNumber: Long,
           ) {
             public suspend operator fun invoke(
-              perPage: Long? = 30L,
+              perPage: Long? = null,
               before: String? = null,
               after: String? = null,
             ): Response {
@@ -2865,7 +2865,7 @@ public class Users internal constructor(
             public suspend operator fun invoke(
               before: String? = null,
               after: String? = null,
-              perPage: Long? = 30L,
+              perPage: Long? = null,
               q: String? = null,
               fields: Fields? = null,
             ): Response {
@@ -3295,7 +3295,7 @@ public class Users internal constructor(
                   fields: Fields? = null,
                   before: String? = null,
                   after: String? = null,
-                  perPage: Long? = 30L,
+                  perPage: Long? = null,
                 ): Response {
                   val response = __client.get("users/${this._username.encodeURLParameter()}/projectsV2/${this._projectNumber}/views/${this._viewNumber}/items") {
                     if (fields != null) {
@@ -3410,7 +3410,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Event> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Event> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/received_events") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3434,7 +3434,7 @@ public class Users internal constructor(
           private val __client: HttpClient,
           private val _username: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Event> {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Event> {
             val response = __client.get("users/${this._username.encodeURLParameter()}/received_events/public") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3461,11 +3461,11 @@ public class Users internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(
-          type: Type? = Type.Owner,
-          sort: Sort? = Sort.FullName,
+          type: Type? = null,
+          sort: Sort? = null,
           direction: Direction? = null,
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          perPage: Long? = null,
+          page: Long? = null,
         ): List<MinimalRepository> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/repos") {
             if (type != null) {
@@ -3831,7 +3831,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<SocialAccount> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SocialAccount> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/social_accounts") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3856,7 +3856,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<SshSigningKey> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SshSigningKey> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/ssh_signing_keys") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3882,10 +3882,10 @@ public class Users internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(
-          sort: Sort? = Sort.Created,
-          direction: Direction? = Direction.Desc,
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          sort: Sort? = null,
+          direction: Direction? = null,
+          perPage: Long? = null,
+          page: Long? = null,
         ): Response {
           val response = __client.get("users/${this._username.encodeURLParameter()}/starred") {
             if (sort != null) {
@@ -4000,7 +4000,7 @@ public class Users internal constructor(
         private val __client: HttpClient,
         private val _username: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<MinimalRepository> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<MinimalRepository> {
           val response = __client.get("users/${this._username.encodeURLParameter()}/subscriptions") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())

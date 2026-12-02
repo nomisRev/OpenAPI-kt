@@ -32,7 +32,7 @@ public class Agiles internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      fields: String? = "${'$'}type,columnSettings(${'$'}type,columns(${'$'}type,id),field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id),id,name,owner(${'$'}type,id,login,ringId),projects(${'$'}type,id,name,shortName),status(${'$'}type,id,valid),swimlaneSettings(${'$'}type,enabled,field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,values(${'$'}type,id,name))",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<AgileRead> {
@@ -57,7 +57,7 @@ public class Agiles internal constructor(
   ) {
     public suspend operator fun invoke(
       template: String? = null,
-      fields: String? = "${'$'}type,columnSettings(${'$'}type,columns(${'$'}type,id),field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id),id,name,owner(${'$'}type,id,login,ringId),projects(${'$'}type,id,name,shortName),status(${'$'}type,id,valid),swimlaneSettings(${'$'}type,enabled,field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,values(${'$'}type,id,name))",
+      fields: String? = null,
       body: AgileWrite? = null,
     ): AgileRead {
       val response = __client.post("agiles") {
@@ -103,7 +103,7 @@ public class Agiles internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,columnSettings(${'$'}type,columns(${'$'}type,id),field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id),id,name,owner(${'$'}type,id,login,ringId),projects(${'$'}type,id,name,shortName),status(${'$'}type,id,valid),swimlaneSettings(${'$'}type,enabled,field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,values(${'$'}type,id,name))"): AgileRead {
+      public suspend operator fun invoke(fields: String? = null): AgileRead {
         val response = __client.get("agiles/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -118,7 +118,7 @@ public class Agiles internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,columnSettings(${'$'}type,columns(${'$'}type,id),field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id),id,name,owner(${'$'}type,id,login,ringId),projects(${'$'}type,id,name,shortName),status(${'$'}type,id,valid),swimlaneSettings(${'$'}type,enabled,field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,values(${'$'}type,id,name))", body: AgileWrite? = null): AgileRead {
+      public suspend operator fun invoke(fields: String? = null, body: AgileWrite? = null): AgileRead {
         val response = __client.post("agiles/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -148,7 +148,7 @@ public class Agiles internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,archived,finish,id,isDefault,name,start",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<SprintRead> {
@@ -174,7 +174,7 @@ public class Agiles internal constructor(
       ) {
         public suspend operator fun invoke(
           muteUpdateNotifications: Boolean? = null,
-          fields: String? = "${'$'}type,archived,finish,id,isDefault,name,start",
+          fields: String? = null,
           body: SprintWrite? = null,
         ): SprintRead {
           val response = __client.post("agiles/${this._id.encodeURLParameter()}/sprints") {
@@ -221,7 +221,7 @@ public class Agiles internal constructor(
           private val _id: String,
           private val _sprintId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,archived,finish,id,isDefault,name,start"): SprintRead {
+          public suspend operator fun invoke(fields: String? = null): SprintRead {
             val response = __client.get("agiles/${this._id.encodeURLParameter()}/sprints/${this._sprintId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -237,7 +237,7 @@ public class Agiles internal constructor(
           private val _id: String,
           private val _sprintId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,archived,finish,id,isDefault,name,start", body: SprintWrite? = null): SprintRead {
+          public suspend operator fun invoke(fields: String? = null, body: SprintWrite? = null): SprintRead {
             val response = __client.post("agiles/${this._id.encodeURLParameter()}/sprints/${this._sprintId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())

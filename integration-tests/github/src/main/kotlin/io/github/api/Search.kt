@@ -52,9 +52,9 @@ public class Search internal constructor(
       public suspend operator fun invoke(
         q: String,
         sort: Sort? = null,
-        order: Order? = Order.Desc,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        order: Order? = null,
+        perPage: Long? = null,
+        page: Long? = null,
       ): Response {
         val response = __client.get("search/code") {
           this.url.encodedParameters.append("q", q.encodeURLParameter())
@@ -147,9 +147,9 @@ public class Search internal constructor(
       public suspend operator fun invoke(
         q: String,
         sort: Sort? = null,
-        order: Order? = Order.Desc,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        order: Order? = null,
+        perPage: Long? = null,
+        page: Long? = null,
       ): Response {
         val response = __client.get("search/commits") {
           this.url.encodedParameters.append("q", q.encodeURLParameter())
@@ -221,9 +221,9 @@ public class Search internal constructor(
       public suspend operator fun invoke(
         q: String,
         sort: Sort? = null,
-        order: Order? = Order.Desc,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        order: Order? = null,
+        perPage: Long? = null,
+        page: Long? = null,
         advancedSearch: String? = null,
       ): Response {
         val response = __client.get("search/issues") {
@@ -341,9 +341,9 @@ public class Search internal constructor(
         repositoryId: Long,
         q: String,
         sort: Sort? = null,
-        order: Order? = Order.Desc,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        order: Order? = null,
+        perPage: Long? = null,
+        page: Long? = null,
       ): Response {
         val response = __client.get("search/labels") {
           this.url.encodedParameters.append("repository_id", repositoryId.toString())
@@ -431,9 +431,9 @@ public class Search internal constructor(
       public suspend operator fun invoke(
         q: String,
         sort: Sort? = null,
-        order: Order? = Order.Desc,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        order: Order? = null,
+        perPage: Long? = null,
+        page: Long? = null,
       ): Response {
         val response = __client.get("search/repositories") {
           this.url.encodedParameters.append("q", q.encodeURLParameter())
@@ -526,8 +526,8 @@ public class Search internal constructor(
     ) {
       public suspend operator fun invoke(
         q: String,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        perPage: Long? = null,
+        page: Long? = null,
       ): Response {
         val response = __client.get("search/topics") {
           this.url.encodedParameters.append("q", q.encodeURLParameter())
@@ -571,9 +571,9 @@ public class Search internal constructor(
       public suspend operator fun invoke(
         q: String,
         sort: Sort? = null,
-        order: Order? = Order.Desc,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        order: Order? = null,
+        perPage: Long? = null,
+        page: Long? = null,
       ): Response {
         val response = __client.get("search/users") {
           this.url.encodedParameters.append("q", q.encodeURLParameter())

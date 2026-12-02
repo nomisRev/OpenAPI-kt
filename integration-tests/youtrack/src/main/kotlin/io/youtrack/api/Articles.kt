@@ -38,7 +38,7 @@ public class Articles internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<BaseArticleRead.Article> {
@@ -64,7 +64,7 @@ public class Articles internal constructor(
     public suspend operator fun invoke(
       draftId: String? = null,
       muteUpdateNotifications: Boolean? = null,
-      fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)",
+      fields: String? = null,
       body: BaseArticleWrite.Article? = null,
     ): BaseArticleRead.Article {
       val response = __client.post("articles") {
@@ -121,7 +121,7 @@ public class Articles internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)"): BaseArticleRead.Article {
+      public suspend operator fun invoke(fields: String? = null): BaseArticleRead.Article {
         val response = __client.get("articles/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -138,7 +138,7 @@ public class Articles internal constructor(
     ) {
       public suspend operator fun invoke(
         muteUpdateNotifications: Boolean? = null,
-        fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)",
+        fields: String? = null,
         body: BaseArticleWrite.Article? = null,
       ): BaseArticleRead.Article {
         val response = __client.post("articles/${this._id.encodeURLParameter()}") {
@@ -173,7 +173,7 @@ public class Articles internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<ArticleAttachmentRead> {
@@ -199,7 +199,7 @@ public class Articles internal constructor(
       ) {
         public suspend operator fun invoke(
           muteUpdateNotifications: Boolean? = null,
-          fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url",
+          fields: String? = null,
           body: ArticleAttachmentWrite? = null,
         ): ArticleAttachmentRead {
           val response = __client.post("articles/${this._id.encodeURLParameter()}/attachments") {
@@ -246,7 +246,7 @@ public class Articles internal constructor(
           private val _id: String,
           private val _articleAttachmentId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url"): ArticleAttachmentRead {
+          public suspend operator fun invoke(fields: String? = null): ArticleAttachmentRead {
             val response = __client.get("articles/${this._id.encodeURLParameter()}/attachments/${this._articleAttachmentId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -262,7 +262,7 @@ public class Articles internal constructor(
           private val _id: String,
           private val _articleAttachmentId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),charset,created,extension,id,metaData,mimeType,name,size,updated,url", body: ArticleAttachmentWrite? = null): ArticleAttachmentRead {
+          public suspend operator fun invoke(fields: String? = null, body: ArticleAttachmentWrite? = null): ArticleAttachmentRead {
             val response = __client.post("articles/${this._id.encodeURLParameter()}/attachments/${this._articleAttachmentId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -294,7 +294,7 @@ public class Articles internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<BaseArticleRead.Article> {
@@ -320,7 +320,7 @@ public class Articles internal constructor(
       ) {
         public suspend operator fun invoke(
           muteUpdateNotifications: Boolean? = null,
-          fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)",
+          fields: String? = null,
           body: BaseArticleWrite.Article? = null,
         ): BaseArticleRead.Article {
           val response = __client.post("articles/${this._id.encodeURLParameter()}/childArticles") {
@@ -367,7 +367,7 @@ public class Articles internal constructor(
           private val _id: String,
           private val _articleId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)"): BaseArticleRead.Article {
+          public suspend operator fun invoke(fields: String? = null): BaseArticleRead.Article {
             val response = __client.get("articles/${this._id.encodeURLParameter()}/childArticles/${this._articleId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -385,7 +385,7 @@ public class Articles internal constructor(
         ) {
           public suspend operator fun invoke(
             muteUpdateNotifications: Boolean? = null,
-            fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)",
+            fields: String? = null,
             body: BaseArticleWrite.Article? = null,
           ): BaseArticleRead.Article {
             val response = __client.post("articles/${this._id.encodeURLParameter()}/childArticles/${this._articleId.encodeURLParameter()}") {
@@ -422,7 +422,7 @@ public class Articles internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,attachments(${'$'}type,id),author(${'$'}type,id,login,ringId),created,id,text,updated,visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<ArticleCommentRead> {
@@ -449,7 +449,7 @@ public class Articles internal constructor(
         public suspend operator fun invoke(
           draftId: String? = null,
           muteUpdateNotifications: Boolean? = null,
-          fields: String? = "${'$'}type,attachments(${'$'}type,id),author(${'$'}type,id,login,ringId),created,id,text,updated,visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+          fields: String? = null,
           body: ArticleCommentWrite? = null,
         ): ArticleCommentRead {
           val response = __client.post("articles/${this._id.encodeURLParameter()}/comments") {
@@ -501,7 +501,7 @@ public class Articles internal constructor(
           private val _id: String,
           private val _articleCommentId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,attachments(${'$'}type,id),author(${'$'}type,id,login,ringId),created,id,text,updated,visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))"): ArticleCommentRead {
+          public suspend operator fun invoke(fields: String? = null): ArticleCommentRead {
             val response = __client.get("articles/${this._id.encodeURLParameter()}/comments/${this._articleCommentId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -519,7 +519,7 @@ public class Articles internal constructor(
         ) {
           public suspend operator fun invoke(
             muteUpdateNotifications: Boolean? = null,
-            fields: String? = "${'$'}type,attachments(${'$'}type,id),author(${'$'}type,id,login,ringId),created,id,text,updated,visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+            fields: String? = null,
             body: ArticleCommentWrite? = null,
           ): ArticleCommentRead {
             val response = __client.post("articles/${this._id.encodeURLParameter()}/comments/${this._articleCommentId.encodeURLParameter()}") {
@@ -556,7 +556,7 @@ public class Articles internal constructor(
             private val _articleCommentId: String,
           ) {
             public suspend operator fun invoke(
-              fields: String? = "${'$'}type,id",
+              fields: String? = null,
               skip: Int? = null,
               top: Int? = null,
             ): List<ReactionRead> {
@@ -581,7 +581,7 @@ public class Articles internal constructor(
             private val _id: String,
             private val _articleCommentId: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: ReactionWrite? = null): ReactionRead {
+            public suspend operator fun invoke(fields: String? = null, body: ReactionWrite? = null): ReactionRead {
               val response = __client.post("articles/${this._id.encodeURLParameter()}/comments/${this._articleCommentId.encodeURLParameter()}/reactions") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -624,7 +624,7 @@ public class Articles internal constructor(
               private val _articleCommentId: String,
               private val _reactionId: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,id"): ReactionRead {
+              public suspend operator fun invoke(fields: String? = null): ReactionRead {
                 val response = __client.get("articles/${this._id.encodeURLParameter()}/comments/${this._articleCommentId.encodeURLParameter()}/reactions/${this._reactionId.encodeURLParameter()}") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -649,7 +649,7 @@ public class Articles internal constructor(
         private val __client: HttpClient,
         private val _id: String,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)"): BaseArticleRead.Article {
+        public suspend operator fun invoke(fields: String? = null): BaseArticleRead.Article {
           val response = __client.get("articles/${this._id.encodeURLParameter()}/parentArticle") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -676,7 +676,7 @@ public class Articles internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueFolderRead.Tag> {
@@ -700,7 +700,7 @@ public class Articles internal constructor(
         private val __client: HttpClient,
         private val _id: String,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)", body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
+        public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
           val response = __client.post("articles/${this._id.encodeURLParameter()}/tags") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -740,7 +740,7 @@ public class Articles internal constructor(
           private val _id: String,
           private val _tagId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId)"): IssueFolderRead.Tag {
+          public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Tag {
             val response = __client.get("articles/${this._id.encodeURLParameter()}/tags/${this._tagId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())

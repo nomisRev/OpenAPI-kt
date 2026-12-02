@@ -25,8 +25,8 @@ public class Licenses internal constructor(
   ) {
     public suspend operator fun invoke(
       featured: Boolean? = null,
-      perPage: Long? = 30L,
-      page: Long? = 1L,
+      perPage: Long? = null,
+      page: Long? = null,
     ): Response {
       val response = __client.get("licenses") {
         if (featured != null) {

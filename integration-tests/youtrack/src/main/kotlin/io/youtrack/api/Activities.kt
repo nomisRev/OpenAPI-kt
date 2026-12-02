@@ -28,7 +28,7 @@ public class Activities internal constructor(
       end: String? = null,
       author: String? = null,
       issueQuery: String? = null,
-      fields: String? = "${'$'}type,added,author(${'$'}type,id,login,ringId),category(${'$'}type,id),field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,removed,target,targetMember,timestamp",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<ActivityItem> {
@@ -76,7 +76,7 @@ public class Activities internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,added,author(${'$'}type,id,login,ringId),category(${'$'}type,id),field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,removed,target,targetMember,timestamp"): ActivityItem {
+      public suspend operator fun invoke(fields: String? = null): ActivityItem {
         val response = __client.get("activities/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

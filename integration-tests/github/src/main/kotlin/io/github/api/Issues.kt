@@ -25,18 +25,18 @@ public class Issues internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      filter: Filter? = Filter.Assigned,
-      state: State? = State.Open,
+      filter: Filter? = null,
+      state: State? = null,
       labels: String? = null,
-      sort: Sort? = Sort.Created,
-      direction: Direction? = Direction.Desc,
+      sort: Sort? = null,
+      direction: Direction? = null,
       since: Instant? = null,
       collab: Boolean? = null,
       orgs: Boolean? = null,
       owned: Boolean? = null,
       pulls: Boolean? = null,
-      perPage: Long? = 30L,
-      page: Long? = 1L,
+      perPage: Long? = null,
+      page: Long? = null,
     ): Response {
       val response = __client.get("issues") {
         if (filter != null) {

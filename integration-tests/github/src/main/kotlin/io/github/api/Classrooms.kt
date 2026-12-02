@@ -21,7 +21,7 @@ public class Classrooms internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): List<SimpleClassroom> {
+    public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): List<SimpleClassroom> {
       val response = __client.get("classrooms") {
         if (page != null) {
           this.url.encodedParameters.append("page", page.toString())
@@ -77,7 +77,7 @@ public class Classrooms internal constructor(
         private val __client: HttpClient,
         private val _classroomId: Long,
       ) {
-        public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): List<SimpleClassroomAssignment> {
+        public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): List<SimpleClassroomAssignment> {
           val response = __client.get("classrooms/${this._classroomId}/assignments") {
             if (page != null) {
               this.url.encodedParameters.append("page", page.toString())

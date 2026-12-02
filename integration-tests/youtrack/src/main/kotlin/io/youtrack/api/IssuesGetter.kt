@@ -25,7 +25,7 @@ public class IssuesGetter internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,count,id", body: IssueCountResponseWrite? = null): IssueCountResponseRead {
+      public suspend operator fun invoke(fields: String? = null, body: IssueCountResponseWrite? = null): IssueCountResponseRead {
         val response = __client.post("issuesGetter/count") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

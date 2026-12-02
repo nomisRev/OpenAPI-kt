@@ -62,8 +62,8 @@ public class Gists internal constructor(
   ) {
     public suspend operator fun invoke(
       since: Instant? = null,
-      perPage: Long? = 30L,
-      page: Long? = 1L,
+      perPage: Long? = null,
+      page: Long? = null,
     ): Response {
       val response = __client.get("gists") {
         if (since != null) {
@@ -214,8 +214,8 @@ public class Gists internal constructor(
     ) {
       public suspend operator fun invoke(
         since: Instant? = null,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        perPage: Long? = null,
+        page: Long? = null,
       ): Response {
         val response = __client.get("gists/public") {
           if (since != null) {
@@ -265,8 +265,8 @@ public class Gists internal constructor(
     ) {
       public suspend operator fun invoke(
         since: Instant? = null,
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        perPage: Long? = null,
+        page: Long? = null,
       ): Response {
         val response = __client.get("gists/starred") {
           if (since != null) {
@@ -473,7 +473,7 @@ public class Gists internal constructor(
         private val __client: HttpClient,
         private val _gistId: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("gists/${this._gistId.encodeURLParameter()}/comments") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -689,7 +689,7 @@ public class Gists internal constructor(
         private val __client: HttpClient,
         private val _gistId: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("gists/${this._gistId.encodeURLParameter()}/commits") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -737,7 +737,7 @@ public class Gists internal constructor(
         private val __client: HttpClient,
         private val _gistId: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("gists/${this._gistId.encodeURLParameter()}/forks") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())

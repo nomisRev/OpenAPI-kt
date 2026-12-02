@@ -188,7 +188,7 @@ class JsonPrimitiveEnumRuntimeTest {
         api.sends.fast.post(Mixed.A, q = Mixed.`1String`, xMixed = Mixed.True, c = Mixed.`15`)
         val first = requests.last()
         assertEquals("/sends/fast", first.url.encodedPath)
-        assertEquals("q=1&d=1", first.url.encodedQuery)
+        assertEquals("q=1", first.url.encodedQuery)
         assertEquals("true", first.headers["X-Mixed"])
         assertEquals("c=1.5", first.headers[HttpHeaders.Cookie])
 

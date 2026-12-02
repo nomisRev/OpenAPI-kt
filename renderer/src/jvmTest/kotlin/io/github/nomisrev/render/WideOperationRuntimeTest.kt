@@ -19,13 +19,13 @@ import kotlin.test.assertTrue
 
 class WideOperationRuntimeTest {
     @Test
-    fun builderPreservesQueryDefaultsEscapingAndHeaders() = runBlocking {
+    fun builderOmitsUnsetQueryDefaultsAndEncodesExplicitValues() = runBlocking {
         var requests = 0
         Api(HttpClient(MockEngine { request ->
             requests++
-            assertEquals(setOf("address__city", "limit"), request.url.parameters.names())
+            assertEquals(if (requests == 1) setOf("address__city") else setOf("address__city", "limit"), request.url.parameters.names())
             assertEquals("New York & Co", request.url.parameters["address__city"])
-            assertEquals("10", request.url.parameters["limit"])
+            assertEquals(if (requests == 1) null else "10", request.url.parameters["limit"])
             assertEquals("42", request.headers["batch"])
             respond("", HttpStatusCode.NoContent)
         })).use { api ->
@@ -35,8 +35,13 @@ class WideOperationRuntimeTest {
                 batch = 42
                 addressCity = "New York & Co"
             }
+            api.search.get {
+                batch = 42
+                addressCity = "New York & Co"
+                limit = 10
+            }
         }
-        assertEquals(1, requests)
+        assertEquals(2, requests)
     }
 
     @Test

@@ -25,7 +25,7 @@ public class Commands internal constructor(
   ) {
     public suspend operator fun invoke(
       muteUpdateNotifications: Boolean? = null,
-      fields: String? = "${'$'}type,caret,commands(${'$'}type,description,error,id),comment,id,issues(${'$'}type,id,idReadable,numberInProject),query,suggestions(${'$'}type,caret,completionEnd,completionStart,description,id,matchingEnd,matchingStart,option,prefix,suffix)",
+      fields: String? = null,
       body: CommandListWrite? = null,
     ): CommandListRead {
       val response = __client.post("commands") {
@@ -53,7 +53,7 @@ public class Commands internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,caret,commands(${'$'}type,description,error,id),comment,id,issues(${'$'}type,id,idReadable,numberInProject),query,suggestions(${'$'}type,caret,completionEnd,completionStart,description,id,matchingEnd,matchingStart,option,prefix,suffix)", body: CommandListWrite? = null): CommandListRead {
+      public suspend operator fun invoke(fields: String? = null, body: CommandListWrite? = null): CommandListRead {
         val response = __client.post("commands/assist") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

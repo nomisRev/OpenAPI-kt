@@ -149,8 +149,8 @@ class ParameterNameCollisionRuntimeTest {
     }
 
     @Test
-    fun aRenamedParameterKeepsItsDefault() = runBlocking {
-        api.limits.get()
+    fun anExplicitDefaultUsesTheRenamedParametersWireName() = runBlocking {
+        api.limits.get(maxResults2 = "all")
 
         assertEquals("MaxResults=all", request.url.encodedQuery)
     }

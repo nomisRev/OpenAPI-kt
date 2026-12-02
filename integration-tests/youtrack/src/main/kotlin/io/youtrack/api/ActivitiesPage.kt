@@ -26,7 +26,7 @@ public class ActivitiesPage internal constructor(
       issueQuery: String? = null,
       cursor: String? = null,
       activityId: String? = null,
-      fields: String? = "${'$'}type,activities(${'$'}type,added,author(${'$'}type,id,login,ringId),category(${'$'}type,id),field(${'$'}type,customField(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,name),id,removed,target,targetMember,timestamp),afterCursor,beforeCursor,hasAfter,hasBefore,id",
+      fields: String? = null,
     ): ActivityCursorPage {
       val response = __client.get("activitiesPage") {
         if (categories != null) {

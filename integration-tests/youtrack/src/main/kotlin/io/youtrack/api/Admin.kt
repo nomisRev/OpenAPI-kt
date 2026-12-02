@@ -111,7 +111,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,id",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<BundleRead.BuildBundle> {
@@ -134,7 +134,7 @@ public class Admin internal constructor(
         public class Post internal constructor(
           private val __client: HttpClient,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.BuildBundle? = null): BundleRead.BuildBundle {
+          public suspend operator fun invoke(fields: String? = null, body: BundleWrite.BuildBundle? = null): BundleRead.BuildBundle {
             val response = __client.post("admin/customFieldSettings/bundles/build") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -175,7 +175,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id"): BundleRead.BuildBundle {
+            public suspend operator fun invoke(fields: String? = null): BundleRead.BuildBundle {
               val response = __client.get("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -190,7 +190,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.BuildBundle? = null): BundleRead.BuildBundle {
+            public suspend operator fun invoke(fields: String? = null, body: BundleWrite.BuildBundle? = null): BundleRead.BuildBundle {
               val response = __client.post("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -220,7 +220,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(
-                fields: String? = "${'$'}type,assembleDate,color(${'$'}type,background,foreground,id),id,name,ordinal",
+                fields: String? = null,
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.BuildBundleElement> {
@@ -244,7 +244,7 @@ public class Admin internal constructor(
               private val __client: HttpClient,
               private val _id: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,assembleDate,color(${'$'}type,background,foreground,id),id,name,ordinal", body: BundleElementWrite.BuildBundleElement? = null): BundleElementRead.BuildBundleElement {
+              public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.BuildBundleElement? = null): BundleElementRead.BuildBundleElement {
                 val response = __client.post("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}/values") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -286,7 +286,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _buildBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,assembleDate,color(${'$'}type,background,foreground,id),id,name,ordinal"): BundleElementRead.BuildBundleElement {
+                public suspend operator fun invoke(fields: String? = null): BundleElementRead.BuildBundleElement {
                   val response = __client.get("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}/values/${this._buildBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -302,7 +302,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _buildBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,assembleDate,color(${'$'}type,background,foreground,id),id,name,ordinal", body: BundleElementWrite.BuildBundleElement? = null): BundleElementRead.BuildBundleElement {
+                public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.BuildBundleElement? = null): BundleElementRead.BuildBundleElement {
                   val response = __client.post("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}/values/${this._buildBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -334,7 +334,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,id",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<BundleRead.EnumBundle> {
@@ -357,7 +357,7 @@ public class Admin internal constructor(
         public class Post internal constructor(
           private val __client: HttpClient,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.EnumBundle? = null): BundleRead.EnumBundle {
+          public suspend operator fun invoke(fields: String? = null, body: BundleWrite.EnumBundle? = null): BundleRead.EnumBundle {
             val response = __client.post("admin/customFieldSettings/bundles/enum") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -398,7 +398,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id"): BundleRead.EnumBundle {
+            public suspend operator fun invoke(fields: String? = null): BundleRead.EnumBundle {
               val response = __client.get("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -413,7 +413,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.EnumBundle? = null): BundleRead.EnumBundle {
+            public suspend operator fun invoke(fields: String? = null, body: BundleWrite.EnumBundle? = null): BundleRead.EnumBundle {
               val response = __client.post("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -443,7 +443,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(
-                fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,localizedName,name,ordinal",
+                fields: String? = null,
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.EnumBundleElement> {
@@ -467,7 +467,7 @@ public class Admin internal constructor(
               private val __client: HttpClient,
               private val _id: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,localizedName,name,ordinal", body: BundleElementWrite.EnumBundleElement? = null): BundleElementRead.EnumBundleElement {
+              public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.EnumBundleElement? = null): BundleElementRead.EnumBundleElement {
                 val response = __client.post("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}/values") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -509,7 +509,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _enumBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,localizedName,name,ordinal"): BundleElementRead.EnumBundleElement {
+                public suspend operator fun invoke(fields: String? = null): BundleElementRead.EnumBundleElement {
                   val response = __client.get("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}/values/${this._enumBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -525,7 +525,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _enumBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,localizedName,name,ordinal", body: BundleElementWrite.EnumBundleElement? = null): BundleElementRead.EnumBundleElement {
+                public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.EnumBundleElement? = null): BundleElementRead.EnumBundleElement {
                   val response = __client.post("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}/values/${this._enumBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -557,7 +557,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,id",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<BundleRead.OwnedBundle> {
@@ -580,7 +580,7 @@ public class Admin internal constructor(
         public class Post internal constructor(
           private val __client: HttpClient,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.OwnedBundle? = null): BundleRead.OwnedBundle {
+          public suspend operator fun invoke(fields: String? = null, body: BundleWrite.OwnedBundle? = null): BundleRead.OwnedBundle {
             val response = __client.post("admin/customFieldSettings/bundles/ownedField") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -621,7 +621,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id"): BundleRead.OwnedBundle {
+            public suspend operator fun invoke(fields: String? = null): BundleRead.OwnedBundle {
               val response = __client.get("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -636,7 +636,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.OwnedBundle? = null): BundleRead.OwnedBundle {
+            public suspend operator fun invoke(fields: String? = null, body: BundleWrite.OwnedBundle? = null): BundleRead.OwnedBundle {
               val response = __client.post("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -666,7 +666,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(
-                fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,name,ordinal,owner(${'$'}type,id,login,ringId)",
+                fields: String? = null,
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.OwnedBundleElement> {
@@ -690,7 +690,7 @@ public class Admin internal constructor(
               private val __client: HttpClient,
               private val _id: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,name,ordinal,owner(${'$'}type,id,login,ringId)", body: BundleElementWrite.OwnedBundleElement? = null): BundleElementRead.OwnedBundleElement {
+              public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.OwnedBundleElement? = null): BundleElementRead.OwnedBundleElement {
                 val response = __client.post("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}/values") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -732,7 +732,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _ownedBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,name,ordinal,owner(${'$'}type,id,login,ringId)"): BundleElementRead.OwnedBundleElement {
+                public suspend operator fun invoke(fields: String? = null): BundleElementRead.OwnedBundleElement {
                   val response = __client.get("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}/values/${this._ownedBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -748,7 +748,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _ownedBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,name,ordinal,owner(${'$'}type,id,login,ringId)", body: BundleElementWrite.OwnedBundleElement? = null): BundleElementRead.OwnedBundleElement {
+                public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.OwnedBundleElement? = null): BundleElementRead.OwnedBundleElement {
                   val response = __client.post("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}/values/${this._ownedBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -780,7 +780,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,id",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<BundleRead.StateBundle> {
@@ -803,7 +803,7 @@ public class Admin internal constructor(
         public class Post internal constructor(
           private val __client: HttpClient,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.StateBundle? = null): BundleRead.StateBundle {
+          public suspend operator fun invoke(fields: String? = null, body: BundleWrite.StateBundle? = null): BundleRead.StateBundle {
             val response = __client.post("admin/customFieldSettings/bundles/state") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -844,7 +844,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id"): BundleRead.StateBundle {
+            public suspend operator fun invoke(fields: String? = null): BundleRead.StateBundle {
               val response = __client.get("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -859,7 +859,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.StateBundle? = null): BundleRead.StateBundle {
+            public suspend operator fun invoke(fields: String? = null, body: BundleWrite.StateBundle? = null): BundleRead.StateBundle {
               val response = __client.post("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -889,7 +889,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(
-                fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,isResolved,localizedName,name,ordinal",
+                fields: String? = null,
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.StateBundleElement> {
@@ -913,7 +913,7 @@ public class Admin internal constructor(
               private val __client: HttpClient,
               private val _id: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,isResolved,localizedName,name,ordinal", body: BundleElementWrite.StateBundleElement? = null): BundleElementRead.StateBundleElement {
+              public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.StateBundleElement? = null): BundleElementRead.StateBundleElement {
                 val response = __client.post("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}/values") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -955,7 +955,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _stateBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,isResolved,localizedName,name,ordinal"): BundleElementRead.StateBundleElement {
+                public suspend operator fun invoke(fields: String? = null): BundleElementRead.StateBundleElement {
                   val response = __client.get("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}/values/${this._stateBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -971,7 +971,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _stateBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,color(${'$'}type,background,foreground,id),id,isResolved,localizedName,name,ordinal", body: BundleElementWrite.StateBundleElement? = null): BundleElementRead.StateBundleElement {
+                public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.StateBundleElement? = null): BundleElementRead.StateBundleElement {
                   val response = __client.post("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}/values/${this._stateBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1003,7 +1003,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,id",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<BundleRead.UserBundle> {
@@ -1026,7 +1026,7 @@ public class Admin internal constructor(
         public class Post internal constructor(
           private val __client: HttpClient,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.UserBundle? = null): BundleRead.UserBundle {
+          public suspend operator fun invoke(fields: String? = null, body: BundleWrite.UserBundle? = null): BundleRead.UserBundle {
             val response = __client.post("admin/customFieldSettings/bundles/user") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1071,7 +1071,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id"): BundleRead.UserBundle {
+            public suspend operator fun invoke(fields: String? = null): BundleRead.UserBundle {
               val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1086,7 +1086,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.UserBundle? = null): BundleRead.UserBundle {
+            public suspend operator fun invoke(fields: String? = null, body: BundleWrite.UserBundle? = null): BundleRead.UserBundle {
               val response = __client.post("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1112,7 +1112,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(
-                fields: String? = "${'$'}type,banned,email,fullName,guest,id,login,ringId",
+                fields: String? = null,
                 skip: Int? = null,
                 top: Int? = null,
               ): List<UserRead> {
@@ -1148,7 +1148,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(
-                fields: String? = "${'$'}type,allUsersGroup,id,name,ringId",
+                fields: String? = null,
                 skip: Int? = null,
                 top: Int? = null,
               ): List<UserGroupRead> {
@@ -1172,7 +1172,7 @@ public class Admin internal constructor(
               private val __client: HttpClient,
               private val _id: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,allUsersGroup,id,name,ringId", body: UserGroupWrite? = null): UserGroupRead {
+              public suspend operator fun invoke(fields: String? = null, body: UserGroupWrite? = null): UserGroupRead {
                 val response = __client.post("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/groups") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1212,7 +1212,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _userGroupId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,allUsersGroup,id,name,ringId"): UserGroupRead {
+                public suspend operator fun invoke(fields: String? = null): UserGroupRead {
                   val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/groups/${this._userGroupId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1240,7 +1240,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(
-                fields: String? = "${'$'}type,banned,email,fullName,guest,id,login,ringId",
+                fields: String? = null,
                 skip: Int? = null,
                 top: Int? = null,
               ): List<UserRead> {
@@ -1264,7 +1264,7 @@ public class Admin internal constructor(
               private val __client: HttpClient,
               private val _id: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,banned,email,fullName,guest,id,login,ringId", body: UserWrite? = null): UserRead {
+              public suspend operator fun invoke(fields: String? = null, body: UserWrite? = null): UserRead {
                 val response = __client.post("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/individuals") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1304,7 +1304,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _userId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,banned,email,fullName,guest,id,login,ringId"): UserRead {
+                public suspend operator fun invoke(fields: String? = null): UserRead {
                   val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/individuals/${this._userId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1332,7 +1332,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,id",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<BundleRead.VersionBundle> {
@@ -1355,7 +1355,7 @@ public class Admin internal constructor(
         public class Post internal constructor(
           private val __client: HttpClient,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.VersionBundle? = null): BundleRead.VersionBundle {
+          public suspend operator fun invoke(fields: String? = null, body: BundleWrite.VersionBundle? = null): BundleRead.VersionBundle {
             val response = __client.post("admin/customFieldSettings/bundles/version") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1396,7 +1396,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id"): BundleRead.VersionBundle {
+            public suspend operator fun invoke(fields: String? = null): BundleRead.VersionBundle {
               val response = __client.get("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1411,7 +1411,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,id", body: BundleWrite.VersionBundle? = null): BundleRead.VersionBundle {
+            public suspend operator fun invoke(fields: String? = null, body: BundleWrite.VersionBundle? = null): BundleRead.VersionBundle {
               val response = __client.post("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1441,7 +1441,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(
-                fields: String? = "${'$'}type,archived,color(${'$'}type,background,foreground,id),id,name,ordinal,releaseDate,released",
+                fields: String? = null,
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.VersionBundleElement> {
@@ -1465,7 +1465,7 @@ public class Admin internal constructor(
               private val __client: HttpClient,
               private val _id: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,archived,color(${'$'}type,background,foreground,id),id,name,ordinal,releaseDate,released", body: BundleElementWrite.VersionBundleElement? = null): BundleElementRead.VersionBundleElement {
+              public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.VersionBundleElement? = null): BundleElementRead.VersionBundleElement {
                 val response = __client.post("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}/values") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1507,7 +1507,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _versionBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,archived,color(${'$'}type,background,foreground,id),id,name,ordinal,releaseDate,released"): BundleElementRead.VersionBundleElement {
+                public suspend operator fun invoke(fields: String? = null): BundleElementRead.VersionBundleElement {
                   val response = __client.get("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}/values/${this._versionBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1523,7 +1523,7 @@ public class Admin internal constructor(
                 private val _id: String,
                 private val _versionBundleElementId: String,
               ) {
-                public suspend operator fun invoke(fields: String? = "${'$'}type,archived,color(${'$'}type,background,foreground,id),id,name,ordinal,releaseDate,released", body: BundleElementWrite.VersionBundleElement? = null): BundleElementRead.VersionBundleElement {
+                public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.VersionBundleElement? = null): BundleElementRead.VersionBundleElement {
                   val response = __client.post("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}/values/${this._versionBundleElementId.encodeURLParameter()}") {
                     if (fields != null) {
                       this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1556,7 +1556,7 @@ public class Admin internal constructor(
         private val __client: HttpClient,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,fieldType(${'$'}type,id),id,isAutoAttached,isUpdateable,localizedName,name,ordinal",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<CustomFieldRead> {
@@ -1579,7 +1579,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,fieldType(${'$'}type,id),id,isAutoAttached,isUpdateable,localizedName,name,ordinal", body: CustomFieldWrite? = null): CustomFieldRead {
+        public suspend operator fun invoke(fields: String? = null, body: CustomFieldWrite? = null): CustomFieldRead {
           val response = __client.post("admin/customFieldSettings/customFields") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1622,7 +1622,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,fieldType(${'$'}type,id),id,isAutoAttached,isUpdateable,localizedName,name,ordinal"): CustomFieldRead {
+          public suspend operator fun invoke(fields: String? = null): CustomFieldRead {
             val response = __client.get("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1637,7 +1637,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,fieldType(${'$'}type,id),id,isAutoAttached,isUpdateable,localizedName,name,ordinal", body: CustomFieldWrite? = null): CustomFieldRead {
+          public suspend operator fun invoke(fields: String? = null, body: CustomFieldWrite? = null): CustomFieldRead {
             val response = __client.post("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1664,7 +1664,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,bundle(${'$'}type,id),canBeEmpty,defaultValues(${'$'}type,id,name),emptyFieldText,id,isPublic"): CustomFieldDefaultsRead {
+            public suspend operator fun invoke(fields: String? = null): CustomFieldDefaultsRead {
               val response = __client.get("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}/fieldDefaults") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1679,7 +1679,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,bundle(${'$'}type,id),canBeEmpty,defaultValues(${'$'}type,id,name),emptyFieldText,id,isPublic", body: CustomFieldDefaultsWrite? = null): CustomFieldDefaultsRead {
+            public suspend operator fun invoke(fields: String? = null, body: CustomFieldDefaultsWrite? = null): CustomFieldDefaultsRead {
               val response = __client.post("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}/fieldDefaults") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1706,7 +1706,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(
-              fields: String? = "${'$'}type,bundle(${'$'}type,id),canBeEmpty,defaultValues(${'$'}type,id,name),emptyFieldText,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,isPublic,ordinal",
+              fields: String? = null,
               skip: Int? = null,
               top: Int? = null,
             ): List<ProjectCustomFieldRead> {
@@ -1738,7 +1738,7 @@ public class Admin internal constructor(
         private val __client: HttpClient,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,id",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<FieldTypeRead> {
@@ -1778,7 +1778,7 @@ public class Admin internal constructor(
         private val __client: HttpClient,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,creationDate,id,link,name,size",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<BackupFile> {
@@ -1808,7 +1808,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,creationDate,id,link,name,size"): BackupFile {
+          public suspend operator fun invoke(fields: String? = null): BackupFile {
             val response = __client.get("admin/databaseBackup/backups/${this._id.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1833,7 +1833,7 @@ public class Admin internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,availableDiskSpace,backupStatus(${'$'}type,backupCancelled,backupError(${'$'}type,date,errorMessage,id),backupInProgress,id),id,isOn,location"): DatabaseBackupSettingsRead {
+        public suspend operator fun invoke(fields: String? = null): DatabaseBackupSettingsRead {
           val response = __client.get("admin/databaseBackup/settings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1847,7 +1847,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,availableDiskSpace,backupStatus(${'$'}type,backupCancelled,backupError(${'$'}type,date,errorMessage,id),backupInProgress,id),id,isOn,location", body: DatabaseBackupSettingsWrite? = null): DatabaseBackupSettingsRead {
+        public suspend operator fun invoke(fields: String? = null, body: DatabaseBackupSettingsWrite? = null): DatabaseBackupSettingsRead {
           val response = __client.post("admin/databaseBackup/settings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1870,7 +1870,7 @@ public class Admin internal constructor(
         public class Get internal constructor(
           private val __client: HttpClient,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,backupCancelled,backupError(${'$'}type,date,errorMessage,id),backupInProgress,id"): io.youtrack.model.BackupStatus {
+          public suspend operator fun invoke(fields: String? = null): io.youtrack.model.BackupStatus {
             val response = __client.get("admin/databaseBackup/settings/backupStatus") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1906,7 +1906,7 @@ public class Admin internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,appearanceSettings(${'$'}type,dateFieldFormat(${'$'}type,datePattern,id,pattern,presentation),id,timeZone(${'$'}type,id,offset,presentation)),id,license(${'$'}type,error,id,license,username),localeSettings(${'$'}type,id,isRTL,locale(${'$'}type,community,id,language,locale,name)),notificationSettings(${'$'}type,emailSettings(${'$'}type,id,isEnabled),id),restSettings(${'$'}type,allowAllOrigins,allowedOrigins,id),systemSettings(${'$'}type,baseUrl,id,isApplicationReadOnly,maxExportItems,maxUploadFileSize)"): GlobalSettingsRead {
+      public suspend operator fun invoke(fields: String? = null): GlobalSettingsRead {
         val response = __client.get("admin/globalSettings") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1920,7 +1920,7 @@ public class Admin internal constructor(
     public class Post internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,appearanceSettings(${'$'}type,dateFieldFormat(${'$'}type,datePattern,id,pattern,presentation),id,timeZone(${'$'}type,id,offset,presentation)),id,license(${'$'}type,error,id,license,username),localeSettings(${'$'}type,id,isRTL,locale(${'$'}type,community,id,language,locale,name)),notificationSettings(${'$'}type,emailSettings(${'$'}type,id,isEnabled),id),restSettings(${'$'}type,allowAllOrigins,allowedOrigins,id),systemSettings(${'$'}type,baseUrl,id,isApplicationReadOnly,maxExportItems,maxUploadFileSize)", body: GlobalSettingsWrite? = null): GlobalSettingsRead {
+      public suspend operator fun invoke(fields: String? = null, body: GlobalSettingsWrite? = null): GlobalSettingsRead {
         val response = __client.post("admin/globalSettings") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1945,7 +1945,7 @@ public class Admin internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,dateFieldFormat(${'$'}type,datePattern,id,pattern,presentation),id,timeZone(${'$'}type,id,offset,presentation)"): AppearanceSettingsRead {
+        public suspend operator fun invoke(fields: String? = null): AppearanceSettingsRead {
           val response = __client.get("admin/globalSettings/appearanceSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1959,7 +1959,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,dateFieldFormat(${'$'}type,datePattern,id,pattern,presentation),id,timeZone(${'$'}type,id,offset,presentation)", body: AppearanceSettingsWrite? = null): AppearanceSettingsRead {
+        public suspend operator fun invoke(fields: String? = null, body: AppearanceSettingsWrite? = null): AppearanceSettingsRead {
           val response = __client.post("admin/globalSettings/appearanceSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1985,7 +1985,7 @@ public class Admin internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,error,id,license,username"): LicenseRead {
+        public suspend operator fun invoke(fields: String? = null): LicenseRead {
           val response = __client.get("admin/globalSettings/license") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -1999,7 +1999,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,error,id,license,username", body: LicenseWrite? = null): LicenseRead {
+        public suspend operator fun invoke(fields: String? = null, body: LicenseWrite? = null): LicenseRead {
           val response = __client.post("admin/globalSettings/license") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2025,7 +2025,7 @@ public class Admin internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,id,isRTL,locale(${'$'}type,community,id,language,locale,name)"): LocaleSettingsRead {
+        public suspend operator fun invoke(fields: String? = null): LocaleSettingsRead {
           val response = __client.get("admin/globalSettings/localeSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2039,7 +2039,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,id,isRTL,locale(${'$'}type,community,id,language,locale,name)", body: LocaleSettingsWrite? = null): LocaleSettingsRead {
+        public suspend operator fun invoke(fields: String? = null, body: LocaleSettingsWrite? = null): LocaleSettingsRead {
           val response = __client.post("admin/globalSettings/localeSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2065,7 +2065,7 @@ public class Admin internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,emailSettings(${'$'}type,id,isEnabled),id"): NotificationSettingsRead {
+        public suspend operator fun invoke(fields: String? = null): NotificationSettingsRead {
           val response = __client.get("admin/globalSettings/notificationSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2079,7 +2079,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,emailSettings(${'$'}type,id,isEnabled),id", body: NotificationSettingsWrite? = null): NotificationSettingsRead {
+        public suspend operator fun invoke(fields: String? = null, body: NotificationSettingsWrite? = null): NotificationSettingsRead {
           val response = __client.post("admin/globalSettings/notificationSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2105,7 +2105,7 @@ public class Admin internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,allowAllOrigins,allowedOrigins,id"): RestCorsSettingsRead {
+        public suspend operator fun invoke(fields: String? = null): RestCorsSettingsRead {
           val response = __client.get("admin/globalSettings/restSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2119,7 +2119,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,allowAllOrigins,allowedOrigins,id", body: RestCorsSettingsWrite? = null): RestCorsSettingsRead {
+        public suspend operator fun invoke(fields: String? = null, body: RestCorsSettingsWrite? = null): RestCorsSettingsRead {
           val response = __client.post("admin/globalSettings/restSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2145,7 +2145,7 @@ public class Admin internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,baseUrl,id,isApplicationReadOnly,maxExportItems,maxUploadFileSize"): SystemSettingsRead {
+        public suspend operator fun invoke(fields: String? = null): SystemSettingsRead {
           val response = __client.get("admin/globalSettings/systemSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2159,7 +2159,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,baseUrl,id,isApplicationReadOnly,maxExportItems,maxUploadFileSize", body: SystemSettingsWrite? = null): SystemSettingsRead {
+        public suspend operator fun invoke(fields: String? = null, body: SystemSettingsWrite? = null): SystemSettingsRead {
           val response = __client.post("admin/globalSettings/systemSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2189,7 +2189,7 @@ public class Admin internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(
-        fields: String? = "${'$'}type,archived,customFields,id,leader(${'$'}type,id,login,ringId),name,shortName",
+        fields: String? = null,
         skip: Int? = null,
         top: Int? = null,
       ): List<IssueFolderRead.Project> {
@@ -2214,7 +2214,7 @@ public class Admin internal constructor(
     ) {
       public suspend operator fun invoke(
         template: String? = null,
-        fields: String? = "${'$'}type,archived,customFields,id,leader(${'$'}type,id,login,ringId),name,shortName",
+        fields: String? = null,
         body: IssueFolderWrite.Project? = null,
       ): IssueFolderRead.Project {
         val response = __client.post("admin/projects") {
@@ -2266,7 +2266,7 @@ public class Admin internal constructor(
         private val __client: HttpClient,
         private val _id: String,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,archived,customFields,id,leader(${'$'}type,id,login,ringId),name,shortName"): IssueFolderRead.Project {
+        public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Project {
           val response = __client.get("admin/projects/${this._id.encodeURLParameter()}") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2281,7 +2281,7 @@ public class Admin internal constructor(
         private val __client: HttpClient,
         private val _id: String,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,archived,customFields,id,leader(${'$'}type,id,login,ringId),name,shortName", body: IssueFolderWrite.Project? = null): IssueFolderRead.Project {
+        public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Project? = null): IssueFolderRead.Project {
           val response = __client.post("admin/projects/${this._id.encodeURLParameter()}") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2307,7 +2307,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,content,created,id,idReadable,parentArticle(${'$'}type,id,idReadable),project(${'$'}type,id,name,shortName),summary,updated,updatedBy(${'$'}type,id,login,ringId)",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<BaseArticleRead.Article> {
@@ -2343,7 +2343,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(
-            fields: String? = "${'$'}type,bundle(${'$'}type,id),canBeEmpty,defaultValues(${'$'}type,id,name),emptyFieldText,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,isPublic,ordinal",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<ProjectCustomFieldRead> {
@@ -2367,7 +2367,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,bundle(${'$'}type,id),canBeEmpty,defaultValues(${'$'}type,id,name),emptyFieldText,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,isPublic,ordinal", body: ProjectCustomFieldWrite? = null): ProjectCustomFieldRead {
+          public suspend operator fun invoke(fields: String? = null, body: ProjectCustomFieldWrite? = null): ProjectCustomFieldRead {
             val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/customFields") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2409,7 +2409,7 @@ public class Admin internal constructor(
             private val _id: String,
             private val _projectCustomFieldId: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,bundle(${'$'}type,id),canBeEmpty,defaultValues(${'$'}type,id,name),emptyFieldText,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,isPublic,ordinal"): ProjectCustomFieldRead {
+            public suspend operator fun invoke(fields: String? = null): ProjectCustomFieldRead {
               val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/customFields/${this._projectCustomFieldId.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2425,7 +2425,7 @@ public class Admin internal constructor(
             private val _id: String,
             private val _projectCustomFieldId: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,bundle(${'$'}type,id),canBeEmpty,defaultValues(${'$'}type,id,name),emptyFieldText,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id,isPublic,ordinal", body: ProjectCustomFieldWrite? = null): ProjectCustomFieldRead {
+            public suspend operator fun invoke(fields: String? = null, body: ProjectCustomFieldWrite? = null): ProjectCustomFieldRead {
               val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/customFields/${this._projectCustomFieldId.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2458,7 +2458,7 @@ public class Admin internal constructor(
         ) {
           public suspend operator fun invoke(
             customFields: String? = null,
-            fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+            fields: String? = null,
             skip: Int? = null,
             top: Int? = null,
           ): List<IssueRead> {
@@ -2487,7 +2487,7 @@ public class Admin internal constructor(
         ) {
           public suspend operator fun invoke(
             muteUpdateNotifications: Boolean? = null,
-            fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+            fields: String? = null,
             body: IssueWrite? = null,
           ): IssueRead {
             val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/issues") {
@@ -2534,7 +2534,7 @@ public class Admin internal constructor(
             private val _id: String,
             private val _issueId: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))"): IssueRead {
+            public suspend operator fun invoke(fields: String? = null): IssueRead {
               val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/issues/${this._issueId.encodeURLParameter()}") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2552,7 +2552,7 @@ public class Admin internal constructor(
           ) {
             public suspend operator fun invoke(
               muteUpdateNotifications: Boolean? = null,
-              fields: String? = "${'$'}type,created,customFields(${'$'}type,id,name,value(${'$'}type,id,name)),description,id,idReadable,links(${'$'}type,direction,id,linkType(${'$'}type,id,localizedName,name)),numberInProject,project(${'$'}type,id,name,shortName),reporter(${'$'}type,id,login,ringId),resolved,summary,updated,updater(${'$'}type,id,login,ringId),visibility(${'$'}type,id,permittedGroups(${'$'}type,id,name,ringId),permittedUsers(${'$'}type,id,login,ringId))",
+              fields: String? = null,
               body: IssueWrite? = null,
             ): IssueRead {
               val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/issues/${this._issueId.encodeURLParameter()}") {
@@ -2588,7 +2588,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,enabled,estimate(${'$'}type,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id),id,timeSpent(${'$'}type,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id)"): ProjectTimeTrackingSettingsRead {
+          public suspend operator fun invoke(fields: String? = null): ProjectTimeTrackingSettingsRead {
             val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2603,7 +2603,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
           private val _id: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,enabled,estimate(${'$'}type,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id),id,timeSpent(${'$'}type,field(${'$'}type,fieldType(${'$'}type,id),id,localizedName,name),id)", body: ProjectTimeTrackingSettingsWrite? = null): ProjectTimeTrackingSettingsRead {
+          public suspend operator fun invoke(fields: String? = null, body: ProjectTimeTrackingSettingsWrite? = null): ProjectTimeTrackingSettingsRead {
             val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2633,7 +2633,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(
-              fields: String? = "${'$'}type,autoAttached,id,name",
+              fields: String? = null,
               skip: Int? = null,
               top: Int? = null,
             ): List<WorkItemTypeRead> {
@@ -2657,7 +2657,7 @@ public class Admin internal constructor(
             private val __client: HttpClient,
             private val _id: String,
           ) {
-            public suspend operator fun invoke(fields: String? = "${'$'}type,autoAttached,id,name", body: WorkItemTypeWrite? = null): WorkItemTypeRead {
+            public suspend operator fun invoke(fields: String? = null, body: WorkItemTypeWrite? = null): WorkItemTypeRead {
               val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings/workItemTypes") {
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2697,7 +2697,7 @@ public class Admin internal constructor(
               private val _id: String,
               private val _workItemTypeId: String,
             ) {
-              public suspend operator fun invoke(fields: String? = "${'$'}type,autoAttached,id,name"): WorkItemTypeRead {
+              public suspend operator fun invoke(fields: String? = null): WorkItemTypeRead {
                 val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings/workItemTypes/${this._workItemTypeId.encodeURLParameter()}") {
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2721,7 +2721,7 @@ public class Admin internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,allocatedMemory,availableMemory,availableProcessors,blobStringsCacheHitRate,cachedResultsCountInDBQueriesCache,databaseBackgroundThreads,databaseLocation,databaseQueriesCacheHitRate,databaseSize,fullDatabaseSize,id,installationFolder,logsLocation,notificationAnalyzerThreads,onlineUsers(${'$'}type,id,users),pendingAsyncJobs,reportCalculatorThreads,requestsPerSecond,startedTime,textIndexSize,totalTransactions,transactionsPerSecond,uptime,usedMemory"): io.youtrack.model.Telemetry {
+      public suspend operator fun invoke(fields: String? = null): io.youtrack.model.Telemetry {
         val response = __client.get("admin/telemetry") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2745,7 +2745,7 @@ public class Admin internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,id,workItemTypes(${'$'}type,id,name),workTimeSettings(${'$'}type,daysAWeek,firstDayOfWeek,id,minutesADay,workDays)"): GlobalTimeTrackingSettings {
+      public suspend operator fun invoke(fields: String? = null): GlobalTimeTrackingSettings {
         val response = __client.get("admin/timeTrackingSettings") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2769,7 +2769,7 @@ public class Admin internal constructor(
         private val __client: HttpClient,
       ) {
         public suspend operator fun invoke(
-          fields: String? = "${'$'}type,autoAttached,id,name",
+          fields: String? = null,
           skip: Int? = null,
           top: Int? = null,
         ): List<WorkItemTypeRead> {
@@ -2792,7 +2792,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,autoAttached,id,name", body: WorkItemTypeWrite? = null): WorkItemTypeRead {
+        public suspend operator fun invoke(fields: String? = null, body: WorkItemTypeWrite? = null): WorkItemTypeRead {
           val response = __client.post("admin/timeTrackingSettings/workItemTypes") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2831,7 +2831,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
           private val _workItemTypeId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,autoAttached,id,name"): WorkItemTypeRead {
+          public suspend operator fun invoke(fields: String? = null): WorkItemTypeRead {
             val response = __client.get("admin/timeTrackingSettings/workItemTypes/${this._workItemTypeId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2846,7 +2846,7 @@ public class Admin internal constructor(
           private val __client: HttpClient,
           private val _workItemTypeId: String,
         ) {
-          public suspend operator fun invoke(fields: String? = "${'$'}type,autoAttached,id,name", body: WorkItemTypeWrite? = null): WorkItemTypeRead {
+          public suspend operator fun invoke(fields: String? = null, body: WorkItemTypeWrite? = null): WorkItemTypeRead {
             val response = __client.post("admin/timeTrackingSettings/workItemTypes/${this._workItemTypeId.encodeURLParameter()}") {
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2873,7 +2873,7 @@ public class Admin internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,daysAWeek,firstDayOfWeek,id,minutesADay,workDays"): WorkTimeSettingsRead {
+        public suspend operator fun invoke(fields: String? = null): WorkTimeSettingsRead {
           val response = __client.get("admin/timeTrackingSettings/workTimeSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -2887,7 +2887,7 @@ public class Admin internal constructor(
       public class Post internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(fields: String? = "${'$'}type,daysAWeek,firstDayOfWeek,id,minutesADay,workDays", body: WorkTimeSettingsWrite? = null): WorkTimeSettingsRead {
+        public suspend operator fun invoke(fields: String? = null, body: WorkTimeSettingsWrite? = null): WorkTimeSettingsRead {
           val response = __client.post("admin/timeTrackingSettings/workTimeSettings") {
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())

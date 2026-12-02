@@ -54,7 +54,7 @@ public class Search internal constructor(
 
       public var addressCity: String? = null
 
-      public var limit: Long? = 10L
+      public var limit: Long? = null
     }
   }
 

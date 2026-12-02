@@ -932,8 +932,8 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              perPage: Long? = null,
+              page: Long? = null,
               name: String? = null,
             ): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/artifacts") {
@@ -1273,12 +1273,12 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              perPage: Long? = null,
+              page: Long? = null,
               ref: String? = null,
               key: String? = null,
-              sort: Sort? = Sort.LastAccessedAt,
-              direction: Direction? = Direction.Desc,
+              sort: Sort? = null,
+              direction: Direction? = null,
             ): ActionsCacheList {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/caches") {
                 if (perPage != null) {
@@ -1602,7 +1602,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/organization-secrets") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -1636,7 +1636,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 10L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/organization-variables") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -2074,8 +2074,8 @@ public class Repos internal constructor(
           ) {
             public suspend operator fun invoke(
               name: String? = null,
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              perPage: Long? = null,
+              page: Long? = null,
             ): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners") {
                 if (name != null) {
@@ -2500,10 +2500,10 @@ public class Repos internal constructor(
               branch: String? = null,
               event: String? = null,
               status: Status? = null,
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              perPage: Long? = null,
+              page: Long? = null,
               created: Instant? = null,
-              excludePullRequests: Boolean? = false,
+              excludePullRequests: Boolean? = null,
               checkSuiteId: Long? = null,
               headSha: String? = null,
             ): Response {
@@ -2644,7 +2644,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _runId: Long,
             ) {
-              public suspend operator fun invoke(excludePullRequests: Boolean? = false): WorkflowRun {
+              public suspend operator fun invoke(excludePullRequests: Boolean? = null): WorkflowRun {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}") {
                   if (excludePullRequests != null) {
                     this.url.encodedParameters.append("exclude_pull_requests", excludePullRequests.toString())
@@ -2732,10 +2732,10 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(
-                  perPage: Long? = 30L,
-                  page: Long? = 1L,
+                  perPage: Long? = null,
+                  page: Long? = null,
                   name: String? = null,
-                  direction: Direction? = Direction.Desc,
+                  direction: Direction? = null,
                 ): Response {
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/artifacts") {
                     if (perPage != null) {
@@ -2803,7 +2803,7 @@ public class Repos internal constructor(
                   private val _runId: Long,
                   private val _attemptNumber: Long,
                 ) {
-                  public suspend operator fun invoke(excludePullRequests: Boolean? = false): WorkflowRun {
+                  public suspend operator fun invoke(excludePullRequests: Boolean? = null): WorkflowRun {
                     val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/attempts/${this._attemptNumber}") {
                       if (excludePullRequests != null) {
                         this.url.encodedParameters.append("exclude_pull_requests", excludePullRequests.toString())
@@ -2830,7 +2830,7 @@ public class Repos internal constructor(
                     private val _runId: Long,
                     private val _attemptNumber: Long,
                   ) {
-                    public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+                    public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                       val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/attempts/${this._attemptNumber}/jobs") {
                         if (perPage != null) {
                           this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3021,9 +3021,9 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(
-                  filter: Filter? = Filter.Latest,
-                  perPage: Long? = 30L,
-                  page: Long? = 1L,
+                  filter: Filter? = null,
+                  perPage: Long? = null,
+                  page: Long? = null,
                 ): Response {
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/jobs") {
                     if (filter != null) {
@@ -3293,7 +3293,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/secrets") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3424,7 +3424,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 10L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/variables") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3545,7 +3545,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/workflows") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3709,10 +3709,10 @@ public class Repos internal constructor(
                   branch: String? = null,
                   event: String? = null,
                   status: Status? = null,
-                  perPage: Long? = 30L,
-                  page: Long? = 1L,
+                  perPage: Long? = null,
+                  page: Long? = null,
                   created: Instant? = null,
-                  excludePullRequests: Boolean? = false,
+                  excludePullRequests: Boolean? = null,
                   checkSuiteId: Long? = null,
                   headSha: String? = null,
                 ): Response {
@@ -3835,8 +3835,8 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            direction: Direction? = Direction.Desc,
-            perPage: Long? = 30L,
+            direction: Direction? = null,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
             ref: String? = null,
@@ -3950,7 +3950,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/assignees") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -4091,7 +4091,7 @@ public class Repos internal constructor(
             private val _subjectDigest: String,
           ) {
             public suspend operator fun invoke(
-              perPage: Long? = 30L,
+              perPage: Long? = null,
               before: String? = null,
               after: String? = null,
               predicateType: String? = null,
@@ -4356,8 +4356,8 @@ public class Repos internal constructor(
         ) {
           public suspend operator fun invoke(
             `protected`: Boolean? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches") {
               if (protected != null) {
@@ -6492,7 +6492,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _checkRunId: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<CheckAnnotation> {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<CheckAnnotation> {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}/annotations") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -6680,9 +6680,9 @@ public class Repos internal constructor(
               public suspend operator fun invoke(
                 checkName: String? = null,
                 status: Status? = null,
-                filter: Filter? = Filter.Latest,
-                perPage: Long? = 30L,
-                page: Long? = 1L,
+                filter: Filter? = null,
+                perPage: Long? = null,
+                page: Long? = null,
               ): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-suites/${this._checkSuiteId}/check-runs") {
                   if (checkName != null) {
@@ -6795,14 +6795,14 @@ public class Repos internal constructor(
             public suspend operator fun invoke(
               toolName: String? = null,
               toolGuid: String? = null,
-              page: Long? = 1L,
-              perPage: Long? = 30L,
+              page: Long? = null,
+              perPage: Long? = null,
               ref: String? = null,
               pr: Long? = null,
-              direction: Direction? = Direction.Desc,
+              direction: Direction? = null,
               before: String? = null,
               after: String? = null,
-              sort: Sort? = Sort.Created,
+              sort: Sort? = null,
               state: CodeScanningAlertStateQuery? = null,
               severity: CodeScanningAlertSeverity? = null,
               assignees: String? = null,
@@ -7259,8 +7259,8 @@ public class Repos internal constructor(
                 private val _alertNumber: Long,
               ) {
                 public suspend operator fun invoke(
-                  page: Long? = 1L,
-                  perPage: Long? = 30L,
+                  page: Long? = null,
+                  perPage: Long? = null,
                   ref: String? = null,
                   pr: Long? = null,
                 ): Response {
@@ -7334,13 +7334,13 @@ public class Repos internal constructor(
             public suspend operator fun invoke(
               toolName: String? = null,
               toolGuid: String? = null,
-              page: Long? = 1L,
-              perPage: Long? = 30L,
+              page: Long? = null,
+              perPage: Long? = null,
               pr: Long? = null,
               ref: String? = null,
               sarifId: String? = null,
-              direction: Direction? = Direction.Desc,
-              sort: Sort? = Sort.Created,
+              direction: Direction? = null,
+              sort: Sort? = null,
             ): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/analyses") {
                 if (toolName != null) {
@@ -8308,7 +8308,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -8491,7 +8491,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/devcontainers") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -8775,7 +8775,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/secrets") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -8909,10 +8909,10 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            affiliation: Affiliation? = Affiliation.All,
+            affiliation: Affiliation? = null,
             permission: Permission? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/collaborators") {
               if (affiliation != null) {
@@ -9147,7 +9147,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<CommitComment> {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<CommitComment> {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -9279,8 +9279,8 @@ public class Repos internal constructor(
             ) {
               public suspend operator fun invoke(
                 content: Content? = null,
-                perPage: Long? = 30L,
-                page: Long? = 1L,
+                perPage: Long? = null,
+                page: Long? = null,
               ): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments/${this._commentId}/reactions") {
                   if (content != null) {
@@ -9441,8 +9441,8 @@ public class Repos internal constructor(
             committer: String? = null,
             since: Instant? = null,
             until: Instant? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits") {
               if (sha != null) {
@@ -9583,7 +9583,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _commitSha: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<CommitComment> {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<CommitComment> {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._commitSha.encodeURLParameter()}/comments") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -9663,7 +9663,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _commitSha: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._commitSha.encodeURLParameter()}/pulls") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -9714,7 +9714,7 @@ public class Repos internal constructor(
             private val _repo: String,
             private val _ref: String,
           ) {
-            public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+            public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -9786,9 +9786,9 @@ public class Repos internal constructor(
               public suspend operator fun invoke(
                 checkName: String? = null,
                 status: Status? = null,
-                filter: Filter? = Filter.Latest,
-                perPage: Long? = 30L,
-                page: Long? = 1L,
+                filter: Filter? = null,
+                perPage: Long? = null,
+                page: Long? = null,
                 appId: Long? = null,
               ): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}/check-runs") {
@@ -9866,8 +9866,8 @@ public class Repos internal constructor(
               public suspend operator fun invoke(
                 appId: Long? = null,
                 checkName: String? = null,
-                perPage: Long? = 30L,
-                page: Long? = 1L,
+                perPage: Long? = null,
+                page: Long? = null,
               ): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}/check-suites") {
                   if (appId != null) {
@@ -9911,7 +9911,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _ref: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}/status") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -9953,7 +9953,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _ref: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}/statuses") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -10032,7 +10032,7 @@ public class Repos internal constructor(
             private val _repo: String,
             private val _basehead: String,
           ) {
-            public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+            public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/compare/${this._basehead.encodeURLParameter()}") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -10536,8 +10536,8 @@ public class Repos internal constructor(
         ) {
           public suspend operator fun invoke(
             anon: String? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/contributors") {
               if (anon != null) {
@@ -10610,11 +10610,11 @@ public class Repos internal constructor(
               has: Has? = null,
               assignee: String? = null,
               scope: Scope? = null,
-              sort: Sort? = Sort.Created,
-              direction: Direction? = Direction.Desc,
+              sort: Sort? = null,
+              direction: Direction? = null,
               before: String? = null,
               after: String? = null,
-              perPage: Long? = 30L,
+              perPage: Long? = null,
             ): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/alerts") {
                 if (state != null) {
@@ -10972,7 +10972,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/secrets") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -11242,12 +11242,12 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            sha: String? = "none",
-            ref: String? = "none",
-            task: String? = "none",
-            environment: String? = "none",
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            sha: String? = null,
+            ref: String? = null,
+            task: String? = null,
+            environment: String? = null,
+            perPage: Long? = null,
+            page: Long? = null,
           ): List<Deployment> {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments") {
               if (sha != null) {
@@ -11478,7 +11478,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _deploymentId: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments/${this._deploymentId}/statuses") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -11688,7 +11688,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -11846,7 +11846,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _environmentName: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment-branch-policies") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -12035,7 +12035,7 @@ public class Repos internal constructor(
                 private val _repo: String,
                 private val _environmentName: String,
               ) {
-                public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+                public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment_protection_rules/apps") {
                     if (page != null) {
                       this.url.encodedParameters.append("page", page.toString())
@@ -12122,7 +12122,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _environmentName: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/secrets") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -12262,7 +12262,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _environmentName: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 10L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/variables") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -12386,7 +12386,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Event> {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Event> {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/events") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -12416,9 +12416,9 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            sort: Sort? = Sort.Newest,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            sort: Sort? = null,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/forks") {
               if (sort != null) {
@@ -13416,7 +13416,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -13737,7 +13737,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _hookId: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, cursor: String? = null): Response {
+              public suspend operator fun invoke(perPage: Long? = null, cursor: String? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/deliveries") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -14667,7 +14667,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<RepositoryInvitation> {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<RepositoryInvitation> {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/invitations") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -14773,17 +14773,17 @@ public class Repos internal constructor(
         ) {
           public suspend operator fun invoke(
             milestone: String? = null,
-            state: State? = State.Open,
+            state: State? = null,
             assignee: String? = null,
             type: String? = null,
             creator: String? = null,
             mentioned: String? = null,
             labels: String? = null,
-            sort: Sort? = Sort.Created,
-            direction: Direction? = Direction.Desc,
+            sort: Sort? = null,
+            direction: Direction? = null,
             since: Instant? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues") {
               if (milestone != null) {
@@ -15175,11 +15175,11 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(
-              sort: Sort? = Sort.Created,
+              sort: Sort? = null,
               direction: Direction? = null,
               since: Instant? = null,
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              perPage: Long? = null,
+              page: Long? = null,
             ): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments") {
                 if (sort != null) {
@@ -15460,8 +15460,8 @@ public class Repos internal constructor(
               ) {
                 public suspend operator fun invoke(
                   content: Content? = null,
-                  perPage: Long? = 30L,
-                  page: Long? = 1L,
+                  perPage: Long? = null,
+                  page: Long? = null,
                 ): Response {
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}/reactions") {
                     if (content != null) {
@@ -15613,7 +15613,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/events") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -16221,8 +16221,8 @@ public class Repos internal constructor(
             ) {
               public suspend operator fun invoke(
                 since: Instant? = null,
-                perPage: Long? = 30L,
-                page: Long? = 1L,
+                perPage: Long? = null,
+                page: Long? = null,
               ): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/comments") {
                   if (since != null) {
@@ -16336,7 +16336,7 @@ public class Repos internal constructor(
                 private val _repo: String,
                 private val _issueNumber: Long,
               ) {
-                public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+                public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/dependencies/blocked_by") {
                     if (perPage != null) {
                       this.url.encodedParameters.append("per_page", perPage.toString())
@@ -16516,7 +16516,7 @@ public class Repos internal constructor(
                 private val _repo: String,
                 private val _issueNumber: Long,
               ) {
-                public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+                public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/dependencies/blocking") {
                     if (perPage != null) {
                       this.url.encodedParameters.append("per_page", perPage.toString())
@@ -16569,7 +16569,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _issueNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/events") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -16611,7 +16611,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _issueNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/issue-field-values") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -16705,7 +16705,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _issueNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -17214,8 +17214,8 @@ public class Repos internal constructor(
             ) {
               public suspend operator fun invoke(
                 content: Content? = null,
-                perPage: Long? = 30L,
-                page: Long? = 1L,
+                perPage: Long? = null,
+                page: Long? = null,
               ): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/reactions") {
                   if (content != null) {
@@ -17434,7 +17434,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _issueNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/sub_issues") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -17613,7 +17613,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _issueNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/timeline") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -17664,7 +17664,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<DeployKey> {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<DeployKey> {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/keys") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -17787,7 +17787,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/labels") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -18131,11 +18131,11 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            state: State? = State.Open,
-            sort: Sort? = Sort.DueOn,
-            direction: Direction? = Direction.Asc,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            state: State? = null,
+            sort: Sort? = null,
+            direction: Direction? = null,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones") {
               if (state != null) {
@@ -18399,7 +18399,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _milestoneNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Label> {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Label> {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones/${this._milestoneNumber}/labels") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -18431,12 +18431,12 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            all: Boolean? = false,
-            participating: Boolean? = false,
+            all: Boolean? = null,
+            participating: Boolean? = null,
             since: Instant? = null,
             before: Instant? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): List<Thread> {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/notifications") {
               if (all != null) {
@@ -18829,7 +18829,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<PageBuild> {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<PageBuild> {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/builds") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -19326,13 +19326,13 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            state: State? = State.Open,
+            state: State? = null,
             head: String? = null,
             base: String? = null,
-            sort: Sort? = Sort.Created,
+            sort: Sort? = null,
             direction: Direction? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls") {
               if (state != null) {
@@ -19498,8 +19498,8 @@ public class Repos internal constructor(
               sort: Sort? = null,
               direction: Direction? = null,
               since: Instant? = null,
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              perPage: Long? = null,
+              page: Long? = null,
             ): List<PullRequestReviewComment> {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments") {
                 if (sort != null) {
@@ -19652,8 +19652,8 @@ public class Repos internal constructor(
               ) {
                 public suspend operator fun invoke(
                   content: Content? = null,
-                  perPage: Long? = 30L,
-                  page: Long? = 1L,
+                  perPage: Long? = null,
+                  page: Long? = null,
                 ): Response {
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments/${this._commentId}/reactions") {
                     if (content != null) {
@@ -20083,11 +20083,11 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(
-                sort: Sort? = Sort.Created,
+                sort: Sort? = null,
                 direction: Direction? = null,
                 since: Instant? = null,
-                perPage: Long? = 30L,
-                page: Long? = 1L,
+                perPage: Long? = null,
+                page: Long? = null,
               ): List<PullRequestReviewComment> {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/comments") {
                   if (sort != null) {
@@ -20304,7 +20304,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _pullNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Commit> {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Commit> {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/commits") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -20333,7 +20333,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _pullNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/files") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -20654,7 +20654,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _pullNumber: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<PullRequestReview> {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<PullRequestReview> {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -20892,7 +20892,7 @@ public class Repos internal constructor(
                   private val _pullNumber: Long,
                   private val _reviewId: Long,
                 ) {
-                  public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+                  public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                     val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews/${this._reviewId}/comments") {
                       if (perPage != null) {
                         this.url.encodedParameters.append("per_page", perPage.toString())
@@ -21232,7 +21232,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -21714,7 +21714,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _releaseId: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<ReleaseAsset> {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<ReleaseAsset> {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}/assets") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -21786,8 +21786,8 @@ public class Repos internal constructor(
             ) {
               public suspend operator fun invoke(
                 content: Content? = null,
-                perPage: Long? = 30L,
-                page: Long? = 1L,
+                perPage: Long? = null,
+                page: Long? = null,
               ): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}/reactions") {
                   if (content != null) {
@@ -21947,7 +21947,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _branch: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<RepositoryRuleDetailed> {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<RepositoryRuleDetailed> {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rules/branches/${this._branch.encodeURLParameter()}") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -21983,9 +21983,9 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            perPage: Long? = 30L,
-            page: Long? = 1L,
-            includesParents: Boolean? = true,
+            perPage: Long? = null,
+            page: Long? = null,
+            includesParents: Boolean? = null,
             targets: String? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets") {
@@ -22115,11 +22115,11 @@ public class Repos internal constructor(
           ) {
             public suspend operator fun invoke(
               ref: String? = null,
-              timePeriod: TimePeriod? = TimePeriod.Day,
+              timePeriod: TimePeriod? = null,
               actorName: String? = null,
-              ruleSuiteResult: RuleSuiteResult? = RuleSuiteResult.All,
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              ruleSuiteResult: RuleSuiteResult? = null,
+              perPage: Long? = null,
+              page: Long? = null,
             ): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/rule-suites") {
                 if (ref != null) {
@@ -22284,7 +22284,7 @@ public class Repos internal constructor(
             private val _repo: String,
             private val _rulesetId: Long,
           ) {
-            public suspend operator fun invoke(includesParents: Boolean? = true): Response {
+            public suspend operator fun invoke(includesParents: Boolean? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/${this._rulesetId}") {
                 if (includesParents != null) {
                   this.url.encodedParameters.append("includes_parents", includesParents.toString())
@@ -22417,7 +22417,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _rulesetId: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/${this._rulesetId}/history") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -22525,16 +22525,16 @@ public class Repos internal constructor(
               secretType: String? = null,
               resolution: String? = null,
               assignee: String? = null,
-              sort: Sort? = Sort.Created,
-              direction: Direction? = Direction.Desc,
-              page: Long? = 1L,
-              perPage: Long? = 30L,
+              sort: Sort? = null,
+              direction: Direction? = null,
+              page: Long? = null,
+              perPage: Long? = null,
               before: String? = null,
               after: String? = null,
               validity: String? = null,
-              isPubliclyLeaked: Boolean? = false,
-              isMultiRepo: Boolean? = false,
-              hideSecret: Boolean? = false,
+              isPubliclyLeaked: Boolean? = null,
+              isMultiRepo: Boolean? = null,
+              hideSecret: Boolean? = null,
             ): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/alerts") {
                 if (state != null) {
@@ -22660,7 +22660,7 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _alertNumber: Long,
             ) {
-              public suspend operator fun invoke(hideSecret: Boolean? = false): Response {
+              public suspend operator fun invoke(hideSecret: Boolean? = null): Response {
                 val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/alerts/${this._alertNumber}") {
                   if (hideSecret != null) {
                     this.url.encodedParameters.append("hide_secret", hideSecret.toString())
@@ -22778,7 +22778,7 @@ public class Repos internal constructor(
                 private val _repo: String,
                 private val _alertNumber: Long,
               ) {
-                public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+                public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
                   val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/alerts/${this._alertNumber}/locations") {
                     if (page != null) {
                       this.url.encodedParameters.append("page", page.toString())
@@ -22943,11 +22943,11 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(
-            direction: Direction? = Direction.Desc,
-            sort: Sort? = Sort.Created,
+            direction: Direction? = null,
+            sort: Sort? = null,
             before: String? = null,
             after: String? = null,
-            perPage: Long? = 30L,
+            perPage: Long? = null,
             state: State? = null,
           ): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories") {
@@ -23347,7 +23347,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/stargazers") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -23701,7 +23701,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<SimpleUser> {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/subscribers") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -23809,7 +23809,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Tag> {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Tag> {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/tags") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -23865,7 +23865,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/teams") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -23907,7 +23907,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+          public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
             val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/topics") {
               if (page != null) {
                 this.url.encodedParameters.append("page", page.toString())
@@ -23996,7 +23996,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(per: Per? = Per.Day): Response {
+            public suspend operator fun invoke(per: Per? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/traffic/clones") {
                 if (per != null) {
                   this.url.encodedParameters.append("per", per.value.encodeURLParameter())
@@ -24120,7 +24120,7 @@ public class Repos internal constructor(
             private val _owner: String,
             private val _repo: String,
           ) {
-            public suspend operator fun invoke(per: Per? = Per.Day): Response {
+            public suspend operator fun invoke(per: Per? = null): Response {
               val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/traffic/views") {
                 if (per != null) {
                   this.url.encodedParameters.append("per", per.value.encodeURLParameter())

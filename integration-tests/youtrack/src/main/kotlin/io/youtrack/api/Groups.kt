@@ -21,7 +21,7 @@ public class Groups internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      fields: String? = "${'$'}type,allUsersGroup,id,name,ringId",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<UserGroupRead> {
@@ -51,7 +51,7 @@ public class Groups internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,allUsersGroup,id,name,ringId"): UserGroupRead {
+      public suspend operator fun invoke(fields: String? = null): UserGroupRead {
         val response = __client.get("groups/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

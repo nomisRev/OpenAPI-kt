@@ -29,7 +29,7 @@ public class SavedQueries internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId),query",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<IssueFolderRead.SavedQuery> {
@@ -52,7 +52,7 @@ public class SavedQueries internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId),query", body: IssueFolderWrite.SavedQuery? = null): IssueFolderRead.SavedQuery {
+    public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.SavedQuery? = null): IssueFolderRead.SavedQuery {
       val response = __client.post("savedQueries") {
         if (fields != null) {
           this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -91,7 +91,7 @@ public class SavedQueries internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId),query"): IssueFolderRead.SavedQuery {
+      public suspend operator fun invoke(fields: String? = null): IssueFolderRead.SavedQuery {
         val response = __client.get("savedQueries/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -106,7 +106,7 @@ public class SavedQueries internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,id,name,owner(${'$'}type,id,login,ringId),query", body: IssueFolderWrite.SavedQuery? = null): IssueFolderRead.SavedQuery {
+      public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.SavedQuery? = null): IssueFolderRead.SavedQuery {
         val response = __client.post("savedQueries/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

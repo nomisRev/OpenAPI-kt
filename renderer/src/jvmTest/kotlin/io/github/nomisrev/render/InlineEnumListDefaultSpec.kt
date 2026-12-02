@@ -14,7 +14,7 @@ import io.github.nomisrev.openapi.render
  * - `/summaries/imagetags`: a path of two segments (anchore.io).
  * - `/shared`: two operations with one parameter, the enum is `Shared.Sort`.
  * - `/2/events`: a path whose first segment is a digit (twitter.com), with a default of two entries.
- * - `/required`: a required parameter keeps its default too.
+ * - `/required`: a required parameter keeps its default.
  */
 val inlineEnumListDefaultSpec by testSuite {
     renderSpec(

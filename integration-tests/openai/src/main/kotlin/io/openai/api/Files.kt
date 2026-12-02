@@ -38,8 +38,8 @@ public class Files internal constructor(
   ) {
     public suspend operator fun invoke(
       purpose: String? = null,
-      limit: Long? = 10_000L,
-      order: Order? = Order.Desc,
+      limit: Long? = null,
+      order: Order? = null,
       after: String? = null,
     ): ListFilesResponse {
       val response = __client.get("files") {

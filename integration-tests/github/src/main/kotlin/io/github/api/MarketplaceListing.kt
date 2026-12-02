@@ -76,7 +76,7 @@ public class MarketplaceListing internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+      public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("marketplace_listing/plans") {
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
@@ -125,10 +125,10 @@ public class MarketplaceListing internal constructor(
           private val _planId: Long,
         ) {
           public suspend operator fun invoke(
-            sort: Sort? = Sort.Created,
+            sort: Sort? = null,
             direction: Direction? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("marketplace_listing/plans/${this._planId}/accounts") {
               if (sort != null) {
@@ -254,7 +254,7 @@ public class MarketplaceListing internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("marketplace_listing/stubbed/plans") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -298,10 +298,10 @@ public class MarketplaceListing internal constructor(
             private val _planId: Long,
           ) {
             public suspend operator fun invoke(
-              sort: Sort? = Sort.Created,
+              sort: Sort? = null,
               direction: Direction? = null,
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              perPage: Long? = null,
+              page: Long? = null,
             ): Response {
               val response = __client.get("marketplace_listing/stubbed/plans/${this._planId}/accounts") {
                 if (sort != null) {

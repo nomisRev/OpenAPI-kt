@@ -32,7 +32,7 @@ public class Items internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(status: Status? = Status.All) {
+    public suspend operator fun invoke(status: Status? = null) {
       val response = __client.get("items") {
         if (status != null) {
           this.url.encodedParameters.append("status", status.value.encodeURLParameter())
@@ -45,7 +45,7 @@ public class Items internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(status: Status? = Status.All) {
+    public suspend operator fun invoke(status: Status? = null) {
       val response = __client.post("items") {
         if (status != null) {
           this.url.encodedParameters.append("status", status.value.encodeURLParameter())

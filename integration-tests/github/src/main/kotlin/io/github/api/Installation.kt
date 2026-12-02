@@ -31,7 +31,7 @@ public class Installation internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+      public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("installation/repositories") {
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())

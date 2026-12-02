@@ -52,9 +52,9 @@ val scalarDefaultSpec by testSuite {
         )
         assertTrue(result.diagnostics.all { it.severity == GenerationDiagnosticSeverity.Warning })
         val code = result.files.joinToString("\n") { it.toString() }
-        assertTrue("day: LocalDate? = LocalDate.parse(\"2020-01-31\")" in code, code)
-        assertTrue("at: Instant? = Instant.parse(\"2020-01-31T10:00:00Z\")" in code, code)
-        assertTrue("id: Uuid? = Uuid.parse(\"123e4567-e89b-12d3-a456-426614174000\")" in code, code)
+        assertTrue("day: LocalDate? = null" in code, code)
+        assertTrue("at: Instant? = null" in code, code)
+        assertTrue("id: Uuid? = null" in code, code)
         assertTrue("leap: LocalDate? = null" in code, code)
     }
 }

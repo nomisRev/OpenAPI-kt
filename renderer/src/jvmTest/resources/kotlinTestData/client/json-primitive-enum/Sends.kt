@@ -44,7 +44,7 @@ public class Sends internal constructor(
       public suspend operator fun invoke(
         body: Mixed,
         q: Mixed? = null,
-        d: Mode.Post.D? = Mode.Post.D.`1`,
+        d: Mode.Post.D? = null,
         xMixed: Mixed? = null,
         c: Mixed? = null,
       ): Mixed {
@@ -81,7 +81,7 @@ public class Sends internal constructor(
       public suspend operator fun invoke(
         body: Mixed,
         q: Mixed? = null,
-        d: Mode.Post.D? = Mode.Post.D.`1`,
+        d: Mode.Post.D? = null,
         xMixed: Mixed? = null,
         c: Mixed? = null,
       ): Mixed {

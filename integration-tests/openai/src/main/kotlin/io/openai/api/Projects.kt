@@ -156,9 +156,9 @@ public class Projects internal constructor(
         private val _projectId: String,
       ) {
         public suspend operator fun invoke(
-          limit: Long? = 1_000L,
+          limit: Long? = null,
           after: String? = null,
-          order: Order? = Order.Asc,
+          order: Order? = null,
         ): PublicRoleListResource {
           val response = __client.get("projects/${this._projectId.encodeURLParameter()}/roles") {
             if (limit != null) {

@@ -34,7 +34,7 @@ public class WorkItems internal constructor(
       updatedEnd: Long? = null,
       author: String? = null,
       creator: String? = null,
-      fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),created,creator(${'$'}type,id,login,ringId),date,duration(${'$'}type,id),id,text,updated",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<BaseWorkItemRead.IssueWorkItem> {
@@ -97,7 +97,7 @@ public class WorkItems internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,author(${'$'}type,id,login,ringId),created,creator(${'$'}type,id,login,ringId),date,duration(${'$'}type,id),id,text,updated"): BaseWorkItemRead.IssueWorkItem {
+      public suspend operator fun invoke(fields: String? = null): BaseWorkItemRead.IssueWorkItem {
         val response = __client.get("workItems/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

@@ -39,12 +39,12 @@ public class Notifications internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      all: Boolean? = false,
-      participating: Boolean? = false,
+      all: Boolean? = null,
+      participating: Boolean? = null,
       since: Instant? = null,
       before: Instant? = null,
-      page: Long? = 1L,
-      perPage: Long? = 50L,
+      page: Long? = null,
+      perPage: Long? = null,
     ): Response {
       val response = __client.get("notifications") {
         if (all != null) {

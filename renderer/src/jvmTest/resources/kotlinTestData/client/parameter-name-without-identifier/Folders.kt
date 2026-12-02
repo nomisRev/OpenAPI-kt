@@ -22,7 +22,7 @@ public class Folders internal constructor(
       private val __client: HttpClient,
       private val _path0: String,
     ) {
-      public suspend operator fun invoke(query0: String? = null, tags: List<String>? = listOf("new")) {
+      public suspend operator fun invoke(query0: String? = null, tags: List<String>? = null) {
         val response = __client.get("folders/${this._path0.encodeURLParameter()}") {
           if (query0 != null) {
             this.url.encodedParameters.append("", query0.encodeURLParameter())

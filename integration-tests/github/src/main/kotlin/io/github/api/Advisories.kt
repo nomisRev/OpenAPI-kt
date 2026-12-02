@@ -44,7 +44,7 @@ public class Advisories internal constructor(
   ) {
     public suspend operator fun invoke(
       ghsaId: String? = null,
-      type: Type? = Type.Reviewed,
+      type: Type? = null,
       cveId: String? = null,
       ecosystem: SecurityAdvisoryEcosystems? = null,
       severity: Severity? = null,
@@ -58,9 +58,9 @@ public class Advisories internal constructor(
       epssPercentile: String? = null,
       before: String? = null,
       after: String? = null,
-      direction: Direction? = Direction.Desc,
-      perPage: Long? = 30L,
-      sort: Sort? = Sort.Published,
+      direction: Direction? = null,
+      perPage: Long? = null,
+      sort: Sort? = null,
     ): Response {
       val response = __client.get("advisories") {
         if (ghsaId != null) {

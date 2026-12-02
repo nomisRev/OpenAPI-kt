@@ -17,7 +17,7 @@ public class Inclusions internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(sort: List<Sort>? = listOf(Sort.CreatedAt)) {
+    public suspend operator fun invoke(sort: List<Sort>? = null) {
       val response = __client.get("inclusions") {
         sort?.forEach { this.url.encodedParameters.append("sort", it.value.encodeURLParameter()) }
       }

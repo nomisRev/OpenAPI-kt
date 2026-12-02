@@ -661,7 +661,7 @@ public class Orgs internal constructor(
             private val __client: HttpClient,
             private val _org: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/cache/usage-by-repository") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -707,7 +707,7 @@ public class Orgs internal constructor(
           private val __client: HttpClient,
           private val _org: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/hosted-runners") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -1617,7 +1617,7 @@ public class Orgs internal constructor(
             private val __client: HttpClient,
             private val _org: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/permissions/repositories") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -1837,7 +1837,7 @@ public class Orgs internal constructor(
               private val __client: HttpClient,
               private val _org: String,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/permissions/self-hosted-runners/repositories") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -2055,8 +2055,8 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
             visibleToRepository: String? = null,
           ): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/runner-groups") {
@@ -2251,7 +2251,7 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _runnerGroupId: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/runner-groups/${this._runnerGroupId}/hosted-runners") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -2289,7 +2289,7 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _runnerGroupId: Long,
             ) {
-              public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+              public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/runner-groups/${this._runnerGroupId}/repositories") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -2382,7 +2382,7 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _runnerGroupId: Long,
             ) {
-              public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+              public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/runner-groups/${this._runnerGroupId}/runners") {
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
@@ -2482,8 +2482,8 @@ public class Orgs internal constructor(
         ) {
           public suspend operator fun invoke(
             name: String? = null,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/runners") {
               if (name != null) {
@@ -2885,7 +2885,7 @@ public class Orgs internal constructor(
           private val __client: HttpClient,
           private val _org: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/secrets") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3033,7 +3033,7 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _secretName: String,
             ) {
-              public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+              public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/secrets/${this._secretName.encodeURLParameter()}/repositories") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -3146,7 +3146,7 @@ public class Orgs internal constructor(
           private val __client: HttpClient,
           private val _org: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 10L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/variables") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -3308,7 +3308,7 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _name: String,
             ) {
-              public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+              public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/actions/variables/${this._name.encodeURLParameter()}/repositories") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -3887,7 +3887,7 @@ public class Orgs internal constructor(
           public suspend operator fun invoke(
             subjectDigests: List<String>,
             predicateType: String? = null,
-            perPage: Long? = 30L,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
           ): Response {
@@ -4085,7 +4085,7 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(
-            perPage: Long? = 30L,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
             predicateType: String? = null,
@@ -4171,7 +4171,7 @@ public class Orgs internal constructor(
           private val _subjectDigest: String,
         ) {
           public suspend operator fun invoke(
-            perPage: Long? = 30L,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
             predicateType: String? = null,
@@ -4246,7 +4246,7 @@ public class Orgs internal constructor(
         private val __client: HttpClient,
         private val _org: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<SimpleUser> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/blocks") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -4345,11 +4345,11 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          page: Long? = 1L,
-          perPage: Long? = 30L,
-          direction: Direction? = Direction.Desc,
+          page: Long? = null,
+          perPage: Long? = null,
+          direction: Direction? = null,
           state: CampaignState? = null,
-          sort: Sort? = Sort.Created,
+          sort: Sort? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/campaigns") {
             if (page != null) {
@@ -4712,11 +4712,11 @@ public class Orgs internal constructor(
             toolGuid: String? = null,
             before: String? = null,
             after: String? = null,
-            page: Long? = 1L,
-            perPage: Long? = 30L,
-            direction: Direction? = Direction.Desc,
+            page: Long? = null,
+            perPage: Long? = null,
+            direction: Direction? = null,
             state: CodeScanningAlertStateQuery? = null,
-            sort: Sort? = Sort.Created,
+            sort: Sort? = null,
             severity: CodeScanningAlertSeverity? = null,
             assignees: String? = null,
           ): Response {
@@ -4835,8 +4835,8 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(
-            targetType: TargetType? = TargetType.All,
-            perPage: Long? = 30L,
+            targetType: TargetType? = null,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
           ): Response {
@@ -6093,10 +6093,10 @@ public class Orgs internal constructor(
               private val _configurationId: Long,
             ) {
               public suspend operator fun invoke(
-                perPage: Long? = 30L,
+                perPage: Long? = null,
                 before: String? = null,
                 after: String? = null,
-                status: String? = "all",
+                status: String? = null,
               ): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/code-security/configurations/${this._configurationId}/repositories") {
                   if (perPage != null) {
@@ -6153,7 +6153,7 @@ public class Orgs internal constructor(
         private val __client: HttpClient,
         private val _org: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/codespaces") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -6401,7 +6401,7 @@ public class Orgs internal constructor(
           private val __client: HttpClient,
           private val _org: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/codespaces/secrets") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -6573,7 +6573,7 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _secretName: String,
             ) {
-              public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+              public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -6791,7 +6791,7 @@ public class Orgs internal constructor(
             private val __client: HttpClient,
             private val _org: String,
           ) {
-            public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 50L): Response {
+            public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/copilot/billing/seats") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -7306,8 +7306,8 @@ public class Orgs internal constructor(
           public suspend operator fun invoke(
             since: String? = null,
             until: String? = null,
-            page: Long? = 1L,
-            perPage: Long? = 100L,
+            page: Long? = null,
+            perPage: Long? = null,
           ): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/copilot/metrics") {
               if (since != null) {
@@ -7388,11 +7388,11 @@ public class Orgs internal constructor(
             assignee: String? = null,
             runtimeRisk: String? = null,
             scope: Scope? = null,
-            sort: Sort? = Sort.Created,
-            direction: Direction? = Direction.Desc,
+            sort: Sort? = null,
+            direction: Direction? = null,
             before: String? = null,
             after: String? = null,
-            perPage: Long? = 30L,
+            perPage: Long? = null,
           ): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/dependabot/alerts") {
               if (state != null) {
@@ -7603,7 +7603,7 @@ public class Orgs internal constructor(
           private val __client: HttpClient,
           private val _org: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/dependabot/secrets") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -7797,7 +7797,7 @@ public class Orgs internal constructor(
               private val _org: String,
               private val _secretName: String,
             ) {
-              public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+              public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/dependabot/secrets/${this._secretName.encodeURLParameter()}/repositories") {
                   if (page != null) {
                     this.url.encodedParameters.append("page", page.toString())
@@ -7950,7 +7950,7 @@ public class Orgs internal constructor(
         private val __client: HttpClient,
         private val _org: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<Event> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Event> {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/events") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -7975,7 +7975,7 @@ public class Orgs internal constructor(
         private val __client: HttpClient,
         private val _org: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/failed_invitations") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -8017,7 +8017,7 @@ public class Orgs internal constructor(
         private val __client: HttpClient,
         private val _org: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/hooks") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -8333,7 +8333,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _hookId: Long,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, cursor: String? = null): Response {
+            public suspend operator fun invoke(perPage: Long? = null, cursor: String? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/hooks/${this._hookId}/deliveries") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -8570,9 +8570,9 @@ public class Orgs internal constructor(
                 public suspend operator fun invoke(
                   minTimestamp: String,
                   maxTimestamp: String? = null,
-                  page: Long? = 1L,
-                  perPage: Long? = 30L,
-                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  page: Long? = null,
+                  perPage: Long? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = null,
                   sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
@@ -8623,9 +8623,9 @@ public class Orgs internal constructor(
                 public suspend operator fun invoke(
                   minTimestamp: String,
                   maxTimestamp: String? = null,
-                  page: Long? = 1L,
-                  perPage: Long? = 30L,
-                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  page: Long? = null,
+                  perPage: Long? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = null,
                   sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
@@ -8676,9 +8676,9 @@ public class Orgs internal constructor(
                 public suspend operator fun invoke(
                   minTimestamp: String,
                   maxTimestamp: String? = null,
-                  page: Long? = 1L,
-                  perPage: Long? = 30L,
-                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  page: Long? = null,
+                  perPage: Long? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = null,
                   sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
@@ -8729,9 +8729,9 @@ public class Orgs internal constructor(
                 public suspend operator fun invoke(
                   minTimestamp: String,
                   maxTimestamp: String? = null,
-                  page: Long? = 1L,
-                  perPage: Long? = 30L,
-                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  page: Long? = null,
+                  perPage: Long? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = null,
                   sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
@@ -8782,9 +8782,9 @@ public class Orgs internal constructor(
                 public suspend operator fun invoke(
                   minTimestamp: String,
                   maxTimestamp: String? = null,
-                  page: Long? = 1L,
-                  perPage: Long? = 30L,
-                  direction: ActorType.ActorIdPath.Get.Direction? = ActorType.ActorIdPath.Get.Direction.Desc,
+                  page: Long? = null,
+                  perPage: Long? = null,
+                  direction: ActorType.ActorIdPath.Get.Direction? = null,
                   sort: List<ActorType.ActorIdPath.Get.Sort>? = null,
                   apiRouteSubstring: String? = null,
                 ): ApiInsightsRouteStats {
@@ -8864,9 +8864,9 @@ public class Orgs internal constructor(
             public suspend operator fun invoke(
               minTimestamp: String,
               maxTimestamp: String? = null,
-              page: Long? = 1L,
-              perPage: Long? = 30L,
-              direction: Direction? = Direction.Desc,
+              page: Long? = null,
+              perPage: Long? = null,
+              direction: Direction? = null,
               sort: List<Sort>? = null,
               subjectNameSubstring: String? = null,
             ): ApiInsightsSubjectStats {
@@ -9435,9 +9435,9 @@ public class Orgs internal constructor(
               public suspend operator fun invoke(
                 minTimestamp: String,
                 maxTimestamp: String? = null,
-                page: Long? = 1L,
-                perPage: Long? = 30L,
-                direction: Direction? = Direction.Desc,
+                page: Long? = null,
+                perPage: Long? = null,
+                direction: Direction? = null,
                 sort: List<Sort>? = null,
                 actorNameSubstring: String? = null,
               ): ApiInsightsUserStats {
@@ -9525,7 +9525,7 @@ public class Orgs internal constructor(
         private val __client: HttpClient,
         private val _org: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/installations") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -9674,10 +9674,10 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          perPage: Long? = 30L,
-          page: Long? = 1L,
-          role: Role? = Role.All,
-          invitationSource: InvitationSource? = InvitationSource.All,
+          perPage: Long? = null,
+          page: Long? = null,
+          role: Role? = null,
+          invitationSource: InvitationSource? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/invitations") {
             if (perPage != null) {
@@ -9867,7 +9867,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _invitationId: Long,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/invitations/${this._invitationId}/teams") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -10184,15 +10184,15 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          filter: Filter? = Filter.Assigned,
-          state: State? = State.Open,
+          filter: Filter? = null,
+          state: State? = null,
           labels: String? = null,
           type: String? = null,
-          sort: Sort? = Sort.Created,
-          direction: Direction? = Direction.Desc,
+          sort: Sort? = null,
+          direction: Direction? = null,
           since: Instant? = null,
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          perPage: Long? = null,
+          page: Long? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/issues") {
             if (filter != null) {
@@ -10311,10 +10311,10 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          filter: Filter? = Filter.All,
-          role: Role? = Role.All,
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          filter: Filter? = null,
+          role: Role? = null,
+          perPage: Long? = null,
+          page: Long? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/members") {
             if (filter != null) {
@@ -10448,7 +10448,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _username: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/members/${this._username.encodeURLParameter()}/codespaces") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -10811,8 +10811,8 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          perPage: Long? = null,
+          page: Long? = null,
           exclude: List<Exclude>? = null,
         ): List<Migration> {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/migrations") {
@@ -11085,7 +11085,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _migrationId: Long,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/migrations/${this._migrationId}/repositories") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -11367,7 +11367,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _roleId: Long,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/organization-roles/${this._roleId}/teams") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -11408,7 +11408,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _roleId: Long,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/organization-roles/${this._roleId}/users") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -11452,9 +11452,9 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          filter: Filter? = Filter.All,
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          filter: Filter? = null,
+          perPage: Long? = null,
+          page: Long? = null,
         ): List<SimpleUser> {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/outside_collaborators") {
             if (filter != null) {
@@ -11600,8 +11600,8 @@ public class Orgs internal constructor(
         public suspend operator fun invoke(
           packageType: PackageType,
           visibility: Visibility? = null,
-          page: Long? = 1L,
-          perPage: Long? = 30L,
+          page: Long? = null,
+          perPage: Long? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages") {
             this.url.encodedParameters.append("package_type", packageType.value.encodeURLParameter())
@@ -11765,9 +11765,9 @@ public class Orgs internal constructor(
               private val _packageName: String,
             ) {
               public suspend operator fun invoke(
-                page: Long? = 1L,
-                perPage: Long? = 30L,
-                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+                page: Long? = null,
+                perPage: Long? = null,
+                state: PackageType.PackageNamePath.Versions.Get.State? = null,
               ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/npm/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
@@ -11956,9 +11956,9 @@ public class Orgs internal constructor(
               private val _packageName: String,
             ) {
               public suspend operator fun invoke(
-                page: Long? = 1L,
-                perPage: Long? = 30L,
-                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+                page: Long? = null,
+                perPage: Long? = null,
+                state: PackageType.PackageNamePath.Versions.Get.State? = null,
               ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/maven/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
@@ -12147,9 +12147,9 @@ public class Orgs internal constructor(
               private val _packageName: String,
             ) {
               public suspend operator fun invoke(
-                page: Long? = 1L,
-                perPage: Long? = 30L,
-                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+                page: Long? = null,
+                perPage: Long? = null,
+                state: PackageType.PackageNamePath.Versions.Get.State? = null,
               ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/rubygems/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
@@ -12338,9 +12338,9 @@ public class Orgs internal constructor(
               private val _packageName: String,
             ) {
               public suspend operator fun invoke(
-                page: Long? = 1L,
-                perPage: Long? = 30L,
-                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+                page: Long? = null,
+                perPage: Long? = null,
+                state: PackageType.PackageNamePath.Versions.Get.State? = null,
               ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/docker/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
@@ -12529,9 +12529,9 @@ public class Orgs internal constructor(
               private val _packageName: String,
             ) {
               public suspend operator fun invoke(
-                page: Long? = 1L,
-                perPage: Long? = 30L,
-                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+                page: Long? = null,
+                perPage: Long? = null,
+                state: PackageType.PackageNamePath.Versions.Get.State? = null,
               ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/nuget/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
@@ -12720,9 +12720,9 @@ public class Orgs internal constructor(
               private val _packageName: String,
             ) {
               public suspend operator fun invoke(
-                page: Long? = 1L,
-                perPage: Long? = 30L,
-                state: PackageType.PackageNamePath.Versions.Get.State? = PackageType.PackageNamePath.Versions.Get.State.Active,
+                page: Long? = null,
+                perPage: Long? = null,
+                state: PackageType.PackageNamePath.Versions.Get.State? = null,
               ): PackageType.PackageNamePath.Versions.Get.Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/packages/container/${this._packageName.encodeURLParameter()}/versions") {
                   if (page != null) {
@@ -12950,10 +12950,10 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          perPage: Long? = 30L,
-          page: Long? = 1L,
-          sort: Sort? = Sort.CreatedAt,
-          direction: Direction? = Direction.Desc,
+          perPage: Long? = null,
+          page: Long? = null,
+          sort: Sort? = null,
+          direction: Direction? = null,
           owner: List<String>? = null,
           repository: String? = null,
           permission: String? = null,
@@ -13191,7 +13191,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _patRequestId: Long,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/personal-access-token-requests/${this._patRequestId}/repositories") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -13246,10 +13246,10 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          perPage: Long? = 30L,
-          page: Long? = 1L,
-          sort: Sort? = Sort.CreatedAt,
-          direction: Direction? = Direction.Desc,
+          perPage: Long? = null,
+          page: Long? = null,
+          sort: Sort? = null,
+          direction: Direction? = null,
           owner: List<String>? = null,
           repository: String? = null,
           permission: String? = null,
@@ -13472,7 +13472,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _patId: Long,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/personal-access-tokens/${this._patId}/repositories") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -13528,7 +13528,7 @@ public class Orgs internal constructor(
         private val __client: HttpClient,
         private val _org: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/private-registries") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -13929,7 +13929,7 @@ public class Orgs internal constructor(
           q: String? = null,
           before: String? = null,
           after: String? = null,
-          perPage: Long? = 30L,
+          perPage: Long? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/projectsV2") {
             if (q != null) {
@@ -14088,7 +14088,7 @@ public class Orgs internal constructor(
             private val _projectNumber: Long,
           ) {
             public suspend operator fun invoke(
-              perPage: Long? = 30L,
+              perPage: Long? = null,
               before: String? = null,
               after: String? = null,
             ): Response {
@@ -14342,7 +14342,7 @@ public class Orgs internal constructor(
               fields: Fields? = null,
               before: String? = null,
               after: String? = null,
-              perPage: Long? = 30L,
+              perPage: Long? = null,
             ): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/projectsV2/${this._projectNumber}/items") {
                 if (q != null) {
@@ -14853,7 +14853,7 @@ public class Orgs internal constructor(
                   fields: Fields? = null,
                   before: String? = null,
                   after: String? = null,
-                  perPage: Long? = 30L,
+                  perPage: Long? = null,
                 ): Response {
                   val response = __client.get("orgs/${this._org.encodeURLParameter()}/projectsV2/${this._projectNumber}/views/${this._viewNumber}/items") {
                     if (fields != null) {
@@ -15157,8 +15157,8 @@ public class Orgs internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            perPage: Long? = null,
+            page: Long? = null,
             repositoryQuery: String? = null,
           ): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/properties/values") {
@@ -15251,7 +15251,7 @@ public class Orgs internal constructor(
         private val __client: HttpClient,
         private val _org: String,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<SimpleUser> {
+        public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/public_members") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -15346,11 +15346,11 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          type: Type? = Type.All,
-          sort: Sort? = Sort.Created,
+          type: Type? = null,
+          sort: Sort? = null,
           direction: Direction? = null,
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          perPage: Long? = null,
+          page: Long? = null,
         ): List<MinimalRepository> {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/repos") {
             if (type != null) {
@@ -15626,8 +15626,8 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          perPage: Long? = 30L,
-          page: Long? = 1L,
+          perPage: Long? = null,
+          page: Long? = null,
           targets: String? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/rulesets") {
@@ -15754,11 +15754,11 @@ public class Orgs internal constructor(
           public suspend operator fun invoke(
             ref: String? = null,
             repositoryName: String? = null,
-            timePeriod: TimePeriod? = TimePeriod.Day,
+            timePeriod: TimePeriod? = null,
             actorName: String? = null,
-            ruleSuiteResult: RuleSuiteResult? = RuleSuiteResult.All,
-            perPage: Long? = 30L,
-            page: Long? = 1L,
+            ruleSuiteResult: RuleSuiteResult? = null,
+            perPage: Long? = null,
+            page: Long? = null,
           ): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/rulesets/rule-suites") {
               if (ref != null) {
@@ -16049,7 +16049,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _rulesetId: Long,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/rulesets/${this._rulesetId}/history") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -16152,16 +16152,16 @@ public class Orgs internal constructor(
             secretType: String? = null,
             resolution: String? = null,
             assignee: String? = null,
-            sort: Sort? = Sort.Created,
-            direction: Direction? = Direction.Desc,
-            page: Long? = 1L,
-            perPage: Long? = 30L,
+            sort: Sort? = null,
+            direction: Direction? = null,
+            page: Long? = null,
+            perPage: Long? = null,
             before: String? = null,
             after: String? = null,
             validity: String? = null,
-            isPubliclyLeaked: Boolean? = false,
-            isMultiRepo: Boolean? = false,
-            hideSecret: Boolean? = false,
+            isPubliclyLeaked: Boolean? = null,
+            isMultiRepo: Boolean? = null,
+            hideSecret: Boolean? = null,
           ): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/secret-scanning/alerts") {
               if (state != null) {
@@ -16525,11 +16525,11 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          direction: Direction? = Direction.Desc,
-          sort: Sort? = Sort.Created,
+          direction: Direction? = null,
+          sort: Sort? = null,
           before: String? = null,
           after: String? = null,
-          perPage: Long? = 30L,
+          perPage: Long? = null,
           state: State? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/security-advisories") {
@@ -16776,7 +16776,7 @@ public class Orgs internal constructor(
             private val __client: HttpClient,
             private val _org: String,
           ) {
-            public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): Response {
+            public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/settings/immutable-releases/repositories") {
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
@@ -16864,7 +16864,7 @@ public class Orgs internal constructor(
           private val __client: HttpClient,
           private val _org: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("orgs/${this._org.encodeURLParameter()}/settings/network-configurations") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
@@ -17068,8 +17068,8 @@ public class Orgs internal constructor(
               public suspend operator fun invoke(
                 since: String? = null,
                 until: String? = null,
-                page: Long? = 1L,
-                perPage: Long? = 100L,
+                page: Long? = null,
+                perPage: Long? = null,
               ): Response {
                 val response = __client.get("orgs/${this._org.encodeURLParameter()}/team/${this._teamSlug.encodeURLParameter()}/copilot/metrics") {
                   if (since != null) {
@@ -17137,9 +17137,9 @@ public class Orgs internal constructor(
         private val _org: String,
       ) {
         public suspend operator fun invoke(
-          perPage: Long? = 30L,
-          page: Long? = 1L,
-          teamType: TeamType? = TeamType.All,
+          perPage: Long? = null,
+          page: Long? = null,
+          teamType: TeamType? = null,
         ): Response {
           val response = __client.get("orgs/${this._org.encodeURLParameter()}/teams") {
             if (perPage != null) {
@@ -17475,7 +17475,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _teamSlug: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}/invitations") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -17514,9 +17514,9 @@ public class Orgs internal constructor(
             private val _teamSlug: String,
           ) {
             public suspend operator fun invoke(
-              role: Role? = Role.All,
-              perPage: Long? = 30L,
-              page: Long? = 1L,
+              role: Role? = null,
+              perPage: Long? = null,
+              page: Long? = null,
             ): List<SimpleUser> {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}/members") {
                 if (role != null) {
@@ -17687,7 +17687,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _teamSlug: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<MinimalRepository> {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<MinimalRepository> {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}/repos") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
@@ -17806,7 +17806,7 @@ public class Orgs internal constructor(
             private val _org: String,
             private val _teamSlug: String,
           ) {
-            public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): List<io.github.model.Team> {
+            public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<io.github.model.Team> {
               val response = __client.get("orgs/${this._org.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}/teams") {
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())

@@ -13,7 +13,7 @@ public class Items internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(limit: Int = 20, offset: Int? = 0) {
+    public suspend operator fun invoke(limit: Int = 20, offset: Int? = null) {
       val response = __client.get("items") {
         this.url.encodedParameters.append("limit", limit.toString())
         if (offset != null) {

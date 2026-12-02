@@ -44,9 +44,9 @@ public class Evals internal constructor(
   ) {
     public suspend operator fun invoke(
       after: String? = null,
-      limit: Long? = 20L,
-      order: Order? = Order.Asc,
-      orderBy: OrderBy? = OrderBy.CreatedAt,
+      limit: Long? = null,
+      order: Order? = null,
+      orderBy: OrderBy? = null,
     ): EvalList {
       val response = __client.get("evals") {
         if (after != null) {
@@ -192,8 +192,8 @@ public class Evals internal constructor(
       ) {
         public suspend operator fun invoke(
           after: String? = null,
-          limit: Long? = 20L,
-          order: Order? = Order.Asc,
+          limit: Long? = null,
+          order: Order? = null,
           status: Status? = null,
         ): EvalRunList {
           val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs") {
@@ -356,9 +356,9 @@ public class Evals internal constructor(
           ) {
             public suspend operator fun invoke(
               after: String? = null,
-              limit: Long? = 20L,
+              limit: Long? = null,
               status: Status? = null,
-              order: Order? = Order.Asc,
+              order: Order? = null,
             ): EvalRunOutputItemList {
               val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/output_items") {
                 if (after != null) {

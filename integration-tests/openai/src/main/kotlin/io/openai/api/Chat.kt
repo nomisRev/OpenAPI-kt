@@ -45,8 +45,8 @@ public class Chat internal constructor(
         model: String? = null,
         metadata: Metadata? = null,
         after: String? = null,
-        limit: Long? = 20L,
-        order: Order? = Order.Asc,
+        limit: Long? = null,
+        order: Order? = null,
       ): ChatCompletionList {
         val response = __client.get("chat/completions") {
           if (model != null) {
@@ -170,8 +170,8 @@ public class Chat internal constructor(
         ) {
           public suspend operator fun invoke(
             after: String? = null,
-            limit: Long? = 20L,
-            order: Order? = Order.Asc,
+            limit: Long? = null,
+            order: Order? = null,
           ): ChatCompletionMessageList {
             val response = __client.get("chat/completions/${this._completionId.encodeURLParameter()}/messages") {
               if (after != null) {

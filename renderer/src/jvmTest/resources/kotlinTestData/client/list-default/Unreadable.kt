@@ -21,7 +21,7 @@ public class Unreadable internal constructor(
       ids: List<Long>? = null,
       flags: List<Boolean>? = null,
       names: List<String>? = null,
-      ok: List<Long>? = listOf(1L, 2L),
+      ok: List<Long>? = null,
     ) {
       val response = __client.get("unreadable") {
         ids?.forEach { this.url.encodedParameters.append("ids", it.toString()) }

@@ -40,7 +40,9 @@ Changing it can affect constructor calls, copying and destructuring in the gener
 The receiver, suspend continuation, parameter types and Kotlin default-argument masks determine
 whether an operation fits the JVM's 255-slot limit. Above the limit, construct the request with a
 typed lambda, for example `api.tasks.get { addressCity = "New York" }`. Builder properties use the
-same defaults and wire encoders as ordinary arguments. Assign required arguments before sending.
+same defaults and wire encoders as ordinary arguments. Leaving an optional query argument unset
+omits its key, even when the schema declares a default. Explicitly assigning the schema default
+sends it. Assign required arguments before sending.
 
 Set `openApi { maxOperationJvmSlots.set(240) }` in Gradle or
 `RenderConfig(maxOperationJvmSlots = 240)` to switch earlier. The inclusive ceiling accepts

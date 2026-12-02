@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 
 /**
  * Runtime check for the `client/shared-parameter-default` golden: the operations of a path whose parameter differs in
- * its default only share one enum, each sends its own default, and two groups that really differ are each typed with
+ * its default only share one enum, each omits an unset value, and two groups that really differ are each typed with
  * their own enum.
  */
 class SharedParameterDefaultRuntimeTest {
@@ -38,11 +38,11 @@ class SharedParameterDefaultRuntimeTest {
             .also { requests.clear() }
 
     @Test
-    fun eachOperationSendsItsOwnDefault(): Unit = runBlocking {
+    fun eachOperationOmitsTheUnsetParameter(): Unit = runBlocking {
         api.p.get()
-        assertEquals(HttpMethod.Get to "/p?mode=live", request())
+        assertEquals(HttpMethod.Get to "/p", request())
         api.p.post()
-        assertEquals(HttpMethod.Post to "/p?mode=live", request())
+        assertEquals(HttpMethod.Post to "/p", request())
         api.p.put()
         assertEquals(HttpMethod.Put to "/p", request())
         api.p.delete()
@@ -64,7 +64,7 @@ class SharedParameterDefaultRuntimeTest {
         api.one.put(mode = one)
         assertEquals(HttpMethod.Put to "/one?mode=draft", request())
         api.one.get()
-        assertEquals(HttpMethod.Get to "/one?mode=live", request())
+        assertEquals(HttpMethod.Get to "/one", request())
         api.one.put()
         assertEquals(HttpMethod.Put to "/one", request())
     }
@@ -72,7 +72,7 @@ class SharedParameterDefaultRuntimeTest {
     @Test
     fun theOperationsOfTheClientShareOneEnum(): Unit = runBlocking {
         api.get()
-        assertEquals(HttpMethod.Get to "?mode=live", request())
+        assertEquals(HttpMethod.Get to "", request())
         api.put()
         assertEquals(HttpMethod.Put to "", request())
         api.put(mode = Api.Mode.Draft)

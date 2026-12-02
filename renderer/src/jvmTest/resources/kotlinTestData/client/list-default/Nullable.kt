@@ -24,9 +24,9 @@ public class Nullable internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      active: List<Active?>? = listOf(null, Active.Start),
+      active: List<Active?>? = null,
       strict: List<Strict>? = null,
-      labels: List<String?>? = listOf(null, "a"),
+      labels: List<String?>? = null,
     ) {
       val response = __client.get("nullable") {
         active.orEmpty().filterNotNull().forEach { this.url.encodedParameters.append("active", it.value.encodeURLParameter()) }

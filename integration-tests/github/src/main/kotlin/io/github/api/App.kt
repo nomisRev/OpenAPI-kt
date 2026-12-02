@@ -127,7 +127,7 @@ public class App internal constructor(
       public class Get internal constructor(
         private val __client: HttpClient,
       ) {
-        public suspend operator fun invoke(perPage: Long? = 30L, cursor: String? = null): Response {
+        public suspend operator fun invoke(perPage: Long? = null, cursor: String? = null): Response {
           val response = __client.get("app/hook/deliveries") {
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
@@ -276,7 +276,7 @@ public class App internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+      public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("app/installation-requests") {
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
@@ -318,8 +318,8 @@ public class App internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(
-        perPage: Long? = 30L,
-        page: Long? = 1L,
+        perPage: Long? = null,
+        page: Long? = null,
         since: Instant? = null,
         outdated: String? = null,
       ): List<Installation> {

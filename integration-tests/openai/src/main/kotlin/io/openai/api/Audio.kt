@@ -402,7 +402,7 @@ public class Audio internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(after: String? = null, limit: Long? = 20L): VoiceConsentListResource {
+      public suspend operator fun invoke(after: String? = null, limit: Long? = null): VoiceConsentListResource {
         val response = __client.get("audio/voice_consents") {
           if (after != null) {
             this.url.encodedParameters.append("after", after.encodeURLParameter())

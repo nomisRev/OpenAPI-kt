@@ -34,8 +34,7 @@ class EnumDefaultNotInEnumRuntimeTest {
     @Test
     fun aDefaultThatIsNoMemberIsNotSent(): Unit = runBlocking {
         api.documents.delete()
-        // Only `kept`, whose default is a member, is sent: not `test=%20no` for the default `no`.
-        assertEquals("kept=b", requests.single().url.encodedQuery)
+        assertEquals("", requests.single().url.encodedQuery)
     }
 
     @Test

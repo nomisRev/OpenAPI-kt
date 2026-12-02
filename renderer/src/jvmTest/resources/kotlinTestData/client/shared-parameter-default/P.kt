@@ -49,7 +49,7 @@ public class P internal constructor(
   public class Get internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(mode: Mode? = Mode.Live) {
+    public suspend operator fun invoke(mode: Mode? = null) {
       val response = __client.get("p") {
         if (mode != null) {
           this.url.encodedParameters.append("mode", mode.value.encodeURLParameter())
@@ -62,7 +62,7 @@ public class P internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(mode: Mode? = Mode.Live) {
+    public suspend operator fun invoke(mode: Mode? = null) {
       val response = __client.post("p") {
         if (mode != null) {
           this.url.encodedParameters.append("mode", mode.value.encodeURLParameter())

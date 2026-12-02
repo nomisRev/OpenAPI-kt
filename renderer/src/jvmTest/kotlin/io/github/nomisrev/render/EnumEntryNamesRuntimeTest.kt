@@ -33,8 +33,12 @@ class EnumEntryNamesRuntimeTest {
     )
 
     @Test
-    fun theDefaultsAreTheEntriesOfTheirOwnValues() = runBlocking {
-        api.items.get()
+    fun explicitSchemaDefaultsKeepTheirWireValues() = runBlocking {
+        api.items.get(
+            ordering = Items.Get.Ordering.MinusLastActivity,
+            operator = Operator.LessThanOrEqual,
+            kind = Items.Get.Kind.Empty,
+        )
 
         assertEquals("ordering=-last_activity&operator=%3C%3D&kind=", requests.last().url.encodedQuery)
     }
@@ -49,7 +53,7 @@ class EnumEntryNamesRuntimeTest {
         assertEquals("ordering=last_activity&operator=%3E%3D&kind=spiders", requests.last().url.encodedQuery)
 
         api.items.get(ordering = Items.Get.Ordering.MinusLastActivity, operator = Operator.LessThan)
-        assertEquals("ordering=-last_activity&operator=%3C&kind=", requests.last().url.encodedQuery)
+        assertEquals("ordering=-last_activity&operator=%3C", requests.last().url.encodedQuery)
     }
 
     @Test

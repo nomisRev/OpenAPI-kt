@@ -61,7 +61,7 @@ public class Assignments internal constructor(
         private val __client: HttpClient,
         private val _assignmentId: Long,
       ) {
-        public suspend operator fun invoke(page: Long? = 1L, perPage: Long? = 30L): List<ClassroomAcceptedAssignment> {
+        public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): List<ClassroomAcceptedAssignment> {
           val response = __client.get("assignments/${this._assignmentId}/accepted_assignments") {
             if (page != null) {
               this.url.encodedParameters.append("page", page.toString())

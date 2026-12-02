@@ -117,8 +117,8 @@ public class FineTuning internal constructor(
           public suspend operator fun invoke(
             projectId: String? = null,
             after: String? = null,
-            limit: Long? = 10L,
-            order: Order? = Order.Descending,
+            limit: Long? = null,
+            order: Order? = null,
           ): ListFineTuningCheckpointPermissionResponse {
             val response = __client.get("fine_tuning/checkpoints/${this._fineTunedModelCheckpoint.encodeURLParameter()}/permissions") {
               if (projectId != null) {
@@ -201,7 +201,7 @@ public class FineTuning internal constructor(
     ) {
       public suspend operator fun invoke(
         after: String? = null,
-        limit: Long? = 20L,
+        limit: Long? = null,
         metadata: Map<String, String>? = null,
       ): ListPaginatedFineTuningJobsResponse {
         val response = __client.get("fine_tuning/jobs") {
@@ -286,7 +286,7 @@ public class FineTuning internal constructor(
           private val __client: HttpClient,
           private val _fineTuningJobId: String,
         ) {
-          public suspend operator fun invoke(after: String? = null, limit: Long? = 10L): ListFineTuningJobCheckpointsResponse {
+          public suspend operator fun invoke(after: String? = null, limit: Long? = null): ListFineTuningJobCheckpointsResponse {
             val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/checkpoints") {
               if (after != null) {
                 this.url.encodedParameters.append("after", after.encodeURLParameter())
@@ -311,7 +311,7 @@ public class FineTuning internal constructor(
           private val __client: HttpClient,
           private val _fineTuningJobId: String,
         ) {
-          public suspend operator fun invoke(after: String? = null, limit: Long? = 20L): ListFineTuningJobEventsResponse {
+          public suspend operator fun invoke(after: String? = null, limit: Long? = null): ListFineTuningJobEventsResponse {
             val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/events") {
               if (after != null) {
                 this.url.encodedParameters.append("after", after.encodeURLParameter())

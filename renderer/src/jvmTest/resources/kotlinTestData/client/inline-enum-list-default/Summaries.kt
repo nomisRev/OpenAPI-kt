@@ -22,7 +22,7 @@ public class Summaries internal constructor(
     public class Get internal constructor(
       private val __client: HttpClient,
     ) {
-      public suspend operator fun invoke(imageStatus: List<ImageStatus>? = listOf(ImageStatus.Active)) {
+      public suspend operator fun invoke(imageStatus: List<ImageStatus>? = null) {
         val response = __client.get("summaries/imagetags") {
           imageStatus?.forEach { this.url.encodedParameters.append("image_status", it.value.encodeURLParameter()) }
         }

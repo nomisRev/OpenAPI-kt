@@ -58,8 +58,8 @@ class ScalarDefaultRuntimeTest {
     }
 
     @Test
-    fun theDefaultOfADateADateTimeAndAUuidParameterIsSent(): Unit = runBlocking {
-        api().events.get()
+    fun explicitQueryValuesAndTheDefaultHeaderAreSent(): Unit = runBlocking {
+        api().events.get(day = LocalDate(2020, 1, 31), at = Instant.parse("2020-01-31T10:00:00Z"), id = Uuid.parse(uuid))
         // `leap`, a day that does not exist, has no default.
         assertEquals("day=2020-01-31&at=2020-01-31T10%3A00%3A00Z&id=$uuid", requests.single().url.encodedQuery)
         assertEquals(uuid, requests.single().headers["trace"])

@@ -29,7 +29,7 @@ public class IssueLinkTypes internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      fields: String? = "${'$'}type,aggregation,directed,id,localizedName,localizedSourceToTarget,localizedTargetToSource,name,readOnly,sourceToTarget,targetToSource",
+      fields: String? = null,
       skip: Int? = null,
       top: Int? = null,
     ): List<IssueLinkTypeRead> {
@@ -52,7 +52,7 @@ public class IssueLinkTypes internal constructor(
   public class Post internal constructor(
     private val __client: HttpClient,
   ) {
-    public suspend operator fun invoke(fields: String? = "${'$'}type,aggregation,directed,id,localizedName,localizedSourceToTarget,localizedTargetToSource,name,readOnly,sourceToTarget,targetToSource", body: IssueLinkTypeWrite? = null): IssueLinkTypeRead {
+    public suspend operator fun invoke(fields: String? = null, body: IssueLinkTypeWrite? = null): IssueLinkTypeRead {
       val response = __client.post("issueLinkTypes") {
         if (fields != null) {
           this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -91,7 +91,7 @@ public class IssueLinkTypes internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,aggregation,directed,id,localizedName,localizedSourceToTarget,localizedTargetToSource,name,readOnly,sourceToTarget,targetToSource"): IssueLinkTypeRead {
+      public suspend operator fun invoke(fields: String? = null): IssueLinkTypeRead {
         val response = __client.get("issueLinkTypes/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
@@ -106,7 +106,7 @@ public class IssueLinkTypes internal constructor(
       private val __client: HttpClient,
       private val _id: String,
     ) {
-      public suspend operator fun invoke(fields: String? = "${'$'}type,aggregation,directed,id,localizedName,localizedSourceToTarget,localizedTargetToSource,name,readOnly,sourceToTarget,targetToSource", body: IssueLinkTypeWrite? = null): IssueLinkTypeRead {
+      public suspend operator fun invoke(fields: String? = null, body: IssueLinkTypeWrite? = null): IssueLinkTypeRead {
         val response = __client.post("issueLinkTypes/${this._id.encodeURLParameter()}") {
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())

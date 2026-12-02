@@ -37,8 +37,8 @@ public class Containers internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(
-      limit: Long? = 20L,
-      order: Order? = Order.Desc,
+      limit: Long? = null,
+      order: Order? = null,
       after: String? = null,
       name: String? = null,
     ): ContainerListResource {
@@ -133,8 +133,8 @@ public class Containers internal constructor(
         private val _containerId: String,
       ) {
         public suspend operator fun invoke(
-          limit: Long? = 20L,
-          order: Order? = Order.Desc,
+          limit: Long? = null,
+          order: Order? = null,
           after: String? = null,
         ): ContainerFileListResource {
           val response = __client.get("containers/${this._containerId.encodeURLParameter()}/files") {

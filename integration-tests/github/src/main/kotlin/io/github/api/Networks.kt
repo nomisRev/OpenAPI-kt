@@ -41,7 +41,7 @@ public class Networks internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(perPage: Long? = 30L, page: Long? = 1L): Response {
+          public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("networks/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/events") {
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
