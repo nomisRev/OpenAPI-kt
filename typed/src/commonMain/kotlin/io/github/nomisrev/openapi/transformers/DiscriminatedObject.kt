@@ -1058,43 +1058,70 @@ private fun Schema.compositeUnionOrNull(): CompositeUnion? =
 private fun Schema.isObjectLike(): Boolean =
     type == Type.Basic.Object || properties != null || additionalProperties != null
 
+/** The unions of this schema: a value is one branch of its `oneOf` and one of its `anyOf`. */
+private fun Schema.compositeUnions(): List<CompositeUnion> = listOfNotNull(
+    oneOf?.takeIf { it.isNotEmpty() }?.let { CompositeUnion(CompositeKind.OneOf, it) },
+    anyOf?.takeIf { it.isNotEmpty() }?.let { CompositeUnion(CompositeKind.AnyOf, it) },
+)
+
+/** One of the schemas a value of an `allOf` member is: the member itself, or one branch of each of its unions. */
+private class Alternative(val description: String?, val schema: suspend () -> Schema)
+
+/**
+ * The schemas a value of this `allOf` member is one of. A member without a union is itself. A member with one is each
+ * of its branches, or each pair of a `oneOf` and an `anyOf` branch, with the `properties` and `required` the member
+ * declares next to them, which apply to every branch as they do for a union that is no member of an `allOf`. A branch
+ * that cannot have them, such as a string, is that branch without them, with a warning.
+ */
+context(ctx: Registry.Scope)
+private fun Schema.alternatives(): List<Alternative> {
+    val unions = compositeUnions()
+    if (unions.isEmpty()) return listOf(Alternative(null) { this })
+    val declaredNextTo = Schema(required = required, properties = properties).takeUnless { it == Schema() }
+    val combinations = unions.fold(listOf(emptyList<Pair<String, ReferenceOr<Schema>>>())) { combinations, union ->
+        val keyword = if (union.kind == CompositeKind.OneOf) "oneOf" else "anyOf"
+        combinations.flatMap { combination ->
+            union.branches.mapIndexed { index, branch ->
+                val name = (branch as? ReferenceOr.Reference)?.let { " (`\$ref: ${it.ref}`)" }.orEmpty()
+                combination + ("branch ${index + 1}$name of a `$keyword`" to branch)
+            }
+        }
+    }
+    return combinations.map { combination ->
+        val description = combination.joinToString(" with ") { it.first }
+        Alternative(description) {
+            val branch = combination.map { it.second.peek() }.reduce { acc, schema -> acc.merge(schema) }
+            if (declaredNextTo == null) branch
+            else try {
+                branch.merge(declaredNextTo)
+            } catch (e: ContradictoryDeclarations) {
+                ctx.registry().warn(
+                    "${description.replaceFirstChar(Char::uppercase)} cannot have the properties declared next to " +
+                        "it (${e.message?.removeSuffix(".")}). That case is generated without them."
+                )
+                branch
+            }
+        }
+    }
+}
+
 context(ctx: Registry.Scope)
 private suspend fun Schema.mergeCompositeUnion(other: Schema): Schema {
-    val left = compositeUnionOrNull()
-    val right = other.compositeUnionOrNull()
     // A branch no value of the other side satisfies admits no value: it is not generated, and that is reported.
     // Any other failure, an intersection that is not generated or a bug, is no fact about the branch and propagates.
     val dropped = mutableListOf<String>()
-    suspend fun branch(description: String, merge: suspend () -> Schema): ReferenceOr<Schema>? =
-        try {
-            ReferenceOr.value(merge())
-        } catch (e: ContradictoryDeclarations) {
-            dropped += "${description.replaceFirstChar(Char::uppercase)} has no value in common with the other allOf " +
-                "members (${e.message?.removeSuffix(".")})"
-            null
-        }
-
-    fun ReferenceOr<Schema>.describe(kind: CompositeKind, index: Int): String {
-        val keyword = if (kind == CompositeKind.OneOf) "oneOf" else "anyOf"
-        val name = (this as? ReferenceOr.Reference)?.let { " (`\$ref: ${it.ref}`)" }.orEmpty()
-        return "branch ${index + 1}$name of a `$keyword`"
-    }
-
-    val mergedBranches = when {
-        left != null && right != null ->
-            left.branches.withIndex().flatMap { [i, l] ->
-                right.branches.withIndex().mapNotNull { [j, r] ->
-                    branch("${l.describe(left.kind, i)} with ${r.describe(right.kind, j)}") { l.peek().merge(r.peek()) }
-                }
+    val rightAlternatives = other.alternatives()
+    val mergedBranches = alternatives().flatMap { left ->
+        rightAlternatives.mapNotNull { right ->
+            try {
+                ReferenceOr.value(left.schema().merge(right.schema()))
+            } catch (e: ContradictoryDeclarations) {
+                val description = listOfNotNull(left.description, right.description).joinToString(" with ")
+                dropped += "${description.replaceFirstChar(Char::uppercase)} has no value in common with the other " +
+                    "allOf members (${e.message?.removeSuffix(".")})"
+                null
             }
-
-        left != null ->
-            left.branches.withIndex().mapNotNull { [i, b] -> branch(b.describe(left.kind, i)) { b.peek().merge(other) } }
-
-        right != null ->
-            right.branches.withIndex().mapNotNull { [i, b] -> branch(b.describe(right.kind, i)) { merge(b.peek()) } }
-
-        else -> emptyList()
+        }
     }.distinct()
 
     if (mergedBranches.isEmpty()) {
@@ -1107,10 +1134,9 @@ private suspend fun Schema.mergeCompositeUnion(other: Schema): Schema {
     }
     if (mergedBranches.size == 1) return mergedBranches.single().peek()
 
-    val kind = when {
-        left?.kind == CompositeKind.AnyOf || right?.kind == CompositeKind.AnyOf -> CompositeKind.AnyOf
-        else -> CompositeKind.OneOf
-    }
+    val kind =
+        if ((compositeUnions() + other.compositeUnions()).any { it.kind == CompositeKind.AnyOf }) CompositeKind.AnyOf
+        else CompositeKind.OneOf
 
     return Schema(
         title = title ?: other.title,

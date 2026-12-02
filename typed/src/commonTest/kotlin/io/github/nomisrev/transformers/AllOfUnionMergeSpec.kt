@@ -111,4 +111,53 @@ val allOfUnionMergeSpec by testSuite {
         val message = error.message.orEmpty()
         assertTrue("Cat" in message && "Pet" in message, message)
     }
+
+    // A member is its union and the keywords next to it: every case has the properties the member declares.
+    val string = """{ "type": "string" }"""
+    fun obj(vararg names: String): String =
+        """{ "type": "object", "properties": { ${names.joinToString { "\"$it\": $string" }} } }"""
+
+    fun Model.caseProperties(): List<Set<String>> =
+        assertIs<Model.Union>(this).cases.map { assertIs<Model.Object>(it.model).properties.keys }
+
+    test("a member's properties next to its oneOf are properties of every case") {
+        val [model, warnings] = property(
+            """[{ "type": "object", "properties": { "a": $string }, "required": ["a"], "oneOf": [${obj("x")}, ${obj("y")}] },
+                ${obj("b")}]"""
+        )
+        assertEquals(listOf(setOf("x", "a", "b"), setOf("y", "a", "b")), model.caseProperties())
+        assertIs<Model.Union>(model).cases.forEach { case ->
+            assertTrue(assertIs<Model.Object>(case.model).properties.getValue("a").isRequired, "$case")
+        }
+        assertEquals(emptyList(), warnings)
+    }
+
+    test("the properties next to the oneOf of both members are properties of every case") {
+        val [model, _] = property(
+            """[{ "type": "object", "properties": { "a": $string }, "oneOf": [${obj("x")}, ${obj("y")}] },
+                { "type": "object", "properties": { "b": $string }, "oneOf": [${obj("p")}, ${obj("q")}] }]"""
+        )
+        assertEquals(
+            listOf(setOf("x", "a", "p", "b"), setOf("x", "a", "q", "b"), setOf("y", "a", "p", "b"), setOf("y", "a", "q", "b")),
+            model.caseProperties()
+        )
+    }
+
+    test("a member with a oneOf and an anyOf is one of each") {
+        val [model, _] = property(
+            """[{ "oneOf": [${obj("x")}, ${obj("y")}], "anyOf": [${obj("p")}, ${obj("q")}] }, ${obj("b")}]"""
+        )
+        // The branches of an `anyOf` of objects can hold together, so they are one type with the properties of each.
+        assertEquals(setOf("x", "y", "p", "q", "b"), assertIs<Model.Object>(model).properties.keys)
+    }
+
+    test("properties next to a oneOf that a branch cannot have are left out of that case, with a warning") {
+        val [model, warnings] = property(
+            """[{ "properties": { "a": $string }, "oneOf": [${obj("x")}, $string] }, { "description": "A thing." }]"""
+        )
+        val cases = assertIs<Model.Union>(model).cases.map { it.model }
+        assertEquals(setOf("x", "a"), assertIs<Model.Object>(cases[0]).properties.keys)
+        assertIs<Model.Primitive.String>(cases[1])
+        assertEquals(1, warnings.size, "$warnings")
+    }
 }
