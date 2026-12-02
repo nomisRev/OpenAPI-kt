@@ -92,7 +92,10 @@ fun Model.Object.toTypeSpec(
     // A value class is its bare value on the wire, so it has no object to put a tag in.
     val caseTag = discriminatorTag?.takeUnless { isValueClass }
 
+    val wide = usesWideModel(config)
     val builder = when {
+        wide -> TypeSpec.classBuilder(simpleName)
+
         // A schema that had properties in the spec but all were stripped by the Read/Write context
         // split must render as a plain `class` (zero constructor parameters), not a `data object`.
         // A `data object` is a singleton which is semantically wrong for a schema with fields.
@@ -133,7 +136,7 @@ fun Model.Object.toTypeSpec(
         }
     }
 
-    if (allProperties.isNotEmpty()) {
+    if (!wide && allProperties.isNotEmpty()) {
         allProperties.forEach { builder.addProperty(it.property) }
     }
 
@@ -155,7 +158,7 @@ fun Model.Object.toTypeSpec(
     val optInMarkers = listOfNotNull(
         ExperimentalUuidApiType.takeIf { allProperties.any { it.usesUuid } },
         ExperimentalSerializationApi::class.asClassName()
-            .takeIf { additionalProperty != null || caseTag != null || allProperties.any { it.usesEncodeDefault } },
+            .takeIf { wide || additionalProperty != null || caseTag != null || allProperties.any { it.usesEncodeDefault } },
     )
     if (optInMarkers.isNotEmpty()) {
         builder.addAnnotation(
@@ -211,14 +214,25 @@ fun Model.Object.toTypeSpec(
         .forEach(builder::addType)
 
     val nestedNames = builder.typeSpecs.mapNotNullTo(mutableSetOf()) { it.name }
-    val serializerName = freeNestedName("Serializer", nestedNames)
+    val reserved = if (wide) nestedNames + simpleName + allProperties.map { it.property.name.unescapeBackticks() } else nestedNames
+    val serializerName = freeNestedName("Serializer", reserved)
+    val wideDelegate = if (wide) {
+        val name = freeNestedName("Fields", reserved + serializerName)
+        builder.addWideModel(effectiveClassName, allProperties, name, reserved + serializerName, serialName)
+        CodeBlock.of("%T.%N", effectiveClassName, name)
+    } else null
     if (additionalProperty != null || caseTag != null) {
-        builder.addAnnotation(AnnotationSpec.builder(KeepGeneratedSerializerType).build())
+        if (!wide) builder.addAnnotation(AnnotationSpec.builder(KeepGeneratedSerializerType).build())
         builder.addAnnotation(
             AnnotationSpec.builder(Serializable::class)
                 .addMember("with = %T.%N::class", effectiveClassName, serializerName)
                 .build()
         )
+    } else if (wideDelegate != null) {
+        builder.addType(TypeSpec.objectBuilder(serializerName)
+            .addSuperinterface(KSerializerType.parameterizedBy(effectiveClassName), wideDelegate).build())
+        builder.addAnnotation(AnnotationSpec.builder(Serializable::class)
+            .addMember("with = %T.%N::class", effectiveClassName, serializerName).build())
     } else {
         builder.addAnnotation(Serializable::class)
     }
@@ -237,12 +251,12 @@ fun Model.Object.toTypeSpec(
         )
     }
 
-    val generated = CodeBlock.of("%T.generatedSerializer()", effectiveClassName)
+    val generated = wideDelegate ?: CodeBlock.of("%T.generatedSerializer()", effectiveClassName)
     when {
         additionalProperty != null && caseTag != null -> {
-            val additionalName = freeNestedName("AdditionalPropertiesSerializer", nestedNames + serializerName)
+            val additionalName = freeNestedName("AdditionalPropertiesSerializer", reserved + serializerName)
             builder.addType(
-                serializerTypeSpec(effectiveClassName, renderedProperties, additionalProperty.kind, additionalName)
+                serializerTypeSpec(effectiveClassName, renderedProperties, additionalProperty.kind, additionalName, wideDelegate)
             )
             builder.addType(
                 taggedCaseSerializerTypeSpec(config, serializerName, effectiveClassName, CodeBlock.of("%N", additionalName), caseTag)
@@ -250,7 +264,7 @@ fun Model.Object.toTypeSpec(
         }
 
         additionalProperty != null -> builder.addType(
-            serializerTypeSpec(effectiveClassName, renderedProperties, additionalProperty.kind, serializerName)
+            serializerTypeSpec(effectiveClassName, renderedProperties, additionalProperty.kind, serializerName, wideDelegate)
         )
 
         caseTag != null ->
@@ -283,7 +297,7 @@ internal fun Model.Object.renderedPropertyOrNull(jsonName: String, config: Rende
         .property
 }
 
-private data class RenderedProperty(
+internal data class RenderedProperty(
     val jsonName: String,
     val parameter: ParameterSpec,
     val property: PropertySpec,
@@ -448,13 +462,14 @@ private fun serializerTypeSpec(
     renderedProperties: List<RenderedProperty>,
     additionalPropertyKind: AdditionalPropertyKind,
     name: String,
+    wideDelegate: CodeBlock?,
 ): TypeSpec =
     TypeSpec.objectBuilder(name)
         .addSuperinterface(KSerializerType.parameterizedBy(className))
         .addProperty(
             PropertySpec.builder("descriptor", SerialDescriptorType)
                 .addModifiers(KModifier.OVERRIDE)
-                .initializer("generatedSerializer().descriptor")
+                .initializer("%L.descriptor", wideDelegate ?: CodeBlock.of("generatedSerializer()"))
                 .build()
         )
         .addProperty(
@@ -468,7 +483,7 @@ private fun serializerTypeSpec(
                 .addParameter("encoder", EncoderType)
                 .addParameter("value", className)
                 .addCode(
-                    serializerSerializeCode(className, additionalPropertyKind)
+                    serializerSerializeCode(className, additionalPropertyKind, wideDelegate)
                 )
                 .build()
         )
@@ -478,7 +493,7 @@ private fun serializerTypeSpec(
                 .returns(className)
                 .addParameter("decoder", DecoderType)
                 .addCode(
-                    serializerDeserializeCode(additionalPropertyKind)
+                    serializerDeserializeCode(additionalPropertyKind, wideDelegate)
                 )
                 .build()
         )
@@ -516,12 +531,15 @@ internal fun freeNestedName(preferred: String, taken: Set<String>): String =
 
 private fun serializerSerializeCode(
     className: ClassName,
-    additionalPropertyKind: AdditionalPropertyKind
+    additionalPropertyKind: AdditionalPropertyKind,
+    wideDelegate: CodeBlock?,
 ): CodeBlock =
     CodeBlock.builder()
         .addStatement("val json = (encoder as %T).json", JsonEncoderType)
         .addStatement(
-            "val known = json.encodeToJsonElement(generatedSerializer(), value.copy(additional = null)) as %T",
+            "val known = json.encodeToJsonElement(%L, %L) as %T",
+            wideDelegate ?: CodeBlock.of("generatedSerializer()"),
+            if (wideDelegate == null) CodeBlock.of("value.copy(additional = null)") else CodeBlock.of("value.copy { additional = null }"),
             JsonObjectType
         )
         .addStatement("val content = mutableMapOf<%T, %T>()", String::class, JsonElementType)
@@ -548,13 +566,15 @@ private fun serializerSerializeCode(
         .build()
 
 private fun serializerDeserializeCode(
-    additionalPropertyKind: AdditionalPropertyKind
+    additionalPropertyKind: AdditionalPropertyKind,
+    wideDelegate: CodeBlock?,
 ): CodeBlock =
     CodeBlock.builder()
         .addStatement("val json = (decoder as %T).json", JsonDecoderType)
         .addStatement("val element = decoder.decodeSerializableValue(%T.serializer())", JsonObjectType)
         .addStatement(
-            "val known = json.decodeFromJsonElement(generatedSerializer(), %T(element.filterKeys { it in knownNames }))",
+            "val known = json.decodeFromJsonElement(%L, %T(element.filterKeys { it in knownNames }))",
+            wideDelegate ?: CodeBlock.of("generatedSerializer()"),
             JsonObjectType
         )
         .apply {
@@ -577,7 +597,7 @@ private fun serializerDeserializeCode(
                 )
             }
         }
-        .addStatement("return known.copy(additional = additional)")
+        .addStatement(if (wideDelegate == null) "return known.copy(additional = additional)" else "return known.copy { this.additional = additional }")
         .build()
 
 internal fun Model.serializerCode(

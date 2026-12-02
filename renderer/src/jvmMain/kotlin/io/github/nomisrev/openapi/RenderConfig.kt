@@ -88,7 +88,15 @@ data class RenderConfig(
      * is `null`; it is empty for almost every document.
      */
     val propertyTypeNames: Map<NamingContext, Map<String, String>>? = null,
-)
+    /** Inclusive slot budget for a data class. Unset uses 255 for JVM targets and no limit elsewhere. */
+    val maxDataClassJvmSlots: Int? = null,
+) {
+    init {
+        require(maxDataClassJvmSlots == null || maxDataClassJvmSlots in 1..255) {
+            "maxDataClassJvmSlots must be between 1 and 255 (was $maxDataClassJvmSlots)"
+        }
+    }
+}
 
 enum class KmpTarget {
     JVM,

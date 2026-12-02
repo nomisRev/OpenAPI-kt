@@ -91,6 +91,29 @@ class GenerateOpenApiTaskTest {
         }
     }
 
+    @Test
+    fun changingTheSlotBudgetRegeneratesTheModel() {
+        val dir = project(
+            """
+            {"openapi":"3.1.0","info":{"title":"Api","version":"1"},"paths":{"/sample":{"get":{
+            "responses":{"200":{"description":"ok","content":{"application/json":{"schema":{"${'$'}ref":"#/components/schemas/Sample"}}}}}}}},
+            "components":{"schemas":{"Sample":{"type":"object","properties":{"label":{"type":"string"}}}}}}
+            """.trimIndent()
+        )
+        try {
+            val model = dir.resolve("build/generated/openapi/test/model/Sample.kt")
+            fun generate() = GradleRunner.create().withProjectDir(dir).withPluginClasspath(pluginClasspath)
+                .withArguments("generateOpenApi").build()
+            generate()
+            assertContains(model.readText(), "data class Sample")
+            dir.resolve("build.gradle.kts").appendText("\nopenApi.maxDataClassJvmSlots.set(3)\n")
+            assertEquals(TaskOutcome.SUCCESS, generate().task(":generateOpenApi")?.outcome)
+            assertContains(model.readText(), "class Builder")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     /**
      * The output directory belongs to the task: a run leaves exactly the files it generated. A file of an earlier run
      * that the document no longer gives (`Pets.kt`), and any other file in the directory, is removed.

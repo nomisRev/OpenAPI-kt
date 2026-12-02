@@ -16,6 +16,25 @@ The renderer does not work directly on raw OpenAPI JSON shapes. It renders the n
 - discriminated `oneOf` / `anyOf` cases may already have referenced branches inlined, discriminator fields stripped, and a single remaining object payload hoisted
 - named top-level collections are already normalized into a single-field wrapper model
 
+## Wide object models
+
+For JVM output, an object becomes a builder-backed class when its data-class methods would exceed
+255 JVM parameter slots. Construct it with `Model { property = value }` and copy it with
+`model.copy { property = value }`. Getters retain their Kotlin types. Required fields without a
+default must be assigned, including required nullable fields. The wire object stays flat.
+
+To select the builder earlier, set `RenderConfig(maxDataClassJvmSlots = 240)` or configure Gradle:
+
+```kotlin
+openApi {
+    maxDataClassJvmSlots.set(240)
+}
+```
+
+The ceiling is inclusive and accepts 1 through 255. An explicit ceiling applies to all selected
+targets. With the setting unset, only target sets containing JVM use the automatic cutoff.
+Changing it can affect constructor calls, copying and destructuring in the generated API.
+
 ## Rendering Pipeline
 
 1. Parse OpenAPI into `ApiTree`.
@@ -51,7 +70,7 @@ OpenAPI schema (after normalization into renderer models)
 │     ├─ shared properties present on every subtype with the same rendered type
 │     │  -> abstract properties on the interface
 │     └─ each subtype
-│        -> nested object renderer output (`data class`, `value class`, or `data object`)
+│        -> nested object model (same rules as `Model.Object` below)
 ├─ Normalized as `Model.Enum`?
 │  └─ Render `enum class`
 │     ├─ raw wire values that are not valid Kotlin identifiers
@@ -64,8 +83,10 @@ OpenAPI schema (after normalization into renderer models)
 │     │  -> `data object`
 │     ├─ no remaining properties, but read/write filtering stripped them away
 │     │  -> plain `class()`
-│     ├─ exactly one property, no `additionalProperties`, and not a stripped variant
+│     ├─ transparent wrapper with one property and no `additionalProperties`
 │     │  -> `@JvmInline value class`
+│     ├─ widest data-class method exceeds the configured slot ceiling
+│     │  -> immutable class with a builder and flat serializer
 │     └─ otherwise
 │        -> `data class`
 │     + `additionalProperties: true`

@@ -25,6 +25,8 @@ abstract class OpenApiExtension @Inject constructor(objects: ObjectFactory) {
      * empty list reads none.
      */
     val discriminatorValueExtensions: ListProperty<String> = objects.listProperty(String::class.java)
+    /** Inclusive JVM slot budget for ordinary data classes, from 1 to 255. */
+    val maxDataClassJvmSlots: Property<Int> = objects.property(Int::class.javaObjectType)
     val targets: SetProperty<String> = objects.setProperty(String::class.java)
     val excludedPaths: SetProperty<String> = objects.setProperty(String::class.java)
 

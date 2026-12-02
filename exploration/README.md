@@ -46,8 +46,10 @@ Phases:
 4. Render: `renderWithDiagnostics` for JVM, preserving errors and warnings.
 5. Emit: reject duplicate output filenames before writing KotlinPoet files.
 6. Compile: Kotlin compiler and serialization plugin matching the repository,
-   with Ktor, serialization, and datetime dependencies. Generated code is never
-   executed and no API endpoints are called.
+   with Ktor, serialization, and datetime dependencies.
+7. Load: after a successful compile, load each emitted class in an isolated JVM
+   with initialization disabled. Class-loading failures are listed in `load.log`
+   and counted separately in the summary. No API endpoints are called.
 
 Each document gets an isolated JVM with a 1 GiB heap. Generation and compilation
 each have a `--timeout` (120 seconds by default). A worker crash or timeout does

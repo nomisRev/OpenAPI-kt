@@ -34,8 +34,7 @@ internal data class FlattenedBodyOverload(
     val parameters: List<ParameterSpec>,
     /** The names of the arguments of every overload of the flattened body: the same, whatever union case they take. */
     val arguments: OperationArguments,
-    val bodyConstructorArgs: CodeBlock,
-    val bodyHasConstructorArgs: Boolean,
+    val bodyExpression: CodeBlock,
     val bodyParamsBeforeOptionalParams: Boolean,
     /**
      * An optional body without properties, whose overload takes no arguments for it and so is the one that sends no
@@ -378,11 +377,19 @@ private fun buildFlattenedBodyOverload(
         constructorArgPieces += CodeBlock.of("additional = %L", context.arguments.additional)
     }
 
+    val owner = context.methodClassName.nestedClass("Body")
+    val bodyExpression = when {
+        constructorArgPieces.isEmpty() -> CodeBlock.of("%T", owner)
+        context.bodyModel.usesWideModel(context.config) -> CodeBlock.builder()
+            .beginControlFlow("%T", owner)
+            .apply { constructorArgPieces.forEach { add("this.%L\n", it) } }
+            .endControlFlow().build()
+        else -> CodeBlock.of("%T(%L)", owner, constructorArgPieces.joinToCode(", "))
+    }
     return FlattenedBodyOverload(
         parameters = parameters,
         arguments = context.arguments,
-        bodyConstructorArgs = constructorArgPieces.joinToCode(separator = ", "),
-        bodyHasConstructorArgs = constructorArgPieces.isNotEmpty(),
+        bodyExpression = bodyExpression,
         bodyParamsBeforeOptionalParams = context.bodyParamsBeforeOptionalParams,
         omitsBody = context.omitsBody,
     )
@@ -508,12 +515,6 @@ internal fun Route.buildFlattenedBodyOperationBody(
     overload: FlattenedBodyOverload,
     contentType: ContentType? = null,
 ): CodeBlock {
-    val bodyClassName = methodClassName.nestedClass("Body")
-    val bodyExpr = if (!overload.bodyHasConstructorArgs) {
-        CodeBlock.of("%T", bodyClassName)
-    } else {
-        CodeBlock.of("%T(%L)", bodyClassName, overload.bodyConstructorArgs)
-    }
     // Sent whenever this overload is called, even with every optional property absent (`{}`): an optional body is
     // left out by the overload without its properties.
     return buildOperationBody(
@@ -521,7 +522,7 @@ internal fun Route.buildFlattenedBodyOperationBody(
         method = method,
         methodClassName = methodClassName,
         includeBody = !overload.omitsBody,
-        bodyExpr = bodyExpr,
+        bodyExpr = overload.bodyExpression,
         contentType = contentType,
         arguments = overload.arguments,
     )

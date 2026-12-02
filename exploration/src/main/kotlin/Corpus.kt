@@ -206,6 +206,7 @@ private suspend fun checkEntry(client: HttpClient, entry: JsonObject, options: C
     result["diagnostics"] = readArray(directory.resolve("diagnostics.json"))
     directory.resolve("unions.json").takeIf { it.exists() }?.let { result["unions"] = Json.parseToJsonElement(it.readText()) }
     put("compile", "not-run")
+    put("load", "not-run")
     val sources = directory.resolve("sources").walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }.toList()
     result["files"] = JsonPrimitive(sources.size)
     if (result["worker"] == JsonPrimitive("pass") && !options.skipCompile && sources.isNotEmpty()) {
@@ -213,8 +214,15 @@ private suspend fun checkEntry(client: HttpClient, entry: JsonObject, options: C
             "-Xplugin=${runner.plugin}", "-d", directory.resolve("classes").path) + sources.map { it.path }
         val argfile = directory.resolve("compiler.args")
         argfile.writeText(arguments.joinToString("\n") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" })
-        put("compile", runJava(listOf("-cp", runner.compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
-            "@${argfile.path}"), directory, "compile", options) { directory.resolve("classes").deleteRecursively() })
+        val compile = runJava(listOf("-cp", runner.compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+            "@${argfile.path}"), directory, "compile", options) { directory.resolve("classes").deleteRecursively() }
+        put("compile", compile)
+        if (compile == "pass") {
+            val classes = directory.resolve("classes")
+            val classpath = classes.path + File.pathSeparator + runtime
+            put("load", runJava(listOf("-cp", classpath, "exploration.CorpusClassLoader", classes.path),
+                directory, "load", options))
+        }
     }
     return JsonObject(result)
 }
@@ -239,6 +247,7 @@ internal fun summarize(out: File): JsonObject {
             else -> {
                 totals.add("worker-${result.string("worker")}")
                 totals.add("compile-${result.string("compile")}")
+                result.textOrNull("load")?.let { totals.add("load-$it") }
                 val example = "${result.string("api")} [${result.string("key")}]"
                 if (result.string("compile") == "fail") {
                     val messages = out.resolve("results/${result.string("key")}/compile.log").readLines()
@@ -371,7 +380,7 @@ fun main(args: Array<String>) = runBlocking {
                 for (result in completed) {
                     report.appendLine(result.toString()); report.flush()
                     val status = result.textOrNull("status") ?: result.textOrNull("worker") ?: result.textOrNull("fetch") ?: "infrastructure-error"
-                    println("[${++count}/${entries.size}] ${result.string("api")} $status compile=${result.textOrNull("compile") ?: "-"}")
+                    println("[${++count}/${entries.size}] ${result.string("api")} $status compile=${result.textOrNull("compile") ?: "-"} load=${result.textOrNull("load") ?: "-"}")
                 }
             }
         }
