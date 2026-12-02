@@ -26,6 +26,7 @@ fun openApiPlugin(project: Project) {
         discriminatorValueExtensions = extension.discriminatorValueExtensions,
         targets = extension.targets,
         maxDataClassJvmSlots = extension.maxDataClassJvmSlots,
+        maxOperationJvmSlots = extension.maxOperationJvmSlots,
         excludedPaths = extension.excludedPaths,
     )
 

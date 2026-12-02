@@ -92,10 +92,11 @@ class GenerateOpenApiTaskTest {
     }
 
     @Test
-    fun changingTheSlotBudgetRegeneratesTheModel() {
+    fun modelAndOperationSlotBudgetsRegenerateIndependently() {
         val dir = project(
             """
             {"openapi":"3.1.0","info":{"title":"Api","version":"1"},"paths":{"/sample":{"get":{
+            "parameters":[{"in":"query","name":"q","schema":{"type":"string"}}],
             "responses":{"200":{"description":"ok","content":{"application/json":{"schema":{"${'$'}ref":"#/components/schemas/Sample"}}}}}}}},
             "components":{"schemas":{"Sample":{"type":"object","properties":{"label":{"type":"string"}}}}}}
             """.trimIndent()
@@ -108,6 +109,12 @@ class GenerateOpenApiTaskTest {
             assertContains(model.readText(), "data class Sample")
             dir.resolve("build.gradle.kts").appendText("\nopenApi.maxDataClassJvmSlots.set(3)\n")
             assertEquals(TaskOutcome.SUCCESS, generate().task(":generateOpenApi")?.outcome)
+            assertContains(model.readText(), "class Builder")
+            val route = dir.resolve("build/generated/openapi/test/api/Sample.kt")
+            assertFalse("class Request" in route.readText())
+            dir.resolve("build.gradle.kts").appendText("\nopenApi.maxOperationJvmSlots.set(4)\n")
+            assertEquals(TaskOutcome.SUCCESS, generate().task(":generateOpenApi")?.outcome)
+            assertContains(route.readText(), "class Request")
             assertContains(model.readText(), "class Builder")
         } finally {
             dir.deleteRecursively()

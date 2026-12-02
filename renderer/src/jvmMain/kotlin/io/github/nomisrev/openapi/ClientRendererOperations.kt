@@ -63,6 +63,7 @@ internal fun Route.toOperationTypeSpec(
     pathClassName: ClassName,
     sharedInlineParameterKeys: Set<String>,
     accumulatedParams: List<AccumulatedParam>,
+    reservedRequestNames: () -> Set<String> = { emptySet() },
 ): TypeSpec {
     val methodClassName = pathClassName.nestedClass(methodTypeName(method))
     val overloadedBody = body?.defaultOrNull() as? Route.Body.OverloadedBody
@@ -94,6 +95,7 @@ internal fun Route.toOperationTypeSpec(
                     routeInlineParameterModels = routeInlineParameterModels,
                 )
             )
+            adaptWideOperations(config, methodClassName, reservedRequestNames)
         }
         .build()
 }

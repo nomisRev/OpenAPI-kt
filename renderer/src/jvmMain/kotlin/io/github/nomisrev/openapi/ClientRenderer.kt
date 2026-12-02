@@ -197,25 +197,28 @@ private fun PathNode.toTypeSpec(
     val operationSteps = mutableMapOf<PathNode, TypeSpec>()
     for ([method, route] in orderedOperations) {
         val typeOwner = route.typeOwnerClassName(method, config, className)
+        val step = namedChildren.firstOrNull { [child, name] ->
+            (child.segment is PathSegment.Literal || child.segment is PathSegment.FixedValue) &&
+                name.simpleName == methodTypeName(method) && name.memberName.unescapeBackticks() == method.value.lowercase()
+        }
+        val stepType by lazy {
+            step?.let { [child, name] ->
+                child.toTypeSpec(config, className.nestedClass(name.simpleName), currentAccumulatedParams, typeHolders)
+            }
+        }
         val declaredOperationTypeSpec = route.toOperationTypeSpec(
             method = method,
             config = config,
             pathClassName = typeOwner,
             sharedInlineParameterKeys = sharedInlineParameterModels.getValue(typeOwner).mapTo(mutableSetOf(), InlineParameterModel::sharingKey),
             accumulatedParams = currentAccumulatedParams,
+            reservedRequestNames = { stepType?.typeSpecs.orEmpty().mapNotNull { it.name }.toSet() },
         )
         val operationTypeSpec =
             if (typeOwner == className) declaredOperationTypeSpec
             else typeHolders.hold(typeOwner.nestedClass(methodTypeName(method)), declaredOperationTypeSpec)
         builder.addProperty(route.toOperationPropertySpec(method, className, currentAccumulatedParams))
-        val step = namedChildren.firstOrNull { [child, name] ->
-            (child.segment is PathSegment.Literal || child.segment is PathSegment.FixedValue) &&
-                name.simpleName == operationTypeSpec.name && name.memberName.unescapeBackticks() == method.value.lowercase()
-        }
-        val merged = step?.let { [child, name] ->
-            child.toTypeSpec(config, className.nestedClass(name.simpleName), currentAccumulatedParams, typeHolders)
-                .withOperation(operationTypeSpec)
-        }
+        val merged = stepType?.withOperation(operationTypeSpec)
         if (step != null && merged != null) operationSteps[step.first] = merged
         builder.addType(merged ?: operationTypeSpec)
     }

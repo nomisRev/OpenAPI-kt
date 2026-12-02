@@ -28,6 +28,7 @@ fun generateOpenApi(
     discriminatorValueExtensions: List<String>,
     targets: Set<String>,
     maxDataClassJvmSlots: Int?,
+    maxOperationJvmSlots: Int?,
     excludedPaths: Set<String>,
     outputDirectory: GOutputDirectory,
 ) {
@@ -48,6 +49,7 @@ fun generateOpenApi(
         discriminatorValueExtensions = discriminatorValueExtensions,
         targets = renderTargets,
         maxDataClassJvmSlots = maxDataClassJvmSlots,
+        maxOperationJvmSlots = maxOperationJvmSlots,
     )
     val preprocessor = OpenApiPreprocessors.excludePaths(excludedPaths)
     val taskLogger = Logging.getLogger("openapi.generate")

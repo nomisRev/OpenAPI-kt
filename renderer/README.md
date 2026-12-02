@@ -35,6 +35,20 @@ The ceiling is inclusive and accepts 1 through 255. An explicit ceiling applies 
 targets. With the setting unset, only target sets containing JVM use the automatic cutoff.
 Changing it can affect constructor calls, copying and destructuring in the generated API.
 
+## Wide operation methods
+
+The receiver, suspend continuation, parameter types and Kotlin default-argument masks determine
+whether an operation fits the JVM's 255-slot limit. Above the limit, construct the request with a
+typed lambda, for example `api.tasks.get { addressCity = "New York" }`. Builder properties use the
+same defaults and wire encoders as ordinary arguments. Assign required arguments before sending.
+
+Set `openApi { maxOperationJvmSlots.set(240) }` in Gradle or
+`RenderConfig(maxOperationJvmSlots = 240)` to switch earlier. The inclusive ceiling accepts
+1 through 255 and applies across the selected targets when explicit. With the setting unset,
+the automatic cutoff applies when JVM is a target. For a method with multiple overloads, a wide
+overload takes its own request type, for example `post(Post.Request().apply { token = "abc" })`,
+so Kotlin can resolve the call.
+
 ## Rendering Pipeline
 
 1. Parse OpenAPI into `ApiTree`.

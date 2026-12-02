@@ -67,7 +67,7 @@ internal fun Model.Object.usesWideModel(config: RenderConfig): Boolean {
 private fun Model.valueClassOrNull(config: RenderConfig): Model.Object? =
     ((if (this is Model.Reference) config.resolve(this) else this) as? Model.Object)?.takeIf { it.isTransparentWrapper }
 
-private fun Model.Object.hasWideUnderlyingValue(config: RenderConfig): Boolean {
+internal fun Model.Object.hasWideUnderlyingValue(config: RenderConfig): Boolean {
     val property = properties.values.single()
     if (!property.isRequired || property.model.isNullable) return false
     val type = property.model
