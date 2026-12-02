@@ -927,7 +927,15 @@ private suspend fun Schema.mergeNonNull(other: Schema, expanding: Set<Schema>): 
         Type.Basic.Integer -> mergeCommon(other).numberConstraints(other)
         Type.Basic.Null -> mergeCommon(other)
         Type.Basic.String -> mergeCommon(other).mergeTextConstraints(other)
-        is Type.Array -> mergeCommon(other)
+        is Type.Array -> mergeCommon(other).mergeConstraints(other)
+    }
+
+    // A list of types permits each of them, so both members permit the types they have in common.
+    type != null && other.type != null && (type is Type.Array || other.type is Type.Array) -> {
+        val common = type!!.commonWith(other.type!!) ?: throw ContradictoryDeclarations(
+            "No value is both of type ${type.describe()} and of type ${other.type.describe()}."
+        )
+        narrowTo(common).mergeNonNull(other.narrowTo(common), expanding)
     }
 
     // Every integer is a number, so only integers satisfy both; the number's format (float, double) does not apply.
@@ -995,6 +1003,38 @@ private fun Schema.onlyOpensOrClosesObjects(): Boolean {
     val opensOrCloses = keys is Allowed ||
         (keys is AdditionalProperties.PSchema && keys.value.valueOrNull()?.withoutExtensions() == Schema())
     return type == null && properties == null && items == null && opensOrCloses
+}
+
+private fun Type.basicTypes(): List<Type.Basic> = when (this) {
+    is Type.Basic -> listOf(this)
+    is Type.Array -> types
+}
+
+/**
+ * The types both this and [other] permit, in the order of this, or `null` when they have none in common. Every
+ * integer is a number, so `integer` is what `number` and `integer` have in common.
+ */
+private fun Type.commonWith(other: Type): Type? {
+    val others = other.basicTypes()
+    val common = basicTypes().mapNotNull { type ->
+        when {
+            type in others -> type
+            type == Type.Basic.Number && Type.Basic.Integer in others -> Type.Basic.Integer
+            else -> null
+        }
+    }.distinct()
+    return when (common.size) {
+        0 -> null
+        1 -> common.single()
+        else -> Type.Array(common)
+    }
+}
+
+/** This schema with [common], the types it shares with another member; a number's format does not apply to an integer. */
+private fun Schema.narrowTo(common: Type): Schema {
+    val mine = type?.basicTypes().orEmpty()
+    val numberToInteger = Type.Basic.Integer !in mine && Type.Basic.Integer in common.basicTypes()
+    return copy(type = common, format = format.takeUnless { numberToInteger })
 }
 
 private fun Type.permitsObject(): Boolean = when (this) {
