@@ -15,6 +15,8 @@ import io.github.nomisrev.openapi.enumMembers
 import io.github.nomisrev.openapi.merge
 import io.github.nomisrev.openapi.mergeMaximumBound
 import io.github.nomisrev.openapi.mergeMinimumBound
+import io.github.nomisrev.openapi.mergeMultipleOf
+import io.github.nomisrev.openapi.mergePattern
 import io.github.nomisrev.openapi.parser.AdditionalProperties
 import io.github.nomisrev.openapi.parser.AdditionalProperties.Allowed
 import io.github.nomisrev.openapi.routes.SchemaContext
@@ -1307,7 +1309,7 @@ fun Schema.numberConstraints(other: Schema): Schema {
         exclusiveMaximum = maximumBound?.takeIf { it.exclusive }?.let {
             Schema.ExclusiveLimit.NumberValue(it.value)
         },
-        multipleOf = multipleOf ?: other.multipleOf // TODO
+        multipleOf = mergeMultipleOf(multipleOf, other.multipleOf)
     )
 }
 
@@ -1315,7 +1317,7 @@ fun Schema.mergeTextConstraints(other: Schema): Schema =
     copy(
         minLength = let(minLength, other.minLength, ::maxOf),
         maxLength = let(maxLength, other.maxLength, ::minOf),
-        pattern = pattern ?: other.pattern // TODO: intersection of multiple patterns is non-trivial
+        pattern = mergePattern(pattern, other.pattern)
     )
 
 fun Schema.mergeObjectConstraints(other: Schema): Schema =

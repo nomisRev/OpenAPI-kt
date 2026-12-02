@@ -8,6 +8,8 @@ import io.github.nomisrev.openapi.combine
 import io.github.nomisrev.openapi.merge
 import io.github.nomisrev.openapi.mergeMaximumBound
 import io.github.nomisrev.openapi.mergeMinimumBound
+import io.github.nomisrev.openapi.mergeMultipleOf
+import io.github.nomisrev.openapi.mergePattern
 import io.github.nomisrev.openapi.routes.SchemaContext
 import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.Schema
@@ -298,7 +300,7 @@ private fun Constraints.Number?.merge(other: Constraints.Number?): Constraints.N
     Constraints.Number(
         minimum = mergeMinimumBound(a.minimum, b.minimum),
         maximum = mergeMaximumBound(a.maximum, b.maximum),
-        multipleOf = a.multipleOf ?: b.multipleOf // TODO validate anything? calculate common denominator?
+        multipleOf = mergeMultipleOf(a.multipleOf, b.multipleOf)
     )
 }
 
@@ -306,7 +308,7 @@ private fun Constraints.Text?.merge(other: Constraints.Text?): Constraints.Text?
     Constraints.Text(
         minLength = let(a.minLength, b.minLength, ::maxOf),
         maxLength = let(a.maxLength, b.maxLength, ::minOf),
-        pattern = a.pattern ?: b.pattern // TODO
+        pattern = mergePattern(a.pattern, b.pattern)
     )
 }
 
