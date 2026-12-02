@@ -34,3 +34,18 @@ Then run the following command to generate the code, but it will also automatica
 ```
 
 This will generate a `io.github.nomisrev.youtrack` package with the generated code, in your `/build/generated` directory.
+
+## Configuring the generated client
+
+Generated clients require Ktor's `expectSuccess = false` for operations to return declared HTTP
+errors as typed responses. This is Ktor's default. Keep it when supplying a custom configuration.
+
+```kotlin
+val api = Api("https://example.com") {
+    expectSuccess = false
+    install(ContentNegotiation) { json() }
+}
+```
+
+For example, an operation that declares a `404` can return `Response.NotFound`. With
+`expectSuccess = true`, Ktor throws `ClientRequestException` before the operation can return that case.
