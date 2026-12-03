@@ -171,8 +171,11 @@ internal fun ReferenceOr<Parameter>.resolve(): Parameter =
 
 
 
-/** The model as a value that is never `null`: what a path parameter is, whatever its schema says. */
-private fun Model.notNullable(): Model = when (this) {
+/**
+ * The model as a value that is never `null`: what a path parameter is, whatever its schema says, and what an `allOf`
+ * next to a `type` that rejects `null` is, whatever its members say.
+ */
+internal fun Model.notNullable(): Model = when (this) {
     is Model.ByteArray -> copy(isNullable = false)
     is Model.RawResponse -> copy(isNullable = false)
     is Model.Collection -> copy(isNullable = false)

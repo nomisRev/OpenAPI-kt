@@ -1,5 +1,6 @@
 package io.github.nomisrev.openapi.registry
 
+import io.github.nomisrev.openapi.transformers.typeRejectsNull
 import io.github.nomisrev.openapi.NamingContext.Companion.reference
 import io.github.nomisrev.openapi.enumLikeValues
 import io.github.nomisrev.openapi.hasNullEnumMember
@@ -82,6 +83,8 @@ private suspend fun Schema.isNullableModel(visited: Set<String>): Boolean {
     val type = type
     if (nullable == true || (type is Schema.Type.Array && Schema.Type.Basic.Null in type.types)) return true
     if (hasNullEnumMember()) return true
+    // A `type` next to `allOf` that does not name `null` rejects it, whatever the members accept.
+    if (!allOf.isNullOrEmpty() && typeRejectsNull()) return false
     if (!compositeTakesPrecedence()) return false
     val composites = listOfNotNull(allOf, anyOf, oneOf)
     if (composites.flatten().any { it.peek().isNull() }) return true

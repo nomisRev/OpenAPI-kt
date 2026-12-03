@@ -5,6 +5,7 @@ import io.github.nomisrev.openapi.Model
 import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.merge
 import io.github.nomisrev.openapi.routes.SchemaContext
+import io.github.nomisrev.openapi.routes.notNullable
 import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.pipeline.plugins.composite.requireNoAliasCycle
@@ -25,14 +26,27 @@ import kotlinx.serialization.json.JsonElement
  * out), and of the keywords next to `allOf` that say what a value looks like ([valueShape]): see [resolveAllOf].
  */
 context(scope: Registry.Scope)
-suspend fun ResolvedSchema.allOf(context: SchemaContext, allOf: List<ReferenceOr<Schema>>): Model =
-    if (this is ResolvedSchema.Reference) {
+suspend fun ResolvedSchema.allOf(context: SchemaContext, allOf: List<ReferenceOr<Schema>>): Model {
+    val model = if (this is ResolvedSchema.Reference) {
         schema.discriminatedSubtypeOrNull(context, reference.name)?.let { naming ->
             Model.Reference(naming, description(), isNullable, schema.title)
         } ?: resolveAllOf(allOf, context)
     } else {
         resolveAllOf(allOf, context)
     }
+    // The `type` next to `allOf` applies to the same value: one that does not name `null` rejects it for the members.
+    return if (schema.typeRejectsNull() && model.isNullable) model.notNullable() else model
+}
+
+/**
+ * Whether this schema's own `type` rejects `null`: it has one, that is not and does not list `"null"`, without
+ * `nullable: true` next to it. Next to `allOf` it decides, whatever the members accept.
+ */
+internal fun Schema.typeRejectsNull(): Boolean = when (val type = type) {
+    null -> false
+    is Schema.Type.Basic -> type != Schema.Type.Basic.Null
+    is Schema.Type.Array -> Schema.Type.Basic.Null !in type.types
+} && nullable != true
 
 /**
  * The keywords of a schema all apply, `allOf` being one of them: the keywords next to `allOf` that say what a value
