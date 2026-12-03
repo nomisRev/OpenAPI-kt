@@ -8,9 +8,16 @@ import io.github.nomisrev.openapi.NamingContext
 import io.github.nomisrev.openapi.effectiveMaximum
 import io.github.nomisrev.openapi.effectiveMinimum
 import io.github.nomisrev.openapi.enumLikeValues
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.round
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
 import io.github.nomisrev.openapi.enumMembers
 import io.github.nomisrev.openapi.merge
 import io.github.nomisrev.openapi.mergeMaximumBound
@@ -1238,24 +1245,88 @@ private suspend fun Schema.mergeEnum(other: Schema, expanding: Set<Schema>): Sch
             if (mergedValues.isEmpty()) {
                 throw ContradictoryDeclarations("Enum intersection is empty for allOf: $this, $other")
             }
-            copy(enum = null, `const` = null).merge(other.copy(enum = null, `const` = null), expanding).copy(
-                enum = mergedValues,
-                `const` = null,
-                default = mergedEnumDefault(mergedValues, default, other.default)
-            )
+            copy(enum = null, `const` = null).merge(other.copy(enum = null, `const` = null), expanding)
+                .withEnum(mergedValues, default, other.default)
         }
 
         leftValues != null ->
-            copy(enum = null, `const` = null).merge(other, expanding).copy(
-                enum = leftValues,
-                `const` = null,
-                default = mergedEnumDefault(leftValues, default, other.default)
-            )
+            copy(enum = null, `const` = null).merge(other, expanding).withEnum(leftValues, default, other.default)
 
         rightValues != null -> other.mergeEnum(this, expanding)
         else -> error("Expected at least one enum when merging enums")
     }
 }
+
+/**
+ * This schema, the merge of what the members say next to their `enum`, with the [values] it accepts: a value every
+ * member lists is still no value of the `allOf` when it is not of the merged type, or outside its bounds, length or
+ * pattern. A schema that is its own only member is generated with the values it lists, whatever its type and
+ * constraints, so values are only left out when some remain: `enum: [1, 2]` for a `type: string` keeps both, and
+ * when the constraints accept none of the values all are kept, with a warning.
+ */
+context(ctx: Registry.Scope)
+private fun Schema.withEnum(values: List<JsonElement>, left: JsonElement?, right: JsonElement?): Schema {
+    val ofType = values.filter { it is JsonNull || type?.permits(it) != false }
+        .takeIf { kept -> kept.any { it !is JsonNull } } ?: values
+    val accepted = ofType.filter { it is JsonNull || violatedBy(it).isEmpty() }
+    val kept = if (accepted.any { it !is JsonNull }) accepted else {
+        val violated = ofType.flatMap { violatedBy(it) }.distinct()
+        if (violated.isNotEmpty()) ctx.registry().warn(
+            "None of the enum values ${ofType.filter { it !is JsonNull }} of an allOf member satisfies what the " +
+                "other members require (${violated.joinToString()}), so the allOf admits no value. It is generated " +
+                "with the values as they are listed."
+        )
+        ofType
+    }
+    return copy(enum = kept, `const` = null, default = mergedEnumDefault(kept, left, right))
+}
+
+private fun Type.permits(value: JsonElement): Boolean = basicTypes().any { type ->
+    when (type) {
+        Type.Basic.Object -> value is JsonObject
+        Type.Basic.Array -> value is JsonArray
+        Type.Basic.Null -> value is JsonNull
+        Type.Basic.String -> value is JsonPrimitive && value.isString
+        Type.Basic.Boolean -> value is JsonPrimitive && !value.isString && value.booleanOrNull != null
+        Type.Basic.Number -> value.numberOrNull() != null
+        Type.Basic.Integer -> value.numberOrNull()?.let { it == floor(it) } == true
+    }
+}
+
+private fun JsonElement.numberOrNull(): Double? =
+    (this as? JsonPrimitive)?.takeIf { !it.isString && it.booleanOrNull == null }?.doubleOrNull
+
+/** The constraints of this schema that [value] does not satisfy, as `keyword: value`. */
+private fun Schema.violatedBy(value: JsonElement): List<String> = buildList {
+    if (value is JsonPrimitive && value.isString) {
+        val length = value.content.count { !it.isLowSurrogate() }
+        minLength?.let { if (length < it) add("minLength: $it") }
+        maxLength?.let { if (length > it) add("maxLength: $it") }
+        pattern?.let { pattern ->
+            // A pattern that is no regular expression here (the dialect is ECMA 262) is not held against a value.
+            // What an invalid pattern throws differs per platform (a JavaScript `SyntaxError` is no `Exception`).
+            val found = runCatching { Regex(pattern).containsMatchIn(value.content) }.getOrDefault(true)
+            if (!found) add("pattern: $pattern")
+        }
+    }
+    val number = value.numberOrNull() ?: return@buildList
+    effectiveMinimum()?.let { bound ->
+        if (number < bound.value || (bound.exclusive && number == bound.value)) {
+            add((if (bound.exclusive) "exclusiveMinimum: " else "minimum: ") + bound.value)
+        }
+    }
+    effectiveMaximum()?.let { bound ->
+        if (number > bound.value || (bound.exclusive && number == bound.value)) {
+            add((if (bound.exclusive) "exclusiveMaximum: " else "maximum: ") + bound.value)
+        }
+    }
+    multipleOf?.takeIf { it > 0 }?.let { multipleOf ->
+        val times = number / multipleOf
+        if (abs(times - round(times)) > MULTIPLE_TOLERANCE * maxOf(1.0, abs(times))) add("multipleOf: $multipleOf")
+    }
+}
+
+private const val MULTIPLE_TOLERANCE = 1e-9
 
 private fun mergedEnumDefault(
     values: List<JsonElement>,
