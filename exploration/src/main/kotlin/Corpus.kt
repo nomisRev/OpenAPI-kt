@@ -72,9 +72,12 @@ internal data class CorpusOptions(
     val timeout: Long = 120,
     /**
      * A worker or compiler that ran out of memory or of time with `-Xmx1g` and [timeout] is run once more with this
-     * heap and [retryTimeout], one at a time: a few documents are too large for limits that suit [jobs] at once.
+     * heap and [retryTimeout], one at a time: a few documents are too large for limits that suit [jobs] at once
+     * (the largest compile with 2g). The result names the processes that needed it (`retried`), and the summary
+     * counts them, so a document that outgrows the first limit is seen without failing. `null` (`--retry-heap none`)
+     * runs nothing twice.
      */
-    val retryHeap: String? = null,
+    val retryHeap: String? = "4g",
     val retryTimeout: Long = 900,
     val skipCompile: Boolean = false,
     val fetchOnly: Boolean = false,
@@ -97,7 +100,7 @@ internal fun parseOptions(args: Array<String>): CorpusOptions {
             "--filter" -> options = options.copy(filter = value(flag))
             "--jobs" -> options = options.copy(jobs = value(flag).toInt())
             "--timeout" -> options = options.copy(timeout = value(flag).toLong())
-            "--retry-heap" -> options = options.copy(retryHeap = value(flag))
+            "--retry-heap" -> options = options.copy(retryHeap = value(flag).takeUnless { it == "none" })
             "--retry-timeout" -> options = options.copy(retryTimeout = value(flag).toLong())
             "--skip-compile" -> options = options.copy(skipCompile = true)
             "--fetch-only" -> options = options.copy(fetchOnly = true)
@@ -153,16 +156,19 @@ private val retryLock = Any()
 
 /**
  * Runs `java -Xmx1g` with [arguments]. With [CorpusOptions.retryHeap], a run that timed out or ran out of memory is
- * [prepared][prepare] and run again with that heap and [CorpusOptions.retryTimeout], while no other retry runs.
+ * [prepared][prepare] and run again with that heap and [CorpusOptions.retryTimeout], while no other retry runs, and
+ * its [label] is added to [retried].
  */
 private fun runJava(
-    arguments: List<String>, directory: File, label: String, options: CorpusOptions, prepare: () -> Unit = {},
+    arguments: List<String>, directory: File, label: String, options: CorpusOptions, retried: MutableList<String>,
+    prepare: () -> Unit = {},
 ): String {
     val first = runProcess(listOf("java", "-Xmx1g") + arguments, directory, label, options.timeout)
     val log = directory.resolve("$label.log")
     val exhausted = first == "timeout" || first == "fail" && log.exists() && "java.lang.OutOfMemoryError" in log.readText()
     val heap = options.retryHeap
     if (!exhausted || heap == null) return first
+    retried += label
     return synchronized(retryLock) {
         prepare()
         runProcess(listOf("java", "-Xmx$heap") + arguments, directory, label, options.retryTimeout)
@@ -199,8 +205,9 @@ private suspend fun checkEntry(client: HttpClient, entry: JsonObject, options: C
     check(!directory.exists() || directory.deleteRecursively()) { "Cannot clear $directory" }
     check(directory.mkdirs()) { "Cannot create $directory" }
     val runtime = requireNotNull(runner).runtime
+    val retried = mutableListOf<String>()
     put("worker", runJava(listOf("-cp", runtime, "exploration.CorpusWorkerKt", document.path, directory.path),
-        directory, "worker", options) { directory.listFiles().orEmpty().forEach { it.deleteRecursively() } })
+        directory, "worker", options, retried) { directory.listFiles().orEmpty().forEach { it.deleteRecursively() } })
     result["phases"] = readArray(directory.resolve("phases.json"))
     put("last_phase", directory.resolve("active-phase.txt").takeIf { it.exists() }?.readText() ?: "startup")
     result["diagnostics"] = readArray(directory.resolve("diagnostics.json"))
@@ -215,15 +222,16 @@ private suspend fun checkEntry(client: HttpClient, entry: JsonObject, options: C
         val argfile = directory.resolve("compiler.args")
         argfile.writeText(arguments.joinToString("\n") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" })
         val compile = runJava(listOf("-cp", runner.compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
-            "@${argfile.path}"), directory, "compile", options) { directory.resolve("classes").deleteRecursively() }
+            "@${argfile.path}"), directory, "compile", options, retried) { directory.resolve("classes").deleteRecursively() }
         put("compile", compile)
         if (compile == "pass") {
             val classes = directory.resolve("classes")
             val classpath = classes.path + File.pathSeparator + runtime
             put("load", runJava(listOf("-cp", classpath, "exploration.CorpusClassLoader", classes.path),
-                directory, "load", options))
+                directory, "load", options, retried))
         }
     }
+    if (retried.isNotEmpty()) result["retried"] = JsonArray(retried.map(::JsonPrimitive))
     return JsonObject(result)
 }
 
@@ -248,6 +256,8 @@ internal fun summarize(out: File): JsonObject {
                 totals.add("worker-${result.string("worker")}")
                 totals.add("compile-${result.string("compile")}")
                 result.textOrNull("load")?.let { totals.add("load-$it") }
+                // The processes that needed the larger heap or the longer time of the second run.
+                result["retried"]?.jsonArray?.forEach { totals.add("${it.jsonPrimitive.content}-retried") }
                 val example = "${result.string("api")} [${result.string("key")}]"
                 if (result.string("compile") == "fail") {
                     val messages = out.resolve("results/${result.string("key")}/compile.log").readLines()
@@ -322,7 +332,8 @@ fun main(args: Array<String>) = runBlocking {
             --filter TEXT      Substring of API ID
             --jobs N           Concurrent documents (default: 2)
             --timeout N        Seconds per worker/compiler process (default: 120)
-            --retry-heap SIZE  Run a process that ran out of memory (1g) or of time once more with this heap, e.g. 16g
+            --retry-heap SIZE  Run a process that ran out of memory (1g) or of time once more with this heap
+                               (default: 4g; none runs nothing twice)
             --retry-timeout N  Seconds for such a second run (default: 900)
             --skip-compile     Only generate sources
             --fetch-only       Only download documents
