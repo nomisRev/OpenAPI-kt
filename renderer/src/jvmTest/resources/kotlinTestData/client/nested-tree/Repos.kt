@@ -30,10 +30,15 @@ public class Repos internal constructor(
         private val _repo: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}")
+          val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}")
           if (response.status.value != 200) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

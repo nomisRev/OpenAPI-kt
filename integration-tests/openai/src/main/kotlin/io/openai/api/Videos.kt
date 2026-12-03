@@ -16,6 +16,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.JsonConvertException
+import io.openai.api.multipart.FilePart
 import io.openai.model.CreateVideoBody
 import io.openai.model.CreateVideoRemixBody
 import io.openai.model.DeletedVideoResource
@@ -93,7 +94,14 @@ public class Videos internal constructor(
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         setBody(MultiPartFormDataContent(formData {
           if (model != null) {
-            append("model", Json.encodeToString(model))
+            when (model) {
+              is VideoModel.CaseString -> {
+                append("model", model.value)
+              }
+              is VideoModel.Sora2OrSora2ProOrSora220251006OrSora2Pro20251006OrSora220251208 -> {
+                append("model", model.value)
+              }
+            }
           }
           append("prompt", prompt)
           if (inputReference != null) {
@@ -103,10 +111,51 @@ public class Videos internal constructor(
             append("image_reference", Json.encodeToString(imageReference))
           }
           if (seconds != null) {
-            append("seconds", Json.encodeToString(seconds))
+            append("seconds", seconds.toString())
           }
           if (size != null) {
-            append("size", Json.encodeToString(size))
+            append("size", size.toString())
+          }
+        }))
+      }
+      if (response.status.value != 200) throw ResponseException(response, "")
+      return response.body()
+    }
+
+    public suspend fun multipartFiles(
+      model: VideoModel? = null,
+      prompt: String,
+      inputReference: FilePart? = null,
+      imageReference: ImageRefParam2? = null,
+      seconds: VideoSeconds? = null,
+      size: VideoSize? = null,
+    ): VideoResource {
+      val response = __client.post("videos") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        setBody(MultiPartFormDataContent(formData {
+          if (model != null) {
+            when (model) {
+              is VideoModel.CaseString -> {
+                append("model", model.value)
+              }
+              is VideoModel.Sora2OrSora2ProOrSora220251006OrSora2Pro20251006OrSora220251208 -> {
+                append("model", model.value)
+              }
+            }
+          }
+          append("prompt", prompt)
+          if (inputReference != null) {
+            inputReference.appendTo(this, "input_reference")
+          }
+          if (imageReference != null) {
+            append("image_reference", Json.encodeToString(imageReference))
+          }
+          if (seconds != null) {
+            append("seconds", seconds.toString())
+          }
+          if (size != null) {
+            append("size", size.toString())
           }
         }))
       }
@@ -145,7 +194,7 @@ public class Videos internal constructor(
       private val _videoId: String,
     ) {
       public suspend operator fun invoke(): DeletedVideoResource {
-        val response = __client.delete("videos/${this._videoId.encodeURLParameter()}") {
+        val response = __client.delete("videos/${checkedPathSegment(this._videoId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -159,7 +208,7 @@ public class Videos internal constructor(
       private val _videoId: String,
     ) {
       public suspend operator fun invoke(): VideoResource {
-        val response = __client.get("videos/${this._videoId.encodeURLParameter()}") {
+        val response = __client.get("videos/${checkedPathSegment(this._videoId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -179,7 +228,7 @@ public class Videos internal constructor(
         private val _videoId: String,
       ) {
         public suspend fun videoMp4OrImageWebp(variant: VideoContentVariant? = null): ByteArray {
-          val response = __client.get("videos/${this._videoId.encodeURLParameter()}/content") {
+          val response = __client.get("videos/${checkedPathSegment(this._videoId.encodeURLParameter())}/content") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType("video", "mp4"))
             `header`(HttpHeaders.Accept, ContentType("image", "webp"))
@@ -192,7 +241,7 @@ public class Videos internal constructor(
         }
 
         public suspend fun json(variant: VideoContentVariant? = null): String {
-          val response = __client.get("videos/${this._videoId.encodeURLParameter()}/content") {
+          val response = __client.get("videos/${checkedPathSegment(this._videoId.encodeURLParameter())}/content") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (variant != null) {
@@ -216,7 +265,7 @@ public class Videos internal constructor(
         private val _videoId: String,
       ) {
         public suspend operator fun invoke(): VideoResource {
-          val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix") {
+          val response = __client.post("videos/${checkedPathSegment(this._videoId.encodeURLParameter())}/remix") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -225,7 +274,7 @@ public class Videos internal constructor(
         }
 
         public suspend fun multipart(prompt: String): VideoResource {
-          val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix") {
+          val response = __client.post("videos/${checkedPathSegment(this._videoId.encodeURLParameter())}/remix") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             setBody(MultiPartFormDataContent(formData {
@@ -237,7 +286,7 @@ public class Videos internal constructor(
         }
 
         public suspend fun json(body: CreateVideoRemixBody? = null): VideoResource {
-          val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix") {
+          val response = __client.post("videos/${checkedPathSegment(this._videoId.encodeURLParameter())}/remix") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             body?.let {
@@ -251,4 +300,9 @@ public class Videos internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

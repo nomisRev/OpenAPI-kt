@@ -76,7 +76,7 @@ public class Users internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null): UserRead {
-        val response = __client.get("users/${this._id.encodeURLParameter()}") {
+        val response = __client.get("users/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -111,7 +111,7 @@ public class Users internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): GeneralUserProfileRead {
-            val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/general") {
+            val response = __client.get("users/${checkedPathSegment(this._id.encodeURLParameter())}/profiles/general") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -128,7 +128,7 @@ public class Users internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: GeneralUserProfileWrite? = null): GeneralUserProfileRead {
-            val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/general") {
+            val response = __client.post("users/${checkedPathSegment(this._id.encodeURLParameter())}/profiles/general") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -158,7 +158,7 @@ public class Users internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): NotificationsUserProfileRead {
-            val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/notifications") {
+            val response = __client.get("users/${checkedPathSegment(this._id.encodeURLParameter())}/profiles/notifications") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -175,7 +175,7 @@ public class Users internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: NotificationsUserProfileWrite? = null): NotificationsUserProfileRead {
-            val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/notifications") {
+            val response = __client.post("users/${checkedPathSegment(this._id.encodeURLParameter())}/profiles/notifications") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -205,7 +205,7 @@ public class Users internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): TimeTrackingUserProfileRead {
-            val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/timetracking") {
+            val response = __client.get("users/${checkedPathSegment(this._id.encodeURLParameter())}/profiles/timetracking") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -222,7 +222,7 @@ public class Users internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: TimeTrackingUserProfileWrite? = null): TimeTrackingUserProfileRead {
-            val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/timetracking") {
+            val response = __client.post("users/${checkedPathSegment(this._id.encodeURLParameter())}/profiles/timetracking") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -255,7 +255,7 @@ public class Users internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueFolderRead.SavedQuery> {
-          val response = __client.get("users/${this._id.encodeURLParameter()}/savedQueries") {
+          val response = __client.get("users/${checkedPathSegment(this._id.encodeURLParameter())}/savedQueries") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -289,7 +289,7 @@ public class Users internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueFolderRead.Tag> {
-          val response = __client.get("users/${this._id.encodeURLParameter()}/tags") {
+          val response = __client.get("users/${checkedPathSegment(this._id.encodeURLParameter())}/tags") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -330,4 +330,9 @@ public class Users internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

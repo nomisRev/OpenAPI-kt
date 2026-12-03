@@ -128,7 +128,7 @@ public class Batches internal constructor(
       private val _batchId: String,
     ) {
       public suspend operator fun invoke(): Batch {
-        val response = __client.get("batches/${this._batchId.encodeURLParameter()}") {
+        val response = __client.get("batches/${checkedPathSegment(this._batchId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -148,7 +148,7 @@ public class Batches internal constructor(
         private val _batchId: String,
       ) {
         public suspend operator fun invoke(): Batch {
-          val response = __client.post("batches/${this._batchId.encodeURLParameter()}/cancel") {
+          val response = __client.post("batches/${checkedPathSegment(this._batchId.encodeURLParameter())}/cancel") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -158,4 +158,9 @@ public class Batches internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -2,7 +2,11 @@ package io.github.nomisrev.openapi
 
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.FileSpec
+import io.github.nomisrev.openapi.routes.Route
 import com.squareup.kotlinpoet.TypeSpec
 
 fun ApiTree.generateClient(config: RenderConfig): List<FileSpec> =
@@ -15,12 +19,17 @@ fun ApiTree.generateClient(config: RenderConfig): List<FileSpec> =
  * warning ([OperationNotGeneratedCategory]), and neither is an operation with an `Error` ([renderableTree]).
  */
 fun ApiTree.generateClientWithDiagnostics(config: RenderConfig): GenerationResult = with(withComputedUnionDecisions()) {
-    val [rendered, sharing] = renderableTree().sharingRequestBodyTypes(config)
+    val enriched = config.copy(contextSpecificNames = config.contextSpecificNames + models.contextSpecificNames())
+    val [rendered, sharing] = renderableTree().sharingRequestBodyTypes(enriched)
     GenerationResult(
         files = rendered.generateClientFiles(sharing.withResolvedNames(rendered), operationsNotGenerated()),
-        diagnostics = generationDiagnostics(config),
+        diagnostics = generationDiagnostics(enriched),
     )
 }
+
+private fun PathNode.needsPathSegmentCheck(config: RenderConfig): Boolean =
+    operations.values.any { route -> route.segments.any { it.checkScalarSegment(config) } } ||
+        children.any { it.needsPathSegmentCheck(config) }
 
 /** Whether the client package has a copy of the union helpers ([SerializationUtilsFileName]), for its inline unions. */
 internal fun ApiTree.clientNeedsSerializationUtils(): Boolean =
@@ -52,6 +61,16 @@ internal fun ApiTree.generateClientFiles(
 
         val fileBuilder = FileSpec.builder(config.apiPackage, childSimpleName)
             .addType(childTypeSpec)
+        if (child.needsPathSegmentCheck(config)) {
+            fileBuilder.addFunction(FunSpec.builder("checkedPathSegment")
+                .addModifiers(KModifier.PRIVATE)
+                .addParameter("segment", STRING)
+                .returns(STRING)
+                .addStatement("require(segment.isNotEmpty() && segment != %S && segment != %S) { %S }",
+                    ".", "..", "Path parameter expands to an empty or dot segment")
+                .addStatement("return segment")
+                .build())
+        }
         for (method in child.collectHttpMethods()) {
             fileBuilder.addImport("io.ktor.client.request", method)
         }
@@ -91,7 +110,12 @@ internal fun ApiTree.generateClientFiles(
     val ianaCodes = buildSet { collectIanaStatusCodes(this) }
     val statusCodes = if (ianaCodes.isNotEmpty()) listOf(generateStatusCodeSupport(config, ianaCodes)) else emptyList()
 
-    return files + serializationUtils + optional + statusCodes + admits
+    var needsFiles = false
+    forEachOperation(config) { _, route, _ ->
+        if (route.body?.types?.values.orEmpty().any { it is Route.Body.Multipart && it.hasFileParts(config) }) needsFiles = true
+    }
+    val multipart = if (needsFiles) listOf(config.filePartFile()) else emptyList()
+    return files + multipart + serializationUtils + optional + statusCodes + admits
 }
 
 /**

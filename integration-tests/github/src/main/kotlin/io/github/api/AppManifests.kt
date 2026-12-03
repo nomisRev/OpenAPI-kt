@@ -63,7 +63,7 @@ public class AppManifests internal constructor(
         private val _code: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.post("app-manifests/${this._code.encodeURLParameter()}/conversions") {
+          val response = __client.post("app-manifests/${checkedPathSegment(this._code.encodeURLParameter())}/conversions") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -270,4 +270,9 @@ public class AppManifests internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -34,6 +34,19 @@ class LiteralPathSegmentRuntimeTest {
         get() = requests.last()
 
     @Test
+    fun aColonInTheFirstSegmentPreservesOriginAndBasePath() = runBlocking {
+        val root = "http://example.test:8192/api/v2"
+        Api(HttpClient(MockEngine { request ->
+            requests += request
+            respond("", HttpStatusCode.NoContent)
+        }) { defaultRequest { url("$root/") } }).use { client ->
+            client.v3.log.post()
+            client.name("a/b").cancel.post()
+        }
+        assertEquals(listOf("$root/v3:log", "$root/a%2Fb:cancel"), requests.map { it.url.toString() })
+    }
+
+    @Test
     fun aCustomVerbIsAStepBelowItsResource() = runBlocking {
         api.v1.entities.search.post()
 

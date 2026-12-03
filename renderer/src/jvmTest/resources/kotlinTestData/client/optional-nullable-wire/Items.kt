@@ -35,7 +35,7 @@ public class Items internal constructor(
         count: Int? = null,
         settings: Settings? = null,
       ) {
-        val response = __client.patch("items/${this._id.encodeURLParameter()}") {
+        val response = __client.patch("items/${checkedPathSegment(this._id.encodeURLParameter())}") {
           contentType(ContentType.Application.Json)
           setBody(Body(name = name, description = description, count = count, settings = settings))
         }
@@ -63,4 +63,9 @@ public class Items internal constructor(
       )
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

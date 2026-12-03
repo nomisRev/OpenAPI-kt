@@ -1,8 +1,7 @@
 # A multipart part that is a `$ref` to a string enum is sent as JSON text, with quotes
 
-**Status:** open. Found 2026-11-19 while testing parameters of an enum with a `null` member.
-**Confirmed:** 2026-11-19, by `EnumNullMemberOas30RuntimeTest.aMultipartPartIsTheJsonOfARefAndTheWireValueOfAnInlineEnum`
-(golden `client/nullable-enum-member-oas30`, `/uploads`), which asserts the behaviour as it is today.
+**Status:** fixed in the working tree. Referenced and inline enums use the same multipart wire representation.
+**Verified:** the OpenAI transcription loopback test captures `response_format=json` and `include=logprobs`. The renderer fixture covers numeric and string enum values and omission of null parts.
 **Stage:** runtime (the client compiles and sends a value the server does not expect)
 **Impact:** not counted in the corpus.
 **Source spec valid:** yes.

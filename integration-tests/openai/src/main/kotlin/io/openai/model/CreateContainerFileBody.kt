@@ -1,6 +1,5 @@
 package io.openai.model
 
-import kotlin.ByteArray
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
@@ -15,5 +14,5 @@ public data class CreateContainerFileBody(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val fileId: String? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
-  public val `file`: ByteArray? = null,
+  public val `file`: String? = null,
 )

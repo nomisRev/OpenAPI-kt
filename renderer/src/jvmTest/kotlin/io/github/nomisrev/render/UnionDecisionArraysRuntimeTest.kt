@@ -493,20 +493,12 @@ class UnionDecisionArraysRuntimeTest {
         assertEquals(listOf("CaseStrings", "CaseForestList"), Forest.serializer().descriptor.let { d -> (0 until d.elementsCount).map(d::getElementName) })
     }
 
-    /** A `ByteArray` is an array of numbers in JSON: the first element is a number, or an array of them. */
     @Test
-    fun bytesAndArraysOfBytesAreToldApartByTheFirstElement(): Unit = runBlocking {
-        val bytes = api("[1,2]").bytesOrChunkss.get()
-        assertTrue(bytes is BytesOrChunks.CaseBinary && bytes.value.contentEquals(byteArrayOf(1, 2)), "$bytes")
-        val chunks = decode<BytesOrChunks>("[[1,2],[3]]")
-        assertTrue(chunks is BytesOrChunks.CaseBinaries, "$chunks")
-        assertEquals(listOf(listOf<Byte>(1, 2), listOf<Byte>(3)), chunks.value.map { it.toList() })
-        assertTrue(decode<BytesOrChunks>("[]") is BytesOrChunks.CaseBinary)
-        // No case is tried: a malformed later element is the selected case's own error.
-        assertCaseError<BytesOrChunks>("[1,\"a\"]", "a")
-        assertCaseError<BytesOrChunks>("[[1],2]", "2")
-        assertNoCase<BytesOrChunks>("[\"a\"]", "expected the first element to be a number or an array")
-        assertNoCase<BytesOrChunks>("5", "expected an array")
+    fun binaryStringsAndArraysRoundTripAsText(): Unit = runBlocking {
+        assertEquals(BytesOrChunks.CaseString("NE"), api("\"NE\"").bytesOrChunkss.get())
+        assertDecodes<BytesOrChunks>("\"NE\"", BytesOrChunks.CaseString("NE"))
+        assertDecodes<BytesOrChunks>("[\"NE\",\"SW\"]", BytesOrChunks.CaseStrings(listOf("NE", "SW")))
+        assertDecodes<BytesOrChunks>("[]", BytesOrChunks.CaseStrings(emptyList()))
     }
 
     /**

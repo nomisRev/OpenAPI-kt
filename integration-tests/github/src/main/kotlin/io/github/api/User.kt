@@ -523,7 +523,7 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/blocks/${this._username.encodeURLParameter()}") {
+          val response = __client.delete("user/blocks/${checkedPathSegment(this._username.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -561,7 +561,7 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/blocks/${this._username.encodeURLParameter()}") {
+          val response = __client.get("user/blocks/${checkedPathSegment(this._username.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -599,7 +599,7 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.put("user/blocks/${this._username.encodeURLParameter()}") {
+          val response = __client.put("user/blocks/${checkedPathSegment(this._username.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -932,7 +932,7 @@ public class User internal constructor(
           private val _secretName: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("user/codespaces/secrets/${this._secretName.encodeURLParameter()}")
+            val response = __client.delete("user/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
@@ -942,7 +942,7 @@ public class User internal constructor(
           private val _secretName: String,
         ) {
           public suspend operator fun invoke(): CodespacesSecret {
-            val response = __client.get("user/codespaces/secrets/${this._secretName.encodeURLParameter()}") {
+            val response = __client.get("user/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -960,7 +960,7 @@ public class User internal constructor(
             keyId: String,
             selectedRepositoryIds: List<SelectedRepositoryIds>? = null,
           ): Response {
-            val response = __client.put("user/codespaces/secrets/${this._secretName.encodeURLParameter()}") {
+            val response = __client.put("user/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -1064,7 +1064,7 @@ public class User internal constructor(
             private val _secretName: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories") {
+              val response = __client.get("user/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}/repositories") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -1109,7 +1109,7 @@ public class User internal constructor(
             private val _secretName: String,
           ) {
             public suspend operator fun invoke(selectedRepositoryIds: List<Long>): Response {
-              val response = __client.put("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories") {
+              val response = __client.put("user/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}/repositories") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -1167,7 +1167,7 @@ public class User internal constructor(
               private val _repositoryId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories/${this._repositoryId}") {
+                val response = __client.delete("user/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}/repositories/${this._repositoryId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1208,7 +1208,7 @@ public class User internal constructor(
               private val _repositoryId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.put("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories/${this._repositoryId}") {
+                val response = __client.put("user/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}/repositories/${this._repositoryId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1272,7 +1272,7 @@ public class User internal constructor(
         private val _codespaceName: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/codespaces/${this._codespaceName.encodeURLParameter()}") {
+          val response = __client.delete("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -1317,7 +1317,7 @@ public class User internal constructor(
         private val _codespaceName: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}") {
+          val response = __client.get("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -1362,7 +1362,7 @@ public class User internal constructor(
         private val _codespaceName: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.patch("user/codespaces/${this._codespaceName.encodeURLParameter()}") {
+          val response = __client.patch("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -1380,7 +1380,7 @@ public class User internal constructor(
           displayName: String? = null,
           recentFolders: List<String>? = null,
         ): Response {
-          val response = __client.patch("user/codespaces/${this._codespaceName.encodeURLParameter()}") {
+          val response = __client.patch("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -1440,7 +1440,7 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/exports") {
+            val response = __client.post("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}/exports") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -1495,7 +1495,7 @@ public class User internal constructor(
             private val _exportId: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}/exports/${this._exportId.encodeURLParameter()}") {
+              val response = __client.get("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}/exports/${checkedPathSegment(this._exportId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -1530,7 +1530,7 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}/machines") {
+            val response = __client.get("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}/machines") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -1585,7 +1585,7 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(name: String? = null, `private`: Boolean? = null): Response {
-            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/publish") {
+            val response = __client.post("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}/publish") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -1645,7 +1645,7 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/start") {
+            val response = __client.post("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}/start") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -1724,7 +1724,7 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/stop") {
+            val response = __client.post("user/codespaces/${checkedPathSegment(this._codespaceName.encodeURLParameter())}/stop") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -2233,7 +2233,7 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/following/${this._username.encodeURLParameter()}") {
+          val response = __client.delete("user/following/${checkedPathSegment(this._username.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -2271,7 +2271,7 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/following/${this._username.encodeURLParameter()}") {
+          val response = __client.get("user/following/${checkedPathSegment(this._username.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -2309,7 +2309,7 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.put("user/following/${this._username.encodeURLParameter()}") {
+          val response = __client.put("user/following/${checkedPathSegment(this._username.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -3364,7 +3364,7 @@ public class User internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("user/memberships/orgs/${this._org.encodeURLParameter()}") {
+            val response = __client.get("user/memberships/orgs/${checkedPathSegment(this._org.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -3396,7 +3396,7 @@ public class User internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(state: State): Response {
-            val response = __client.patch("user/memberships/orgs/${this._org.encodeURLParameter()}") {
+            val response = __client.patch("user/memberships/orgs/${checkedPathSegment(this._org.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -3744,7 +3744,7 @@ public class User internal constructor(
               private val _repoName: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("user/migrations/${this._migrationId}/repos/${this._repoName.encodeURLParameter()}/lock") {
+                val response = __client.delete("user/migrations/${this._migrationId}/repos/${checkedPathSegment(this._repoName.encodeURLParameter())}/lock") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -3978,7 +3978,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/npm/${this._packageName.encodeURLParameter()}") {
+            val response = __client.delete("user/packages/npm/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -3997,7 +3997,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}") {
+            val response = __client.get("user/packages/npm/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4017,7 +4017,7 @@ public class User internal constructor(
             private val _packageName: String,
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
-              val response = __client.post("user/packages/npm/${this._packageName.encodeURLParameter()}/restore") {
+              val response = __client.post("user/packages/npm/${checkedPathSegment(this._packageName.encodeURLParameter())}/restore") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
@@ -4052,7 +4052,7 @@ public class User internal constructor(
               perPage: Long? = null,
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
-              val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}/versions") {
+              val response = __client.get("user/packages/npm/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -4092,7 +4092,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.delete("user/packages/npm/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4112,7 +4112,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.get("user/packages/npm/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4134,7 +4134,7 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                  val response = __client.post("user/packages/npm/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}/restore") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4175,7 +4175,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/maven/${this._packageName.encodeURLParameter()}") {
+            val response = __client.delete("user/packages/maven/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4194,7 +4194,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}") {
+            val response = __client.get("user/packages/maven/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4214,7 +4214,7 @@ public class User internal constructor(
             private val _packageName: String,
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
-              val response = __client.post("user/packages/maven/${this._packageName.encodeURLParameter()}/restore") {
+              val response = __client.post("user/packages/maven/${checkedPathSegment(this._packageName.encodeURLParameter())}/restore") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
@@ -4249,7 +4249,7 @@ public class User internal constructor(
               perPage: Long? = null,
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
-              val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}/versions") {
+              val response = __client.get("user/packages/maven/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -4289,7 +4289,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.delete("user/packages/maven/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4309,7 +4309,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.get("user/packages/maven/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4331,7 +4331,7 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                  val response = __client.post("user/packages/maven/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}/restore") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4372,7 +4372,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/rubygems/${this._packageName.encodeURLParameter()}") {
+            val response = __client.delete("user/packages/rubygems/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4391,7 +4391,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}") {
+            val response = __client.get("user/packages/rubygems/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4411,7 +4411,7 @@ public class User internal constructor(
             private val _packageName: String,
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
-              val response = __client.post("user/packages/rubygems/${this._packageName.encodeURLParameter()}/restore") {
+              val response = __client.post("user/packages/rubygems/${checkedPathSegment(this._packageName.encodeURLParameter())}/restore") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
@@ -4446,7 +4446,7 @@ public class User internal constructor(
               perPage: Long? = null,
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
-              val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions") {
+              val response = __client.get("user/packages/rubygems/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -4486,7 +4486,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.delete("user/packages/rubygems/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4506,7 +4506,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.get("user/packages/rubygems/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4528,7 +4528,7 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                  val response = __client.post("user/packages/rubygems/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}/restore") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4569,7 +4569,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/docker/${this._packageName.encodeURLParameter()}") {
+            val response = __client.delete("user/packages/docker/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4588,7 +4588,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}") {
+            val response = __client.get("user/packages/docker/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4608,7 +4608,7 @@ public class User internal constructor(
             private val _packageName: String,
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
-              val response = __client.post("user/packages/docker/${this._packageName.encodeURLParameter()}/restore") {
+              val response = __client.post("user/packages/docker/${checkedPathSegment(this._packageName.encodeURLParameter())}/restore") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
@@ -4643,7 +4643,7 @@ public class User internal constructor(
               perPage: Long? = null,
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
-              val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}/versions") {
+              val response = __client.get("user/packages/docker/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -4683,7 +4683,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.delete("user/packages/docker/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4703,7 +4703,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.get("user/packages/docker/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4725,7 +4725,7 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                  val response = __client.post("user/packages/docker/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}/restore") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4766,7 +4766,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/nuget/${this._packageName.encodeURLParameter()}") {
+            val response = __client.delete("user/packages/nuget/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4785,7 +4785,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}") {
+            val response = __client.get("user/packages/nuget/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4805,7 +4805,7 @@ public class User internal constructor(
             private val _packageName: String,
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
-              val response = __client.post("user/packages/nuget/${this._packageName.encodeURLParameter()}/restore") {
+              val response = __client.post("user/packages/nuget/${checkedPathSegment(this._packageName.encodeURLParameter())}/restore") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
@@ -4840,7 +4840,7 @@ public class User internal constructor(
               perPage: Long? = null,
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
-              val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions") {
+              val response = __client.get("user/packages/nuget/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -4880,7 +4880,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.delete("user/packages/nuget/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4900,7 +4900,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.get("user/packages/nuget/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4922,7 +4922,7 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                  val response = __client.post("user/packages/nuget/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}/restore") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4963,7 +4963,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}") {
+            val response = __client.delete("user/packages/container/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4982,7 +4982,7 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}") {
+            val response = __client.get("user/packages/container/${checkedPathSegment(this._packageName.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -5002,7 +5002,7 @@ public class User internal constructor(
             private val _packageName: String,
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
-              val response = __client.post("user/packages/container/${this._packageName.encodeURLParameter()}/restore") {
+              val response = __client.post("user/packages/container/${checkedPathSegment(this._packageName.encodeURLParameter())}/restore") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
@@ -5037,7 +5037,7 @@ public class User internal constructor(
               perPage: Long? = null,
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
-              val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}/versions") {
+              val response = __client.get("user/packages/container/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -5077,7 +5077,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.delete("user/packages/container/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -5097,7 +5097,7 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                val response = __client.get("user/packages/container/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -5119,7 +5119,7 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                  val response = __client.post("user/packages/container/${checkedPathSegment(this._packageName.encodeURLParameter())}/versions/${this._packageVersionId}/restore") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -6281,7 +6281,7 @@ public class User internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+            val response = __client.delete("user/starred/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -6320,7 +6320,7 @@ public class User internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+            val response = __client.get("user/starred/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -6359,7 +6359,7 @@ public class User internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.put("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+            val response = __client.put("user/starred/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -6735,7 +6735,7 @@ public class User internal constructor(
             private val _projectNumber: Long,
           ) {
             public suspend operator fun invoke(title: String, body: String? = null): Response {
-              val response = __client.post("user/${this._userId.encodeURLParameter()}/projectsV2/${this._projectNumber}/drafts") {
+              val response = __client.post("user/${checkedPathSegment(this._userId.encodeURLParameter())}/projectsV2/${this._projectNumber}/drafts") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -6778,6 +6778,11 @@ public class User internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }
 
 internal fun admitsUser_Codespaces_Post_One(

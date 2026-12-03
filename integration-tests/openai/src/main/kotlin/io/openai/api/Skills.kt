@@ -18,8 +18,11 @@ import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.formUrlEncode
 import io.ktor.serialization.JsonConvertException
+import io.openai.api.multipart.FilePart
 import io.openai.model.CreateSkillBody
+import io.openai.model.CreateSkillBodyJson
 import io.openai.model.CreateSkillVersionBody
+import io.openai.model.CreateSkillVersionBodyJson
 import io.openai.model.DeletedSkillResource
 import io.openai.model.DeletedSkillVersionResource
 import io.openai.model.OrderEnum
@@ -32,7 +35,7 @@ import kotlin.Boolean
 import kotlin.ByteArray
 import kotlin.Long
 import kotlin.String
-import kotlinx.serialization.json.Json
+import kotlin.collections.List
 import kotlinx.serialization.json.JsonPrimitive
 
 public class Skills internal constructor(
@@ -87,14 +90,35 @@ public class Skills internal constructor(
         this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         setBody(MultiPartFormDataContent(formData {
-          append("files", Json.encodeToString(files))
+          when (files) {
+            is CreateSkillBody.Files.CaseBinaries -> {
+              files.value.forEach {
+                append("files", it)
+              }
+            }
+            is CreateSkillBody.Files.CaseBinary -> {
+              append("files", files.value)
+            }
+          }
         }))
       }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }
 
-    public suspend fun json(body: CreateSkillBody? = null): SkillResource {
+    public suspend fun multipartFiles(files: List<FilePart>): SkillResource {
+      val response = __client.post("skills") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        setBody(MultiPartFormDataContent(formData {
+          files.forEach { it.appendTo(this, "files") }
+        }))
+      }
+      if (response.status.value != 200) throw ResponseException(response, "")
+      return response.body()
+    }
+
+    public suspend fun json(body: CreateSkillBodyJson? = null): SkillResource {
       val response = __client.post("skills") {
         this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
@@ -127,7 +151,7 @@ public class Skills internal constructor(
       private val _skillId: String,
     ) {
       public suspend operator fun invoke(): DeletedSkillResource {
-        val response = __client.delete("skills/${this._skillId.encodeURLParameter()}") {
+        val response = __client.delete("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -141,7 +165,7 @@ public class Skills internal constructor(
       private val _skillId: String,
     ) {
       public suspend operator fun invoke(): SkillResource {
-        val response = __client.get("skills/${this._skillId.encodeURLParameter()}") {
+        val response = __client.get("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -155,7 +179,7 @@ public class Skills internal constructor(
       private val _skillId: String,
     ) {
       public suspend operator fun invoke(): SkillResource {
-        val response = __client.post("skills/${this._skillId.encodeURLParameter()}") {
+        val response = __client.post("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -164,7 +188,7 @@ public class Skills internal constructor(
       }
 
       public suspend fun json(body: SetDefaultSkillVersionBody? = null): SkillResource {
-        val response = __client.post("skills/${this._skillId.encodeURLParameter()}") {
+        val response = __client.post("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           body?.let {
@@ -177,7 +201,7 @@ public class Skills internal constructor(
       }
 
       public suspend fun form(defaultVersion: String): SkillResource {
-        val response = __client.post("skills/${this._skillId.encodeURLParameter()}") {
+        val response = __client.post("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.FormUrlEncoded)
@@ -201,7 +225,7 @@ public class Skills internal constructor(
         private val _skillId: String,
       ) {
         public suspend fun zip(): ByteArray {
-          val response = __client.get("skills/${this._skillId.encodeURLParameter()}/content") {
+          val response = __client.get("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/content") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Zip)
           }
@@ -210,7 +234,7 @@ public class Skills internal constructor(
         }
 
         public suspend fun json(): String {
-          val response = __client.get("skills/${this._skillId.encodeURLParameter()}/content") {
+          val response = __client.get("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/content") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -239,7 +263,7 @@ public class Skills internal constructor(
           order: OrderEnum? = null,
           after: String? = null,
         ): SkillVersionListResource {
-          val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions") {
+          val response = __client.get("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
@@ -262,7 +286,7 @@ public class Skills internal constructor(
         private val _skillId: String,
       ) {
         public suspend operator fun invoke(): SkillVersionResource {
-          val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions") {
+          val response = __client.post("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -271,11 +295,20 @@ public class Skills internal constructor(
         }
 
         public suspend fun multipart(files: CreateSkillVersionBody.Files, default: Boolean? = null): SkillVersionResource {
-          val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions") {
+          val response = __client.post("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             setBody(MultiPartFormDataContent(formData {
-              append("files", Json.encodeToString(files))
+              when (files) {
+                is CreateSkillVersionBody.Files.CaseBinaries -> {
+                  files.value.forEach {
+                    append("files", it)
+                  }
+                }
+                is CreateSkillVersionBody.Files.CaseBinary -> {
+                  append("files", files.value)
+                }
+              }
               if (default != null) {
                 append("default", default)
               }
@@ -285,8 +318,23 @@ public class Skills internal constructor(
           return response.body()
         }
 
-        public suspend fun json(body: CreateSkillVersionBody? = null): SkillVersionResource {
-          val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions") {
+        public suspend fun multipartFiles(files: List<FilePart>, default: Boolean? = null): SkillVersionResource {
+          val response = __client.post("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            setBody(MultiPartFormDataContent(formData {
+              files.forEach { it.appendTo(this, "files") }
+              if (default != null) {
+                append("default", default)
+              }
+            }))
+          }
+          if (response.status.value != 200) throw ResponseException(response, "")
+          return response.body()
+        }
+
+        public suspend fun json(body: CreateSkillVersionBodyJson? = null): SkillVersionResource {
+          val response = __client.post("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             body?.let {
@@ -316,7 +364,7 @@ public class Skills internal constructor(
           private val _version: String,
         ) {
           public suspend operator fun invoke(): DeletedSkillVersionResource {
-            val response = __client.delete("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}") {
+            val response = __client.delete("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions/${checkedPathSegment(this._version.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -331,7 +379,7 @@ public class Skills internal constructor(
           private val _version: String,
         ) {
           public suspend operator fun invoke(): SkillVersionResource {
-            val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}") {
+            val response = __client.get("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions/${checkedPathSegment(this._version.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -353,7 +401,7 @@ public class Skills internal constructor(
             private val _version: String,
           ) {
             public suspend fun zip(): ByteArray {
-              val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}/content") {
+              val response = __client.get("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions/${checkedPathSegment(this._version.encodeURLParameter())}/content") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Zip)
               }
@@ -362,7 +410,7 @@ public class Skills internal constructor(
             }
 
             public suspend fun json(): String {
-              val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}/content") {
+              val response = __client.get("skills/${checkedPathSegment(this._skillId.encodeURLParameter())}/versions/${checkedPathSegment(this._version.encodeURLParameter())}/content") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -374,4 +422,9 @@ public class Skills internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

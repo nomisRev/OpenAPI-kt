@@ -64,7 +64,7 @@ internal fun ApiTree.generationDiagnostics(config: RenderConfig): List<Generatio
         rendered.children.renamedPathDiagnostics(parentPath = "", operations = rendered.operations.keys) +
         rendered.renamedPathTypeHolderDiagnostics(renderedConfig) +
         rendered.renamedServerDiagnostics() + rendered.serverVariableDefaultDiagnostics() + rendered.rootClassNameDiagnostics(config) + rendered.propertyOverrideDiagnostics() +
-        rendered.typedWarningDiagnostics() +
+        rendered.operationServerDiagnostics(config) + rendered.typedWarningDiagnostics() +
         rendered.responseMediaTypeMethodDiagnostics() +
         rendered.requestMediaTypeMethodDiagnostics() +
         rendered.renamedEnumEntryDiagnostics(renderedConfig) +
@@ -461,7 +461,19 @@ private fun Route.Bodies.unsendableVariants(): List<UnsendableVariant> {
                 "supplies), and a wildcard is not a valid Content-Type"
         UnsendableVariant(contentType, kind = "request body", refused = reason, skipped = ", which $reason")
     }
-    return fields + charsets + wildcards
+    val multipart = unsupportedVariants.mapNotNull { variant ->
+        val body = variant.body as? Route.Body.Multipart.Ref ?: return@mapNotNull null
+        val shape = when (body.value) {
+            is Model.Collection -> "array"
+            is Model.Dictionary -> "map"
+            is Model.Union -> "union"
+            is Model.Primitive.String -> "string"
+            else -> "non-object"
+        }
+        val reason = "has a body without named multipart parts (schema: $shape)"
+        UnsendableVariant(variant.contentType, "multipart body", reason, ", which $reason")
+    }
+    return fields + charsets + wildcards + multipart
 }
 
 /**
@@ -581,7 +593,7 @@ private fun Route.Bodies.Variant.unsupportedFormCharsetOrNull(): String? =
 private fun Route.Body.isSupportedForGeneration(): Boolean =
     when (this) {
         is Route.Body.FormUrlEncoded -> isSupported
-        is Route.Body.Multipart.Ref,
+        is Route.Body.Multipart.Ref -> value is Model.ByteArray
         is Route.Body.Multipart.Value,
         is Route.Body.CallerSet -> true
         is Route.Body.OverloadedBody,

@@ -119,7 +119,7 @@ public class VectorStores internal constructor(
       private val _vectorStoreId: String,
     ) {
       public suspend operator fun invoke(): DeleteVectorStoreResponse {
-        val response = __client.delete("vector_stores/${this._vectorStoreId.encodeURLParameter()}") {
+        val response = __client.delete("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -133,7 +133,7 @@ public class VectorStores internal constructor(
       private val _vectorStoreId: String,
     ) {
       public suspend operator fun invoke(): VectorStoreObject {
-        val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}") {
+        val response = __client.get("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -147,7 +147,7 @@ public class VectorStores internal constructor(
       private val _vectorStoreId: String,
     ) {
       public suspend operator fun invoke(body: UpdateVectorStoreRequest): VectorStoreObject {
-        val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}") {
+        val response = __client.post("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
@@ -171,7 +171,7 @@ public class VectorStores internal constructor(
         private val _vectorStoreId: String,
       ) {
         public suspend operator fun invoke(body: CreateVectorStoreFileBatchRequest): VectorStoreFileBatchObject {
-          val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches") {
+          val response = __client.post("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/file_batches") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -199,7 +199,7 @@ public class VectorStores internal constructor(
           private val _batchId: String,
         ) {
           public suspend operator fun invoke(): VectorStoreFileBatchObject {
-            val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches/${this._batchId.encodeURLParameter()}") {
+            val response = __client.get("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/file_batches/${checkedPathSegment(this._batchId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -221,7 +221,7 @@ public class VectorStores internal constructor(
             private val _batchId: String,
           ) {
             public suspend operator fun invoke(): VectorStoreFileBatchObject {
-              val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches/${this._batchId.encodeURLParameter()}/cancel") {
+              val response = __client.post("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/file_batches/${checkedPathSegment(this._batchId.encodeURLParameter())}/cancel") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -250,7 +250,7 @@ public class VectorStores internal constructor(
               before: String? = null,
               filter: Filter? = null,
             ): ListVectorStoreFilesResponse {
-              val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches/${this._batchId.encodeURLParameter()}/files") {
+              val response = __client.get("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/file_batches/${checkedPathSegment(this._batchId.encodeURLParameter())}/files") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (limit != null) {
@@ -324,7 +324,7 @@ public class VectorStores internal constructor(
           before: String? = null,
           filter: Filter? = null,
         ): ListVectorStoreFilesResponse {
-          val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files") {
+          val response = __client.get("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/files") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
@@ -379,7 +379,7 @@ public class VectorStores internal constructor(
         private val _vectorStoreId: String,
       ) {
         public suspend operator fun invoke(body: CreateVectorStoreFileRequest): VectorStoreFileObject {
-          val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files") {
+          val response = __client.post("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/files") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -409,7 +409,7 @@ public class VectorStores internal constructor(
           private val _fileId: String,
         ) {
           public suspend operator fun invoke(): DeleteVectorStoreFileResponse {
-            val response = __client.delete("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}") {
+            val response = __client.delete("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/files/${checkedPathSegment(this._fileId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -424,7 +424,7 @@ public class VectorStores internal constructor(
           private val _fileId: String,
         ) {
           public suspend operator fun invoke(): VectorStoreFileObject {
-            val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}") {
+            val response = __client.get("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/files/${checkedPathSegment(this._fileId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -439,7 +439,7 @@ public class VectorStores internal constructor(
           private val _fileId: String,
         ) {
           public suspend operator fun invoke(body: UpdateVectorStoreFileAttributesRequest): VectorStoreFileObject {
-            val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}") {
+            val response = __client.post("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/files/${checkedPathSegment(this._fileId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -463,7 +463,7 @@ public class VectorStores internal constructor(
             private val _fileId: String,
           ) {
             public suspend operator fun invoke(): VectorStoreFileContentResponse {
-              val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}/content") {
+              val response = __client.get("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/files/${checkedPathSegment(this._fileId.encodeURLParameter())}/content") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -486,7 +486,7 @@ public class VectorStores internal constructor(
         private val _vectorStoreId: String,
       ) {
         public suspend operator fun invoke(body: VectorStoreSearchRequest): VectorStoreSearchResultsPage {
-          val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/search") {
+          val response = __client.post("vector_stores/${checkedPathSegment(this._vectorStoreId.encodeURLParameter())}/search") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -498,4 +498,9 @@ public class VectorStores internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

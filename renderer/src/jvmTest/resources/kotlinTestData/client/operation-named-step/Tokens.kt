@@ -32,10 +32,15 @@ public class Tokens internal constructor(
         private val _uuid: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("tokens/get/${this._uuid.encodeURLParameter()}")
+          val response = __client.get("tokens/get/${checkedPathSegment(this._uuid.encodeURLParameter())}")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

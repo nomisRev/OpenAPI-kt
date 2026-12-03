@@ -36,11 +36,16 @@ public class Packages internal constructor(
           private val _in: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.get("packages/${this._package.encodeURLParameter()}/in/${this._in.encodeURLParameter()}")
+            val response = __client.get("packages/${checkedPathSegment(this._package.encodeURLParameter())}/in/${checkedPathSegment(this._in.encodeURLParameter())}")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

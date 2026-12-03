@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.operations.`inline`.complex.body.response
 
+import io.github.nomisrev.render.test.client.operations.`inline`.complex.body.response.multipart.FilePart
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.exclude
@@ -18,7 +19,6 @@ import kotlin.ByteArray
 import kotlin.Int
 import kotlin.String
 import kotlin.collections.List
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 
 public class Uploads internal constructor(
@@ -42,7 +42,7 @@ public class Uploads internal constructor(
         retries: Int? = null,
         tags: List<String>,
       ): Response {
-        val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}") {
+        val response = __client.post("uploads/${checkedPathSegment(this._uploadId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
@@ -51,7 +51,37 @@ public class Uploads internal constructor(
             if (retries != null) {
               append("retries", retries)
             }
-            append("tags", Json.encodeToString(tags))
+            tags.forEach {
+              append("tags", it)
+            }
+          }))
+        }
+        return when (response.status.value) {
+          201 -> Response.Created(response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })
+          207 -> Response.MultiStatus(response.body())
+          422 -> Response.UnprocessableEntity(response.body())
+          else -> Response.Default(response.status, response.body())
+        }
+      }
+
+      public suspend fun multipartFiles(
+        `file`: FilePart,
+        checksum: String,
+        retries: Int? = null,
+        tags: List<String>,
+      ): Response {
+        val response = __client.post("uploads/${checkedPathSegment(this._uploadId.encodeURLParameter())}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          setBody(MultiPartFormDataContent(formData {
+            file.appendTo(this, "file")
+            append("checksum", checksum)
+            if (retries != null) {
+              append("retries", retries)
+            }
+            tags.forEach {
+              append("tags", it)
+            }
           }))
         }
         return when (response.status.value) {
@@ -82,4 +112,9 @@ public class Uploads internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

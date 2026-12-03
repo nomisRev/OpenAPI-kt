@@ -52,10 +52,12 @@ class SchemaTransformerEngine internal constructor(
         resolveReference: Boolean = true
     ): Model {
         // `type: [X, "null"]` is `type: X, nullable: true`: normalise it before any pre-check or plugin reads `type`.
+        val useContext = if (context.isJson && schema is ResolvedSchema.Reference && !schema.reference.context.isJson)
+            context.direction else context
         val model = with(ctx) {
             // The definitions of the schema that a `$ref` refers to are types of the object it generates.
-            transformNormalized(ctx, registry, schema.flattenSingleTypeArray(), context, resolveReference)
-                .withDefinitions(schema, context)
+            transformNormalized(ctx, registry, schema.flattenSingleTypeArray(), useContext, resolveReference)
+                .withDefinitions(schema, useContext)
         }
         // The target of a `$ref` that is a JSON Pointer: the use refers to the types the target declares.
         return if ((schema as? ResolvedSchema.Value)?.pointer == null) model else model.usedThroughPointer()

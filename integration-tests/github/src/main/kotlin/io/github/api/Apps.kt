@@ -29,7 +29,7 @@ public class Apps internal constructor(
       private val _appSlug: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("apps/${this._appSlug.encodeURLParameter()}") {
+        val response = __client.get("apps/${checkedPathSegment(this._appSlug.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -56,4 +56,9 @@ public class Apps internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -57,7 +57,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/interaction-limits") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/interaction-limits") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -121,6 +121,11 @@ public class Repos internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }
 
 internal fun admitsRepos_OwnerPath_RepoPath_InteractionLimits_Get_Response_LimitAndOrigin(

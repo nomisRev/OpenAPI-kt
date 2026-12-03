@@ -37,7 +37,7 @@ private fun ApiTree.renderDecidedWithDiagnostics(config: RenderConfig): Generati
     val enrichedConfig = config.copy(contextSpecificNames = models.contextSpecificNames())
     val diagnostics = generationDiagnostics(enrichedConfig)
     val [rendered, sharing] = renderableTree().sharingRequestBodyTypes(enrichedConfig)
-    val files = rendered.generateModels(sharing) + rendered.generateClientFiles(sharing.withResolvedNames(rendered), operationsNotGenerated())
+    val files = rendered.generateModelsWithContextNames(sharing) + rendered.generateClientFiles(sharing.withResolvedNames(rendered), operationsNotGenerated())
     val declaresNothing = operations.isEmpty() && children.isEmpty()
     return GenerationResult(
         files = files,
@@ -54,7 +54,10 @@ private val NoFilesDiagnostic = GenerationDiagnostic(
     "The document has no operations, and no webhooks or schemas they refer to: no files are generated.",
 )
 
-fun ApiTree.generateModels(config: RenderConfig): List<FileSpec> {
+fun ApiTree.generateModels(config: RenderConfig): List<FileSpec> =
+    generateModelsWithContextNames(config.copy(contextSpecificNames = config.contextSpecificNames + models.contextSpecificNames()))
+
+private fun ApiTree.generateModelsWithContextNames(config: RenderConfig): List<FileSpec> {
     val [tree, sharing] = withComputedUnionDecisions().sharingRequestBodyTypes(config)
     return with(tree) {
         val modelsConfig = sharing.withResolvedNames(this)

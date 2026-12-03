@@ -1,6 +1,5 @@
 package io.openai.model
 
-import kotlin.ByteArray
 import kotlin.OptIn
 import kotlin.String
 import kotlinx.serialization.EncodeDefault
@@ -19,7 +18,7 @@ public data class CreateVideoBody(
   public val prompt: String,
   @SerialName("input_reference")
   @EncodeDefault(EncodeDefault.Mode.NEVER)
-  public val inputReference: ByteArray? = null,
+  public val inputReference: String? = null,
   @SerialName("image_reference")
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val imageReference: ImageRefParam2? = null,

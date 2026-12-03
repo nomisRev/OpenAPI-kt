@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.media.type.body.names
 
+import io.github.nomisrev.render.test.client.media.type.body.names.multipart.FilePart
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -40,6 +41,20 @@ public class RemoveBg internal constructor(
           }
           if (imageFile != null) {
             append("image_file", imageFile)
+          }
+        }))
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun multipartFiles(size: Body.Size? = null, imageFile: FilePart? = null) {
+      val response = __client.post("remove-bg") {
+        setBody(MultiPartFormDataContent(formData {
+          if (size != null) {
+            append("size", size.value)
+          }
+          if (imageFile != null) {
+            imageFile.appendTo(this, "image_file")
           }
         }))
       }

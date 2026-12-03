@@ -16,6 +16,9 @@ internal fun NamingContext.Reference.classNameSuffix(config: RenderConfig): Stri
             SchemaContext.Read -> "Read"
             SchemaContext.Write -> "Write"
             SchemaContext.Null -> ""
+            SchemaContext.Json -> "Json"
+            SchemaContext.JsonRead -> "JsonRead"
+            SchemaContext.JsonWrite -> "JsonWrite"
         }
     } else ""
 

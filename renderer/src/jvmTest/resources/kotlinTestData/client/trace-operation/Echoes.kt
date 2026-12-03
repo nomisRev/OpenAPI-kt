@@ -33,7 +33,7 @@ public class Echoes internal constructor(
         limit: Long? = null,
         method: String? = null,
       ): Echo {
-        val response = __client.request("echoes/${this._id.encodeURLParameter()}") {
+        val response = __client.request("echoes/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.method = HttpMethod.Trace
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
@@ -50,4 +50,9 @@ public class Echoes internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

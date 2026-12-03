@@ -89,7 +89,7 @@ public class IssueLinkTypes internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.delete("issueLinkTypes/${this._id.encodeURLParameter()}")
+        val response = __client.delete("issueLinkTypes/${checkedPathSegment(this._id.encodeURLParameter())}")
         if (response.status.value != 200) throw ResponseException(response, "")
       }
     }
@@ -99,7 +99,7 @@ public class IssueLinkTypes internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null): IssueLinkTypeRead {
-        val response = __client.get("issueLinkTypes/${this._id.encodeURLParameter()}") {
+        val response = __client.get("issueLinkTypes/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -116,7 +116,7 @@ public class IssueLinkTypes internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null, body: IssueLinkTypeWrite? = null): IssueLinkTypeRead {
-        val response = __client.post("issueLinkTypes/${this._id.encodeURLParameter()}") {
+        val response = __client.post("issueLinkTypes/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -132,4 +132,9 @@ public class IssueLinkTypes internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

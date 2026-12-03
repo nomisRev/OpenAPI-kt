@@ -50,12 +50,10 @@ suspend fun ResolvedSchema.toObject(
 }
 
 context(ctx: Registry.Scope)
-suspend fun ReferenceOr<Schema>.takeIf(context: SchemaContext): ReferenceOr<Schema>? = when (context) {
-    SchemaContext.Write if readOnly() == true -> null
-    SchemaContext.Read if writeOnly() == true -> null
-    SchemaContext.Write,
-    SchemaContext.Read,
-    SchemaContext.Null -> this
+suspend fun ReferenceOr<Schema>.takeIf(context: SchemaContext): ReferenceOr<Schema>? = when {
+    context.direction == SchemaContext.Write && readOnly() == true -> null
+    context.direction == SchemaContext.Read && writeOnly() == true -> null
+    else -> this
 }
 
 context(ctx: Registry.Scope)

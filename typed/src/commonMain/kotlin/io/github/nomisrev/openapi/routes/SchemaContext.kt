@@ -19,7 +19,16 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 
 enum class SchemaContext {
-    Write, Read, Null;
+    Write, Read, Null, JsonWrite, JsonRead, Json;
+
+    val isJson: Boolean get() = this == Json || this == JsonRead || this == JsonWrite
+
+    internal val direction: SchemaContext get() = when (this) {
+        JsonRead -> Read
+        JsonWrite -> Write
+        Json -> Null
+        else -> this
+    }
 }
 
 /**
@@ -99,7 +108,8 @@ private suspend fun Parameter.toRouteInput(
             "Parameter $name with content $contentType without schema for ${method.value} $path"
         }
         // Not narrowed by [asParameterValue]: the value of a `content` parameter is serialized by its media type.
-        mediaTypeSchema.toModel(context, SchemaContext.Write) to ContentType.parse(contentType)
+        val media = ContentType.parse(contentType)
+        mediaTypeSchema.toModel(context, if (media.isJsonLike()) SchemaContext.JsonWrite else SchemaContext.Write) to media
     } else {
         error("Parameter $name without schema or content for ${method.value} $path")
     }

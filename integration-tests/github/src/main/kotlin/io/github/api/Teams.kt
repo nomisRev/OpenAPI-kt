@@ -345,7 +345,7 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("teams/${this._teamId}/members/${this._username.encodeURLParameter()}")
+            val response = __client.delete("teams/${this._teamId}/members/${checkedPathSegment(this._username.encodeURLParameter())}")
             return when (response.status.value) {
               204 -> Response.NoContent
               404 -> Response.NotFound
@@ -368,7 +368,7 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.get("teams/${this._teamId}/members/${this._username.encodeURLParameter()}")
+            val response = __client.get("teams/${this._teamId}/members/${checkedPathSegment(this._username.encodeURLParameter())}")
             return when (response.status.value) {
               204 -> Response.NoContent
               404 -> Response.NotFound
@@ -391,7 +391,7 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.put("teams/${this._teamId}/members/${this._username.encodeURLParameter()}") {
+            val response = __client.put("teams/${this._teamId}/members/${checkedPathSegment(this._username.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -447,7 +447,7 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}")
+            val response = __client.delete("teams/${this._teamId}/memberships/${checkedPathSegment(this._username.encodeURLParameter())}")
             return when (response.status.value) {
               204 -> Response.NoContent
               403 -> Response.Forbidden
@@ -470,7 +470,7 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.get("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}") {
+            val response = __client.get("teams/${this._teamId}/memberships/${checkedPathSegment(this._username.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -500,7 +500,7 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.put("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}") {
+            val response = __client.put("teams/${this._teamId}/memberships/${checkedPathSegment(this._username.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -515,7 +515,7 @@ public class Teams internal constructor(
 
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(role: Role? = null): Response {
-            val response = __client.put("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}") {
+            val response = __client.put("teams/${this._teamId}/memberships/${checkedPathSegment(this._username.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -640,7 +640,7 @@ public class Teams internal constructor(
           ) {
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke() {
-              val response = __client.delete("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}")
+              val response = __client.delete("teams/${this._teamId}/repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}")
               if (response.status.value != 204) throw ResponseException(response, "")
             }
           }
@@ -654,7 +654,7 @@ public class Teams internal constructor(
           ) {
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(): Response {
-              val response = __client.get("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+              val response = __client.get("teams/${this._teamId}/repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -686,7 +686,7 @@ public class Teams internal constructor(
           ) {
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(): Response {
-              val response = __client.put("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+              val response = __client.put("teams/${this._teamId}/repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -700,7 +700,7 @@ public class Teams internal constructor(
 
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(permission: Permission? = null): Response {
-              val response = __client.put("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+              val response = __client.put("teams/${this._teamId}/repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -803,4 +803,9 @@ public class Teams internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -173,7 +173,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}")
+              val response = __client.delete("admin/customFieldSettings/bundles/build/${checkedPathSegment(this._id.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -183,7 +183,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): BundleRead.BuildBundle {
-              val response = __client.get("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}") {
+              val response = __client.get("admin/customFieldSettings/bundles/build/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -200,7 +200,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: BundleWrite.BuildBundle? = null): BundleRead.BuildBundle {
-              val response = __client.post("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}") {
+              val response = __client.post("admin/customFieldSettings/bundles/build/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -235,7 +235,7 @@ public class Admin internal constructor(
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.BuildBundleElement> {
-                val response = __client.get("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}/values") {
+                val response = __client.get("admin/customFieldSettings/bundles/build/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -258,7 +258,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.BuildBundleElement? = null): BundleElementRead.BuildBundleElement {
-                val response = __client.post("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}/values") {
+                val response = __client.post("admin/customFieldSettings/bundles/build/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -291,7 +291,7 @@ public class Admin internal constructor(
                 private val _buildBundleElementId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}/values/${this._buildBundleElementId.encodeURLParameter()}")
+                  val response = __client.delete("admin/customFieldSettings/bundles/build/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._buildBundleElementId.encodeURLParameter())}")
                   if (response.status.value != 200) throw ResponseException(response, "")
                 }
               }
@@ -302,7 +302,7 @@ public class Admin internal constructor(
                 private val _buildBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null): BundleElementRead.BuildBundleElement {
-                  val response = __client.get("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}/values/${this._buildBundleElementId.encodeURLParameter()}") {
+                  val response = __client.get("admin/customFieldSettings/bundles/build/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._buildBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -320,7 +320,7 @@ public class Admin internal constructor(
                 private val _buildBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.BuildBundleElement? = null): BundleElementRead.BuildBundleElement {
-                  val response = __client.post("admin/customFieldSettings/bundles/build/${this._id.encodeURLParameter()}/values/${this._buildBundleElementId.encodeURLParameter()}") {
+                  val response = __client.post("admin/customFieldSettings/bundles/build/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._buildBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -412,7 +412,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}")
+              val response = __client.delete("admin/customFieldSettings/bundles/enum/${checkedPathSegment(this._id.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -422,7 +422,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): BundleRead.EnumBundle {
-              val response = __client.get("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}") {
+              val response = __client.get("admin/customFieldSettings/bundles/enum/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -439,7 +439,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: BundleWrite.EnumBundle? = null): BundleRead.EnumBundle {
-              val response = __client.post("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}") {
+              val response = __client.post("admin/customFieldSettings/bundles/enum/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -474,7 +474,7 @@ public class Admin internal constructor(
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.EnumBundleElement> {
-                val response = __client.get("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}/values") {
+                val response = __client.get("admin/customFieldSettings/bundles/enum/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -497,7 +497,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.EnumBundleElement? = null): BundleElementRead.EnumBundleElement {
-                val response = __client.post("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}/values") {
+                val response = __client.post("admin/customFieldSettings/bundles/enum/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -530,7 +530,7 @@ public class Admin internal constructor(
                 private val _enumBundleElementId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}/values/${this._enumBundleElementId.encodeURLParameter()}")
+                  val response = __client.delete("admin/customFieldSettings/bundles/enum/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._enumBundleElementId.encodeURLParameter())}")
                   if (response.status.value != 200) throw ResponseException(response, "")
                 }
               }
@@ -541,7 +541,7 @@ public class Admin internal constructor(
                 private val _enumBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null): BundleElementRead.EnumBundleElement {
-                  val response = __client.get("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}/values/${this._enumBundleElementId.encodeURLParameter()}") {
+                  val response = __client.get("admin/customFieldSettings/bundles/enum/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._enumBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -559,7 +559,7 @@ public class Admin internal constructor(
                 private val _enumBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.EnumBundleElement? = null): BundleElementRead.EnumBundleElement {
-                  val response = __client.post("admin/customFieldSettings/bundles/enum/${this._id.encodeURLParameter()}/values/${this._enumBundleElementId.encodeURLParameter()}") {
+                  val response = __client.post("admin/customFieldSettings/bundles/enum/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._enumBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -651,7 +651,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}")
+              val response = __client.delete("admin/customFieldSettings/bundles/ownedField/${checkedPathSegment(this._id.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -661,7 +661,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): BundleRead.OwnedBundle {
-              val response = __client.get("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}") {
+              val response = __client.get("admin/customFieldSettings/bundles/ownedField/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -678,7 +678,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: BundleWrite.OwnedBundle? = null): BundleRead.OwnedBundle {
-              val response = __client.post("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}") {
+              val response = __client.post("admin/customFieldSettings/bundles/ownedField/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -713,7 +713,7 @@ public class Admin internal constructor(
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.OwnedBundleElement> {
-                val response = __client.get("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}/values") {
+                val response = __client.get("admin/customFieldSettings/bundles/ownedField/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -736,7 +736,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.OwnedBundleElement? = null): BundleElementRead.OwnedBundleElement {
-                val response = __client.post("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}/values") {
+                val response = __client.post("admin/customFieldSettings/bundles/ownedField/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -769,7 +769,7 @@ public class Admin internal constructor(
                 private val _ownedBundleElementId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}/values/${this._ownedBundleElementId.encodeURLParameter()}")
+                  val response = __client.delete("admin/customFieldSettings/bundles/ownedField/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._ownedBundleElementId.encodeURLParameter())}")
                   if (response.status.value != 200) throw ResponseException(response, "")
                 }
               }
@@ -780,7 +780,7 @@ public class Admin internal constructor(
                 private val _ownedBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null): BundleElementRead.OwnedBundleElement {
-                  val response = __client.get("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}/values/${this._ownedBundleElementId.encodeURLParameter()}") {
+                  val response = __client.get("admin/customFieldSettings/bundles/ownedField/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._ownedBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -798,7 +798,7 @@ public class Admin internal constructor(
                 private val _ownedBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.OwnedBundleElement? = null): BundleElementRead.OwnedBundleElement {
-                  val response = __client.post("admin/customFieldSettings/bundles/ownedField/${this._id.encodeURLParameter()}/values/${this._ownedBundleElementId.encodeURLParameter()}") {
+                  val response = __client.post("admin/customFieldSettings/bundles/ownedField/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._ownedBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -890,7 +890,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}")
+              val response = __client.delete("admin/customFieldSettings/bundles/state/${checkedPathSegment(this._id.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -900,7 +900,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): BundleRead.StateBundle {
-              val response = __client.get("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}") {
+              val response = __client.get("admin/customFieldSettings/bundles/state/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -917,7 +917,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: BundleWrite.StateBundle? = null): BundleRead.StateBundle {
-              val response = __client.post("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}") {
+              val response = __client.post("admin/customFieldSettings/bundles/state/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -952,7 +952,7 @@ public class Admin internal constructor(
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.StateBundleElement> {
-                val response = __client.get("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}/values") {
+                val response = __client.get("admin/customFieldSettings/bundles/state/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -975,7 +975,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.StateBundleElement? = null): BundleElementRead.StateBundleElement {
-                val response = __client.post("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}/values") {
+                val response = __client.post("admin/customFieldSettings/bundles/state/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -1008,7 +1008,7 @@ public class Admin internal constructor(
                 private val _stateBundleElementId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}/values/${this._stateBundleElementId.encodeURLParameter()}")
+                  val response = __client.delete("admin/customFieldSettings/bundles/state/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._stateBundleElementId.encodeURLParameter())}")
                   if (response.status.value != 200) throw ResponseException(response, "")
                 }
               }
@@ -1019,7 +1019,7 @@ public class Admin internal constructor(
                 private val _stateBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null): BundleElementRead.StateBundleElement {
-                  val response = __client.get("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}/values/${this._stateBundleElementId.encodeURLParameter()}") {
+                  val response = __client.get("admin/customFieldSettings/bundles/state/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._stateBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -1037,7 +1037,7 @@ public class Admin internal constructor(
                 private val _stateBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.StateBundleElement? = null): BundleElementRead.StateBundleElement {
-                  val response = __client.post("admin/customFieldSettings/bundles/state/${this._id.encodeURLParameter()}/values/${this._stateBundleElementId.encodeURLParameter()}") {
+                  val response = __client.post("admin/customFieldSettings/bundles/state/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._stateBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -1133,7 +1133,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}")
+              val response = __client.delete("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -1143,7 +1143,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): BundleRead.UserBundle {
-              val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}") {
+              val response = __client.get("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -1160,7 +1160,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: BundleWrite.UserBundle? = null): BundleRead.UserBundle {
-              val response = __client.post("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}") {
+              val response = __client.post("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -1191,7 +1191,7 @@ public class Admin internal constructor(
                 skip: Int? = null,
                 top: Int? = null,
               ): List<UserRead> {
-                val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/aggregatedUsers") {
+                val response = __client.get("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/aggregatedUsers") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -1229,7 +1229,7 @@ public class Admin internal constructor(
                 skip: Int? = null,
                 top: Int? = null,
               ): List<UserGroupRead> {
-                val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/groups") {
+                val response = __client.get("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/groups") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -1252,7 +1252,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(fields: String? = null, body: UserGroupWrite? = null): UserGroupRead {
-                val response = __client.post("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/groups") {
+                val response = __client.post("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/groups") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -1283,7 +1283,7 @@ public class Admin internal constructor(
                 private val _userGroupId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/groups/${this._userGroupId.encodeURLParameter()}")
+                  val response = __client.delete("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/groups/${checkedPathSegment(this._userGroupId.encodeURLParameter())}")
                   if (response.status.value != 200) throw ResponseException(response, "")
                 }
               }
@@ -1294,7 +1294,7 @@ public class Admin internal constructor(
                 private val _userGroupId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null): UserGroupRead {
-                  val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/groups/${this._userGroupId.encodeURLParameter()}") {
+                  val response = __client.get("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/groups/${checkedPathSegment(this._userGroupId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -1327,7 +1327,7 @@ public class Admin internal constructor(
                 skip: Int? = null,
                 top: Int? = null,
               ): List<UserRead> {
-                val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/individuals") {
+                val response = __client.get("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/individuals") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -1350,7 +1350,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(fields: String? = null, body: UserWrite? = null): UserRead {
-                val response = __client.post("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/individuals") {
+                val response = __client.post("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/individuals") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -1381,7 +1381,7 @@ public class Admin internal constructor(
                 private val _userId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/individuals/${this._userId.encodeURLParameter()}")
+                  val response = __client.delete("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/individuals/${checkedPathSegment(this._userId.encodeURLParameter())}")
                   if (response.status.value != 200) throw ResponseException(response, "")
                 }
               }
@@ -1392,7 +1392,7 @@ public class Admin internal constructor(
                 private val _userId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null): UserRead {
-                  val response = __client.get("admin/customFieldSettings/bundles/user/${this._id.encodeURLParameter()}/individuals/${this._userId.encodeURLParameter()}") {
+                  val response = __client.get("admin/customFieldSettings/bundles/user/${checkedPathSegment(this._id.encodeURLParameter())}/individuals/${checkedPathSegment(this._userId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -1480,7 +1480,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}")
+              val response = __client.delete("admin/customFieldSettings/bundles/version/${checkedPathSegment(this._id.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -1490,7 +1490,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): BundleRead.VersionBundle {
-              val response = __client.get("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}") {
+              val response = __client.get("admin/customFieldSettings/bundles/version/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -1507,7 +1507,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: BundleWrite.VersionBundle? = null): BundleRead.VersionBundle {
-              val response = __client.post("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}") {
+              val response = __client.post("admin/customFieldSettings/bundles/version/${checkedPathSegment(this._id.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -1542,7 +1542,7 @@ public class Admin internal constructor(
                 skip: Int? = null,
                 top: Int? = null,
               ): List<BundleElementRead.VersionBundleElement> {
-                val response = __client.get("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}/values") {
+                val response = __client.get("admin/customFieldSettings/bundles/version/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -1565,7 +1565,7 @@ public class Admin internal constructor(
               private val _id: String,
             ) {
               public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.VersionBundleElement? = null): BundleElementRead.VersionBundleElement {
-                val response = __client.post("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}/values") {
+                val response = __client.post("admin/customFieldSettings/bundles/version/${checkedPathSegment(this._id.encodeURLParameter())}/values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -1598,7 +1598,7 @@ public class Admin internal constructor(
                 private val _versionBundleElementId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}/values/${this._versionBundleElementId.encodeURLParameter()}")
+                  val response = __client.delete("admin/customFieldSettings/bundles/version/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._versionBundleElementId.encodeURLParameter())}")
                   if (response.status.value != 200) throw ResponseException(response, "")
                 }
               }
@@ -1609,7 +1609,7 @@ public class Admin internal constructor(
                 private val _versionBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null): BundleElementRead.VersionBundleElement {
-                  val response = __client.get("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}/values/${this._versionBundleElementId.encodeURLParameter()}") {
+                  val response = __client.get("admin/customFieldSettings/bundles/version/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._versionBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -1627,7 +1627,7 @@ public class Admin internal constructor(
                 private val _versionBundleElementId: String,
               ) {
                 public suspend operator fun invoke(fields: String? = null, body: BundleElementWrite.VersionBundleElement? = null): BundleElementRead.VersionBundleElement {
-                  val response = __client.post("admin/customFieldSettings/bundles/version/${this._id.encodeURLParameter()}/values/${this._versionBundleElementId.encodeURLParameter()}") {
+                  val response = __client.post("admin/customFieldSettings/bundles/version/${checkedPathSegment(this._id.encodeURLParameter())}/values/${checkedPathSegment(this._versionBundleElementId.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (fields != null) {
@@ -1722,7 +1722,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}")
+            val response = __client.delete("admin/customFieldSettings/customFields/${checkedPathSegment(this._id.encodeURLParameter())}")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -1732,7 +1732,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): CustomFieldRead {
-            val response = __client.get("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}") {
+            val response = __client.get("admin/customFieldSettings/customFields/${checkedPathSegment(this._id.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -1749,7 +1749,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: CustomFieldWrite? = null): CustomFieldRead {
-            val response = __client.post("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}") {
+            val response = __client.post("admin/customFieldSettings/customFields/${checkedPathSegment(this._id.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -1778,7 +1778,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): CustomFieldDefaultsRead {
-              val response = __client.get("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}/fieldDefaults") {
+              val response = __client.get("admin/customFieldSettings/customFields/${checkedPathSegment(this._id.encodeURLParameter())}/fieldDefaults") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -1795,7 +1795,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: CustomFieldDefaultsWrite? = null): CustomFieldDefaultsRead {
-              val response = __client.post("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}/fieldDefaults") {
+              val response = __client.post("admin/customFieldSettings/customFields/${checkedPathSegment(this._id.encodeURLParameter())}/fieldDefaults") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -1827,7 +1827,7 @@ public class Admin internal constructor(
               skip: Int? = null,
               top: Int? = null,
             ): List<ProjectCustomFieldRead> {
-              val response = __client.get("admin/customFieldSettings/customFields/${this._id.encodeURLParameter()}/instances") {
+              val response = __client.get("admin/customFieldSettings/customFields/${checkedPathSegment(this._id.encodeURLParameter())}/instances") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -1932,7 +1932,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): BackupFile {
-            val response = __client.get("admin/databaseBackup/backups/${this._id.encodeURLParameter()}") {
+            val response = __client.get("admin/databaseBackup/backups/${checkedPathSegment(this._id.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -2420,7 +2420,7 @@ public class Admin internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.delete("admin/projects/${this._id.encodeURLParameter()}")
+          val response = __client.delete("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}")
           if (response.status.value != 200) throw ResponseException(response, "")
         }
       }
@@ -2430,7 +2430,7 @@ public class Admin internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Project {
-          val response = __client.get("admin/projects/${this._id.encodeURLParameter()}") {
+          val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -2447,7 +2447,7 @@ public class Admin internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Project? = null): IssueFolderRead.Project {
-          val response = __client.post("admin/projects/${this._id.encodeURLParameter()}") {
+          val response = __client.post("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -2478,7 +2478,7 @@ public class Admin internal constructor(
             skip: Int? = null,
             top: Int? = null,
           ): List<BaseArticleRead.Article> {
-            val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/articles") {
+            val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/articles") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -2516,7 +2516,7 @@ public class Admin internal constructor(
             skip: Int? = null,
             top: Int? = null,
           ): List<ProjectCustomFieldRead> {
-            val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/customFields") {
+            val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/customFields") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -2539,7 +2539,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: ProjectCustomFieldWrite? = null): ProjectCustomFieldRead {
-            val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/customFields") {
+            val response = __client.post("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/customFields") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -2572,7 +2572,7 @@ public class Admin internal constructor(
             private val _projectCustomFieldId: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("admin/projects/${this._id.encodeURLParameter()}/customFields/${this._projectCustomFieldId.encodeURLParameter()}")
+              val response = __client.delete("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/customFields/${checkedPathSegment(this._projectCustomFieldId.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -2583,7 +2583,7 @@ public class Admin internal constructor(
             private val _projectCustomFieldId: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): ProjectCustomFieldRead {
-              val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/customFields/${this._projectCustomFieldId.encodeURLParameter()}") {
+              val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/customFields/${checkedPathSegment(this._projectCustomFieldId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -2601,7 +2601,7 @@ public class Admin internal constructor(
             private val _projectCustomFieldId: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: ProjectCustomFieldWrite? = null): ProjectCustomFieldRead {
-              val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/customFields/${this._projectCustomFieldId.encodeURLParameter()}") {
+              val response = __client.post("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/customFields/${checkedPathSegment(this._projectCustomFieldId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -2639,7 +2639,7 @@ public class Admin internal constructor(
             skip: Int? = null,
             top: Int? = null,
           ): List<IssueRead> {
-            val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/issues") {
+            val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/issues") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (customFields != null) {
@@ -2669,7 +2669,7 @@ public class Admin internal constructor(
             fields: String? = null,
             body: IssueWrite? = null,
           ): IssueRead {
-            val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/issues") {
+            val response = __client.post("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/issues") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
@@ -2705,7 +2705,7 @@ public class Admin internal constructor(
             private val _issueId: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("admin/projects/${this._id.encodeURLParameter()}/issues/${this._issueId.encodeURLParameter()}")
+              val response = __client.delete("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/issues/${checkedPathSegment(this._issueId.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -2716,7 +2716,7 @@ public class Admin internal constructor(
             private val _issueId: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): IssueRead {
-              val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/issues/${this._issueId.encodeURLParameter()}") {
+              val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/issues/${checkedPathSegment(this._issueId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -2738,7 +2738,7 @@ public class Admin internal constructor(
               fields: String? = null,
               body: IssueWrite? = null,
             ): IssueRead {
-              val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/issues/${this._issueId.encodeURLParameter()}") {
+              val response = __client.post("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/issues/${checkedPathSegment(this._issueId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (muteUpdateNotifications != null) {
@@ -2774,7 +2774,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): ProjectTimeTrackingSettingsRead {
-            val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings") {
+            val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/timeTrackingSettings") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -2791,7 +2791,7 @@ public class Admin internal constructor(
           private val _id: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: ProjectTimeTrackingSettingsWrite? = null): ProjectTimeTrackingSettingsRead {
-            val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings") {
+            val response = __client.post("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/timeTrackingSettings") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -2826,7 +2826,7 @@ public class Admin internal constructor(
               skip: Int? = null,
               top: Int? = null,
             ): List<WorkItemTypeRead> {
-              val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings/workItemTypes") {
+              val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/timeTrackingSettings/workItemTypes") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -2849,7 +2849,7 @@ public class Admin internal constructor(
             private val _id: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: WorkItemTypeWrite? = null): WorkItemTypeRead {
-              val response = __client.post("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings/workItemTypes") {
+              val response = __client.post("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/timeTrackingSettings/workItemTypes") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -2880,7 +2880,7 @@ public class Admin internal constructor(
               private val _workItemTypeId: String,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings/workItemTypes/${this._workItemTypeId.encodeURLParameter()}")
+                val response = __client.delete("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/timeTrackingSettings/workItemTypes/${checkedPathSegment(this._workItemTypeId.encodeURLParameter())}")
                 if (response.status.value != 200) throw ResponseException(response, "")
               }
             }
@@ -2891,7 +2891,7 @@ public class Admin internal constructor(
               private val _workItemTypeId: String,
             ) {
               public suspend operator fun invoke(fields: String? = null): WorkItemTypeRead {
-                val response = __client.get("admin/projects/${this._id.encodeURLParameter()}/timeTrackingSettings/workItemTypes/${this._workItemTypeId.encodeURLParameter()}") {
+                val response = __client.get("admin/projects/${checkedPathSegment(this._id.encodeURLParameter())}/timeTrackingSettings/workItemTypes/${checkedPathSegment(this._workItemTypeId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -3025,7 +3025,7 @@ public class Admin internal constructor(
           private val _workItemTypeId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("admin/timeTrackingSettings/workItemTypes/${this._workItemTypeId.encodeURLParameter()}")
+            val response = __client.delete("admin/timeTrackingSettings/workItemTypes/${checkedPathSegment(this._workItemTypeId.encodeURLParameter())}")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -3035,7 +3035,7 @@ public class Admin internal constructor(
           private val _workItemTypeId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): WorkItemTypeRead {
-            val response = __client.get("admin/timeTrackingSettings/workItemTypes/${this._workItemTypeId.encodeURLParameter()}") {
+            val response = __client.get("admin/timeTrackingSettings/workItemTypes/${checkedPathSegment(this._workItemTypeId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -3052,7 +3052,7 @@ public class Admin internal constructor(
           private val _workItemTypeId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: WorkItemTypeWrite? = null): WorkItemTypeRead {
-            val response = __client.post("admin/timeTrackingSettings/workItemTypes/${this._workItemTypeId.encodeURLParameter()}") {
+            val response = __client.post("admin/timeTrackingSettings/workItemTypes/${checkedPathSegment(this._workItemTypeId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -3114,4 +3114,9 @@ public class Admin internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

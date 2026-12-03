@@ -154,6 +154,7 @@ private data class OperationTypeSpecContext(
 
 private fun TypeSpec.Builder.addOperationTypeContent(context: OperationTypeSpecContext) {
     addClientConstructorAndState(context.config, context.accumulatedParams)
+    context.route.operationServer()?.let { addFunction(it.urlFunction()) }
     addOperationInlineTypes(context)
     addOperationResponseType(context)
     addOperationInvokeFunctions(context)
@@ -295,19 +296,9 @@ private fun TypeSpec.Builder.addOperationInvokeFunctionsForContentType(
                 }
         }
 
-        else -> addFunction(
-            context.route.toInvokeFunSpec(
-                config = context.config,
-                pathClassName = context.pathClassName,
-                methodClassName = context.methodClassName,
-                sharedInlineParameterKeys = context.sharedInlineParameterKeys,
-                usesNestedBodyType = context.inlineBodyTypeSpecs.isNotEmpty(),
-                inlineModelScope = context.inlineModelScope,
-                functionName = functionName,
-                operator = operator,
-                contentType = contentType,
-            )
-        )
+        else -> addBodyFunctions(context, functionName, operator, contentType, context.route.body?.defaultOrNull(),
+            usesNestedBodyType = context.inlineBodyTypeSpecs.isNotEmpty())
+
     }
 }
 
@@ -352,22 +343,36 @@ private fun TypeSpec.Builder.addMediaTypeMethods(
                     )
                 }
 
-            else -> addFunction(
-                context.route.toInvokeFunSpec(
-                    config = context.config,
-                    pathClassName = context.pathClassName,
-                    methodClassName = context.methodClassName,
-                    sharedInlineParameterKeys = context.sharedInlineParameterKeys,
-                    usesNestedBodyType = false,
-                    inlineModelScope = context.inlineModelScope,
-                    selectedBody = body,
-                    functionName = name,
-                    operator = false,
-                    contentType = contentType,
-                )
-            )
+            else -> addBodyFunctions(context, name, false, contentType, body, usesNestedBodyType = false)
         }
     }
+}
+
+private fun TypeSpec.Builder.addBodyFunctions(
+    context: OperationTypeSpecContext,
+    name: String,
+    operator: Boolean,
+    contentType: ContentType?,
+    body: Route.Body?,
+    usesNestedBodyType: Boolean,
+) {
+    fun function(methodName: String, isOperator: Boolean, withFiles: Boolean) = context.route.toInvokeFunSpec(
+        config = context.config,
+        pathClassName = context.pathClassName,
+        methodClassName = context.methodClassName,
+        sharedInlineParameterKeys = context.sharedInlineParameterKeys,
+        usesNestedBodyType = usesNestedBodyType,
+        inlineModelScope = context.inlineModelScope,
+        selectedBody = body,
+        functionName = methodName,
+        operator = isOperator,
+        contentType = contentType,
+        withFiles = withFiles,
+    )
+    addFunction(function(name, operator, false))
+    if (body !is Route.Body.Multipart || !body.hasFileParts(context.config)) return
+    val fileName = if (operator) "multipartFiles" else name + "Files"
+    addFunction(function(fileName, false, true))
 }
 
 /**
@@ -417,6 +422,7 @@ private fun Route.toInvokeFunSpec(
     operator: Boolean = true,
     contentType: ContentType? = null,
     selectedBody: Route.Body? = body?.defaultOrNull(),
+    withFiles: Boolean = false,
 ): FunSpec {
     val builder = operationFunBuilder(functionName, operator)
         .addDeprecatedIfNeeded()
@@ -426,7 +432,7 @@ private fun Route.toInvokeFunSpec(
     val requiredParams = nonPathParams.filter { it.isRequired }.sortedBy { it.input.sortOrder() }
     val optionalParams = nonPathParams.filter { !it.isRequired }.sortedBy { it.input.sortOrder() }
 
-    val arguments = operationArguments(bodyArguments(selectedBody))
+    val arguments = operationArguments(bodyArguments(selectedBody), withFiles)
     val callerContentType = callerContentTypeArgumentOrNull(selectedBody, arguments)
     val bodyParams = selectedBody?.toInvokeParameterSpecs(
         arguments = arguments,
@@ -830,7 +836,7 @@ private fun Route.Body.toInvokeParameterSpecs(
     is Route.Body.Multipart.Value -> {
         parameters.map { formData ->
             val typeName =
-                formData.type.toTypeName(config).copy(nullable = formData.type.isNullable || !formData.isRequired)
+                (formData.fileShape(config)?.type(config)?.takeIf { arguments.withFiles } ?: formData.type.toTypeName(config)).copy(nullable = formData.type.isNullable || !formData.isRequired)
             ParameterSpec.builder(arguments.field(formData.name), typeName).apply {
                 if (!formData.isRequired) {
                     defaultValue(CodeBlock.of("null"))
@@ -840,7 +846,7 @@ private fun Route.Body.toInvokeParameterSpecs(
     }
 
     is Route.Body.Multipart.Ref -> {
-        val typeName = value.toTypeName(config).let {
+        val typeName = (if (arguments.withFiles) config.filePartType else value.toTypeName(config)).let {
             if (!required) it.copy(nullable = true) else it
         }
         listOf(

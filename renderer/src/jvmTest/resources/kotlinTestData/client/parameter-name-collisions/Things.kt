@@ -28,7 +28,7 @@ public class Things internal constructor(
         idHeader: String? = null,
         idCookie: String? = null,
       ) {
-        val response = __client.get("things/${this._id.encodeURLParameter()}") {
+        val response = __client.get("things/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.url.encodedParameters.append("id", idQuery.encodeURLParameter())
           if (idHeader != null) {
             `header`("id", idHeader)
@@ -41,4 +41,9 @@ public class Things internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -24,7 +24,7 @@ public class Insights internal constructor(
       private val _insightId: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.get("insights/${this._insightId.encodeURLParameter()}")
+        val response = __client.get("insights/${checkedPathSegment(this._insightId.encodeURLParameter())}")
         if (response.status.value != 204) throw ResponseException(response, "")
       }
     }
@@ -40,10 +40,15 @@ public class Insights internal constructor(
         private val _insightId: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("insights/${this._insightId.encodeURLParameter()}/query")
+          val response = __client.get("insights/${checkedPathSegment(this._insightId.encodeURLParameter())}/query")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -49,7 +49,7 @@ public class A internal constructor(
               private val _e: Long,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.get("a/b/${this._c.encodeURLParameter()}/d/${this._e}/f")
+                val response = __client.get("a/b/${checkedPathSegment(this._c.encodeURLParameter())}/d/${this._e}/f")
                 if (response.status.value != 200) throw ResponseException(response, "")
               }
             }
@@ -58,4 +58,9 @@ public class A internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

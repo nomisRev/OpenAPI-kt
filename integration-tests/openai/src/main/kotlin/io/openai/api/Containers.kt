@@ -15,6 +15,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
+import io.openai.api.multipart.FilePart
 import io.openai.model.ContainerFileListResource
 import io.openai.model.ContainerFileResource
 import io.openai.model.ContainerListResource
@@ -109,7 +110,7 @@ public class Containers internal constructor(
       private val _containerId: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.delete("containers/${this._containerId.encodeURLParameter()}")
+        val response = __client.delete("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}")
         if (response.status.value != 200) throw ResponseException(response, "")
       }
     }
@@ -119,7 +120,7 @@ public class Containers internal constructor(
       private val _containerId: String,
     ) {
       public suspend operator fun invoke(): ContainerResource {
-        val response = __client.get("containers/${this._containerId.encodeURLParameter()}") {
+        val response = __client.get("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -147,7 +148,7 @@ public class Containers internal constructor(
           order: Order? = null,
           after: String? = null,
         ): ContainerFileListResource {
-          val response = __client.get("containers/${this._containerId.encodeURLParameter()}/files") {
+          val response = __client.get("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}/files") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
@@ -181,7 +182,7 @@ public class Containers internal constructor(
         private val _containerId: String,
       ) {
         public suspend fun json(body: CreateContainerFileBody): ContainerFileResource {
-          val response = __client.post("containers/${this._containerId.encodeURLParameter()}/files") {
+          val response = __client.post("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}/files") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -192,7 +193,7 @@ public class Containers internal constructor(
         }
 
         public suspend fun multipart(fileId: String? = null, `file`: ByteArray? = null): ContainerFileResource {
-          val response = __client.post("containers/${this._containerId.encodeURLParameter()}/files") {
+          val response = __client.post("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}/files") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             setBody(MultiPartFormDataContent(formData {
@@ -201,6 +202,23 @@ public class Containers internal constructor(
               }
               if (file != null) {
                 append("file", file)
+              }
+            }))
+          }
+          if (response.status.value != 200) throw ResponseException(response, "")
+          return response.body()
+        }
+
+        public suspend fun multipartFiles(fileId: String? = null, `file`: FilePart? = null): ContainerFileResource {
+          val response = __client.post("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}/files") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            setBody(MultiPartFormDataContent(formData {
+              if (fileId != null) {
+                append("file_id", fileId)
+              }
+              if (file != null) {
+                file.appendTo(this, "file")
               }
             }))
           }
@@ -226,7 +244,7 @@ public class Containers internal constructor(
           private val _fileId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("containers/${this._containerId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}")
+            val response = __client.delete("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}/files/${checkedPathSegment(this._fileId.encodeURLParameter())}")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -237,7 +255,7 @@ public class Containers internal constructor(
           private val _fileId: String,
         ) {
           public suspend operator fun invoke(): ContainerFileResource {
-            val response = __client.get("containers/${this._containerId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}") {
+            val response = __client.get("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}/files/${checkedPathSegment(this._fileId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -259,7 +277,7 @@ public class Containers internal constructor(
             private val _fileId: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.get("containers/${this._containerId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}/content")
+              val response = __client.get("containers/${checkedPathSegment(this._containerId.encodeURLParameter())}/files/${checkedPathSegment(this._fileId.encodeURLParameter())}/content")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -267,4 +285,9 @@ public class Containers internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

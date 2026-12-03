@@ -126,7 +126,7 @@ public class Evals internal constructor(
       private val _evalId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.delete("evals/${this._evalId.encodeURLParameter()}") {
+        val response = __client.delete("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -157,7 +157,7 @@ public class Evals internal constructor(
       private val _evalId: String,
     ) {
       public suspend operator fun invoke(): Eval {
-        val response = __client.get("evals/${this._evalId.encodeURLParameter()}") {
+        val response = __client.get("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -171,7 +171,7 @@ public class Evals internal constructor(
       private val _evalId: String,
     ) {
       public suspend operator fun invoke(name: String? = null, metadata: Optional<Metadata> = Optional.Absent): Eval {
-        val response = __client.post("evals/${this._evalId.encodeURLParameter()}") {
+        val response = __client.post("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
@@ -211,7 +211,7 @@ public class Evals internal constructor(
           order: Order? = null,
           status: Status? = null,
         ): EvalRunList {
-          val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs") {
+          val response = __client.get("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}/runs") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (after != null) {
@@ -265,7 +265,7 @@ public class Evals internal constructor(
         private val _evalId: String,
       ) {
         public suspend operator fun invoke(body: CreateEvalRunRequest): Response {
-          val response = __client.post("evals/${this._evalId.encodeURLParameter()}/runs") {
+          val response = __client.post("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}/runs") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -308,7 +308,7 @@ public class Evals internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+            val response = __client.delete("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -344,7 +344,7 @@ public class Evals internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(): EvalRun {
-            val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+            val response = __client.get("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -359,7 +359,7 @@ public class Evals internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(): EvalRun {
-            val response = __client.post("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+            val response = __client.post("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -388,7 +388,7 @@ public class Evals internal constructor(
               status: Status? = null,
               order: Order? = null,
             ): EvalRunOutputItemList {
-              val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/output_items") {
+              val response = __client.get("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}/output_items") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (after != null) {
@@ -446,7 +446,7 @@ public class Evals internal constructor(
               private val _outputItemId: String,
             ) {
               public suspend operator fun invoke(): EvalRunOutputItem {
-                val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/output_items/${this._outputItemId.encodeURLParameter()}") {
+                val response = __client.get("evals/${checkedPathSegment(this._evalId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}/output_items/${checkedPathSegment(this._outputItemId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -459,4 +459,9 @@ public class Evals internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

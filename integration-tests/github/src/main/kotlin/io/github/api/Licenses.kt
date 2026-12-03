@@ -72,7 +72,7 @@ public class Licenses internal constructor(
       private val _license: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("licenses/${this._license.encodeURLParameter()}") {
+        val response = __client.get("licenses/${checkedPathSegment(this._license.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -102,4 +102,9 @@ public class Licenses internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

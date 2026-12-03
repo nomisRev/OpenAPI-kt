@@ -71,7 +71,7 @@ public class Chatkit internal constructor(
           private val _sessionId: String,
         ) {
           public suspend operator fun invoke(): ChatSessionResource {
-            val response = __client.post("chatkit/sessions/${this._sessionId.encodeURLParameter()}/cancel") {
+            val response = __client.post("chatkit/sessions/${checkedPathSegment(this._sessionId.encodeURLParameter())}/cancel") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -139,7 +139,7 @@ public class Chatkit internal constructor(
         private val _threadId: String,
       ) {
         public suspend operator fun invoke(): DeletedThreadResource {
-          val response = __client.delete("chatkit/threads/${this._threadId.encodeURLParameter()}") {
+          val response = __client.delete("chatkit/threads/${checkedPathSegment(this._threadId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -153,7 +153,7 @@ public class Chatkit internal constructor(
         private val _threadId: String,
       ) {
         public suspend operator fun invoke(): ThreadResource {
-          val response = __client.get("chatkit/threads/${this._threadId.encodeURLParameter()}") {
+          val response = __client.get("chatkit/threads/${checkedPathSegment(this._threadId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -178,7 +178,7 @@ public class Chatkit internal constructor(
             after: String? = null,
             before: String? = null,
           ): ThreadItemListResource {
-            val response = __client.get("chatkit/threads/${this._threadId.encodeURLParameter()}/items") {
+            val response = __client.get("chatkit/threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/items") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
@@ -201,4 +201,9 @@ public class Chatkit internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

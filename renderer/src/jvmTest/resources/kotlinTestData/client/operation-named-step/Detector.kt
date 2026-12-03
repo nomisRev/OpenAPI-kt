@@ -33,7 +33,7 @@ public class Detector internal constructor(
         public val post: Post = Post(__client, _detectorId)
 
         public suspend operator fun invoke() {
-          val response = __client.get("detector/${this._detectorId.encodeURLParameter()}/member")
+          val response = __client.get("detector/${checkedPathSegment(this._detectorId.encodeURLParameter())}/member")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
 
@@ -42,7 +42,7 @@ public class Detector internal constructor(
           private val _detectorId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.get("detector/${this._detectorId.encodeURLParameter()}/member/get")
+            val response = __client.get("detector/${checkedPathSegment(this._detectorId.encodeURLParameter())}/member/get")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
@@ -52,11 +52,16 @@ public class Detector internal constructor(
           private val _detectorId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.post("detector/${this._detectorId.encodeURLParameter()}/member/get")
+            val response = __client.post("detector/${checkedPathSegment(this._detectorId.encodeURLParameter())}/member/get")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -132,7 +132,7 @@ val mediaTypeBodyNamesSpec by testSuite {
     test("the equal enum of an object and of a multipart form next to it is the one of the object") {
         val files = generated()
         assertEquals(
-            listOf("fun json(body: Body)", "fun multipart(size: Body.Size? = null, imageFile: ByteArray? = null)"),
+            listOf("fun json(body: Body)", "fun multipart(size: Body.Size? = null, imageFile: ByteArray? = null)", "fun multipartFiles(size: Body.Size? = null, imageFile: FilePart? = null)"),
             files.functionsOf("RemoveBg"),
         )
         val file = files.fileOf("RemoveBg")

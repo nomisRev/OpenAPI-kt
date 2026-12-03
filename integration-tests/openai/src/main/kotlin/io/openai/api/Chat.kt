@@ -127,7 +127,7 @@ public class Chat internal constructor(
         private val _completionId: String,
       ) {
         public suspend operator fun invoke(): ChatCompletionDeleted {
-          val response = __client.delete("chat/completions/${this._completionId.encodeURLParameter()}") {
+          val response = __client.delete("chat/completions/${checkedPathSegment(this._completionId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -141,7 +141,7 @@ public class Chat internal constructor(
         private val _completionId: String,
       ) {
         public suspend operator fun invoke(): CreateChatCompletionResponse {
-          val response = __client.get("chat/completions/${this._completionId.encodeURLParameter()}") {
+          val response = __client.get("chat/completions/${checkedPathSegment(this._completionId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -155,7 +155,7 @@ public class Chat internal constructor(
         private val _completionId: String,
       ) {
         public suspend operator fun invoke(metadata: Metadata?): CreateChatCompletionResponse {
-          val response = __client.post("chat/completions/${this._completionId.encodeURLParameter()}") {
+          val response = __client.post("chat/completions/${checkedPathSegment(this._completionId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -186,7 +186,7 @@ public class Chat internal constructor(
             limit: Long? = null,
             order: Order? = null,
           ): ChatCompletionMessageList {
-            val response = __client.get("chat/completions/${this._completionId.encodeURLParameter()}/messages") {
+            val response = __client.get("chat/completions/${checkedPathSegment(this._completionId.encodeURLParameter())}/messages") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (after != null) {
@@ -217,4 +217,9 @@ public class Chat internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

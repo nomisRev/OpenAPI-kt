@@ -4,6 +4,27 @@ Index of the reports in this directory, from the corpus census of 2026-11-14 on 
 `openapi-3.2-streaming` (after commit `025aef78`). Each report has a reduced reproducer, the spec
 reference, the traced root cause, the generated API we want, and how to prove the fix.
 
+## Stabilisation priorities for 2026-12-03
+
+Start here for scheduling. The November tables below record what each census and review found at the time. The latest full census in this index is from 25 November at `cee8cd38` (1,496 of 1,548 compiled). Compilation alone missed seven JVM classes that failed to load and cannot detect a request sent to the wrong host. Counts below describe that snapshot.
+
+| Priority | Work in suggested order | Why it belongs here and how to verify it |
+| --- | --- | --- |
+| P0 · Request destination | [Operation and path-item servers](operation-and-path-item-servers-dropped.md) passed the GitHub loopback test and the 84-document corpus check. Runtime regressions now cover [empty and dot path values](path-parameter-empty-or-dot-value-addresses-another-resource.md) and [colon in the first segment](path-first-segment-with-colon-read-as-url-scheme.md). | The GitHub upload operation targets a different host. An apparently valid call can also address the parent or collection. Capture the host and encoded path with a custom base URL, including an ordinary sibling operation. |
+| P0 · Payload integrity | OpenAI file arrays, unions and repeated transcription fields passed the [multipart wire tests](multipart-array-or-union-part-sent-as-json-text.md). [Whole-body multipart without named parts](multipart-body-that-is-no-object-has-no-boundary.md) now produces a generation diagnostic. [File metadata](multipart-file-part-without-file-name-or-content-type.md) now passes loopback regression tests. [Binary-formatted strings in JSON](binary-format-in-a-json-model-is-an-array-of-numbers.md) now round-trip as text. | OpenAI exposes file inputs through these shapes. Capture an actual request and inspect the boundary, repeated parts, headers and bytes. Check JSON binary separately against the declared representation. |
+| P0 · Silent schema loss | [Keywords beside allOf](allof-sibling-type-format-constraints-default-dropped.md), [required nullable defaults](required-nullable-property-default-becomes-null.md), [free-form additional properties](free-form-additional-properties-true-and-empty-schema-differ.md). | A successful build can expose the wrong type or value. Check the typed model, compile the caller fixture and round-trip representative JSON. Keep omission distinct from an explicitly supplied null. |
+| P1 · Missing operations and results | Start with [streaming responses](streaming-responses-not-generated.md) and [diagnostics for omitted operations](warnings-mostly-noise-and-missing-where-needed.md). Follow with [security schemes](security-schemes-generate-nothing.md), [response headers](response-headers-not-modelled.md) and [buffered bodies](bodies-always-buffered.md). | Seven OpenAI methods expose an event as a single value. The November diagnostics included 869 omitted operations across 47 documents. Exercise consumption of two events, authentication on an operation that requires it, and pagination via a declared header. |
+| P1 · Runtime configuration | Treat [client injection](client-cannot-be-built-from-an-http-client.md), [configurable JSON](json-instance-not-configurable.md), [discriminator settings](native-discriminated-union-tag-depends-on-json-settings.md), [converter requirements](structured-body-without-a-converter-fails-when-called.md) and [decode failures](decode-failure-and-undeclared-status-lose-the-response.md) together. | Before settling constructor or result signatures, call the same generated operation with the default and caller-configured clients. Assert the tag, declared error case and response information available on failure. |
+| P1 · Supported schema and transport shapes | Triage [missing schema keywords](schema-keywords-not-parsed.md) by changes to admitted JSON. Exercise [media ranges](media-type-range-with-suffix-sent-verbatim.md), [numeric enum spelling](number-enum-sent-with-a-decimal-point.md) and [integer formats on numbers](number-with-integer-format-is-a-double.md) with a concrete wire expectation. | Promote a reproduced wrong request or lossy decode to P0. A valid input rejected with a precise diagnostic is a feature gap. Keep these visible even when the corpus has few examples. |
+| P2 · Kotlin API consistency | Prioritize [named primitives across parameters and models](named-primitive-is-a-value-class-in-models-and-bare-in-parameters.md), [shared union components](union-case-component-copied-into-every-union.md), [enum shapes](enum-shape-depends-on-spelling.md) and [response case shapes](response-case-two-shapes.md) before argument ordering, spelling and KDoc. | Use a compiled caller that passes a value from a response into another operation and handles its result exhaustively. Compare the generated call before and after each public API decision. |
+| P3 · Maintenance and polish | [Compiler warnings](generated-code-has-compiler-warnings.md), [large source files](one-file-per-first-path-segment-grows-without-bound.md), [eager path construction](path-steps-construct-their-whole-subtree.md) and [redundant generated text](small-redundancies-in-generated-text.md). | Raise priority for a reproducible build failure or measured runtime cost. File size and allocation counts alone do not establish caller impact. |
+
+**Status corrections for scheduling.** Large model and operation slot limits have fixes in `7091b290` and `22e760ee`. Keep class loading in regression checks. Single usable server defaults, server template escaping, and method-specific Accept headers landed in `267e83d4`, `9df3df3a`, `49b80e8b` and `ab7b47de`. Optional query defaults changed in `d6301621`; check other parameter locations separately. The documented `expectSuccess` requirement (`01d9a769`) is a configuration constraint. Operation-specific servers passed the typed, renderer and GitHub routing checks. All 84 previously compiling affected documents generated, compiled and loaded.
+
+**Deferred decisions.** Keep [redirect handling](declared-redirect-responses-unreachable.md), [recursive schema intersections](allof-of-two-recursive-schemas-refused.md) and repairs for malformed source documents at their recorded priority. For reports marked suspected, reproduce the observation before designing an API around it.
+
+**Release evidence.** Refresh the census against one recorded revision and compare outcomes per document. Pair it with class loading, compiled caller fixtures and runtime assertions for changed behavior. Track generated operations and error diagnostics alongside document counts so an omitted operation cannot improve the apparent pass rate.
+
 ## Census result
 
 1,547 OpenAPI 3 documents (API Guru preferred versions, index pinned on 2026-11-01), run through
@@ -369,7 +390,7 @@ the client class; the Gradle task succeeds and writes the other operations. Thes
 
 ## Where the work stands on 2026-11-30
 
-Read this section first. It replaces "Where the work stands on 2026-11-24" below as the place to start; that section
+At the time this replaced "Where the work stands on 2026-11-24" below as the place to start; that section
 and the reports it names keep the detail of each decision and fix.
 
 **State.** Branch `openapi-3.2-streaming`, last work on 2026-11-25, last code commit `eb560327`. Nothing is pushed.
@@ -421,6 +442,117 @@ now times out) and the capitalisation of `Casemicrosoft…`.
 - Undeclared path parameters such as `GET /bare/{--}`: document how an overlay or transformer adds the missing
   required path parameter using its wire name (`--`) and the endpoint’s schema. Track the warning and the related
   `PathSegmentSpec` diagnostic check with this case. [Issue notes](parameter-name-empty-or-not-an-identifier.md)
+
+## Review of the generated code, 2026-11-30
+
+A review of the Kotlin the generator writes: the three committed clients under `integration-tests/`, the goldens of the
+renderer, and the 1,496 clients of the census of 2026-11-25. It asked three things of the generated code: is it right
+against the document, is it type-safe, is it idiomatic Kotlin. Nothing was changed; this section and the 56 reports it
+names are the result. Each report has the reduced document, the generated code, the cause in the generator, the options
+with a recommendation where the owner has to choose, and the test that proves a fix.
+
+How to read the "Checked" column: **read** means the generator and the generated code were read and nothing was run;
+**run** means something was executed (a class loaded, a census log counted); **suspected** means the report rests on
+the behaviour of Ktor or kotlinx.serialization that nobody observed. Counts over the corpus are from the census output
+of 2026-11-25 and are attributed in each report.
+
+What the review found right, so it is not looked for again: percent-encoding of path and query values and no double
+encoding; every `style` / `explode` form of query and header parameters; optional, required and `null` handling of
+parameters; path-level against operation-level parameters; base path joining; the dispatch of unions by primitive, key
+and tag against their documents, and encoding as the inverse of decoding; nullable unions; `deferredDescriptor`; the
+combined `anyOf` shape; `@Required` properties with a default under `encodeDefaults = false`; no `Any`, `!!`,
+`@Suppress`, unchecked cast, `TODO`, wildcard or unused import in any census client.
+
+### Decided earlier, not built
+
+| Report | Checked | What |
+| --- | --- | --- |
+| [streaming-responses-not-generated](streaming-responses-not-generated.md) | read | the renderer never reads `ReturnType.streams`: the 7 `text/event-stream` methods of the OpenAI client return one event from `response.body()`; a response with only `itemSchema` is a `Unit` operation without a diagnostic. The shape was decided on 2026-11-02 |
+| [json-instance-not-configurable](json-instance-not-configurable.md) | read | the constructor installs Ktor's `json()`; there is no `Json` parameter; JSON multipart parts use `Json.Default`. Decided on 2026-11-02: one setting on the constructor, overridable per call |
+| [object-without-additional-properties-keyword-is-closed](object-without-additional-properties-keyword-is-closed.md) | read | decided on 2026-11-30: a global option of the generator decides whether an object without the keyword keeps undeclared keys; closed by default, as generated today. To build after `additional-holder-entry-overrides-a-declared-property` |
+
+### Wrong on the wire
+
+| Report | Checked | What |
+| --- | --- | --- |
+| [multipart-array-or-union-part-sent-as-json-text](multipart-array-or-union-part-sent-as-json-text.md) | fixed and run | OpenAI image edits send raw files in order. Transcriptions send scalar and enum wire values and repeated strings as individual parts. |
+| [multipart-file-part-without-file-name-or-content-type](multipart-file-part-without-file-name-or-content-type.md) | fixed | generated multipart file methods accept a filename and per-file media type |
+| [operation-and-path-item-servers-dropped](operation-and-path-item-servers-dropped.md) | read | GitHub's release asset upload goes to the base URL, not to `uploads.github.com` |
+| [number-enum-sent-with-a-decimal-point](number-enum-sent-with-a-decimal-point.md) | read | `type: number, enum: [1, 0]` is sent as `debug=1.0` |
+| [number-with-integer-format-is-a-double](number-with-integer-format-is-a-double.md) | read | `type: number, format: int32` is `Double`; its default goes out as `size=25.0` |
+| [required-nullable-property-default-becomes-null](required-nullable-property-default-becomes-null.md) | read | `default: X` on a required nullable property is `= null` (2 in the OpenAI client; nullable unions are exempt since `219b68e4`) |
+| [media-type-range-with-suffix-sent-verbatim](media-type-range-with-suffix-sent-verbatim.md) | read | `application/*+json` is sent as written and takes the name `json` from `application/json` |
+| [additional-holder-entry-overrides-a-declared-property](additional-holder-entry-overrides-a-declared-property.md) | read | fixed: encoding rejects a declared key in `additional`; the nullable holder and unchecked `as JsonEncoder` remain |
+| [cookie-parameter-values-percent-encoded](cookie-parameter-values-percent-encoded.md) | read | Ktor's `cookie()` encodes `=`, `/`, `+`; no census document has a cookie parameter |
+| [path-parameter-empty-or-dot-value-addresses-another-resource](path-parameter-empty-or-dot-value-addresses-another-resource.md) | read | `id("")` requests the collection, `id("..")` sends a dot segment |
+| [accept-header-for-a-single-non-json-response](accept-header-for-a-single-non-json-response.md) | suspected | a single typed media type that is no JSON sets no `Accept`; the header was not captured |
+| [native-discriminated-union-tag-depends-on-json-settings](native-discriminated-union-tag-depends-on-json-settings.md) | read (kotlinx 1.11.0 sources; the clients pin 1.10.0) | a union with `@JsonClassDiscriminator` takes its tag from the caller's `Json`; it matters once `Json` is configurable |
+| [multipart-range-binary-body-invents-a-part-name](multipart-range-binary-body-invents-a-part-name.md) | suspected | a second opinion on `de70a92c`: the `file` part under the range `multipart/*`, and `null` sends a form without parts |
+
+### Fails at runtime
+
+| Report | Checked | What |
+| --- | --- | --- |
+| [class-with-too-many-parameters-fails-to-load](class-with-too-many-parameters-fails-to-load.md) | run (census classes loaded in jshell) | more than about 250 properties or parameters: compiles, then `ClassFormatError`; 7 classes in 4 documents the census counts as passes |
+| [binary-format-in-a-json-model-is-an-array-of-numbers](binary-format-in-a-json-model-is-an-array-of-numbers.md) | fixed | JSON models and union cases preserve binary-formatted strings as text |
+| [structured-body-without-a-converter-fails-when-called](structured-body-without-a-converter-fails-when-called.md) | read | an object under XML, YAML, CBOR or `text/json` is `setBody(model)` without a converter and without a warning |
+| [path-first-segment-with-colon-read-as-url-scheme](path-first-segment-with-colon-read-as-url-scheme.md) | read (Ktor sources) | `"v3:log"` is parsed as the scheme `v3`; 11 operations in 5 census documents |
+| [client-cannot-be-built-from-an-http-client](client-cannot-be-built-from-an-http-client.md) | read | the `HttpClient` constructor is `internal`; `(baseUrl, block)` installs no ContentNegotiation |
+| [expect-success-turns-declared-errors-into-exceptions](expect-success-turns-declared-errors-into-exceptions.md) | read | `expectSuccess = true` in the caller's block pre-empts every declared error case |
+| [unknown-enum-member-fails-except-for-string-enums](unknown-enum-member-fails-except-for-string-enums.md) | read (kotlinx sources) | a member the document does not list fails the response; `coerceInputValues` helps some string enum properties only |
+| [multipart-body-that-is-no-object-has-no-boundary](multipart-body-that-is-no-object-has-no-boundary.md) | read | an array, map or union under `multipart/form-data` is `setBody(value)` without a boundary |
+
+### Type safety
+
+| Report | Checked | What |
+| --- | --- | --- |
+| [security-schemes-generate-nothing](security-schemes-generate-nothing.md) | read | nothing is generated or reported; the parser has no model of a security scheme (`Components.kt:30` is commented out) |
+| [response-headers-not-modelled](response-headers-not-modelled.md) | read | no declared response header reaches a result: GitHub's `Link` on 194 operations |
+| [union-case-component-copied-into-every-union](union-case-component-copied-into-every-union.md) | read | a component that is a case of several unions is declared in each: `ComparisonFilter` 5 times, `StringCheck` 10 times in the OpenAI client |
+| [serialization-helpers-public-and-emitted-per-package](serialization-helpers-public-and-emitted-per-package.md) | read | `UnionSerializationException` exists in `model` and in `api`, both public |
+| [named-primitive-is-a-value-class-in-models-and-bare-in-parameters](named-primitive-is-a-value-class-in-models-and-bare-in-parameters.md) | read | `alert.number` is `AlertNumber`, `alertNumber(...)` takes `Long` |
+| [discriminator-tag-has-three-shapes](discriminator-tag-has-three-shapes.md) | read | the tag of a case is absent, a free `String`, or an enum of one member |
+| [free-form-additional-properties-true-and-empty-schema-differ](free-form-additional-properties-true-and-empty-schema-differ.md) | read | `additionalProperties: true` is `JsonElement`, `{}` is `JsonObject`; an inline closed empty object is `Unit` |
+| [string-and-integer-formats-fall-back-to-string-and-long](string-and-integer-formats-fall-back-to-string-and-long.md) | read | `byte`, `time`, `duration`, `decimal` are `String`, `uint64` is `Long`; GitHub issue #60 |
+| [optional-property-default-dropped](optional-property-default-dropped.md) | read | the `default` of an optional property appears nowhere in the model |
+| [bodies-always-buffered](bodies-always-buffered.md) | read | binary bodies are `ByteArray` in both directions; the "unread" `HttpResponse` is already read |
+
+### Idiom and call site
+
+| Report | Checked | What |
+| --- | --- | --- |
+| [single-server-url-not-the-default-base-url](single-server-url-not-the-default-base-url.md) | read | the one server of a document is not the default of `baseUrl`; a relative server URL is written as it is |
+| [parameter-default-sent-on-every-request](parameter-default-sent-on-every-request.md) | read | a parameter `default` is the Kotlin default and is sent, where an optional property does the opposite |
+| [upper-snake-enum-entries-lose-their-underscores](upper-snake-enum-entries-lose-their-underscores.md) | read | `ON_TRACK` is `ONTRACK`, `CHECK_BOX` next to `CHECKBOX` is `CHECKBOX2` |
+| [enum-shape-depends-on-spelling](enum-shape-depends-on-spelling.md) | read | `value` exists for some spellings only; `enum: [true, false]` is an enum class; an open enum has two unequal values for one wire value |
+| [single-value-enum-required-without-a-default](single-value-enum-required-without-a-default.md) | read | a required enum of one member has to be spelled out by the caller |
+| [emptied-read-write-variant-is-a-plain-class](emptied-read-write-variant-is-a-plain-class.md) | read | `class X()` with identity equality, 35 in the YouTrack client |
+| [data-class-with-byte-array-compares-by-identity](data-class-with-byte-array-compares-by-identity.md) | read | a data class with a `ByteArray` property compares the array by identity |
+| [flattened-body-arguments-required-after-defaulted](flattened-body-arguments-required-after-defaulted.md) | read | body fields are arguments in document order |
+| [response-case-two-shapes](response-case-two-shapes.md) | read | an inline body is the case, any other body is wrapped in `Ok(value)`; a shared response is declared per operation (508 `NotFound` in the GitHub client) |
+| [decode-failure-and-undeclared-status-lose-the-response](decode-failure-and-undeclared-status-lose-the-response.md) | read | an undeclared status throws `ResponseException(response, "")`; a decode failure has no response |
+| [path-steps-construct-their-whole-subtree](path-steps-construct-their-whole-subtree.md) | read (nothing measured) | `repos.owner(o).repo(r)` builds 319 objects |
+| [descriptions-not-written-as-kdoc](descriptions-not-written-as-kdoc.md) | read | only class descriptions are KDoc; a `%` is doubled |
+| [generated-code-has-compiler-warnings](generated-code-has-compiler-warnings.md) | run (census compile logs counted) | 2,296 deprecation warnings in 80 documents, 732 missing opt-ins in 244, 618 redundant casts in 25 |
+| [union-serializers-tied-to-json-and-internal-api](union-serializers-tied-to-json-and-internal-api.md) | read | `InternalSerializationApi`, unconditional `JsonEncoder` casts, public `Serializer` objects |
+| [symbols-and-non-ascii-letters-in-names](symbols-and-non-ascii-letters-in-names.md) | run (census sources counted) | ``class `$Xgafv` `` with the argument `Xgafv`; non-ASCII letters are `_` in a property and dropped in its class |
+| [one-file-per-first-path-segment-grows-without-bound](one-file-per-first-path-segment-grows-without-bound.md) | run (file sizes) | 10 census files over 2.5 MB; `Repos.kt` of the GitHub client has 24,480 lines |
+| [warnings-mostly-noise-and-missing-where-needed](warnings-mostly-noise-and-missing-where-needed.md) | run (census diagnostics counted; most of the table is the review's) | about 71% of 15,409 warnings need no action and hide "operation is not generated" (869 in 47 documents) |
+
+### Latent or cosmetic
+
+| Report | Checked | What |
+| --- | --- | --- |
+| [server-url-template-not-escaped](server-url-template-not-escaped.md) | read (no census document has the shape) | a server variable is `$name` without braces, the URL text is not escaped |
+| [property-named-companion-and-signed-number-members](property-named-companion-and-signed-number-members.md) | suspected (item 1) / read | a nested `Companion` next to the serializer's; `` `+1` `` members |
+| [form-body-enums-in-a-public-serializable-object](form-body-enums-in-a-public-serializable-object.md) | read | form-only types carry serialization annotations nothing uses |
+| [small-redundancies-in-generated-text](small-redundancies-in-generated-text.md) | read | seven redundancies of the emitted text |
+
+### What the review did not cover
+
+`HEAD` operations; reading XML; the goldens `inline-oneof-*`, `inline-anyof-*`, `freeformobject-union-branch` and most
+`response-*`; `unions.json` of the census; microsoft.com:graph (no compiled classes). The three clients were not
+compiled or called for this review, so every "read" above still needs its failing test.
 
 ## Census of 2026-11-25
 
@@ -632,7 +764,7 @@ A method that is renamed because a document adds a media type is accepted: it is
     a rule a test pins since `252c451d`. Open: the concrete path wins with a warning for the member that is not
     generated, or as it is and an overlay for the document.
 
-## Suggested order
+## Historical suggested order from the November census
 
 Ordered by: silent wrong output first, then regressions from this branch, then documents unblocked.
 Counts are documents affected; see each report for how they were counted.

@@ -34,8 +34,7 @@ import io.github.nomisrev.openapi.render
  *   the other does.
  * - `PetsOrPuppies`: items told apart by an optional key: the puppies when any element has it, otherwise the pets.
  *   `PetsOrPuppiesOrKittens`: two such keys.
- * - `BytesOrChunks`: a `binary` or an array of them (OpenAI's `image`): a `ByteArray` is an array of numbers in JSON,
- *   so the first element is a number or an array.
+ * - `BytesOrChunks`: a `binary` or an array of them (OpenAI's `image`): JSON carries a string or an array of strings.
  * - `Tree`: `oneOf [string, array of Tree]`; `Forest`: `oneOf [array of string, array of Forest]`: the element
  *   descriptor of the array of itself is deferred (`issues/recursive-union-descriptor-crash.md`).
  */

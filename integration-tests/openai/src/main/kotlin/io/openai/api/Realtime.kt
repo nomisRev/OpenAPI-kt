@@ -97,7 +97,7 @@ public class Realtime internal constructor(
           private val _callId: String,
         ) {
           public suspend operator fun invoke(body: RealtimeSessionCreateRequestGA) {
-            val response = __client.post("realtime/calls/${this._callId.encodeURLParameter()}/accept") {
+            val response = __client.post("realtime/calls/${checkedPathSegment(this._callId.encodeURLParameter())}/accept") {
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -117,7 +117,7 @@ public class Realtime internal constructor(
           private val _callId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.post("realtime/calls/${this._callId.encodeURLParameter()}/hangup")
+            val response = __client.post("realtime/calls/${checkedPathSegment(this._callId.encodeURLParameter())}/hangup")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -134,7 +134,7 @@ public class Realtime internal constructor(
           private val _callId: String,
         ) {
           public suspend operator fun invoke(body: RealtimeCallReferRequest) {
-            val response = __client.post("realtime/calls/${this._callId.encodeURLParameter()}/refer") {
+            val response = __client.post("realtime/calls/${checkedPathSegment(this._callId.encodeURLParameter())}/refer") {
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -154,7 +154,7 @@ public class Realtime internal constructor(
           private val _callId: String,
         ) {
           public suspend operator fun invoke(body: RealtimeCallRejectRequest? = null) {
-            val response = __client.post("realtime/calls/${this._callId.encodeURLParameter()}/reject") {
+            val response = __client.post("realtime/calls/${checkedPathSegment(this._callId.encodeURLParameter())}/reject") {
               body?.let {
                 contentType(ContentType.Application.Json)
                 setBody(it)
@@ -229,4 +229,9 @@ public class Realtime internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

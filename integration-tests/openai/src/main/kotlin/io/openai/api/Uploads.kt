@@ -13,6 +13,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
+import io.openai.api.multipart.FilePart
 import io.openai.model.CompleteUploadRequest
 import io.openai.model.CreateUploadRequest
 import io.openai.model.Upload
@@ -63,7 +64,7 @@ public class Uploads internal constructor(
         private val _uploadId: String,
       ) {
         public suspend operator fun invoke(): Upload {
-          val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}/cancel") {
+          val response = __client.post("uploads/${checkedPathSegment(this._uploadId.encodeURLParameter())}/cancel") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -84,7 +85,7 @@ public class Uploads internal constructor(
         private val _uploadId: String,
       ) {
         public suspend operator fun invoke(body: CompleteUploadRequest): Upload {
-          val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}/complete") {
+          val response = __client.post("uploads/${checkedPathSegment(this._uploadId.encodeURLParameter())}/complete") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -107,7 +108,7 @@ public class Uploads internal constructor(
         private val _uploadId: String,
       ) {
         public suspend operator fun invoke(`data`: ByteArray): UploadPart {
-          val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}/parts") {
+          val response = __client.post("uploads/${checkedPathSegment(this._uploadId.encodeURLParameter())}/parts") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             setBody(MultiPartFormDataContent(formData {
@@ -117,7 +118,24 @@ public class Uploads internal constructor(
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
+
+        public suspend fun multipartFiles(`data`: FilePart): UploadPart {
+          val response = __client.post("uploads/${checkedPathSegment(this._uploadId.encodeURLParameter())}/parts") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            setBody(MultiPartFormDataContent(formData {
+              data.appendTo(this, "data")
+            }))
+          }
+          if (response.status.value != 200) throw ResponseException(response, "")
+          return response.body()
+        }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

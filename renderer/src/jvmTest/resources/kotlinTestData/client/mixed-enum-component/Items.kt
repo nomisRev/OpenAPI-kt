@@ -30,7 +30,7 @@ public class Items internal constructor(
         private val _ts: String,
       ) {
         public suspend operator fun invoke(cLoose: Loose? = null, cTs: String? = null) {
-          val response = __client.get("items/a/${this._ts.encodeURLParameter()}") {
+          val response = __client.get("items/a/${checkedPathSegment(this._ts.encodeURLParameter())}") {
             if (cLoose != null) {
               cookie("cLoose", cLoose.value.content)
             }
@@ -60,7 +60,7 @@ public class Items internal constructor(
         private val _ts: String,
       ) {
         public suspend operator fun invoke(cLoose: Loose? = null, cTs: String? = null) {
-          val response = __client.get("items/1/${this._ts.encodeURLParameter()}") {
+          val response = __client.get("items/1/${checkedPathSegment(this._ts.encodeURLParameter())}") {
             if (cLoose != null) {
               cookie("cLoose", cLoose.value.content)
             }
@@ -73,4 +73,9 @@ public class Items internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

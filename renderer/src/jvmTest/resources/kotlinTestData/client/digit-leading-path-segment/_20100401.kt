@@ -109,12 +109,12 @@ public class _20100401 internal constructor(
           private val _sid: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.post("2010-04-01/Accounts/${this._sid.encodeURLParameter()}/Calls")
+            val response = __client.post("2010-04-01/Accounts/${checkedPathSegment(this._sid.encodeURLParameter())}/Calls")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
 
           public suspend operator fun invoke(status: Body.Status? = null) {
-            val response = __client.post("2010-04-01/Accounts/${this._sid.encodeURLParameter()}/Calls") {
+            val response = __client.post("2010-04-01/Accounts/${checkedPathSegment(this._sid.encodeURLParameter())}/Calls") {
               contentType(ContentType.Application.FormUrlEncoded)
               setBody(Parameters.build {
                 if (status != null) {
@@ -141,4 +141,9 @@ public class _20100401 internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

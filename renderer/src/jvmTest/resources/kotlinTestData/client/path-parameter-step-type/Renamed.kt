@@ -28,7 +28,7 @@ public class Renamed internal constructor(
       private val _pkg: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.get("renamed/${this._pkg.encodeURLParameter()}")
+        val response = __client.get("renamed/${checkedPathSegment(this._pkg.encodeURLParameter())}")
         if (response.status.value != 204) throw ResponseException(response, "")
       }
     }
@@ -64,10 +64,15 @@ public class Renamed internal constructor(
         private val _file: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.put("renamed/${this._pkg.joinToString(",") { it.value.encodeURLParameter() }}/${this._file.encodeURLParameter()}")
+          val response = __client.put("renamed/${this._pkg.joinToString(",") { it.value.encodeURLParameter() }}/${checkedPathSegment(this._file.encodeURLParameter())}")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

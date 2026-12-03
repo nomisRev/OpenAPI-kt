@@ -50,7 +50,7 @@ public class Applications internal constructor(
         private val _clientId: String,
       ) {
         public suspend operator fun invoke(accessToken: String): Response {
-          val response = __client.delete("applications/${this._clientId.encodeURLParameter()}/grant") {
+          val response = __client.delete("applications/${checkedPathSegment(this._clientId.encodeURLParameter())}/grant") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -96,7 +96,7 @@ public class Applications internal constructor(
         private val _clientId: String,
       ) {
         public suspend operator fun invoke(accessToken: String): Response {
-          val response = __client.delete("applications/${this._clientId.encodeURLParameter()}/token") {
+          val response = __client.delete("applications/${checkedPathSegment(this._clientId.encodeURLParameter())}/token") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -129,7 +129,7 @@ public class Applications internal constructor(
         private val _clientId: String,
       ) {
         public suspend operator fun invoke(accessToken: String): Response {
-          val response = __client.patch("applications/${this._clientId.encodeURLParameter()}/token") {
+          val response = __client.patch("applications/${checkedPathSegment(this._clientId.encodeURLParameter())}/token") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -164,7 +164,7 @@ public class Applications internal constructor(
         private val _clientId: String,
       ) {
         public suspend operator fun invoke(accessToken: String): Response {
-          val response = __client.post("applications/${this._clientId.encodeURLParameter()}/token") {
+          val response = __client.post("applications/${checkedPathSegment(this._clientId.encodeURLParameter())}/token") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -217,7 +217,7 @@ public class Applications internal constructor(
             repositoryIds: List<Long>? = null,
             permissions: AppPermissions? = null,
           ): Response {
-            val response = __client.post("applications/${this._clientId.encodeURLParameter()}/token/scoped") {
+            val response = __client.post("applications/${checkedPathSegment(this._clientId.encodeURLParameter())}/token/scoped") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -277,4 +277,9 @@ public class Applications internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

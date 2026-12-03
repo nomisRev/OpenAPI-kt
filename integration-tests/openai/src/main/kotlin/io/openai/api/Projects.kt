@@ -77,7 +77,7 @@ public class Projects internal constructor(
               after: String? = null,
               order: Order? = null,
             ): RoleListResource {
-              val response = __client.get("projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}/roles") {
+              val response = __client.get("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/groups/${checkedPathSegment(this._groupId.encodeURLParameter())}/roles") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (limit != null) {
@@ -112,7 +112,7 @@ public class Projects internal constructor(
             private val _groupId: String,
           ) {
             public suspend operator fun invoke(body: PublicAssignOrganizationGroupRoleBody): GroupRoleAssignment {
-              val response = __client.post("projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}/roles") {
+              val response = __client.post("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/groups/${checkedPathSegment(this._groupId.encodeURLParameter())}/roles") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -138,7 +138,7 @@ public class Projects internal constructor(
               private val _roleId: String,
             ) {
               public suspend operator fun invoke(): DeletedRoleAssignmentResource {
-                val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+                val response = __client.delete("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/groups/${checkedPathSegment(this._groupId.encodeURLParameter())}/roles/${checkedPathSegment(this._roleId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -170,7 +170,7 @@ public class Projects internal constructor(
           after: String? = null,
           order: Order? = null,
         ): PublicRoleListResource {
-          val response = __client.get("projects/${this._projectId.encodeURLParameter()}/roles") {
+          val response = __client.get("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/roles") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
@@ -204,7 +204,7 @@ public class Projects internal constructor(
         private val _projectId: String,
       ) {
         public suspend operator fun invoke(body: PublicCreateOrganizationRoleBody): Role {
-          val response = __client.post("projects/${this._projectId.encodeURLParameter()}/roles") {
+          val response = __client.post("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/roles") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -230,7 +230,7 @@ public class Projects internal constructor(
           private val _roleId: String,
         ) {
           public suspend operator fun invoke(): RoleDeletedResource {
-            val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+            val response = __client.delete("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/roles/${checkedPathSegment(this._roleId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -245,7 +245,7 @@ public class Projects internal constructor(
           private val _roleId: String,
         ) {
           public suspend operator fun invoke(body: PublicUpdateOrganizationRoleBody): Role {
-            val response = __client.post("projects/${this._projectId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+            val response = __client.post("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/roles/${checkedPathSegment(this._roleId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -292,7 +292,7 @@ public class Projects internal constructor(
               after: String? = null,
               order: Order? = null,
             ): RoleListResource {
-              val response = __client.get("projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}/roles") {
+              val response = __client.get("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/users/${checkedPathSegment(this._userId.encodeURLParameter())}/roles") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (limit != null) {
@@ -327,7 +327,7 @@ public class Projects internal constructor(
             private val _userId: String,
           ) {
             public suspend operator fun invoke(body: PublicAssignOrganizationGroupRoleBody): UserRoleAssignment {
-              val response = __client.post("projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}/roles") {
+              val response = __client.post("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/users/${checkedPathSegment(this._userId.encodeURLParameter())}/roles") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -353,7 +353,7 @@ public class Projects internal constructor(
               private val _roleId: String,
             ) {
               public suspend operator fun invoke(): DeletedRoleAssignmentResource {
-                val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+                val response = __client.delete("projects/${checkedPathSegment(this._projectId.encodeURLParameter())}/users/${checkedPathSegment(this._userId.encodeURLParameter())}/roles/${checkedPathSegment(this._roleId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -366,4 +366,9 @@ public class Projects internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

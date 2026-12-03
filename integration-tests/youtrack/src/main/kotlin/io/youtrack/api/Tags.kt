@@ -96,7 +96,7 @@ public class Tags internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.delete("tags/${this._id.encodeURLParameter()}")
+        val response = __client.delete("tags/${checkedPathSegment(this._id.encodeURLParameter())}")
         if (response.status.value != 200) throw ResponseException(response, "")
       }
     }
@@ -106,7 +106,7 @@ public class Tags internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Tag {
-        val response = __client.get("tags/${this._id.encodeURLParameter()}") {
+        val response = __client.get("tags/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -123,7 +123,7 @@ public class Tags internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
-        val response = __client.post("tags/${this._id.encodeURLParameter()}") {
+        val response = __client.post("tags/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -155,7 +155,7 @@ public class Tags internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueRead> {
-          val response = __client.get("tags/${this._id.encodeURLParameter()}/issues") {
+          val response = __client.get("tags/${checkedPathSegment(this._id.encodeURLParameter())}/issues") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (customFields != null) {
@@ -177,4 +177,9 @@ public class Tags internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

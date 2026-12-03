@@ -36,7 +36,7 @@ private val EncodedPathMember = MemberName("io.ktor.http", "encodedPath")
  */
 internal fun ApiTree.generateSecondaryConstructors(config: RenderConfig): List<FunSpec> {
     if (children.isEmpty() && operations.isEmpty()) return emptyList()
-    return buildSecondaryConstructors(serverStrategy(config))
+    return operationServerConstructors(config, buildSecondaryConstructors(serverStrategy(config)))
 }
 
 private fun buildSecondaryConstructors(strategy: ServerStrategy): List<FunSpec> {

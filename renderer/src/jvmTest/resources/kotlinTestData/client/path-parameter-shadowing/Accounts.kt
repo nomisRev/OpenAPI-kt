@@ -23,11 +23,16 @@ public class Accounts internal constructor(
       private val _accountId: String,
     ) {
       public suspend operator fun invoke(accountId: Int) {
-        val response = __client.get("accounts/${this._accountId.encodeURLParameter()}") {
+        val response = __client.get("accounts/${checkedPathSegment(this._accountId.encodeURLParameter())}") {
           this.url.encodedParameters.append("account_id", accountId.toString())
         }
         if (response.status.value != 204) throw ResponseException(response, "")
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -57,7 +57,7 @@ object PrimitivePlugin : SchemaTransformerPlugin {
                 s.type == Schema.Type.Basic.Boolean
 
         return if (isPrimitiveType && s.enumLikeValues() == null) {
-            schema.primitive()
+            schema.primitive(context.isJson)
         } else null
     }
 }

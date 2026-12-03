@@ -9,6 +9,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.test.assertEquals
 
 /**
@@ -37,6 +38,20 @@ class PathParameterEncodingRuntimeTest {
 
     private val path: String
         get() = requests.last().url.encodedPath
+
+    @Test
+    fun rejectsAmbiguousScalarSegmentsBeforeSending() = runBlocking {
+        for (invalid in listOf("", ".", "..")) {
+            assertFailsWith<IllegalArgumentException> { api.simple.id(invalid).get() }
+        }
+        // The label prefix is part of the final segment: "." + "." is ambiguous too.
+        assertFailsWith<IllegalArgumentException> { api.label.id(".").get() }
+        assertEquals(0, requests.size)
+        api.label.id("..").get()
+        assertEquals("/label/...", path)
+        api.matrix.id(".").get()
+        assertEquals("/matrix/;id=.", path)
+    }
 
     @Test
     fun aSimpleScalarIsOneEncodedSegment() = runBlocking {

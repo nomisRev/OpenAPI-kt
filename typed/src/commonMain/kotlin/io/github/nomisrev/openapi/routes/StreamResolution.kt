@@ -25,7 +25,7 @@ internal suspend fun ReferenceOr<Schema>.toStream(contentType: ContentType, name
         contentType.isServerSentEvents() -> toServerSentEvents(name)
         else -> when (val framing = contentType.jsonSequenceFramingOrNull()) {
             null -> Stream.Unsupported(toModel(name, SchemaContext.Read))
-            else -> Stream.JsonSequence(framing, toModel(name, SchemaContext.Read))
+            else -> Stream.JsonSequence(framing, toModel(name, SchemaContext.JsonRead))
         }
     }
 
@@ -188,13 +188,13 @@ private suspend fun EventShape.toEventData(name: NamingContext): EventData {
     val contentSchema = data?.first { it.contentSchema }
     return when {
         contentMediaType != null && contentMediaType.isJsonMediaType() -> EventData.Json(
-            model = contentSchema?.toModel(name, SchemaContext.Read) ?: freeFormJson(),
+            model = contentSchema?.toModel(name, SchemaContext.JsonRead) ?: freeFormJson(),
             contentMediaType = contentMediaType,
             isRequired = isRequired,
         )
 
         contentMediaType == null && data?.describing()?.second?.isTextual() == false -> EventData.Json(
-            model = requireNotNull(data.describing()).first.toModel(name, SchemaContext.Read),
+            model = requireNotNull(data.describing()).first.toModel(name, SchemaContext.JsonRead),
             contentMediaType = null,
             isRequired = isRequired,
         )

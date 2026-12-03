@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.body.jvm.signature.clash
 
+import io.github.nomisrev.render.test.client.body.jvm.signature.clash.multipart.FilePart
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -38,6 +39,17 @@ public class SharefileOptional internal constructor(
         setBody(MultiPartFormDataContent(formData {
           if (media != null) {
             append("media", media)
+          }
+        }))
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun multipartFiles(media: FilePart? = null) {
+      val response = __client.post("sharefile-optional") {
+        setBody(MultiPartFormDataContent(formData {
+          if (media != null) {
+            media.appendTo(this, "media")
           }
         }))
       }

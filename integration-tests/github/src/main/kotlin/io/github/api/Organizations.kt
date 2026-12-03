@@ -112,7 +112,7 @@ public class Organizations internal constructor(
             private val _org: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("organizations/${this._org.encodeURLParameter()}/actions/cache/retention-limit") {
+              val response = __client.get("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/actions/cache/retention-limit") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -144,7 +144,7 @@ public class Organizations internal constructor(
             private val _org: String,
           ) {
             public suspend operator fun invoke(body: ActionsCacheRetentionLimitForOrganization): Response {
-              val response = __client.put("organizations/${this._org.encodeURLParameter()}/actions/cache/retention-limit") {
+              val response = __client.put("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/actions/cache/retention-limit") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -202,7 +202,7 @@ public class Organizations internal constructor(
             private val _org: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("organizations/${this._org.encodeURLParameter()}/actions/cache/storage-limit") {
+              val response = __client.get("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/actions/cache/storage-limit") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -234,7 +234,7 @@ public class Organizations internal constructor(
             private val _org: String,
           ) {
             public suspend operator fun invoke(body: ActionsCacheStorageLimitForOrganization): Response {
-              val response = __client.put("organizations/${this._org.encodeURLParameter()}/actions/cache/storage-limit") {
+              val response = __client.put("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/actions/cache/storage-limit") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -302,7 +302,7 @@ public class Organizations internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
-            val response = __client.get("organizations/${this._org.encodeURLParameter()}/dependabot/repository-access") {
+            val response = __client.get("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/dependabot/repository-access") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (page != null) {
@@ -340,7 +340,7 @@ public class Organizations internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(repositoryIdsToAdd: List<Long>? = null, repositoryIdsToRemove: List<Long>? = null): Response {
-            val response = __client.patch("organizations/${this._org.encodeURLParameter()}/dependabot/repository-access") {
+            val response = __client.patch("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/dependabot/repository-access") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -389,7 +389,7 @@ public class Organizations internal constructor(
             private val _org: String,
           ) {
             public suspend operator fun invoke(defaultLevel: DefaultLevel): Response {
-              val response = __client.put("organizations/${this._org.encodeURLParameter()}/dependabot/repository-access/default-level") {
+              val response = __client.put("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/dependabot/repository-access/default-level") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -469,7 +469,7 @@ public class Organizations internal constructor(
               perPage: Long? = null,
               scope: Scope? = null,
             ): Response {
-              val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets") {
+              val response = __client.get("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/settings/billing/budgets") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -542,7 +542,7 @@ public class Organizations internal constructor(
               private val _budgetId: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}") {
+                val response = __client.delete("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/settings/billing/budgets/${checkedPathSegment(this._budgetId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -610,7 +610,7 @@ public class Organizations internal constructor(
               private val _budgetId: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}") {
+                val response = __client.get("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/settings/billing/budgets/${checkedPathSegment(this._budgetId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -686,7 +686,7 @@ public class Organizations internal constructor(
                 budgetType: BudgetType? = null,
                 budgetProductSku: String? = null,
               ): Response {
-                val response = __client.patch("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}") {
+                val response = __client.patch("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/settings/billing/budgets/${checkedPathSegment(this._budgetId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -893,7 +893,7 @@ public class Organizations internal constructor(
                 model: String? = null,
                 product: String? = null,
               ): Response {
-                val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/premium_request/usage") {
+                val response = __client.get("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/settings/billing/premium_request/usage") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -992,7 +992,7 @@ public class Organizations internal constructor(
               month: Long? = null,
               day: Long? = null,
             ): Response {
-              val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/usage") {
+              val response = __client.get("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/settings/billing/usage") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -1076,7 +1076,7 @@ public class Organizations internal constructor(
                 product: String? = null,
                 sku: String? = null,
               ): Response {
-                val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/usage/summary") {
+                val response = __client.get("organizations/${checkedPathSegment(this._org.encodeURLParameter())}/settings/billing/usage/summary") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -1155,4 +1155,9 @@ public class Organizations internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

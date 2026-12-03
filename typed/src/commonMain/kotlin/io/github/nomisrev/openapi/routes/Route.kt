@@ -14,6 +14,7 @@ import io.github.nomisrev.openapi.parser.Operation
 import io.github.nomisrev.openapi.parser.Parameter
 import io.github.nomisrev.openapi.parser.PathItem
 import io.github.nomisrev.openapi.parser.ReferenceOr
+import io.github.nomisrev.openapi.parser.Server
 import io.github.nomisrev.openapi.parser.StatusCodeOrRange
 import io.github.nomisrev.openapi.parser.Style
 import io.github.nomisrev.openapi.registry.Registry
@@ -37,16 +38,17 @@ context(ctx: Registry)
 suspend fun OpenAPI.toRoutes(): List<Route> {
     val routes = paths.paths.entries.flatMap { [declaredPath, declared] ->
         val [path, pathItem] = declared.resolve(declaredPath, this).namingPathParameters(declaredPath, warn = true)
-        val pathParams = pathItem.parameters
+        suspend fun Operation.route(method: HttpMethod): Route =
+            toRoute(path, method, withParams(pathItem.parameters), servers.ifEmpty { pathItem.servers.orEmpty() })
         listOfNotNull(
-            pathItem.get?.let { toRoute(path, HttpMethod.Get, it.withParams(pathParams)) },
-            pathItem.put?.let { toRoute(path, HttpMethod.Put, it.withParams(pathParams)) },
-            pathItem.post?.let { toRoute(path, HttpMethod.Post, it.withParams(pathParams)) },
-            pathItem.delete?.let { toRoute(path, HttpMethod.Delete, it.withParams(pathParams)) },
-            pathItem.head?.let { toRoute(path, HttpMethod.Head, it.withParams(pathParams)) },
-            pathItem.options?.let { toRoute(path, HttpMethod.Options, it.withParams(pathParams)) },
-            pathItem.trace?.let { toRoute(path, HttpMethod.Trace, it.withParams(pathParams)) },
-            pathItem.patch?.let { toRoute(path, HttpMethod.Patch, it.withParams(pathParams)) },
+            pathItem.get?.route(HttpMethod.Get),
+            pathItem.put?.route(HttpMethod.Put),
+            pathItem.post?.route(HttpMethod.Post),
+            pathItem.delete?.route(HttpMethod.Delete),
+            pathItem.head?.route(HttpMethod.Head),
+            pathItem.options?.route(HttpMethod.Options),
+            pathItem.trace?.route(HttpMethod.Trace),
+            pathItem.patch?.route(HttpMethod.Patch),
         )
     }
     val concreteOperations = routes.filter { route ->
@@ -178,12 +180,13 @@ private fun pathSegments(path: String, params: List<Route.Input>): List<PathSegm
     )
 
 context(ctx: Registry)
-private suspend fun toRoute(path: String, method: HttpMethod, operation: Operation): Route {
+private suspend fun toRoute(path: String, method: HttpMethod, operation: Operation, servers: List<Server>): Route {
     val [params, ignoredParameters] = resolveParameters(path, method, operation)
     val segments = pathSegments(path, params)
 
     return Route(
         summary = operation.summary,
+        servers = servers,
         segments = segments,
         method = method,
         parameters = params,
@@ -210,6 +213,8 @@ data class Route(
      * what their definitions declared.
      */
     val ignoredParameters: List<Parameter> = emptyList(),
+    /** The operation or path-item servers. An empty list inherits the configured client base URL. */
+    val servers: List<Server> = emptyList(),
 ) {
     /** The path as the document writes it, for a message: [path] with the declared name of every parameter. */
     val documentPath: String
@@ -377,6 +382,7 @@ data class Route(
                 val type: Model,
                 val contentType: ContentType? = null,
                 val isRequired: Boolean,
+                val acceptedContentTypes: List<ContentType> = listOfNotNull(contentType),
             )
 
             // Inline schemas for multipart bodies do not generate a type,

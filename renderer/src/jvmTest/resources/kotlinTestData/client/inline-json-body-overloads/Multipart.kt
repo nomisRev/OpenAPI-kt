@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.`inline`.json.body.overloads
 
+import io.github.nomisrev.render.test.client.`inline`.json.body.overloads.multipart.FilePart
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -32,6 +33,15 @@ public class Multipart internal constructor(
       val response = __client.post("multipart") {
         setBody(MultiPartFormDataContent(formData {
           append("file", file)
+        }))
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun multipartFiles(`file`: FilePart) {
+      val response = __client.post("multipart") {
+        setBody(MultiPartFormDataContent(formData {
+          file.appendTo(this, "file")
         }))
       }
       if (response.status.value != 204) throw ResponseException(response, "")

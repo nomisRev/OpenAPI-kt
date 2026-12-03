@@ -22,9 +22,14 @@ public class Codes internal constructor(
       private val _code: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.get("codes/;code=${this._code.encodeURLParameter()}")
+        val response = __client.get("codes/${checkedPathSegment(";code=${this._code.encodeURLParameter()}")}")
         if (response.status.value != 204) throw ResponseException(response, "")
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

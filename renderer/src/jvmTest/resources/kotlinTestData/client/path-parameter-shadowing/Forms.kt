@@ -27,7 +27,7 @@ public class Forms internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(id: String, title: String? = null) {
-        val response = __client.post("forms/${this._id.encodeURLParameter()}") {
+        val response = __client.post("forms/${checkedPathSegment(this._id.encodeURLParameter())}") {
           contentType(ContentType.Application.FormUrlEncoded)
           setBody(Parameters.build {
             append("id", id)
@@ -40,4 +40,9 @@ public class Forms internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

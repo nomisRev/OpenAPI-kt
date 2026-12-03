@@ -64,7 +64,7 @@ public class Open internal constructor(
       private val _path0: String,
     ) {
       public suspend operator fun invoke(query0: String? = null) {
-        val response = __client.get("open/${this._path0.encodeURLParameter()}") {
+        val response = __client.get("open/${checkedPathSegment(this._path0.encodeURLParameter())}") {
           if (query0 != null) {
             this.url.encodedParameters.append("", query0.encodeURLParameter())
           }
@@ -73,4 +73,9 @@ public class Open internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

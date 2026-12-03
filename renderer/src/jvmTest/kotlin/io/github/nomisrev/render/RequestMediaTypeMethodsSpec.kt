@@ -77,7 +77,7 @@ val requestMediaTypeMethodsSpec by testSuite {
         )
         assertEquals(listOf("fun textPlain(body: String)", "fun form(text: String)"), files.functionsOf("TextOrForm"))
         assertEquals(
-            listOf("fun octetStream(body: ByteArray)", "fun multipart(media: ByteArray? = null)"),
+            listOf("fun octetStream(body: ByteArray)", "fun multipart(media: ByteArray? = null)", "fun multipartFiles(media: FilePart? = null)"),
             files.functionsOf("BytesOrMultipart"),
         )
         assertEquals(listOf("fun json(body: Pet)", "fun vndFlux(body: String)"), files.functionsOf("JsonOrFlux"))
@@ -158,7 +158,7 @@ val requestMediaTypeMethodsSpec by testSuite {
 
     test("multipart/form-data keeps its name next to the range of every multipart subtype, which is numbered") {
         assertEquals(
-            listOf("fun multipart2(body: ByteArray?)", "fun multipart(name: String)"),
+            listOf("fun multipart2(body: ByteArray?)", "fun multipart2Files(body: FilePart)", "fun multipart(name: String)"),
             generated().functionsOf("MultipartRange"),
         )
     }

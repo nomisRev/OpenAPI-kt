@@ -15,6 +15,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.JsonConvertException
+import io.openai.api.multipart.FilePart
 import io.openai.model.CreateFileRequest
 import io.openai.model.DeleteFileResponse
 import io.openai.model.FileExpirationAfter
@@ -100,6 +101,26 @@ public class Files internal constructor(
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }
+
+    public suspend fun multipartFiles(
+      `file`: FilePart,
+      purpose: CreateFileRequest.Purpose,
+      expiresAfter: FileExpirationAfter? = null,
+    ): OpenAIFile {
+      val response = __client.post("files") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        setBody(MultiPartFormDataContent(formData {
+          file.appendTo(this, "file")
+          append("purpose", purpose.value)
+          if (expiresAfter != null) {
+            append("expires_after", Json.encodeToString(expiresAfter))
+          }
+        }))
+      }
+      if (response.status.value != 200) throw ResponseException(response, "")
+      return response.body()
+    }
   }
 
   public class FileIdPath internal constructor(
@@ -117,7 +138,7 @@ public class Files internal constructor(
       private val _fileId: String,
     ) {
       public suspend operator fun invoke(): DeleteFileResponse {
-        val response = __client.delete("files/${this._fileId.encodeURLParameter()}") {
+        val response = __client.delete("files/${checkedPathSegment(this._fileId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -131,7 +152,7 @@ public class Files internal constructor(
       private val _fileId: String,
     ) {
       public suspend operator fun invoke(): OpenAIFile {
-        val response = __client.get("files/${this._fileId.encodeURLParameter()}") {
+        val response = __client.get("files/${checkedPathSegment(this._fileId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -151,7 +172,7 @@ public class Files internal constructor(
         private val _fileId: String,
       ) {
         public suspend operator fun invoke(): String {
-          val response = __client.get("files/${this._fileId.encodeURLParameter()}/content") {
+          val response = __client.get("files/${checkedPathSegment(this._fileId.encodeURLParameter())}/content") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -161,4 +182,9 @@ public class Files internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

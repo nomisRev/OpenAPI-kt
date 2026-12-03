@@ -89,7 +89,7 @@ public class SavedQueries internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.delete("savedQueries/${this._id.encodeURLParameter()}")
+        val response = __client.delete("savedQueries/${checkedPathSegment(this._id.encodeURLParameter())}")
         if (response.status.value != 200) throw ResponseException(response, "")
       }
     }
@@ -99,7 +99,7 @@ public class SavedQueries internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null): IssueFolderRead.SavedQuery {
-        val response = __client.get("savedQueries/${this._id.encodeURLParameter()}") {
+        val response = __client.get("savedQueries/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -116,7 +116,7 @@ public class SavedQueries internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.SavedQuery? = null): IssueFolderRead.SavedQuery {
-        val response = __client.post("savedQueries/${this._id.encodeURLParameter()}") {
+        val response = __client.post("savedQueries/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -132,4 +132,9 @@ public class SavedQueries internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

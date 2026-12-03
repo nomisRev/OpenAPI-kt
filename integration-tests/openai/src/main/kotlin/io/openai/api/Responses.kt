@@ -84,7 +84,7 @@ public class Responses internal constructor(
       private val _responseId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.delete("responses/${this._responseId.encodeURLParameter()}") {
+        val response = __client.delete("responses/${checkedPathSegment(this._responseId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -114,7 +114,7 @@ public class Responses internal constructor(
         startingAfter: Long? = null,
         includeObfuscation: Boolean? = null,
       ): Response {
-        val response = __client.get("responses/${this._responseId.encodeURLParameter()}") {
+        val response = __client.get("responses/${checkedPathSegment(this._responseId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           include?.forEach { this.url.encodedParameters.append("include", it.value.encodeURLParameter()) }
@@ -144,7 +144,7 @@ public class Responses internal constructor(
         private val _responseId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.post("responses/${this._responseId.encodeURLParameter()}/cancel") {
+          val response = __client.post("responses/${checkedPathSegment(this._responseId.encodeURLParameter())}/cancel") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -183,7 +183,7 @@ public class Responses internal constructor(
           after: String? = null,
           include: List<IncludeEnum>? = null,
         ): ResponseItemList {
-          val response = __client.get("responses/${this._responseId.encodeURLParameter()}/input_items") {
+          val response = __client.get("responses/${checkedPathSegment(this._responseId.encodeURLParameter())}/input_items") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
@@ -260,4 +260,9 @@ public class Responses internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

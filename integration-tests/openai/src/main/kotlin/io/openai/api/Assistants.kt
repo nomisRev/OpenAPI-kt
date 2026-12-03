@@ -115,7 +115,7 @@ public class Assistants internal constructor(
     ) {
       @Deprecated("Deprecated by the API provider")
       public suspend operator fun invoke(): DeleteAssistantResponse {
-        val response = __client.delete("assistants/${this._assistantId.encodeURLParameter()}") {
+        val response = __client.delete("assistants/${checkedPathSegment(this._assistantId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -131,7 +131,7 @@ public class Assistants internal constructor(
     ) {
       @Deprecated("Deprecated by the API provider")
       public suspend operator fun invoke(): AssistantObject {
-        val response = __client.get("assistants/${this._assistantId.encodeURLParameter()}") {
+        val response = __client.get("assistants/${checkedPathSegment(this._assistantId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -147,7 +147,7 @@ public class Assistants internal constructor(
     ) {
       @Deprecated("Deprecated by the API provider")
       public suspend operator fun invoke(body: ModifyAssistantRequest): AssistantObject {
-        val response = __client.post("assistants/${this._assistantId.encodeURLParameter()}") {
+        val response = __client.post("assistants/${checkedPathSegment(this._assistantId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
@@ -158,4 +158,9 @@ public class Assistants internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

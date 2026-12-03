@@ -62,7 +62,7 @@ public class Repos internal constructor(
             body: String? = null,
             milestone: Milestone? = null,
           ) {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues") {
               contentType(ContentType.Application.Json)
               setBody(Body(title = Body.Title.CaseString(title), body = body, milestone = milestone))
             }
@@ -74,7 +74,7 @@ public class Repos internal constructor(
             body: String? = null,
             milestone: Milestone? = null,
           ) {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues") {
               contentType(ContentType.Application.Json)
               setBody(Body(title = Body.Title.CaseLong(title), body = body, milestone = milestone))
             }
@@ -182,4 +182,9 @@ public class Repos internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

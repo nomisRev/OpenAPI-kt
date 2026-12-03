@@ -29,7 +29,7 @@ public class Order internal constructor(
         private val _search: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("order//${this._search.encodeURLParameter()}")
+          val response = __client.get("order//${checkedPathSegment(this._search.encodeURLParameter())}")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
@@ -52,10 +52,15 @@ public class Order internal constructor(
         private val _search: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("order/B/${this._search.encodeURLParameter()}")
+          val response = __client.get("order/B/${checkedPathSegment(this._search.encodeURLParameter())}")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

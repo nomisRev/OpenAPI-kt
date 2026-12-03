@@ -505,6 +505,23 @@ private fun String.pathProperty(): String {
     return "this.${if (name.isValidParamName()) name else "`$name`"}"
 }
 
+/** Only a complete, caller-supplied scalar segment can redirect navigation. A literal suffix anchors a composite. */
+internal fun PathSegment.checkScalarSegment(config: RenderConfig): Boolean = when (this) {
+    is PathSegment.Parameter -> when (model.formModel(config).publicInputModelOrSelf()) {
+        is Model.Primitive.String, is Model.Enum, is Model.Union -> true
+        else -> false
+    }
+    is PathSegment.OverloadedParameter -> true
+    is PathSegment.Composite -> parts.any { it is PathSegment.Composite.Part.Param } && parts.all {
+        when (it) {
+            is PathSegment.Composite.Part.Text -> it.value.all { ch -> ch == '.' }
+            is PathSegment.Composite.Part.FixedValue -> it.wireValue.all { ch -> ch == '.' }
+            else -> true
+        }
+    }
+    else -> false
+}
+
 /**
  * The path of this route as a `String` template: every parameter segment is the expansion of its `style` and
  * `explode` ([expansionCode]), percent-encoded as a path segment (`${this.id.encodeURLParameter()}`, a number `${this.id}`). A
@@ -516,10 +533,10 @@ private fun String.pathProperty(): String {
  * (OpenAPI 3.1.1, 4.8.1) rather than replacing that path, as an absolute `/owners/$id` would.
  */
 internal fun Route.pathLiteral(config: RenderConfig): CodeBlock {
-    fun parameter(name: String, model: Model): CodeBlock {
+    fun parameter(name: String, model: Model): StringCode {
         val variable = name.pathProperty()
         val input = parameters.firstOrNull { it.input == Parameter.Input.Path && it.name == name }
-        return if (input == null || !input.isSupported) CodeBlock.of("\${%L}", variable)
+        return if (input == null || !input.isSupported) StringCode.Expression(CodeBlock.of("%L", variable))
         else expansionCode(
             config = config,
             style = if (input.contentType != null) Style.simple else input.style,
@@ -528,19 +545,23 @@ internal fun Route.pathLiteral(config: RenderConfig): CodeBlock {
             expr = variable,
             model = model.publicInputModelOrSelf(),
             encode = true,
-        ).templateText()
+        )
     }
 
     val overloaded = segments.flatMap(PathSegment::toSteps)
         .mapNotNullTo(mutableSetOf()) { (it.segment as? PathSegment.OverloadedParameter)?.name }
+    fun segmentValue(segment: PathSegment, code: StringCode): CodeBlock =
+        if (segment.checkScalarSegment(config)) CodeBlock.of("checkedPathSegment(%L)", code.expression()).interpolated()
+        else code.templateText()
+
     val inner = segments.map { segment ->
         when (segment) {
             is PathSegment.FixedValue -> CodeBlock.of("%L", templateText(segment.wireValue.encodeURLParameter()))
             // `·` keeps KotlinPoet from wrapping a line inside the template.
             is PathSegment.Literal -> CodeBlock.of("%L", templateText(segment.name).replace(' ', '·'))
             is PathSegment.OverloadedParameter ->
-                CodeBlock.of("%L.%M()", segment.name.pathProperty(), EncodeURLParameterMember).interpolated()
-            is PathSegment.Parameter -> parameter(segment.name, segment.model)
+                segmentValue(segment, StringCode.Expression(CodeBlock.of("%L.%M()", segment.name.pathProperty(), EncodeURLParameterMember)))
+            is PathSegment.Parameter -> segmentValue(segment, parameter(segment.name, segment.model))
             // Each parameter is expanded and encoded on its own, the text around it is written as it is. A fragment is not sent.
             is PathSegment.Composite -> segment.parts.map { part ->
                 when (part) {
@@ -551,13 +572,13 @@ internal fun Route.pathLiteral(config: RenderConfig): CodeBlock {
                         if (part.name in overloaded) {
                             CodeBlock.of("%L.%M()", part.name.pathProperty(), EncodeURLParameterMember).interpolated()
                         } else {
-                            parameter(part.name, part.model)
+                            parameter(part.name, part.model).templateText()
                         }
                     is PathSegment.Composite.Part.Fragment -> CodeBlock.of("")
                     is PathSegment.Composite.Part.FixedValue ->
                         CodeBlock.of("%L", templateText(part.wireValue.encodeURLParameter()))
                 }
-            }.joinToCode("")
+            }.joinToCode("").let { segmentValue(segment, StringCode.Template(it)) }
         }
     }
     return CodeBlock.of("\"%L\"", inner.joinToCode("/"))

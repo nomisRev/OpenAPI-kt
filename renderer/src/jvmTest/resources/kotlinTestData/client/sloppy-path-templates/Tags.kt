@@ -25,7 +25,7 @@ public class Tags internal constructor(
       private val _arn: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.get("tags/${this._arn.encodeURLParameter()}")
+        val response = __client.get("tags/${checkedPathSegment(this._arn.encodeURLParameter())}")
         if (response.status.value != 204) throw ResponseException(response, "")
       }
     }
@@ -41,10 +41,15 @@ public class Tags internal constructor(
         private val _arn: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.delete("tags/${this._arn.encodeURLParameter()}")
+          val response = __client.delete("tags/${checkedPathSegment("${this._arn.encodeURLParameter()}")}")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

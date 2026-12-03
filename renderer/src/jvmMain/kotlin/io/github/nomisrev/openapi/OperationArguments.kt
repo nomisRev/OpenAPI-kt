@@ -67,11 +67,17 @@ internal class OperationArguments(
     private val fieldNames: Map<String, String>,
     private val generatedNames: Map<BodyArgument, String>,
     val renames: List<ArgumentRename>,
+    val withFiles: Boolean = false,
 ) {
     fun parameter(input: Route.Input): String =
         parameterNames.firstOrNull { it.first === input }?.second ?: error("${input.name} is not an argument")
 
     fun field(wireName: String): String = fieldNames[wireName] ?: error("$wireName is not an argument")
+
+    val operationPathLocal: String get() {
+        val taken = parameterNames.map { it.second } + fieldNames.values + generatedNames.values
+        return generateSequence("_operationPath") { "_$it" }.first { it !in taken }
+    }
 
     val body: String get() = generated(BodyArgument.Payload)
     val contentType: String get() = generated(BodyArgument.MediaType)
@@ -135,7 +141,7 @@ private fun String.upperFirst(): String = replaceFirstChar(Char::uppercase)
  * (Applied as 2, 3, 1, 4: the parameters are told apart first, then the body's names are checked against theirs.) The
  * arguments the generated code adds are named last, and avoid every other argument.
  */
-internal fun Route.operationArguments(body: List<BodyArgument> = emptyList()): OperationArguments {
+internal fun Route.operationArguments(body: List<BodyArgument> = emptyList(), withFiles: Boolean = false): OperationArguments {
     val params = parameters.filter { it.input != Parameter.Input.Path }.map { Slot.Param(it) }
     val fields = body.filterIsInstance<BodyArgument.Field>().map { Slot.Field(it.wireName, it.wanted) }
 
@@ -198,6 +204,7 @@ internal fun Route.operationArguments(body: List<BodyArgument> = emptyList()): O
         named.second?.let { ArgumentRename(argument.describe(), named.first, it) }
     }
     return OperationArguments(
+        withFiles = withFiles,
         parameterNames = params.map { it.input to it.name.escaped() },
         fieldNames = fields.associate { it.wireName to it.name.escaped() },
         generatedNames = generated.mapValues { it.value.first.escaped() },

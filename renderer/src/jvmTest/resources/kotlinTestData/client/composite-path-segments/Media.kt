@@ -30,10 +30,15 @@ public class Media internal constructor(
         private val _extension: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("media/${this._id.encodeURLParameter()}.${this._extension.encodeURLParameter()}")
+          val response = __client.get("media/${checkedPathSegment("${this._id.encodeURLParameter()}.${this._extension.encodeURLParameter()}")}")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

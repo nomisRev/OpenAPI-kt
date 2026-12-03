@@ -134,7 +134,7 @@ private suspend fun RequestBody.formDataToBody(
 ): TypedBody {
     val component = (schema as? ReferenceOr.Reference)?.let { scope.componentSchemaNameOrNull(it.ref) }
     val name = when {
-        component != null -> NamingContext.reference(component, SchemaContext.Write)
+        component != null -> NamingContext(scope.componentReference(component, SchemaContext.Write), emptyList())
         else -> NamingContext.path(segments, method).nest(NamingContext.RouteBody)
     }
     val resolvedSchema = schema.resolveSchema()
@@ -149,8 +149,12 @@ private suspend fun RequestBody.formDataToBody(
     val body = with(scope) { when (val model = formModel) {
         is Model.Object -> {
             val params = model.properties.map { [baseName, prop] ->
-                val contentType = mediaType.encoding[baseName]?.contentType?.let(ContentType::parse)
-                Route.Body.Multipart.FormData(baseName, prop.model, contentType, prop.isRequired)
+                val declared = mediaType.encoding[baseName]?.contentType
+                val accepted = declared?.let { io.ktor.http.parseHeaderValue(it).map { entry ->
+                    ContentType(entry.value.substringBefore('/'), entry.value.substringAfter('/'), entry.params)
+                } }.orEmpty()
+                val contentType = declared?.let(ContentType::parse)
+                Route.Body.Multipart.FormData(baseName, prop.model, contentType, prop.isRequired, accepted)
             }
             Route.Body.Multipart.Value(params, description, mediaType.extensions)
         }
@@ -221,7 +225,7 @@ private suspend fun RequestBody.toBody(
 ): TypedBody {
     val name = NamingContext.path(segments, method).nest(NamingContext.RouteBody)
     val resolvedSchema = schema.resolveSchema()
-    val model = schema.toRequestBodyModel(name, SchemaContext.Write)
+    val model = schema.toRequestBodyModel(name, if (declared.isJsonLike()) SchemaContext.JsonWrite else SchemaContext.Write)
     val contentType = declared.requestContentType(model)
     val hasExplicitDiscriminator = resolvedSchema.discriminator != null
     val isStructuralPathUnion =

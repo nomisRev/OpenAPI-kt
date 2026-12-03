@@ -316,7 +316,7 @@ public class Advisories internal constructor(
       private val _ghsaId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("advisories/${this._ghsaId.encodeURLParameter()}") {
+        val response = __client.get("advisories/${checkedPathSegment(this._ghsaId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -338,4 +338,9 @@ public class Advisories internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

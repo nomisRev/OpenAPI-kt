@@ -35,7 +35,7 @@ public class Users internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(id: String) {
-        val response = __client.get("users/${this._id.encodeURLParameter()}") {
+        val response = __client.get("users/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.url.encodedParameters.append("id", id.encodeURLParameter())
         }
         if (response.status.value != 204) throw ResponseException(response, "")
@@ -47,7 +47,7 @@ public class Users internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(id: String? = null, name: String? = null) {
-        val response = __client.patch("users/${this._id.encodeURLParameter()}") {
+        val response = __client.patch("users/${checkedPathSegment(this._id.encodeURLParameter())}") {
           contentType(ContentType.Application.Json)
           setBody(Body(id = id, name = name))
         }
@@ -69,7 +69,7 @@ public class Users internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(id: String, name: String? = null) {
-        val response = __client.post("users/${this._id.encodeURLParameter()}") {
+        val response = __client.post("users/${checkedPathSegment(this._id.encodeURLParameter())}") {
           contentType(ContentType.Application.Json)
           setBody(Body(id = id, name = name))
         }
@@ -85,4 +85,9 @@ public class Users internal constructor(
       )
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

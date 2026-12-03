@@ -101,7 +101,7 @@ public class Agiles internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.delete("agiles/${this._id.encodeURLParameter()}")
+        val response = __client.delete("agiles/${checkedPathSegment(this._id.encodeURLParameter())}")
         if (response.status.value != 200) throw ResponseException(response, "")
       }
     }
@@ -111,7 +111,7 @@ public class Agiles internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null): AgileRead {
-        val response = __client.get("agiles/${this._id.encodeURLParameter()}") {
+        val response = __client.get("agiles/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -128,7 +128,7 @@ public class Agiles internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null, body: AgileWrite? = null): AgileRead {
-        val response = __client.post("agiles/${this._id.encodeURLParameter()}") {
+        val response = __client.post("agiles/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -163,7 +163,7 @@ public class Agiles internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<SprintRead> {
-          val response = __client.get("agiles/${this._id.encodeURLParameter()}/sprints") {
+          val response = __client.get("agiles/${checkedPathSegment(this._id.encodeURLParameter())}/sprints") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -190,7 +190,7 @@ public class Agiles internal constructor(
           fields: String? = null,
           body: SprintWrite? = null,
         ): SprintRead {
-          val response = __client.post("agiles/${this._id.encodeURLParameter()}/sprints") {
+          val response = __client.post("agiles/${checkedPathSegment(this._id.encodeURLParameter())}/sprints") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
@@ -226,7 +226,7 @@ public class Agiles internal constructor(
           private val _sprintId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("agiles/${this._id.encodeURLParameter()}/sprints/${this._sprintId.encodeURLParameter()}")
+            val response = __client.delete("agiles/${checkedPathSegment(this._id.encodeURLParameter())}/sprints/${checkedPathSegment(this._sprintId.encodeURLParameter())}")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -237,7 +237,7 @@ public class Agiles internal constructor(
           private val _sprintId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): SprintRead {
-            val response = __client.get("agiles/${this._id.encodeURLParameter()}/sprints/${this._sprintId.encodeURLParameter()}") {
+            val response = __client.get("agiles/${checkedPathSegment(this._id.encodeURLParameter())}/sprints/${checkedPathSegment(this._sprintId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -255,7 +255,7 @@ public class Agiles internal constructor(
           private val _sprintId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: SprintWrite? = null): SprintRead {
-            val response = __client.post("agiles/${this._id.encodeURLParameter()}/sprints/${this._sprintId.encodeURLParameter()}") {
+            val response = __client.post("agiles/${checkedPathSegment(this._id.encodeURLParameter())}/sprints/${checkedPathSegment(this._sprintId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -273,4 +273,9 @@ public class Agiles internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

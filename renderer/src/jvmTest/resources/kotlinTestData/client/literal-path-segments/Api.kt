@@ -13,6 +13,8 @@ import kotlin.Unit
 public class Api internal constructor(
   private val __client: HttpClient,
 ) : AutoCloseable {
+  public val v3: V3 = V3(__client)
+
   public val v1: V1 = V1(__client)
 
   public val apps: Apps = Apps(__client)
@@ -46,4 +48,6 @@ public class Api internal constructor(
   override fun close() {
     __client.close()
   }
+
+  public fun name(name: String): NamePath = NamePath(__client, name)
 }

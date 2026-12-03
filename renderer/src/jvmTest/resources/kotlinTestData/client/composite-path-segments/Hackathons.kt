@@ -26,7 +26,7 @@ public class Hackathons internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.get("hackathons/${this._id.encodeURLParameter()}")
+        val response = __client.get("hackathons/${checkedPathSegment(this._id.encodeURLParameter())}")
         if (response.status.value != 204) throw ResponseException(response, "")
       }
     }
@@ -59,10 +59,15 @@ public class Hackathons internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("hackathons/${this._id.encodeURLParameter()}/json")
+          val response = __client.get("hackathons/${checkedPathSegment(this._id.encodeURLParameter())}/json")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

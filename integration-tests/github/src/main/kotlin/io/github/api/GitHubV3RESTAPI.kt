@@ -14,6 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.encodedPath
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.util.AttributeKey
 import kotlin.AutoCloseable
 import kotlin.String
 import kotlin.Unit
@@ -108,6 +109,18 @@ public class GitHubV3RESTAPI internal constructor(
     defaultRequest { url { if (!encodedPath.endsWith("/")) encodedPath += "/" } }
   }
   )
+
+  public constructor(
+    baseUrl: String = "https://api.github.com",
+    uploadsUrl: String = "https://uploads.github.com",
+    block: HttpClientConfig<*>.() -> Unit,
+  ) : this(baseUrl, block) {
+    __client.attributes.put(AttributeKey<String>("OpenAPI servers: https://uploads.github.com"), uploadsUrl)
+  }
+
+  public constructor(baseUrl: String = "https://api.github.com", uploadsUrl: String = "https://uploads.github.com") : this(baseUrl) {
+    __client.attributes.put(AttributeKey<String>("OpenAPI servers: https://uploads.github.com"), uploadsUrl)
+  }
 
   override fun close() {
     __client.close()

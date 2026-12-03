@@ -342,7 +342,7 @@ public class Gists internal constructor(
       private val _gistId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.delete("gists/${this._gistId.encodeURLParameter()}") {
+        val response = __client.delete("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -375,7 +375,7 @@ public class Gists internal constructor(
       private val _gistId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("gists/${this._gistId.encodeURLParameter()}") {
+        val response = __client.get("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -431,7 +431,7 @@ public class Gists internal constructor(
       private val _gistId: String,
     ) {
       public suspend operator fun invoke(description: String? = null, files: Map<String, Files?>? = null): Response {
-        val response = __client.patch("gists/${this._gistId.encodeURLParameter()}") {
+        val response = __client.patch("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
@@ -493,7 +493,7 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/comments") {
+          val response = __client.get("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/comments") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
@@ -534,7 +534,7 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(body: String): Response {
-          val response = __client.post("gists/${this._gistId.encodeURLParameter()}/comments") {
+          val response = __client.post("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/comments") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -588,7 +588,7 @@ public class Gists internal constructor(
           private val _commentId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("gists/${this._gistId.encodeURLParameter()}/comments/${this._commentId}") {
+            val response = __client.delete("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/comments/${this._commentId}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -622,7 +622,7 @@ public class Gists internal constructor(
           private val _commentId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("gists/${this._gistId.encodeURLParameter()}/comments/${this._commentId}") {
+            val response = __client.get("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/comments/${this._commentId}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -679,7 +679,7 @@ public class Gists internal constructor(
           private val _commentId: Long,
         ) {
           public suspend operator fun invoke(body: String): Response {
-            val response = __client.patch("gists/${this._gistId.encodeURLParameter()}/comments/${this._commentId}") {
+            val response = __client.patch("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/comments/${this._commentId}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -721,7 +721,7 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/commits") {
+          val response = __client.get("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/commits") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
@@ -771,7 +771,7 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/forks") {
+          val response = __client.get("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/forks") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
@@ -812,7 +812,7 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.post("gists/${this._gistId.encodeURLParameter()}/forks") {
+          val response = __client.post("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/forks") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -863,7 +863,7 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("gists/${this._gistId.encodeURLParameter()}/star") {
+          val response = __client.delete("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/star") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -896,7 +896,7 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/star") {
+          val response = __client.get("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/star") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -927,7 +927,7 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.put("gists/${this._gistId.encodeURLParameter()}/star") {
+          val response = __client.put("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/star") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -969,7 +969,7 @@ public class Gists internal constructor(
         private val _sha: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/${this._sha.encodeURLParameter()}") {
+          val response = __client.get("gists/${checkedPathSegment(this._gistId.encodeURLParameter())}/${checkedPathSegment(this._sha.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -1002,4 +1002,9 @@ public class Gists internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.parameter.name.collisions
 
+import io.github.nomisrev.render.test.client.parameter.name.collisions.multipart.FilePart
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -28,6 +29,21 @@ public class Uploads internal constructor(
         setBody(MultiPartFormDataContent(formData {
           append("name", bodyName)
           append("file", file)
+        }))
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun multipartFiles(
+      name: String,
+      bodyName: String,
+      `file`: FilePart,
+    ) {
+      val response = __client.post("uploads") {
+        this.url.encodedParameters.append("name", name.encodeURLParameter())
+        setBody(MultiPartFormDataContent(formData {
+          append("name", bodyName)
+          file.appendTo(this, "file")
         }))
       }
       if (response.status.value != 204) throw ResponseException(response, "")

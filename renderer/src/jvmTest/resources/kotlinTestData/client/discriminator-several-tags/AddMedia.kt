@@ -27,7 +27,7 @@ public class AddMedia internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(): Invocation.AddMediaInvocation {
-        val response = __client.get("add-media/${this._id.encodeURLParameter()}") {
+        val response = __client.get("add-media/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -36,4 +36,9 @@ public class AddMedia internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

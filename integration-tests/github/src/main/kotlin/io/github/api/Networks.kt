@@ -46,7 +46,7 @@ public class Networks internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("networks/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/events") {
+            val response = __client.get("networks/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/events") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -89,4 +89,9 @@ public class Networks internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

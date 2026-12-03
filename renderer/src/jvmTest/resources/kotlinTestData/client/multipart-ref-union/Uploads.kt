@@ -13,7 +13,6 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import kotlin.String
-import kotlinx.serialization.json.Json
 
 public class Uploads internal constructor(
   private val __client: HttpClient,
@@ -41,7 +40,14 @@ public class Uploads internal constructor(
     public suspend operator fun invoke(label: Upload.Label, note: String? = null) {
       val response = __client.post("uploads") {
         setBody(MultiPartFormDataContent(formData {
-          append("label", Json.encodeToString(label))
+          when (label) {
+            is Upload.Label.CaseString -> {
+              append("label", label.value)
+            }
+            is Upload.Label.CaseLong -> {
+              append("label", label.value)
+            }
+          }
           if (note != null) {
             append("note", note)
           }

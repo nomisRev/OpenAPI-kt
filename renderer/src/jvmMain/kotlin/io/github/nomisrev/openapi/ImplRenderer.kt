@@ -16,6 +16,7 @@ import io.github.nomisrev.openapi.parser.Parameter
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.admitsJson
 import io.github.nomisrev.openapi.routes.isJsonLike
+import io.github.nomisrev.openapi.transformers.isTopLevel
 import io.github.nomisrev.openapi.routes.isWildcard
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
@@ -358,6 +359,7 @@ private data class OperationRequestInvocationContext(
     /** Set as the request's method when [httpMethodName] is the generic `request`. */
     val methodOverride: CodeBlock?,
     val pathLiteral: CodeBlock,
+    val setEncodedPath: Boolean,
     val needsRequestConfig: Boolean,
     val bodyMayBeNull: Boolean,
     /** The `HttpClient` property of the operation class ([ClientStateName]). */
@@ -381,7 +383,8 @@ private fun Route.operationRequestInvocationContext(
         client = ClientStateName,
         httpMethodName = method.requestFunctionName(),
         methodOverride = method.requestMethodOverride(),
-        pathLiteral = pathLiteral(config),
+        pathLiteral = if (servers.isEmpty()) pathLiteral(config) else CodeBlock.of("__operationUrl(%L)", pathLiteral(config)),
+        setEncodedPath = servers.isEmpty() && documentPath.removePrefix("/").substringBefore('/').contains(':'),
         needsRequestConfig = hasRequestConfig(includeBody) || accept.isNotEmpty() ||
             method.requestMethodOverride() != null,
         bodyMayBeNull = includeBody && when (selectedBody) {
@@ -407,7 +410,7 @@ private fun CodeBlock.Builder.addRequestInvocation(
     accept: List<ContentType>,
     arguments: OperationArguments,
 ) {
-    if (!request.needsRequestConfig) {
+    if (!request.needsRequestConfig && !request.setEncodedPath) {
         when (style) {
             OperationRequestInvocationStyle.ResponseBinding ->
                 addStatement("val response = %L.%L(%L)", request.client, request.httpMethodName, request.pathLiteral)
@@ -418,14 +421,17 @@ private fun CodeBlock.Builder.addRequestInvocation(
         return
     }
 
+    val pathArgument = if (request.setEncodedPath) CodeBlock.of("") else CodeBlock.of("(%L)", request.pathLiteral)
+    if (request.setEncodedPath) addStatement("val %N = %L", arguments.operationPathLocal, request.pathLiteral)
     when (style) {
         OperationRequestInvocationStyle.ResponseBinding ->
-            beginControlFlow("val response = %L.%L(%L)", request.client, request.httpMethodName, request.pathLiteral)
+            beginControlFlow("val response = %L.%L%L", request.client, request.httpMethodName, pathArgument)
 
         OperationRequestInvocationStyle.StatementOnly ->
-            beginControlFlow("%L.%L(%L)", request.client, request.httpMethodName, request.pathLiteral)
+            beginControlFlow("%L.%L%L", request.client, request.httpMethodName, pathArgument)
     }
 
+    if (request.setEncodedPath) addStatement("this.url.%M = %N", MemberName("io.ktor.http", "encodedPath"), arguments.operationPathLocal)
     // Through `this`: an operation parameter named `method` is a closer name than the request builder's.
     request.methodOverride?.let { addStatement("this.method = %L", it) }
 
@@ -1098,7 +1104,7 @@ private fun addBodyCode(
             arguments,
         )
         is Route.Body.Multipart.Value -> code.addMultipartValueBodyCode(config, body, arguments)
-        is Route.Body.Multipart.Ref -> code.addMultipartRefBodyCode(body, bodyMayBeNull, arguments.body)
+        is Route.Body.Multipart.Ref -> code.addMultipartRefBodyCode(body, bodyMayBeNull, arguments)
     }
 }
 
@@ -1215,18 +1221,21 @@ private fun CodeBlock.Builder.addMultipartValueBodyCode(
     indent()
     for (formData in body.parameters) {
         val paramName = arguments.field(formData.name)
-        val valueExpr = formData.multipartValueExpr(config, paramName)
-        val headersExpr = formData.contentType?.let { contentType ->
+        val headers = formData.contentType?.let { contentType ->
             CodeBlock.of("%M(%T.ContentType, %S)", HeadersOfMember, HttpHeadersType, contentType.toString())
         }
-        // Multipart has no `null`: a field that is `null` is left out, as the form-urlencoded writer does.
-        if (formData.type.isNullable || !formData.isRequired) {
-            beginControlFlow("if (%L != null)", paramName)
-            appendStatement(headersExpr, formData, valueExpr)
-            endControlFlow()
+        val nullable = formData.type.isNullable || !formData.isRequired
+        if (nullable) beginControlFlow("if (%L != null)", paramName)
+        val fileShape = if (arguments.withFiles) formData.fileShape(config) else null
+        if (fileShape != null) {
+            addFilePart(field = formData.name, expr = paramName, shape = fileShape, accepted = formData.acceptedContentTypes)
+        } else if (formData.contentType?.isJsonLike() == true) {
+            val json = CodeBlock.of("%T.encodeToString(%L, %L)", JsonType, formData.type.serializerCode(config), paramName)
+            appendStatement(headers, formData, json)
         } else {
-            appendStatement(headersExpr, formData, valueExpr)
+            addMultipartField(config, formData, headers, formData.type, paramName)
         }
+        if (nullable) endControlFlow()
     }
     unindent()
     add("}))\n")
@@ -1247,23 +1256,21 @@ private fun CodeBlock.Builder.appendStatement(
 private fun CodeBlock.Builder.addMultipartRefBodyCode(
     body: Route.Body.Multipart.Ref,
     bodyMayBeNull: Boolean,
-    bodyArgument: String,
+    arguments: OperationArguments,
 ) {
+    val bodyArgument = arguments.body
     if (bodyMayBeNull) beginControlFlow("%L?.let", bodyArgument)
     val value = if (bodyMayBeNull) "it" else bodyArgument
-    if (body.value is Model.ByteArray) {
-        add("%M(%T(%M {\n", SetBodyMember, MultiPartFormDataContentType, FormDataMember)
-        indent()
-        val nullablePart = body.value.isNullable && !bodyMayBeNull
-        if (nullablePart) beginControlFlow("if (%L != null)", value)
-        addStatement("append(%S, %L)", "file", value)
-        if (nullablePart) endControlFlow()
-        unindent()
-        add("}))\n")
-    } else {
-        addStatement("%M(%T.MultiPart.FormData)", ContentTypeFunMember, ContentTypeType)
-        addStatement("%M(%L)", SetBodyMember, value)
-    }
+    check(body.value is Model.ByteArray)
+    add("%M(%T(%M {\n", SetBodyMember, MultiPartFormDataContentType, FormDataMember)
+    indent()
+    val nullablePart = body.value.isNullable && !bodyMayBeNull
+    if (nullablePart) beginControlFlow("if (%L != null)", value)
+    if (arguments.withFiles) addFilePart("file", value, MultipartFileShape.Single, emptyList())
+    else addStatement("append(%S, %L)", "file", value)
+    if (nullablePart) endControlFlow()
+    unindent()
+    add("}))\n")
     if (bodyMayBeNull) endControlFlow()
 }
 
@@ -1274,16 +1281,53 @@ private fun CodeBlock.Builder.addMultipartRefBodyCode(
 private fun List<AccumulatedParam>.constructorArgs(extraArgs: List<CodeBlock> = emptyList()): CodeBlock =
     (listOf(CodeBlock.of("%N", ClientStateName)) + map { CodeBlock.of("%N", it.name.toStateName()) } + extraArgs).joinToCode(", ")
 
-private fun Route.Body.Multipart.FormData.multipartValueExpr(config: RenderConfig, paramName: String): CodeBlock =
-    when {
-        contentType?.isJsonLike() == true ->
-            CodeBlock.of("%T.encodeToString(%L, %L)", JsonType, type.serializerCode(config), paramName)
-
-        type.isJsonLikeMultipartModel() ->
-            CodeBlock.of("%T.encodeToString(%L)", JsonType, paramName)
-
-        else -> CodeBlock.of("%L", type.wireValueExpr(paramName))
+/** Emit repeated parts for an array. A binary value reaches Ktor as bytes; objects use their JSON serializer. */
+private fun CodeBlock.Builder.addMultipartField(
+    config: RenderConfig,
+    field: Route.Body.Multipart.FormData,
+    headers: CodeBlock?,
+    model: Model,
+    expr: String,
+    repeatArray: Boolean = true,
+) {
+    when (val resolved = model.formModel(config)) {
+        is Model.Collection if repeatArray -> {
+            beginControlFlow("%L.forEach", expr)
+            if (resolved.inner.isNullable) beginControlFlow("if (it != null)")
+            addMultipartField(config, field, headers, resolved.inner, "it", repeatArray = false)
+            if (resolved.inner.isNullable) endControlFlow()
+            endControlFlow()
+        }
+        is Model.Object if resolved.isTransparentWrapper ->
+            addMultipartField(config, field, headers, resolved.properties.getValue("value").model, "$expr.value", repeatArray)
+        is Model.Union if resolved.dispatch == UnionDispatch.Structural -> {
+            // Inline enum cases are themselves enums. Primitive and collection cases wrap the payload in value.
+            val cases = resolved.cases.zip(resolved.cases.caseSimpleNames(config)).filter { [case, _] ->
+                val type = case.model.formModel(config)
+                (repeatArray && type is Model.Collection) || (!type.isJsonLikeMultipartModel() && type !is Model.Primitive.Unit)
+            }
+            if (cases.isNotEmpty()) beginControlFlow("when (%L)", expr)
+            val unionType = model.toTypeName(config).copy(nullable = false)
+            for ([case, name] in cases) {
+                beginControlFlow("is %T.%N ->", unionType, name)
+                val inlineEnum = (case.model as? Model.Enum)?.context?.isTopLevel() == false
+                addMultipartField(config, field, headers, case.model, if (inlineEnum) expr else "$expr.value", repeatArray)
+                endControlFlow()
+            }
+            if (cases.size < resolved.cases.size) {
+                if (cases.isNotEmpty()) beginControlFlow("else ->")
+                appendStatement(headers, field, CodeBlock.of("%T.encodeToString<%T>(%L)", JsonType, unionType, expr))
+                if (cases.isNotEmpty()) endControlFlow()
+            }
+            if (cases.isNotEmpty()) endControlFlow()
+        }
+        else -> {
+            val value = if (resolved.isJsonLikeMultipartModel()) CodeBlock.of("%T.encodeToString(%L)", JsonType, expr)
+                else CodeBlock.of("%L", resolved.wireValueExpr(expr))
+            appendStatement(headers, field, value)
+        }
     }
+}
 
 /**
  * Ktor's `ContentNegotiation` never converts `String`: it is one of its default ignored types, so `body<String>()`

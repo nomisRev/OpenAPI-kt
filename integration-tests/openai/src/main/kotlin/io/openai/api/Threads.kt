@@ -102,7 +102,7 @@ public class Threads internal constructor(
       private val _threadId: String,
     ) {
       public suspend operator fun invoke(): DeleteThreadResponse {
-        val response = __client.delete("threads/${this._threadId.encodeURLParameter()}") {
+        val response = __client.delete("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -116,7 +116,7 @@ public class Threads internal constructor(
       private val _threadId: String,
     ) {
       public suspend operator fun invoke(): ThreadObject {
-        val response = __client.get("threads/${this._threadId.encodeURLParameter()}") {
+        val response = __client.get("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -130,7 +130,7 @@ public class Threads internal constructor(
       private val _threadId: String,
     ) {
       public suspend operator fun invoke(body: ModifyThreadRequest): ThreadObject {
-        val response = __client.post("threads/${this._threadId.encodeURLParameter()}") {
+        val response = __client.post("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
@@ -162,7 +162,7 @@ public class Threads internal constructor(
           before: String? = null,
           runId: String? = null,
         ): ListMessagesResponse {
-          val response = __client.get("threads/${this._threadId.encodeURLParameter()}/messages") {
+          val response = __client.get("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/messages") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
@@ -202,7 +202,7 @@ public class Threads internal constructor(
         private val _threadId: String,
       ) {
         public suspend operator fun invoke(body: CreateMessageRequest): MessageObject {
-          val response = __client.post("threads/${this._threadId.encodeURLParameter()}/messages") {
+          val response = __client.post("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/messages") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -230,7 +230,7 @@ public class Threads internal constructor(
           private val _messageId: String,
         ) {
           public suspend operator fun invoke(): DeleteMessageResponse {
-            val response = __client.delete("threads/${this._threadId.encodeURLParameter()}/messages/${this._messageId.encodeURLParameter()}") {
+            val response = __client.delete("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/messages/${checkedPathSegment(this._messageId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -245,7 +245,7 @@ public class Threads internal constructor(
           private val _messageId: String,
         ) {
           public suspend operator fun invoke(): MessageObject {
-            val response = __client.get("threads/${this._threadId.encodeURLParameter()}/messages/${this._messageId.encodeURLParameter()}") {
+            val response = __client.get("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/messages/${checkedPathSegment(this._messageId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -260,7 +260,7 @@ public class Threads internal constructor(
           private val _messageId: String,
         ) {
           public suspend operator fun invoke(body: ModifyMessageRequest): MessageObject {
-            val response = __client.post("threads/${this._threadId.encodeURLParameter()}/messages/${this._messageId.encodeURLParameter()}") {
+            val response = __client.post("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/messages/${checkedPathSegment(this._messageId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -293,7 +293,7 @@ public class Threads internal constructor(
           after: String? = null,
           before: String? = null,
         ): ListRunsResponse {
-          val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs") {
+          val response = __client.get("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/runs") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
@@ -330,7 +330,7 @@ public class Threads internal constructor(
         private val _threadId: String,
       ) {
         public suspend operator fun invoke(body: CreateRunRequest, include: List<Include>? = null): RunObject {
-          val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs") {
+          val response = __client.post("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/runs") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             include?.forEach { this.url.encodedParameters.append("include%5B%5D", it.value.encodeURLParameter()) }
@@ -373,7 +373,7 @@ public class Threads internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(): RunObject {
-            val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+            val response = __client.get("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -388,7 +388,7 @@ public class Threads internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(body: ModifyRunRequest): RunObject {
-            val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+            val response = __client.post("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -412,7 +412,7 @@ public class Threads internal constructor(
             private val _runId: String,
           ) {
             public suspend operator fun invoke(): RunObject {
-              val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/cancel") {
+              val response = __client.post("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}/cancel") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -443,7 +443,7 @@ public class Threads internal constructor(
               before: String? = null,
               include: List<Include>? = null,
             ): ListRunStepsResponse {
-              val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/steps") {
+              val response = __client.get("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}/steps") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (limit != null) {
@@ -500,7 +500,7 @@ public class Threads internal constructor(
               private val _stepId: String,
             ) {
               public suspend operator fun invoke(include: List<Include>? = null): RunStepObject {
-                val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/steps/${this._stepId.encodeURLParameter()}") {
+                val response = __client.get("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}/steps/${checkedPathSegment(this._stepId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   include?.forEach { this.url.encodedParameters.append("include%5B%5D", it.value.encodeURLParameter()) }
@@ -534,7 +534,7 @@ public class Threads internal constructor(
             private val _runId: String,
           ) {
             public suspend operator fun invoke(body: SubmitToolOutputsRunRequest): RunObject {
-              val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/submit_tool_outputs") {
+              val response = __client.post("threads/${checkedPathSegment(this._threadId.encodeURLParameter())}/runs/${checkedPathSegment(this._runId.encodeURLParameter())}/submit_tool_outputs") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -548,4 +548,9 @@ public class Threads internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

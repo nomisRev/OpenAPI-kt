@@ -23,7 +23,7 @@ public class Folders internal constructor(
       private val _path0: String,
     ) {
       public suspend operator fun invoke(query0: String? = null, tags: List<String>? = null) {
-        val response = __client.get("folders/${this._path0.encodeURLParameter()}") {
+        val response = __client.get("folders/${checkedPathSegment(this._path0.encodeURLParameter())}") {
           if (query0 != null) {
             this.url.encodedParameters.append("", query0.encodeURLParameter())
           }
@@ -33,4 +33,9 @@ public class Folders internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

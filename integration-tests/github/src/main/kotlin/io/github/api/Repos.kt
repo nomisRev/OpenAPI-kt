@@ -239,8 +239,12 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.URLBuilder
+import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
+import io.ktor.http.encodedPath
+import io.ktor.util.AttributeKey
 import kotlin.Boolean
 import kotlin.ByteArray
 import kotlin.Deprecated
@@ -446,7 +450,7 @@ public class Repos internal constructor(
         private val _repo: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+          val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -493,7 +497,7 @@ public class Repos internal constructor(
         private val _repo: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+          val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -531,7 +535,7 @@ public class Repos internal constructor(
         private val _repo: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+          val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -572,7 +576,7 @@ public class Repos internal constructor(
           allowForking: Boolean? = null,
           webCommitSignoffRequired: Boolean? = null,
         ): Response {
-          val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+          val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -948,7 +952,7 @@ public class Repos internal constructor(
               page: Long? = null,
               name: String? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/artifacts") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/artifacts") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -992,7 +996,7 @@ public class Repos internal constructor(
               private val _artifactId: Long,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/artifacts/${this._artifactId}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/artifacts/${this._artifactId}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -1004,7 +1008,7 @@ public class Repos internal constructor(
               private val _artifactId: Long,
             ) {
               public suspend operator fun invoke(): Artifact {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/artifacts/${this._artifactId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/artifacts/${this._artifactId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1030,7 +1034,7 @@ public class Repos internal constructor(
                 private val _archiveFormat: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/artifacts/${this._artifactId}/${this._archiveFormat.encodeURLParameter()}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/artifacts/${this._artifactId}/${checkedPathSegment(this._archiveFormat.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -1079,7 +1083,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/cache/retention-limit") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/cache/retention-limit") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1112,7 +1116,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(body: ActionsCacheRetentionLimitForRepository): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/cache/retention-limit") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/cache/retention-limit") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -1172,7 +1176,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/cache/storage-limit") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/cache/storage-limit") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1205,7 +1209,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(body: ActionsCacheStorageLimitForRepository): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/cache/storage-limit") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/cache/storage-limit") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -1263,7 +1267,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): ActionsCacheUsageByRepository {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/cache/usage") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/cache/usage") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1291,7 +1295,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(key: String, ref: String? = null): ActionsCacheList {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/caches") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/caches") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 this.url.encodedParameters.append("key", key.encodeURLParameter())
@@ -1317,7 +1321,7 @@ public class Repos internal constructor(
               sort: Sort? = null,
               direction: Direction? = null,
             ): ActionsCacheList {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/caches") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/caches") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -1383,7 +1387,7 @@ public class Repos internal constructor(
               private val _cacheId: Long,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/caches/${this._cacheId}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/caches/${this._cacheId}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -1416,7 +1420,7 @@ public class Repos internal constructor(
               private val _jobId: Long,
             ) {
               public suspend operator fun invoke(): Job {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/jobs/${this._jobId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/jobs/${this._jobId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1440,7 +1444,7 @@ public class Repos internal constructor(
                 private val _jobId: Long,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/jobs/${this._jobId}/logs")
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/jobs/${this._jobId}/logs")
                   if (response.status.value != 302) throw ResponseException(response, "")
                 }
               }
@@ -1461,7 +1465,7 @@ public class Repos internal constructor(
                 private val _jobId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/jobs/${this._jobId}/rerun") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/jobs/${this._jobId}/rerun") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -1473,7 +1477,7 @@ public class Repos internal constructor(
                 }
 
                 public suspend operator fun invoke(enableDebugLogging: Boolean? = null): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/jobs/${this._jobId}/rerun") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/jobs/${this._jobId}/rerun") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -1537,7 +1541,7 @@ public class Repos internal constructor(
                 private val _repo: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/oidc/customization/sub") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/oidc/customization/sub") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -1582,7 +1586,7 @@ public class Repos internal constructor(
                 private val _repo: String,
               ) {
                 public suspend operator fun invoke(useDefault: Boolean, includeClaimKeys: List<String>? = null): Response {
-                  val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/oidc/customization/sub") {
+                  val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/oidc/customization/sub") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -1657,7 +1661,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/organization-secrets") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/organization-secrets") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -1693,7 +1697,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/organization-variables") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/organization-variables") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -1746,7 +1750,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): ActionsRepositoryPermissions {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -1765,7 +1769,7 @@ public class Repos internal constructor(
               allowedActions: AllowedActions? = null,
               shaPinningRequired: ShaPinningRequired? = null,
             ) {
-              val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions") {
+              val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions") {
                 contentType(ContentType.Application.Json)
                 setBody(Body(enabled = enabled, allowedActions = allowedActions, shaPinningRequired = shaPinningRequired))
               }
@@ -1800,7 +1804,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): ActionsWorkflowAccessToRepository {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/access") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/access") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1815,7 +1819,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(body: ActionsWorkflowAccessToRepository) {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/access") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/access") {
                   contentType(ContentType.Application.Json)
                   setBody(body)
                 }
@@ -1839,7 +1843,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/artifact-and-log-retention") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/artifact-and-log-retention") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1867,7 +1871,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(body: ActionsArtifactAndLogRetention): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/artifact-and-log-retention") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/artifact-and-log-retention") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -1910,7 +1914,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/fork-pr-contributor-approval") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/fork-pr-contributor-approval") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -1938,7 +1942,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(body: ActionsForkPrContributorApproval): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/fork-pr-contributor-approval") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/fork-pr-contributor-approval") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -1981,7 +1985,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/fork-pr-workflows-private-repos") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/fork-pr-workflows-private-repos") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2014,7 +2018,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(body: ActionsForkPrWorkflowsPrivateReposRequest): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/fork-pr-workflows-private-repos") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/fork-pr-workflows-private-repos") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -2057,7 +2061,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): io.github.model.SelectedActions {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/selected-actions") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/selected-actions") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2072,7 +2076,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(body: io.github.model.SelectedActions? = null) {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/selected-actions") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/selected-actions") {
                   body?.let {
                     contentType(ContentType.Application.Json)
                     setBody(it)
@@ -2098,7 +2102,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): ActionsGetDefaultWorkflowPermissions {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/workflow") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/workflow") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2113,7 +2117,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(body: ActionsSetDefaultWorkflowPermissions): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/permissions/workflow") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/permissions/workflow") {
                   contentType(ContentType.Application.Json)
                   setBody(body)
                 }
@@ -2162,7 +2166,7 @@ public class Repos internal constructor(
               perPage: Long? = null,
               page: Long? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (name != null) {
@@ -2200,7 +2204,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): List<RunnerApplication> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/downloads") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/downloads") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2228,7 +2232,7 @@ public class Repos internal constructor(
                 labels: List<String>,
                 workFolder: String? = null,
               ): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/generate-jitconfig") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/generate-jitconfig") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -2291,7 +2295,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): AuthenticationToken {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/registration-token") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/registration-token") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2314,7 +2318,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): AuthenticationToken {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/remove-token") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/remove-token") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2343,7 +2347,7 @@ public class Repos internal constructor(
               private val _runnerId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/${this._runnerId}") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/${this._runnerId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2370,7 +2374,7 @@ public class Repos internal constructor(
               private val _runnerId: Long,
             ) {
               public suspend operator fun invoke(): Runner {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/${this._runnerId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/${this._runnerId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2402,7 +2406,7 @@ public class Repos internal constructor(
                 private val _runnerId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/${this._runnerId}/labels") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/${this._runnerId}/labels") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -2434,7 +2438,7 @@ public class Repos internal constructor(
                 private val _runnerId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/${this._runnerId}/labels") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/${this._runnerId}/labels") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -2466,7 +2470,7 @@ public class Repos internal constructor(
                 private val _runnerId: Long,
               ) {
                 public suspend operator fun invoke(labels: List<String>): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/${this._runnerId}/labels") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/${this._runnerId}/labels") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -2510,7 +2514,7 @@ public class Repos internal constructor(
                 private val _runnerId: Long,
               ) {
                 public suspend operator fun invoke(labels: List<String>): Response {
-                  val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/${this._runnerId}/labels") {
+                  val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/${this._runnerId}/labels") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -2564,7 +2568,7 @@ public class Repos internal constructor(
                   private val _name: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runners/${this._runnerId}/labels/${this._name.encodeURLParameter()}") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runners/${this._runnerId}/labels/${checkedPathSegment(this._name.encodeURLParameter())}") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -2624,7 +2628,7 @@ public class Repos internal constructor(
               checkSuiteId: Long? = null,
               headSha: String? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (actor != null) {
@@ -2752,7 +2756,7 @@ public class Repos internal constructor(
               private val _runId: Long,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -2764,7 +2768,7 @@ public class Repos internal constructor(
               private val _runId: Long,
             ) {
               public suspend operator fun invoke(excludePullRequests: Boolean? = null): WorkflowRun {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (excludePullRequests != null) {
@@ -2791,7 +2795,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): List<EnvironmentApprovals> {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/approvals") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/approvals") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -2816,7 +2820,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/approve") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/approve") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -2864,7 +2868,7 @@ public class Repos internal constructor(
                   name: String? = null,
                   direction: Direction? = null,
                 ): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/artifacts") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/artifacts") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (perPage != null) {
@@ -2933,7 +2937,7 @@ public class Repos internal constructor(
                   private val _attemptNumber: Long,
                 ) {
                   public suspend operator fun invoke(excludePullRequests: Boolean? = null): WorkflowRun {
-                    val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/attempts/${this._attemptNumber}") {
+                    val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/attempts/${this._attemptNumber}") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       if (excludePullRequests != null) {
@@ -2962,7 +2966,7 @@ public class Repos internal constructor(
                     private val _attemptNumber: Long,
                   ) {
                     public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                      val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/attempts/${this._attemptNumber}/jobs") {
+                      val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/attempts/${this._attemptNumber}/jobs") {
                         this.exclude(ContentType.Any)
                         `header`(HttpHeaders.Accept, ContentType.Application.Json)
                         if (perPage != null) {
@@ -3011,7 +3015,7 @@ public class Repos internal constructor(
                     private val _attemptNumber: Long,
                   ) {
                     public suspend operator fun invoke() {
-                      val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/attempts/${this._attemptNumber}/logs")
+                      val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/attempts/${this._attemptNumber}/logs")
                       if (response.status.value != 302) throw ResponseException(response, "")
                     }
                   }
@@ -3034,7 +3038,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/cancel") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/cancel") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -3076,7 +3080,7 @@ public class Repos internal constructor(
                   comment: String? = null,
                   state: State? = null,
                 ) {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/deployment_protection_rule") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/deployment_protection_rule") {
                     contentType(ContentType.Application.Json)
                     setBody(Body(environmentName = environmentName, comment = comment, state = state))
                   }
@@ -3122,7 +3126,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/force-cancel") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/force-cancel") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -3164,7 +3168,7 @@ public class Repos internal constructor(
                   perPage: Long? = null,
                   page: Long? = null,
                 ): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/jobs") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/jobs") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (filter != null) {
@@ -3218,7 +3222,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/logs") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/logs") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -3250,7 +3254,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/logs")
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/logs")
                   if (response.status.value != 302) throw ResponseException(response, "")
                 }
               }
@@ -3273,7 +3277,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): List<PendingDeployment> {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/pending_deployments") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/pending_deployments") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -3293,7 +3297,7 @@ public class Repos internal constructor(
                   state: State,
                   comment: String,
                 ): List<Deployment> {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/pending_deployments") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/pending_deployments") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -3339,7 +3343,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): EmptyObject {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/rerun") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/rerun") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -3348,7 +3352,7 @@ public class Repos internal constructor(
                 }
 
                 public suspend operator fun invoke(enableDebugLogging: Boolean? = null): EmptyObject {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/rerun") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/rerun") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -3383,7 +3387,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): EmptyObject {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/rerun-failed-jobs") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/rerun-failed-jobs") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -3392,7 +3396,7 @@ public class Repos internal constructor(
                 }
 
                 public suspend operator fun invoke(enableDebugLogging: Boolean? = null): EmptyObject {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/rerun-failed-jobs") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/rerun-failed-jobs") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -3427,7 +3431,7 @@ public class Repos internal constructor(
                 private val _runId: Long,
               ) {
                 public suspend operator fun invoke(): WorkflowRunUsage {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/runs/${this._runId}/timing") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/runs/${this._runId}/timing") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -3456,7 +3460,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/secrets") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/secrets") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -3491,7 +3495,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): ActionsPublicKey {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/secrets/public-key") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/secrets/public-key") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -3520,7 +3524,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/secrets/${this._secretName.encodeURLParameter()}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -3532,7 +3536,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke(): ActionsSecret {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/secrets/${this._secretName.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -3548,7 +3552,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke(encryptedValue: String, keyId: String): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/secrets/${this._secretName.encodeURLParameter()}") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -3597,7 +3601,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/variables") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/variables") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -3625,7 +3629,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(name: String, `value`: String): EmptyObject {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/variables") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/variables") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -3661,7 +3665,7 @@ public class Repos internal constructor(
               private val _name: String,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/variables/${this._name.encodeURLParameter()}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/variables/${checkedPathSegment(this._name.encodeURLParameter())}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -3673,7 +3677,7 @@ public class Repos internal constructor(
               private val _name: String,
             ) {
               public suspend operator fun invoke(): ActionsVariable {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/variables/${this._name.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/variables/${checkedPathSegment(this._name.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -3689,7 +3693,7 @@ public class Repos internal constructor(
               private val _name: String,
             ) {
               public suspend operator fun invoke(name: String? = null, `value`: String? = null) {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/variables/${this._name.encodeURLParameter()}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/variables/${checkedPathSegment(this._name.encodeURLParameter())}") {
                   contentType(ContentType.Application.Json)
                   setBody(Body(name = name, value = value))
                 }
@@ -3725,7 +3729,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/workflows") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/workflows") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -3772,7 +3776,7 @@ public class Repos internal constructor(
               private val _workflowId: String,
             ) {
               public suspend operator fun invoke(): Workflow {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/workflows/${this._workflowId.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/workflows/${checkedPathSegment(this._workflowId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -3796,7 +3800,7 @@ public class Repos internal constructor(
                 private val _workflowId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/workflows/${this._workflowId.encodeURLParameter()}/disable")
+                  val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/workflows/${checkedPathSegment(this._workflowId.encodeURLParameter())}/disable")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -3821,7 +3825,7 @@ public class Repos internal constructor(
                   inputs: JsonElement? = null,
                   returnRunDetails: Boolean? = null,
                 ): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/workflows/${this._workflowId.encodeURLParameter()}/dispatches") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/workflows/${checkedPathSegment(this._workflowId.encodeURLParameter())}/dispatches") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -3870,7 +3874,7 @@ public class Repos internal constructor(
                 private val _workflowId: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/workflows/${this._workflowId.encodeURLParameter()}/enable")
+                  val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/workflows/${checkedPathSegment(this._workflowId.encodeURLParameter())}/enable")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -3902,7 +3906,7 @@ public class Repos internal constructor(
                   checkSuiteId: Long? = null,
                   headSha: String? = null,
                 ): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/workflows/${this._workflowId.encodeURLParameter()}/runs") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/workflows/${checkedPathSegment(this._workflowId.encodeURLParameter())}/runs") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (actor != null) {
@@ -4000,7 +4004,7 @@ public class Repos internal constructor(
                 private val _workflowId: String,
               ) {
                 public suspend operator fun invoke(): WorkflowUsage {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/actions/workflows/${this._workflowId.encodeURLParameter()}/timing") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/workflows/${checkedPathSegment(this._workflowId.encodeURLParameter())}/timing") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4035,7 +4039,7 @@ public class Repos internal constructor(
             timePeriod: TimePeriod? = null,
             activityType: ActivityType? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/activity") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/activity") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (direction != null) {
@@ -4144,7 +4148,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/assignees") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/assignees") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -4187,7 +4191,7 @@ public class Repos internal constructor(
             private val _assignee: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/assignees/${this._assignee.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/assignees/${checkedPathSegment(this._assignee.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -4224,7 +4228,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(bundle: Bundle): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/attestations") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/attestations") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -4296,7 +4300,7 @@ public class Repos internal constructor(
               after: String? = null,
               predicateType: String? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/attestations/${this._subjectDigest.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/attestations/${checkedPathSegment(this._subjectDigest.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -4373,7 +4377,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): List<Autolink> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/autolinks") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/autolinks") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4392,7 +4396,7 @@ public class Repos internal constructor(
             urlTemplate: String,
             isAlphanumeric: Boolean? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/autolinks") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/autolinks") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -4445,7 +4449,7 @@ public class Repos internal constructor(
             private val _autolinkId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/autolinks/${this._autolinkId}") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/autolinks/${this._autolinkId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -4472,7 +4476,7 @@ public class Repos internal constructor(
             private val _autolinkId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/autolinks/${this._autolinkId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/autolinks/${this._autolinkId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -4513,7 +4517,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/automated-security-fixes")
+            val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/automated-security-fixes")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
@@ -4524,7 +4528,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/automated-security-fixes") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/automated-security-fixes") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -4550,7 +4554,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/automated-security-fixes")
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/automated-security-fixes")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
@@ -4575,7 +4579,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (protected != null) {
@@ -4625,7 +4629,7 @@ public class Repos internal constructor(
             private val _branch: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -4685,7 +4689,7 @@ public class Repos internal constructor(
               private val _branch: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4712,7 +4716,7 @@ public class Repos internal constructor(
               private val _branch: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -4753,7 +4757,7 @@ public class Repos internal constructor(
                 lockBranch: Boolean? = null,
                 allowForkSyncing: Boolean? = null,
               ): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -4926,7 +4930,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/enforce_admins") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/enforce_admins") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4953,7 +4957,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): ProtectedBranchAdminEnforced {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/enforce_admins") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/enforce_admins") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4969,7 +4973,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): ProtectedBranchAdminEnforced {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/enforce_admins") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/enforce_admins") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -4998,7 +5002,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_pull_request_reviews") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_pull_request_reviews") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5025,7 +5029,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): ProtectedBranchPullRequestReview {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_pull_request_reviews") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_pull_request_reviews") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5041,7 +5045,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_pull_request_reviews") {
+                  val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_pull_request_reviews") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5060,7 +5064,7 @@ public class Repos internal constructor(
                   requireLastPushApproval: Boolean? = null,
                   bypassPullRequestAllowances: BypassPullRequestAllowances? = null,
                 ): Response {
-                  val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_pull_request_reviews") {
+                  val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_pull_request_reviews") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -5155,7 +5159,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_signatures") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_signatures") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5182,7 +5186,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_signatures") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_signatures") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5211,7 +5215,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_signatures") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_signatures") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5255,7 +5259,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -5267,7 +5271,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5296,7 +5300,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks") {
+                  val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5313,7 +5317,7 @@ public class Repos internal constructor(
                   contexts: List<String>? = null,
                   checks: List<Checks>? = null,
                 ): Response {
-                  val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks") {
+                  val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -5383,7 +5387,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -5396,7 +5400,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: ContextsStrings): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5411,7 +5415,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: List<String>): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5452,7 +5456,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -5481,7 +5485,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -5495,7 +5499,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: ContextsStrings): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5511,7 +5515,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: List<String>): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5557,7 +5561,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -5570,7 +5574,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: ContextsStrings): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5585,7 +5589,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: List<String>): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/required_status_checks/contexts") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/required_status_checks/contexts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5644,7 +5648,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -5656,7 +5660,7 @@ public class Repos internal constructor(
                 private val _branch: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -5699,7 +5703,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(apps: List<String>): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/apps") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/apps") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5735,7 +5739,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/apps") {
+                    val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/apps") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -5764,7 +5768,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(apps: List<String>): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/apps") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/apps") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5800,7 +5804,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(apps: List<String>): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/apps") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/apps") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5851,7 +5855,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -5863,7 +5867,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: TeamsStrings): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5877,7 +5881,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: List<String>): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5913,7 +5917,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -5942,7 +5946,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -5954,7 +5958,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: TeamsStrings): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -5968,7 +5972,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: List<String>): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -6004,7 +6008,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -6016,7 +6020,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: TeamsStrings): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -6030,7 +6034,7 @@ public class Repos internal constructor(
                   }
 
                   public suspend operator fun invoke(body: List<String>): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/teams") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/teams") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -6081,7 +6085,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(users: List<String>): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/users") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/users") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -6117,7 +6121,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/users") {
+                    val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/users") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -6146,7 +6150,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(users: List<String>): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/users") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/users") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -6182,7 +6186,7 @@ public class Repos internal constructor(
                   private val _branch: String,
                 ) {
                   public suspend operator fun invoke(users: List<String>): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/protection/restrictions/users") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/protection/restrictions/users") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -6229,7 +6233,7 @@ public class Repos internal constructor(
               private val _branch: String,
             ) {
               public suspend operator fun invoke(newName: String): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/branches/${this._branch.encodeURLParameter()}/rename") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/branches/${checkedPathSegment(this._branch.encodeURLParameter())}/rename") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -6287,7 +6291,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(body: Body): CheckRun {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-runs") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -6616,7 +6620,7 @@ public class Repos internal constructor(
             private val _checkRunId: Long,
           ) {
             public suspend operator fun invoke(): CheckRun {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-runs/${this._checkRunId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -6642,7 +6646,7 @@ public class Repos internal constructor(
               output: Output? = null,
               actions: List<Actions>? = null,
             ): CheckRun {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-runs/${this._checkRunId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -6837,7 +6841,7 @@ public class Repos internal constructor(
               private val _checkRunId: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<CheckAnnotation> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}/annotations") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-runs/${this._checkRunId}/annotations") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -6868,7 +6872,7 @@ public class Repos internal constructor(
               private val _checkRunId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-runs/${this._checkRunId}/rerequest") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-runs/${this._checkRunId}/rerequest") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -6920,7 +6924,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(headSha: String): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-suites") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-suites") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -6963,7 +6967,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(autoTriggerChecks: List<AutoTriggerChecks>? = null): CheckSuitePreference {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-suites/preferences") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-suites/preferences") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -7010,7 +7014,7 @@ public class Repos internal constructor(
             private val _checkSuiteId: Long,
           ) {
             public suspend operator fun invoke(): CheckSuite {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-suites/${this._checkSuiteId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-suites/${this._checkSuiteId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -7040,7 +7044,7 @@ public class Repos internal constructor(
                 perPage: Long? = null,
                 page: Long? = null,
               ): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-suites/${this._checkSuiteId}/check-runs") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-suites/${this._checkSuiteId}/check-runs") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (checkName != null) {
@@ -7112,7 +7116,7 @@ public class Repos internal constructor(
               private val _checkSuiteId: Long,
             ) {
               public suspend operator fun invoke(): EmptyObject {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/check-suites/${this._checkSuiteId}/rerequest") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/check-suites/${this._checkSuiteId}/rerequest") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -7168,7 +7172,7 @@ public class Repos internal constructor(
               severity: CodeScanningAlertSeverity? = null,
               assignees: String? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/alerts") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/alerts") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (toolName != null) {
@@ -7293,7 +7297,7 @@ public class Repos internal constructor(
               private val _alertNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/alerts/${this._alertNumber}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/alerts/${this._alertNumber}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -7349,7 +7353,7 @@ public class Repos internal constructor(
                 createRequest: CodeScanningAlertCreateRequest? = null,
                 assignees: CodeScanningAlertAssignees? = null,
               ): Response {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/alerts/${this._alertNumber}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/alerts/${this._alertNumber}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -7447,7 +7451,7 @@ public class Repos internal constructor(
                 private val _alertNumber: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/alerts/${this._alertNumber}/autofix") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/alerts/${this._alertNumber}/autofix") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -7499,7 +7503,7 @@ public class Repos internal constructor(
                 private val _alertNumber: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/alerts/${this._alertNumber}/autofix") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/alerts/${this._alertNumber}/autofix") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -7567,7 +7571,7 @@ public class Repos internal constructor(
                   private val _alertNumber: Long,
                 ) {
                   public suspend operator fun invoke(body: CodeScanningAutofixCommits? = null): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/alerts/${this._alertNumber}/autofix/commits") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/alerts/${this._alertNumber}/autofix/commits") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       body?.let {
@@ -7641,7 +7645,7 @@ public class Repos internal constructor(
                   ref: String? = null,
                   pr: Long? = null,
                 ): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/alerts/${this._alertNumber}/instances") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/alerts/${this._alertNumber}/instances") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (page != null) {
@@ -7721,7 +7725,7 @@ public class Repos internal constructor(
               direction: Direction? = null,
               sort: Sort? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/analyses") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/analyses") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (toolName != null) {
@@ -7825,7 +7829,7 @@ public class Repos internal constructor(
               private val _analysisId: Long,
             ) {
               public suspend operator fun invoke(confirmDelete: String? = null): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/analyses/${this._analysisId}") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/analyses/${this._analysisId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -7892,7 +7896,7 @@ public class Repos internal constructor(
               private val _analysisId: Long,
             ) {
               public suspend fun json(): JsonResponse {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/analyses/${this._analysisId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/analyses/${this._analysisId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -7907,7 +7911,7 @@ public class Repos internal constructor(
               }
 
               public suspend fun sarifJson(): SarifJsonResponse {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/analyses/${this._analysisId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/analyses/${this._analysisId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType("application", "sarif+json"))
                   `header`(HttpHeaders.Accept, ContentType.Application.Json.withParameter("q", "0.9"))
@@ -7989,7 +7993,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/codeql/databases") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/codeql/databases") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -8046,7 +8050,7 @@ public class Repos internal constructor(
                 private val _language: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/codeql/databases/${this._language.encodeURLParameter()}") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/codeql/databases/${checkedPathSegment(this._language.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -8091,7 +8095,7 @@ public class Repos internal constructor(
                 private val _language: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/codeql/databases/${this._language.encodeURLParameter()}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/codeql/databases/${checkedPathSegment(this._language.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -8157,7 +8161,7 @@ public class Repos internal constructor(
                 repositoryLists: List<String>? = null,
                 repositoryOwners: List<String>? = null,
               ): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/codeql/variant-analyses") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/codeql/variant-analyses") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -8232,7 +8236,7 @@ public class Repos internal constructor(
                 private val _codeqlVariantAnalysisId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/codeql/variant-analyses/${this._codeqlVariantAnalysisId}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/codeql/variant-analyses/${this._codeqlVariantAnalysisId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -8304,7 +8308,7 @@ public class Repos internal constructor(
                       private val _repoName: String,
                     ) {
                       public suspend operator fun invoke(): Response {
-                        val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/codeql/variant-analyses/${this._codeqlVariantAnalysisId}/repos/${this._repoOwner.encodeURLParameter()}/${this._repoName.encodeURLParameter()}") {
+                        val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/codeql/variant-analyses/${this._codeqlVariantAnalysisId}/repos/${checkedPathSegment(this._repoOwner.encodeURLParameter())}/${checkedPathSegment(this._repoName.encodeURLParameter())}") {
                           this.exclude(ContentType.Any)
                           `header`(HttpHeaders.Accept, ContentType.Application.Json)
                         }
@@ -8360,7 +8364,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/default-setup") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/default-setup") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -8406,7 +8410,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(body: CodeScanningDefaultSetupUpdate): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/default-setup") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/default-setup") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -8487,7 +8491,7 @@ public class Repos internal constructor(
               toolName: String? = null,
               validate: Boolean? = null,
             ): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/sarifs") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/sarifs") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -8570,7 +8574,7 @@ public class Repos internal constructor(
               private val _sarifId: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-scanning/sarifs/${this._sarifId.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-scanning/sarifs/${checkedPathSegment(this._sarifId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -8624,7 +8628,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/code-security-configuration") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/code-security-configuration") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -8678,7 +8682,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(ref: String? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codeowners/errors") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codeowners/errors") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (ref != null) {
@@ -8728,7 +8732,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -8792,7 +8796,7 @@ public class Repos internal constructor(
             displayName: String? = null,
             retentionPeriodMinutes: Long? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -8916,7 +8920,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/devcontainers") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/devcontainers") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -9008,7 +9012,7 @@ public class Repos internal constructor(
               clientIp: String? = null,
               ref: String? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/machines") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/machines") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (location != null) {
@@ -9074,7 +9078,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(ref: String? = null, clientIp: String? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/new") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/new") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (ref != null) {
@@ -9139,7 +9143,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(ref: String, devcontainerPath: String): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/permissions_check") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/permissions_check") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 this.url.encodedParameters.append("ref", ref.encodeURLParameter())
@@ -9209,7 +9213,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/secrets") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/secrets") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -9244,7 +9248,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): CodespacesPublicKey {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/secrets/public-key") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/secrets/public-key") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -9273,7 +9277,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/secrets/${this._secretName.encodeURLParameter()}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -9285,7 +9289,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke(): RepoCodespacesSecret {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/secrets/${this._secretName.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -9301,7 +9305,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke(encryptedValue: String? = null, keyId: String? = null): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/codespaces/secrets/${this._secretName.encodeURLParameter()}") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/codespaces/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -9357,7 +9361,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/collaborators") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/collaborators") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (affiliation != null) {
@@ -9442,7 +9446,7 @@ public class Repos internal constructor(
             private val _username: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/collaborators/${this._username.encodeURLParameter()}") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/collaborators/${checkedPathSegment(this._username.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -9474,7 +9478,7 @@ public class Repos internal constructor(
             private val _username: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/collaborators/${this._username.encodeURLParameter()}")
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/collaborators/${checkedPathSegment(this._username.encodeURLParameter())}")
               return when (response.status.value) {
                 204 -> Response.NoContent
                 404 -> Response.NotFound
@@ -9496,7 +9500,7 @@ public class Repos internal constructor(
             private val _username: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/collaborators/${this._username.encodeURLParameter()}") {
+              val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/collaborators/${checkedPathSegment(this._username.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -9510,7 +9514,7 @@ public class Repos internal constructor(
             }
 
             public suspend operator fun invoke(permission: String? = null): Response {
-              val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/collaborators/${this._username.encodeURLParameter()}") {
+              val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/collaborators/${checkedPathSegment(this._username.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -9564,7 +9568,7 @@ public class Repos internal constructor(
               private val _username: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/collaborators/${this._username.encodeURLParameter()}/permission") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/collaborators/${checkedPathSegment(this._username.encodeURLParameter())}/permission") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -9604,7 +9608,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<CommitComment> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/comments") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -9640,7 +9644,7 @@ public class Repos internal constructor(
             private val _commentId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments/${this._commentId}") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/comments/${this._commentId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -9667,7 +9671,7 @@ public class Repos internal constructor(
             private val _commentId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments/${this._commentId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/comments/${this._commentId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -9696,7 +9700,7 @@ public class Repos internal constructor(
             private val _commentId: Long,
           ) {
             public suspend operator fun invoke(body: String): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments/${this._commentId}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/comments/${this._commentId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -9748,7 +9752,7 @@ public class Repos internal constructor(
                 perPage: Long? = null,
                 page: Long? = null,
               ): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments/${this._commentId}/reactions") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/comments/${this._commentId}/reactions") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (content != null) {
@@ -9807,7 +9811,7 @@ public class Repos internal constructor(
               private val _commentId: Long,
             ) {
               public suspend operator fun invoke(content: Content): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments/${this._commentId}/reactions") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/comments/${this._commentId}/reactions") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -9879,7 +9883,7 @@ public class Repos internal constructor(
                 private val _reactionId: Long,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/comments/${this._commentId}/reactions/${this._reactionId}")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/comments/${this._commentId}/reactions/${this._reactionId}")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -9914,7 +9918,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -10015,7 +10019,7 @@ public class Repos internal constructor(
               private val _commitSha: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._commitSha.encodeURLParameter()}/branches-where-head") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._commitSha.encodeURLParameter())}/branches-where-head") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -10060,7 +10064,7 @@ public class Repos internal constructor(
               private val _commitSha: String,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<CommitComment> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._commitSha.encodeURLParameter()}/comments") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._commitSha.encodeURLParameter())}/comments") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -10087,7 +10091,7 @@ public class Repos internal constructor(
                 position: Long? = null,
                 line: Long? = null,
               ): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._commitSha.encodeURLParameter()}/comments") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._commitSha.encodeURLParameter())}/comments") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -10144,7 +10148,7 @@ public class Repos internal constructor(
               private val _commitSha: String,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._commitSha.encodeURLParameter()}/pulls") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._commitSha.encodeURLParameter())}/pulls") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -10197,7 +10201,7 @@ public class Repos internal constructor(
             private val _ref: String,
           ) {
             public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._ref.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -10275,7 +10279,7 @@ public class Repos internal constructor(
                 page: Long? = null,
                 appId: Long? = null,
               ): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}/check-runs") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._ref.encodeURLParameter())}/check-runs") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (checkName != null) {
@@ -10355,7 +10359,7 @@ public class Repos internal constructor(
                 perPage: Long? = null,
                 page: Long? = null,
               ): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}/check-suites") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._ref.encodeURLParameter())}/check-suites") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (appId != null) {
@@ -10400,7 +10404,7 @@ public class Repos internal constructor(
               private val _ref: String,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}/status") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._ref.encodeURLParameter())}/status") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -10444,7 +10448,7 @@ public class Repos internal constructor(
               private val _ref: String,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/commits/${this._ref.encodeURLParameter()}/statuses") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/commits/${checkedPathSegment(this._ref.encodeURLParameter())}/statuses") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -10495,7 +10499,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): CommunityProfile {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/community/profile") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/community/profile") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -10528,7 +10532,7 @@ public class Repos internal constructor(
             private val _basehead: String,
           ) {
             public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/compare/${this._basehead.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/compare/${checkedPathSegment(this._basehead.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
@@ -10608,7 +10612,7 @@ public class Repos internal constructor(
               committer: Committer? = null,
               author: Author? = null,
             ): Response {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/contents/${this._path.encodeURLParameter()}") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/contents/${checkedPathSegment(this._path.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -10699,7 +10703,7 @@ public class Repos internal constructor(
             private val _path: String,
           ) {
             public suspend fun vndGithubObject(ref: String? = null, body: JsonElement? = null): VndGithubObjectResponse {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/contents/${this._path.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/contents/${checkedPathSegment(this._path.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType("application", "vnd.github.object"))
                 `header`(HttpHeaders.Accept, ContentType.Application.Json.withParameter("q", "0.9"))
@@ -10722,7 +10726,7 @@ public class Repos internal constructor(
             }
 
             public suspend fun json(ref: String? = null, body: JsonElement? = null): JsonResponse {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/contents/${this._path.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/contents/${checkedPathSegment(this._path.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (ref != null) {
@@ -10887,7 +10891,7 @@ public class Repos internal constructor(
               committer: Committer? = null,
               author: Author? = null,
             ): Response {
-              val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/contents/${this._path.encodeURLParameter()}") {
+              val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/contents/${checkedPathSegment(this._path.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -11043,7 +11047,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/contributors") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/contributors") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (anon != null) {
@@ -11122,7 +11126,7 @@ public class Repos internal constructor(
               after: String? = null,
               perPage: Long? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/alerts") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependabot/alerts") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -11328,7 +11332,7 @@ public class Repos internal constructor(
               private val _alertNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/alerts/${this._alertNumber}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependabot/alerts/${this._alertNumber}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -11370,7 +11374,7 @@ public class Repos internal constructor(
                 dismissedComment: String? = null,
                 assignees: List<String>? = null,
               ): Response {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/alerts/${this._alertNumber}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependabot/alerts/${this._alertNumber}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -11488,7 +11492,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/secrets") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependabot/secrets") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -11523,7 +11527,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): DependabotPublicKey {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/secrets/public-key") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependabot/secrets/public-key") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -11552,7 +11556,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/secrets/${this._secretName.encodeURLParameter()}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependabot/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -11564,7 +11568,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke(): DependabotSecret {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/secrets/${this._secretName.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependabot/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -11580,7 +11584,7 @@ public class Repos internal constructor(
               private val _secretName: String,
             ) {
               public suspend operator fun invoke(encryptedValue: String? = null, keyId: String? = null): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependabot/secrets/${this._secretName.encodeURLParameter()}") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependabot/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -11649,7 +11653,7 @@ public class Repos internal constructor(
               private val _basehead: String,
             ) {
               public suspend operator fun invoke(name: String? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependency-graph/compare/${this._basehead.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependency-graph/compare/${checkedPathSegment(this._basehead.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (name != null) {
@@ -11694,7 +11698,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependency-graph/sbom") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependency-graph/sbom") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -11735,7 +11739,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(body: Snapshot): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dependency-graph/snapshots") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dependency-graph/snapshots") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -11781,7 +11785,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): List<Deployment> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/deployments") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (sha != null) {
@@ -11824,7 +11828,7 @@ public class Repos internal constructor(
             transientEnvironment: Boolean? = null,
             productionEnvironment: Boolean? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/deployments") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -11948,7 +11952,7 @@ public class Repos internal constructor(
             private val _deploymentId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments/${this._deploymentId}") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/deployments/${this._deploymentId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -11980,7 +11984,7 @@ public class Repos internal constructor(
             private val _deploymentId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments/${this._deploymentId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/deployments/${this._deploymentId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -12021,7 +12025,7 @@ public class Repos internal constructor(
               private val _deploymentId: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments/${this._deploymentId}/statuses") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/deployments/${this._deploymentId}/statuses") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -12064,7 +12068,7 @@ public class Repos internal constructor(
                 environmentUrl: String? = null,
                 autoInactive: Boolean? = null,
               ): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments/${this._deploymentId}/statuses") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/deployments/${this._deploymentId}/statuses") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -12148,7 +12152,7 @@ public class Repos internal constructor(
                 private val _statusId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/deployments/${this._deploymentId}/statuses/${this._statusId}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/deployments/${this._deploymentId}/statuses/${this._statusId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -12187,7 +12191,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(eventType: String, clientPayload: JsonElement? = null): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/dispatches") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dispatches") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -12240,7 +12244,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -12294,7 +12298,7 @@ public class Repos internal constructor(
             private val _environmentName: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}")
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}")
               if (response.status.value != 204) throw ResponseException(response, "")
             }
           }
@@ -12306,7 +12310,7 @@ public class Repos internal constructor(
             private val _environmentName: String,
           ) {
             public suspend operator fun invoke(): Environment {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -12322,7 +12326,7 @@ public class Repos internal constructor(
             private val _environmentName: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}") {
+              val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -12339,7 +12343,7 @@ public class Repos internal constructor(
               reviewers: Optional<List<Reviewers>> = Optional.Absent,
               deploymentBranchPolicy: Optional<DeploymentBranchPolicySettings> = Optional.Absent,
             ): Response {
-              val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}") {
+              val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -12408,7 +12412,7 @@ public class Repos internal constructor(
               private val _environmentName: String,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment-branch-policies") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment-branch-policies") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -12438,7 +12442,7 @@ public class Repos internal constructor(
               private val _environmentName: String,
             ) {
               public suspend operator fun invoke(body: DeploymentBranchPolicyNamePatternWithType): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment-branch-policies") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment-branch-policies") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -12486,7 +12490,7 @@ public class Repos internal constructor(
                 private val _branchPolicyId: Long,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment-branch-policies/${this._branchPolicyId}")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment-branch-policies/${this._branchPolicyId}")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -12499,7 +12503,7 @@ public class Repos internal constructor(
                 private val _branchPolicyId: Long,
               ) {
                 public suspend operator fun invoke(): DeploymentBranchPolicy {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment-branch-policies/${this._branchPolicyId}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment-branch-policies/${this._branchPolicyId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -12516,7 +12520,7 @@ public class Repos internal constructor(
                 private val _branchPolicyId: Long,
               ) {
                 public suspend operator fun invoke(body: DeploymentBranchPolicyNamePattern): DeploymentBranchPolicy {
-                  val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment-branch-policies/${this._branchPolicyId}") {
+                  val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment-branch-policies/${this._branchPolicyId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -12550,7 +12554,7 @@ public class Repos internal constructor(
               private val _environmentName: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment_protection_rules") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment_protection_rules") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -12577,7 +12581,7 @@ public class Repos internal constructor(
               private val _environmentName: String,
             ) {
               public suspend operator fun invoke(integrationId: Long? = null): DeploymentProtectionRule {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment_protection_rules") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment_protection_rules") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -12611,7 +12615,7 @@ public class Repos internal constructor(
                 private val _environmentName: String,
               ) {
                 public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment_protection_rules/apps") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment_protection_rules/apps") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (page != null) {
@@ -12660,7 +12664,7 @@ public class Repos internal constructor(
                 private val _protectionRuleId: Long,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment_protection_rules/${this._protectionRuleId}")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment_protection_rules/${this._protectionRuleId}")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -12673,7 +12677,7 @@ public class Repos internal constructor(
                 private val _protectionRuleId: Long,
               ) {
                 public suspend operator fun invoke(): DeploymentProtectionRule {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/deployment_protection_rules/${this._protectionRuleId}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/deployment_protection_rules/${this._protectionRuleId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -12703,7 +12707,7 @@ public class Repos internal constructor(
               private val _environmentName: String,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/secrets") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/secrets") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -12740,7 +12744,7 @@ public class Repos internal constructor(
                 private val _environmentName: String,
               ) {
                 public suspend operator fun invoke(): ActionsPublicKey {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/secrets/public-key") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/secrets/public-key") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -12772,7 +12776,7 @@ public class Repos internal constructor(
                 private val _secretName: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/secrets/${this._secretName.encodeURLParameter()}")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -12785,7 +12789,7 @@ public class Repos internal constructor(
                 private val _secretName: String,
               ) {
                 public suspend operator fun invoke(): ActionsSecret {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/secrets/${this._secretName.encodeURLParameter()}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -12802,7 +12806,7 @@ public class Repos internal constructor(
                 private val _secretName: String,
               ) {
                 public suspend operator fun invoke(encryptedValue: String, keyId: String): Response {
-                  val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/secrets/${this._secretName.encodeURLParameter()}") {
+                  val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/secrets/${checkedPathSegment(this._secretName.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -12853,7 +12857,7 @@ public class Repos internal constructor(
               private val _environmentName: String,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/variables") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/variables") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -12882,7 +12886,7 @@ public class Repos internal constructor(
               private val _environmentName: String,
             ) {
               public suspend operator fun invoke(name: String, `value`: String): EmptyObject {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/variables") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/variables") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -12920,7 +12924,7 @@ public class Repos internal constructor(
                 private val _name: String,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/variables/${this._name.encodeURLParameter()}")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/variables/${checkedPathSegment(this._name.encodeURLParameter())}")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -12933,7 +12937,7 @@ public class Repos internal constructor(
                 private val _name: String,
               ) {
                 public suspend operator fun invoke(): ActionsVariable {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/variables/${this._name.encodeURLParameter()}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/variables/${checkedPathSegment(this._name.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -12950,7 +12954,7 @@ public class Repos internal constructor(
                 private val _name: String,
               ) {
                 public suspend operator fun invoke(name: String? = null, `value`: String? = null) {
-                  val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/environments/${this._environmentName.encodeURLParameter()}/variables/${this._name.encodeURLParameter()}") {
+                  val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/environments/${checkedPathSegment(this._environmentName.encodeURLParameter())}/variables/${checkedPathSegment(this._name.encodeURLParameter())}") {
                     contentType(ContentType.Application.Json)
                     setBody(Body(name = name, value = value))
                   }
@@ -12984,7 +12988,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Event> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/events") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/events") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -13019,7 +13023,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/forks") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/forks") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -13083,7 +13087,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/forks") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/forks") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -13110,7 +13114,7 @@ public class Repos internal constructor(
             name: String? = null,
             defaultBranchOnly: Boolean? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/forks") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/forks") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -13208,7 +13212,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(content: String, encoding: String? = null): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/blobs") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/blobs") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -13345,7 +13349,7 @@ public class Repos internal constructor(
               private val _fileSha: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/blobs/${this._fileSha.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/blobs/${checkedPathSegment(this._fileSha.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -13406,7 +13410,7 @@ public class Repos internal constructor(
               committer: Committer? = null,
               signature: String? = null,
             ): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/commits") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/commits") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -13496,7 +13500,7 @@ public class Repos internal constructor(
               private val _commitSha: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/commits/${this._commitSha.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/commits/${checkedPathSegment(this._commitSha.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -13547,7 +13551,7 @@ public class Repos internal constructor(
               private val _ref: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/matching-refs/${this._ref.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/matching-refs/${checkedPathSegment(this._ref.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -13593,7 +13597,7 @@ public class Repos internal constructor(
               private val _ref: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/ref/${this._ref.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/ref/${checkedPathSegment(this._ref.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -13637,7 +13641,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(ref: String, sha: String): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/refs") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/refs") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -13689,7 +13693,7 @@ public class Repos internal constructor(
               private val _ref: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/refs/${this._ref.encodeURLParameter()}") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/refs/${checkedPathSegment(this._ref.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -13719,7 +13723,7 @@ public class Repos internal constructor(
               private val _ref: String,
             ) {
               public suspend operator fun invoke(sha: String, force: Boolean? = null): Response {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/refs/${this._ref.encodeURLParameter()}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/refs/${checkedPathSegment(this._ref.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -13779,7 +13783,7 @@ public class Repos internal constructor(
               type: Type,
               tagger: Tagger? = null,
             ): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/tags") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/tags") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -13859,7 +13863,7 @@ public class Repos internal constructor(
               private val _tagSha: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/tags/${this._tagSha.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/tags/${checkedPathSegment(this._tagSha.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -13903,7 +13907,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(tree: List<Tree>, baseTree: String? = null): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/trees") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/trees") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -14003,7 +14007,7 @@ public class Repos internal constructor(
               private val _treeSha: String,
             ) {
               public suspend operator fun invoke(recursive: String? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/git/trees/${this._treeSha.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/git/trees/${checkedPathSegment(this._treeSha.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (recursive != null) {
@@ -14058,7 +14062,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -14092,7 +14096,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -14111,7 +14115,7 @@ public class Repos internal constructor(
             events: List<String>? = null,
             active: Boolean? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -14203,7 +14207,7 @@ public class Repos internal constructor(
             private val _hookId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -14230,7 +14234,7 @@ public class Repos internal constructor(
             private val _hookId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -14265,7 +14269,7 @@ public class Repos internal constructor(
               removeEvents: List<String>? = null,
               active: Boolean? = null,
             ): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -14328,7 +14332,7 @@ public class Repos internal constructor(
               private val _hookId: Long,
             ) {
               public suspend operator fun invoke(): WebhookConfig {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/config") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}/config") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -14344,7 +14348,7 @@ public class Repos internal constructor(
               private val _hookId: Long,
             ) {
               public suspend operator fun invoke(): WebhookConfig {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/config") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}/config") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -14358,7 +14362,7 @@ public class Repos internal constructor(
                 secret: WebhookConfigSecret? = null,
                 insecureSsl: WebhookConfigInsecureSsl? = null,
               ): WebhookConfig {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/config") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}/config") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -14402,7 +14406,7 @@ public class Repos internal constructor(
               private val _hookId: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, cursor: String? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/deliveries") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}/deliveries") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -14467,7 +14471,7 @@ public class Repos internal constructor(
                 private val _deliveryId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/deliveries/${this._deliveryId}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}/deliveries/${this._deliveryId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -14523,7 +14527,7 @@ public class Repos internal constructor(
                   private val _deliveryId: Long,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/deliveries/${this._deliveryId}/attempts") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}/deliveries/${this._deliveryId}/attempts") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -14580,7 +14584,7 @@ public class Repos internal constructor(
               private val _hookId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/pings") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}/pings") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -14616,7 +14620,7 @@ public class Repos internal constructor(
               private val _hookId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/hooks/${this._hookId}/tests") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/hooks/${this._hookId}/tests") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -14656,7 +14660,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/immutable-releases") {
+            val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/immutable-releases") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -14682,7 +14686,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/immutable-releases") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/immutable-releases") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -14708,7 +14712,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/immutable-releases") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/immutable-releases") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -14760,7 +14764,7 @@ public class Repos internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import") {
+            val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -14788,7 +14792,7 @@ public class Repos internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -14823,7 +14827,7 @@ public class Repos internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import") {
+            val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -14841,7 +14845,7 @@ public class Repos internal constructor(
             vcs: Vcs? = null,
             tfvcProject: String? = null,
           ): Response {
-            val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import") {
+            val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -14910,7 +14914,7 @@ public class Repos internal constructor(
             vcsPassword: String? = null,
             tfvcProject: String? = null,
           ): Response {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -14995,7 +14999,7 @@ public class Repos internal constructor(
           ) {
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(since: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import/authors") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import/authors") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (since != null) {
@@ -15043,7 +15047,7 @@ public class Repos internal constructor(
             ) {
               @Deprecated("Deprecated by the API provider")
               public suspend operator fun invoke(): Response {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import/authors/${this._authorId}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import/authors/${this._authorId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -15058,7 +15062,7 @@ public class Repos internal constructor(
 
               @Deprecated("Deprecated by the API provider")
               public suspend operator fun invoke(email: String? = null, name: String? = null): Response {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import/authors/${this._authorId}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import/authors/${this._authorId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -15119,7 +15123,7 @@ public class Repos internal constructor(
           ) {
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import/large_files") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import/large_files") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -15158,7 +15162,7 @@ public class Repos internal constructor(
           ) {
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(useLfs: UseLfs): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/import/lfs") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/import/lfs") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -15219,7 +15223,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/installation") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/installation") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -15264,7 +15268,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/interaction-limits")
+            val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/interaction-limits")
             return when (response.status.value) {
               204 -> Response.NoContent
               409 -> Response.Conflict
@@ -15285,7 +15289,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/interaction-limits") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/interaction-limits") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -15353,7 +15357,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(body: InteractionLimit): Response {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/interaction-limits") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/interaction-limits") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -15391,7 +15395,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<RepositoryInvitation> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/invitations") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/invitations") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -15423,7 +15427,7 @@ public class Repos internal constructor(
             private val _invitationId: Long,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/invitations/${this._invitationId}")
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/invitations/${this._invitationId}")
               if (response.status.value != 204) throw ResponseException(response, "")
             }
           }
@@ -15435,7 +15439,7 @@ public class Repos internal constructor(
             private val _invitationId: Long,
           ) {
             public suspend operator fun invoke(): RepositoryInvitation {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/invitations/${this._invitationId}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/invitations/${this._invitationId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -15444,7 +15448,7 @@ public class Repos internal constructor(
             }
 
             public suspend operator fun invoke(permissions: Permissions? = null): RepositoryInvitation {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/invitations/${this._invitationId}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/invitations/${this._invitationId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -15515,7 +15519,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (milestone != null) {
@@ -15634,7 +15638,7 @@ public class Repos internal constructor(
             assignees: List<String>? = null,
             type: Optional<String> = Optional.Absent,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -15669,7 +15673,7 @@ public class Repos internal constructor(
             assignees: List<String>? = null,
             type: Optional<String> = Optional.Absent,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -15919,7 +15923,7 @@ public class Repos internal constructor(
               perPage: Long? = null,
               page: Long? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (sort != null) {
@@ -16006,7 +16010,7 @@ public class Repos internal constructor(
               private val _commentId: Long,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments/${this._commentId}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -16018,7 +16022,7 @@ public class Repos internal constructor(
               private val _commentId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments/${this._commentId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -16047,7 +16051,7 @@ public class Repos internal constructor(
               private val _commentId: Long,
             ) {
               public suspend operator fun invoke(body: String): Response {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments/${this._commentId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -16093,7 +16097,7 @@ public class Repos internal constructor(
                 private val _commentId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}/pin") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments/${this._commentId}/pin") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -16148,7 +16152,7 @@ public class Repos internal constructor(
                 private val _commentId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}/pin") {
+                  val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments/${this._commentId}/pin") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -16214,7 +16218,7 @@ public class Repos internal constructor(
                   perPage: Long? = null,
                   page: Long? = null,
                 ): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}/reactions") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments/${this._commentId}/reactions") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (content != null) {
@@ -16273,7 +16277,7 @@ public class Repos internal constructor(
                 private val _commentId: Long,
               ) {
                 public suspend operator fun invoke(content: Content): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}/reactions") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments/${this._commentId}/reactions") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -16345,7 +16349,7 @@ public class Repos internal constructor(
                   private val _reactionId: Long,
                 ) {
                   public suspend operator fun invoke() {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/comments/${this._commentId}/reactions/${this._reactionId}")
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/comments/${this._commentId}/reactions/${this._reactionId}")
                     if (response.status.value != 204) throw ResponseException(response, "")
                   }
                 }
@@ -16369,7 +16373,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/events") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/events") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -16412,7 +16416,7 @@ public class Repos internal constructor(
               private val _eventId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/events/${this._eventId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/events/${this._eventId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -16489,7 +16493,7 @@ public class Repos internal constructor(
             private val _issueNumber: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -16531,7 +16535,7 @@ public class Repos internal constructor(
             private val _issueNumber: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -16559,7 +16563,7 @@ public class Repos internal constructor(
               issueFieldValues: List<IssueFieldValues>? = null,
               type: Optional<String> = Optional.Absent,
             ): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -16884,7 +16888,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(): Issue {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/assignees") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/assignees") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -16893,7 +16897,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(assignees: List<String>? = null): Issue {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/assignees") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/assignees") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -16918,7 +16922,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(): Issue {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/assignees") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/assignees") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -16927,7 +16931,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(assignees: List<String>? = null): Issue {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/assignees") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/assignees") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -16962,7 +16966,7 @@ public class Repos internal constructor(
                 private val _assignee: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/assignees/${this._assignee.encodeURLParameter()}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/assignees/${checkedPathSegment(this._assignee.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -17005,7 +17009,7 @@ public class Repos internal constructor(
                 perPage: Long? = null,
                 page: Long? = null,
               ): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/comments") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/comments") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (since != null) {
@@ -17048,7 +17052,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(body: String): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/comments") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/comments") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17122,7 +17126,7 @@ public class Repos internal constructor(
                 private val _issueNumber: Long,
               ) {
                 public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/dependencies/blocked_by") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/dependencies/blocked_by") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (perPage != null) {
@@ -17167,7 +17171,7 @@ public class Repos internal constructor(
                 private val _issueNumber: Long,
               ) {
                 public suspend operator fun invoke(issueId: Long): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/dependencies/blocked_by") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/dependencies/blocked_by") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -17234,7 +17238,7 @@ public class Repos internal constructor(
                   private val _issueId: Long,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/dependencies/blocked_by/${this._issueId}") {
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/dependencies/blocked_by/${this._issueId}") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -17310,7 +17314,7 @@ public class Repos internal constructor(
                 private val _issueNumber: Long,
               ) {
                 public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/dependencies/blocking") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/dependencies/blocking") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (perPage != null) {
@@ -17365,7 +17369,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/events") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/events") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -17409,7 +17413,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/issue-field-values") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/issue-field-values") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -17471,7 +17475,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -17508,7 +17512,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -17553,7 +17557,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -17568,7 +17572,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(body: LabelsStrings): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17586,7 +17590,7 @@ public class Repos internal constructor(
 
               @JvmName("StringList")
               public suspend operator fun invoke(body: List<String>): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17604,7 +17608,7 @@ public class Repos internal constructor(
 
               @JvmName("ItemList")
               public suspend operator fun invoke(body: List<Item>): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17662,7 +17666,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -17677,7 +17681,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(body: LabelsStrings): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17695,7 +17699,7 @@ public class Repos internal constructor(
 
               @JvmName("StringList")
               public suspend operator fun invoke(body: List<String>): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17712,7 +17716,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(body: LabelsNames): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17730,7 +17734,7 @@ public class Repos internal constructor(
 
               @JvmName("ItemList")
               public suspend operator fun invoke(body: List<Item>): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17747,7 +17751,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(body: String): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -17827,7 +17831,7 @@ public class Repos internal constructor(
                 private val _name: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/labels/${this._name.encodeURLParameter()}") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/labels/${checkedPathSegment(this._name.encodeURLParameter())}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -17878,7 +17882,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/lock") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/lock") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -17910,7 +17914,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/lock") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/lock") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -17925,7 +17929,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(lockReason: LockReason? = null): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/lock") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/lock") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -18001,7 +18005,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/parent") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/parent") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -18057,7 +18061,7 @@ public class Repos internal constructor(
                 perPage: Long? = null,
                 page: Long? = null,
               ): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/reactions") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/reactions") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (content != null) {
@@ -18121,7 +18125,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(content: Content): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/reactions") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/reactions") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -18193,7 +18197,7 @@ public class Repos internal constructor(
                 private val _reactionId: Long,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/reactions/${this._reactionId}")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/reactions/${this._reactionId}")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -18215,7 +18219,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(subIssueId: Long): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/sub_issue") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/sub_issue") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -18282,7 +18286,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/sub_issues") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/sub_issues") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -18322,7 +18326,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(subIssueId: Long, replaceParent: Boolean? = null): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/sub_issues") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/sub_issues") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -18390,7 +18394,7 @@ public class Repos internal constructor(
                   afterId: Long? = null,
                   beforeId: Long? = null,
                 ): Response {
-                  val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/sub_issues/priority") {
+                  val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/sub_issues/priority") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -18467,7 +18471,7 @@ public class Repos internal constructor(
               private val _issueNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/issues/${this._issueNumber}/timeline") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/issues/${this._issueNumber}/timeline") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -18520,7 +18524,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<DeployKey> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/keys") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/keys") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -18545,7 +18549,7 @@ public class Repos internal constructor(
             key: String,
             readOnly: Boolean? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/keys") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/keys") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -18597,7 +18601,7 @@ public class Repos internal constructor(
             private val _keyId: Long,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/keys/${this._keyId}")
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/keys/${this._keyId}")
               if (response.status.value != 204) throw ResponseException(response, "")
             }
           }
@@ -18609,7 +18613,7 @@ public class Repos internal constructor(
             private val _keyId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/keys/${this._keyId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/keys/${this._keyId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -18650,7 +18654,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/labels") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/labels") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -18688,7 +18692,7 @@ public class Repos internal constructor(
             color: String? = null,
             description: String? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/labels") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/labels") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -18746,7 +18750,7 @@ public class Repos internal constructor(
             private val _name: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/labels/${this._name.encodeURLParameter()}")
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/labels/${checkedPathSegment(this._name.encodeURLParameter())}")
               if (response.status.value != 204) throw ResponseException(response, "")
             }
           }
@@ -18758,7 +18762,7 @@ public class Repos internal constructor(
             private val _name: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/labels/${this._name.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/labels/${checkedPathSegment(this._name.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -18787,7 +18791,7 @@ public class Repos internal constructor(
             private val _name: String,
           ) {
             public suspend operator fun invoke(): Label {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/labels/${this._name.encodeURLParameter()}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/labels/${checkedPathSegment(this._name.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -18800,7 +18804,7 @@ public class Repos internal constructor(
               color: String? = null,
               description: String? = null,
             ): Label {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/labels/${this._name.encodeURLParameter()}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/labels/${checkedPathSegment(this._name.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -18838,7 +18842,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Language {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/languages") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/languages") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -18861,7 +18865,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(ref: String? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/license") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/license") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (ref != null) {
@@ -18900,7 +18904,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(branch: String): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/merge-upstream") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/merge-upstream") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -18948,7 +18952,7 @@ public class Repos internal constructor(
             head: String,
             commitMessage: String? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/merges") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/merges") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -19020,7 +19024,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/milestones") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (state != null) {
@@ -19103,7 +19107,7 @@ public class Repos internal constructor(
             description: String? = null,
             dueOn: Instant? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/milestones") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -19177,7 +19181,7 @@ public class Repos internal constructor(
             private val _milestoneNumber: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones/${this._milestoneNumber}") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/milestones/${this._milestoneNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -19204,7 +19208,7 @@ public class Repos internal constructor(
             private val _milestoneNumber: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones/${this._milestoneNumber}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/milestones/${this._milestoneNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -19233,7 +19237,7 @@ public class Repos internal constructor(
             private val _milestoneNumber: Long,
           ) {
             public suspend operator fun invoke(): Milestone {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones/${this._milestoneNumber}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/milestones/${this._milestoneNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -19247,7 +19251,7 @@ public class Repos internal constructor(
               description: String? = null,
               dueOn: Instant? = null,
             ): Milestone {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones/${this._milestoneNumber}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/milestones/${this._milestoneNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -19298,7 +19302,7 @@ public class Repos internal constructor(
               private val _milestoneNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Label> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/milestones/${this._milestoneNumber}/labels") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/milestones/${this._milestoneNumber}/labels") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -19338,7 +19342,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): List<Thread> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/notifications") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/notifications") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (all != null) {
@@ -19371,7 +19375,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/notifications") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/notifications") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -19383,7 +19387,7 @@ public class Repos internal constructor(
           }
 
           public suspend operator fun invoke(lastReadAt: Instant? = null): Response {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/notifications") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/notifications") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -19444,7 +19448,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages") {
+            val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -19480,7 +19484,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -19508,7 +19512,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(buildType: BuildType? = null, source: Source? = null): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -19594,7 +19598,7 @@ public class Repos internal constructor(
             buildType: BuildType? = null,
             source: Source? = null,
           ): Response {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -19748,7 +19752,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<PageBuild> {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/builds") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages/builds") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -19769,7 +19773,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): PageBuildStatus {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/builds") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages/builds") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -19791,7 +19795,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): PageBuild {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/builds/latest") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages/builds/latest") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -19816,7 +19820,7 @@ public class Repos internal constructor(
               private val _buildId: Long,
             ) {
               public suspend operator fun invoke(): PageBuild {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/builds/${this._buildId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages/builds/${this._buildId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -19850,7 +19854,7 @@ public class Repos internal constructor(
               pagesBuildVersion: String,
               oidcToken: String,
             ): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/deployments") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages/deployments") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -19934,7 +19938,7 @@ public class Repos internal constructor(
               private val _pagesDeploymentId: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/deployments/${this._pagesDeploymentId.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages/deployments/${checkedPathSegment(this._pagesDeploymentId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -19971,7 +19975,7 @@ public class Repos internal constructor(
                 private val _pagesDeploymentId: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/deployments/${this._pagesDeploymentId.encodeURLParameter()}/cancel") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages/deployments/${checkedPathSegment(this._pagesDeploymentId.encodeURLParameter())}/cancel") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -20007,7 +20011,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pages/health") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pages/health") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -20059,7 +20063,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/private-vulnerability-reporting") {
+            val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/private-vulnerability-reporting") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -20097,7 +20101,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/private-vulnerability-reporting") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/private-vulnerability-reporting") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -20138,7 +20142,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/private-vulnerability-reporting") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/private-vulnerability-reporting") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -20193,7 +20197,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/properties/values") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/properties/values") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -20226,7 +20230,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(properties: List<CustomPropertyValue>): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/properties/values") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/properties/values") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -20292,7 +20296,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             page: Long? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (state != null) {
@@ -20392,7 +20396,7 @@ public class Repos internal constructor(
             draft: Boolean? = null,
             issue: Long? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -20463,7 +20467,7 @@ public class Repos internal constructor(
               perPage: Long? = null,
               page: Long? = null,
             ): List<PullRequestReviewComment> {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/comments") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (sort != null) {
@@ -20532,7 +20536,7 @@ public class Repos internal constructor(
               private val _commentId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments/${this._commentId}") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/comments/${this._commentId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -20559,7 +20563,7 @@ public class Repos internal constructor(
               private val _commentId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments/${this._commentId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/comments/${this._commentId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -20588,7 +20592,7 @@ public class Repos internal constructor(
               private val _commentId: Long,
             ) {
               public suspend operator fun invoke(body: String): PullRequestReviewComment {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments/${this._commentId}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/comments/${this._commentId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -20627,7 +20631,7 @@ public class Repos internal constructor(
                   perPage: Long? = null,
                   page: Long? = null,
                 ): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments/${this._commentId}/reactions") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/comments/${this._commentId}/reactions") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (content != null) {
@@ -20686,7 +20690,7 @@ public class Repos internal constructor(
                 private val _commentId: Long,
               ) {
                 public suspend operator fun invoke(content: Content): Response {
-                  val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments/${this._commentId}/reactions") {
+                  val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/comments/${this._commentId}/reactions") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -20758,7 +20762,7 @@ public class Repos internal constructor(
                   private val _reactionId: Long,
                 ) {
                   public suspend operator fun invoke() {
-                    val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/comments/${this._commentId}/reactions/${this._reactionId}")
+                    val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/comments/${this._commentId}/reactions/${this._reactionId}")
                     if (response.status.value != 204) throw ResponseException(response, "")
                   }
                 }
@@ -20801,7 +20805,7 @@ public class Repos internal constructor(
             private val _pullNumber: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -20856,7 +20860,7 @@ public class Repos internal constructor(
             private val _pullNumber: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -20875,7 +20879,7 @@ public class Repos internal constructor(
               base: String? = null,
               maintainerCanModify: Boolean? = null,
             ): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -20957,7 +20961,7 @@ public class Repos internal constructor(
                 displayName: String? = null,
                 retentionPeriodMinutes: Long? = null,
               ): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/codespaces") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/codespaces") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -21075,7 +21079,7 @@ public class Repos internal constructor(
                 perPage: Long? = null,
                 page: Long? = null,
               ): List<PullRequestReviewComment> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/comments") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/comments") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (sort != null) {
@@ -21139,7 +21143,7 @@ public class Repos internal constructor(
                 inReplyTo: Long? = null,
                 subjectType: SubjectType? = null,
               ): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/comments") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/comments") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -21250,7 +21254,7 @@ public class Repos internal constructor(
                   private val _commentId: Long,
                 ) {
                   public suspend operator fun invoke(body: String): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/comments/${this._commentId}/replies") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/comments/${this._commentId}/replies") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -21297,7 +21301,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Commit> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/commits") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/commits") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -21328,7 +21332,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/files") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/files") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -21392,7 +21396,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/merge")
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/merge")
                 return when (response.status.value) {
                   204 -> Response.NoContent
                   404 -> Response.NotFound
@@ -21414,7 +21418,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/merge") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/merge") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -21435,7 +21439,7 @@ public class Repos internal constructor(
                 sha: String? = null,
                 mergeMethod: MergeMethod? = null,
               ): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/merge") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/merge") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -21540,7 +21544,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(reviewers: List<String>, teamReviewers: List<String>? = null): Response {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/requested_reviewers") {
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/requested_reviewers") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -21580,7 +21584,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(): PullRequestReviewRequest {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/requested_reviewers") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/requested_reviewers") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -21596,7 +21600,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/requested_reviewers") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/requested_reviewers") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -21609,7 +21613,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(reviewers: List<String>? = null, teamReviewers: List<String>? = null): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/requested_reviewers") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/requested_reviewers") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -21666,7 +21670,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<PullRequestReview> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -21688,7 +21692,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -21706,7 +21710,7 @@ public class Repos internal constructor(
                 event: Event? = null,
                 comments: List<Comments>? = null,
               ): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -21808,7 +21812,7 @@ public class Repos internal constructor(
                 private val _reviewId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews/${this._reviewId}") {
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews/${this._reviewId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -21843,7 +21847,7 @@ public class Repos internal constructor(
                 private val _reviewId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews/${this._reviewId}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews/${this._reviewId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -21873,7 +21877,7 @@ public class Repos internal constructor(
                 private val _reviewId: Long,
               ) {
                 public suspend operator fun invoke(body: String): Response {
-                  val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews/${this._reviewId}") {
+                  val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews/${this._reviewId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -21919,7 +21923,7 @@ public class Repos internal constructor(
                   private val _reviewId: Long,
                 ) {
                   public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                    val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews/${this._reviewId}/comments") {
+                    val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews/${this._reviewId}/comments") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       if (perPage != null) {
@@ -21965,7 +21969,7 @@ public class Repos internal constructor(
                   private val _reviewId: Long,
                 ) {
                   public suspend operator fun invoke(message: String, event: Event? = null): Response {
-                    val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews/${this._reviewId}/dismissals") {
+                    val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews/${this._reviewId}/dismissals") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -22025,7 +22029,7 @@ public class Repos internal constructor(
                   private val _reviewId: Long,
                 ) {
                   public suspend operator fun invoke(body: String? = null, event: Event): Response {
-                    val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/reviews/${this._reviewId}/events") {
+                    val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/reviews/${this._reviewId}/events") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                       contentType(ContentType.Application.Json)
@@ -22096,7 +22100,7 @@ public class Repos internal constructor(
               private val _pullNumber: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/update-branch") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/update-branch") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -22109,7 +22113,7 @@ public class Repos internal constructor(
               }
 
               public suspend operator fun invoke(expectedHeadSha: String? = null): Response {
-                val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/pulls/${this._pullNumber}/update-branch") {
+                val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/pulls/${this._pullNumber}/update-branch") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -22169,7 +22173,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(ref: String? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/readme") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/readme") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (ref != null) {
@@ -22217,7 +22221,7 @@ public class Repos internal constructor(
             private val _dir: String,
           ) {
             public suspend operator fun invoke(ref: String? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/readme/${this._dir.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/readme/${checkedPathSegment(this._dir.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (ref != null) {
@@ -22274,7 +22278,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -22318,7 +22322,7 @@ public class Repos internal constructor(
             generateReleaseNotes: Boolean? = null,
             makeLatest: MakeLatest? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -22413,7 +22417,7 @@ public class Repos internal constructor(
               private val _assetId: Long,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/assets/${this._assetId}")
+                val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/assets/${this._assetId}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -22425,7 +22429,7 @@ public class Repos internal constructor(
               private val _assetId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/assets/${this._assetId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/assets/${this._assetId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -22457,7 +22461,7 @@ public class Repos internal constructor(
               private val _assetId: Long,
             ) {
               public suspend operator fun invoke(): ReleaseAsset {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/assets/${this._assetId}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/assets/${this._assetId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -22470,7 +22474,7 @@ public class Repos internal constructor(
                 label: String? = null,
                 state: String? = null,
               ): ReleaseAsset {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/assets/${this._assetId}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/assets/${this._assetId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -22512,7 +22516,7 @@ public class Repos internal constructor(
               previousTagName: String? = null,
               configurationFilePath: String? = null,
             ): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/generate-notes") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/generate-notes") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -22566,7 +22570,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Release {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/latest") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/latest") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -22598,7 +22602,7 @@ public class Repos internal constructor(
               private val _tag: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/tags/${this._tag.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/tags/${checkedPathSegment(this._tag.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -22645,7 +22649,7 @@ public class Repos internal constructor(
             private val _releaseId: Long,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}")
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}")
               if (response.status.value != 204) throw ResponseException(response, "")
             }
           }
@@ -22657,7 +22661,7 @@ public class Repos internal constructor(
             private val _releaseId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -22684,7 +22688,7 @@ public class Repos internal constructor(
             private val _releaseId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -22705,7 +22709,7 @@ public class Repos internal constructor(
               makeLatest: MakeLatest? = null,
               discussionCategoryName: String? = null,
             ): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -22784,7 +22788,7 @@ public class Repos internal constructor(
               private val _releaseId: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<ReleaseAsset> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}/assets") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}/assets") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -22805,12 +22809,20 @@ public class Repos internal constructor(
               private val _repo: String,
               private val _releaseId: Long,
             ) {
+              private fun __operationUrl(path: String): Url {
+                val base = __client.attributes.getOrNull(AttributeKey<String>("OpenAPI servers: https://uploads.github.com")) ?: "https://uploads.github.com"
+                require(base.startsWith("https://", true) || base.startsWith("http://", true)) { "The operation server requires an absolute HTTP(S) URL." }
+                val url = URLBuilder(base)
+                url.encodedPath = url.encodedPath.removeSuffix("/") + "/" + path
+                return url.build()
+              }
+
               public suspend operator fun invoke(
                 name: String,
                 label: String? = null,
                 body: ByteArray? = null,
               ): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}/assets") {
+                val response = __client.post(__operationUrl("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}/assets")) {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   this.url.encodedParameters.append("name", name.encodeURLParameter())
@@ -22862,7 +22874,7 @@ public class Repos internal constructor(
                 perPage: Long? = null,
                 page: Long? = null,
               ): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}/reactions") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}/reactions") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (content != null) {
@@ -22918,7 +22930,7 @@ public class Repos internal constructor(
               private val _releaseId: Long,
             ) {
               public suspend operator fun invoke(content: Content): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}/reactions") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}/reactions") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -22987,7 +22999,7 @@ public class Repos internal constructor(
                 private val _reactionId: Long,
               ) {
                 public suspend operator fun invoke() {
-                  val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/releases/${this._releaseId}/reactions/${this._reactionId}")
+                  val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/releases/${this._releaseId}/reactions/${this._reactionId}")
                   if (response.status.value != 204) throw ResponseException(response, "")
                 }
               }
@@ -23025,7 +23037,7 @@ public class Repos internal constructor(
               private val _branch: String,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<RepositoryRuleDetailed> {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rules/branches/${this._branch.encodeURLParameter()}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rules/branches/${checkedPathSegment(this._branch.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -23067,7 +23079,7 @@ public class Repos internal constructor(
             includesParents: Boolean? = null,
             targets: String? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -23119,7 +23131,7 @@ public class Repos internal constructor(
             conditions: RepositoryRulesetConditions? = null,
             rules: List<RepositoryRule>? = null,
           ): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -23204,7 +23216,7 @@ public class Repos internal constructor(
               perPage: Long? = null,
               page: Long? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/rule-suites") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets/rule-suites") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (ref != null) {
@@ -23294,7 +23306,7 @@ public class Repos internal constructor(
               private val _ruleSuiteId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/rule-suites/${this._ruleSuiteId}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets/rule-suites/${this._ruleSuiteId}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -23344,7 +23356,7 @@ public class Repos internal constructor(
             private val _rulesetId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/${this._rulesetId}") {
+              val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets/${this._rulesetId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -23376,7 +23388,7 @@ public class Repos internal constructor(
             private val _rulesetId: Long,
           ) {
             public suspend operator fun invoke(includesParents: Boolean? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/${this._rulesetId}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets/${this._rulesetId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (includesParents != null) {
@@ -23413,7 +23425,7 @@ public class Repos internal constructor(
             private val _rulesetId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/${this._rulesetId}") {
+              val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets/${this._rulesetId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -23434,7 +23446,7 @@ public class Repos internal constructor(
               conditions: RepositoryRulesetConditions? = null,
               rules: List<RepositoryRule>? = null,
             ): Response {
-              val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/${this._rulesetId}") {
+              val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets/${this._rulesetId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -23516,7 +23528,7 @@ public class Repos internal constructor(
               private val _rulesetId: Long,
             ) {
               public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/${this._rulesetId}/history") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets/${this._rulesetId}/history") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -23566,7 +23578,7 @@ public class Repos internal constructor(
                 private val _versionId: Long,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/rulesets/${this._rulesetId}/history/${this._versionId}") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/rulesets/${this._rulesetId}/history/${this._versionId}") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -23639,7 +23651,7 @@ public class Repos internal constructor(
               isMultiRepo: Boolean? = null,
               hideSecret: Boolean? = null,
             ): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/alerts") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/secret-scanning/alerts") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (state != null) {
@@ -23766,7 +23778,7 @@ public class Repos internal constructor(
               private val _alertNumber: Long,
             ) {
               public suspend operator fun invoke(hideSecret: Boolean? = null): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/alerts/${this._alertNumber}") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/secret-scanning/alerts/${this._alertNumber}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (hideSecret != null) {
@@ -23817,7 +23829,7 @@ public class Repos internal constructor(
                 resolutionComment: Optional<SecretScanningAlertResolutionComment> = Optional.Absent,
                 assignee: Optional<SecretScanningAlertAssignee> = Optional.Absent,
               ): Response {
-                val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/alerts/${this._alertNumber}") {
+                val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/secret-scanning/alerts/${this._alertNumber}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -23888,7 +23900,7 @@ public class Repos internal constructor(
                 private val _alertNumber: Long,
               ) {
                 public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
-                  val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/alerts/${this._alertNumber}/locations") {
+                  val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/secret-scanning/alerts/${this._alertNumber}/locations") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     if (page != null) {
@@ -23943,7 +23955,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(reason: SecretScanningPushProtectionBypassReason, placeholderId: SecretScanningPushProtectionBypassPlaceholderId): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/push-protection-bypasses") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/secret-scanning/push-protection-bypasses") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -24005,7 +24017,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/secret-scanning/scan-history") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/secret-scanning/scan-history") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -24066,7 +24078,7 @@ public class Repos internal constructor(
             perPage: Long? = null,
             state: State? = null,
           ): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/security-advisories") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -24168,7 +24180,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(body: RepositoryAdvisoryCreate): Response {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/security-advisories") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -24215,7 +24227,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(body: PrivateVulnerabilityReportCreate): Response {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories/reports") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/security-advisories/reports") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -24271,7 +24283,7 @@ public class Repos internal constructor(
             private val _ghsaId: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories/${this._ghsaId.encodeURLParameter()}") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/security-advisories/${checkedPathSegment(this._ghsaId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -24305,7 +24317,7 @@ public class Repos internal constructor(
             private val _ghsaId: String,
           ) {
             public suspend operator fun invoke(body: RepositoryAdvisoryUpdate): Response {
-              val response = __client.patch("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories/${this._ghsaId.encodeURLParameter()}") {
+              val response = __client.patch("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/security-advisories/${checkedPathSegment(this._ghsaId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -24354,7 +24366,7 @@ public class Repos internal constructor(
               private val _ghsaId: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories/${this._ghsaId.encodeURLParameter()}/cve") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/security-advisories/${checkedPathSegment(this._ghsaId.encodeURLParameter())}/cve") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -24419,7 +24431,7 @@ public class Repos internal constructor(
               private val _ghsaId: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/security-advisories/${this._ghsaId.encodeURLParameter()}/forks") {
+                val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/security-advisories/${checkedPathSegment(this._ghsaId.encodeURLParameter())}/forks") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -24484,7 +24496,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/stargazers") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/stargazers") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -24598,7 +24610,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/stats/code_frequency") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/stats/code_frequency") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -24640,7 +24652,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/stats/commit_activity") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/stats/commit_activity") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -24679,7 +24691,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/stats/contributors") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/stats/contributors") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -24718,7 +24730,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/stats/participation") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/stats/participation") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -24754,7 +24766,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/stats/punch_card") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/stats/punch_card") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -24803,7 +24815,7 @@ public class Repos internal constructor(
               description: Optional<String> = Optional.Absent,
               context: String? = null,
             ): Status {
-              val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/statuses/${this._sha.encodeURLParameter()}") {
+              val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/statuses/${checkedPathSegment(this._sha.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -24857,7 +24869,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/subscribers") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/subscribers") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -24890,7 +24902,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/subscription")
+            val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/subscription")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
@@ -24901,7 +24913,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/subscription") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/subscription") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -24932,7 +24944,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): RepositorySubscription {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/subscription") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/subscription") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -24941,7 +24953,7 @@ public class Repos internal constructor(
           }
 
           public suspend operator fun invoke(subscribed: Boolean? = null, ignored: Boolean? = null): RepositorySubscription {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/subscription") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/subscription") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -24975,7 +24987,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<Tag> {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/tags") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/tags") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -25013,7 +25025,7 @@ public class Repos internal constructor(
             private val _ref: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/tarball/${this._ref.encodeURLParameter()}")
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/tarball/${checkedPathSegment(this._ref.encodeURLParameter())}")
               if (response.status.value != 302) throw ResponseException(response, "")
             }
           }
@@ -25033,7 +25045,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/teams") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/teams") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -25077,7 +25089,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/topics") {
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/topics") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (page != null) {
@@ -25111,7 +25123,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(names: List<String>): Response {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/topics") {
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/topics") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -25170,7 +25182,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(per: Per? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/traffic/clones") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/traffic/clones") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (per != null) {
@@ -25229,7 +25241,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/traffic/popular/paths") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/traffic/popular/paths") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -25265,7 +25277,7 @@ public class Repos internal constructor(
               private val _repo: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/traffic/popular/referrers") {
+                val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/traffic/popular/referrers") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -25302,7 +25314,7 @@ public class Repos internal constructor(
             private val _repo: String,
           ) {
             public suspend operator fun invoke(per: Per? = null): Response {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/traffic/views") {
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/traffic/views") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (per != null) {
@@ -25357,7 +25369,7 @@ public class Repos internal constructor(
             newName: String? = null,
             teamIds: List<Long>? = null,
           ): MinimalRepository {
-            val response = __client.post("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/transfer") {
+            val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/transfer") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -25399,7 +25411,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/vulnerability-alerts")
+            val response = __client.delete("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/vulnerability-alerts")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
@@ -25410,7 +25422,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/vulnerability-alerts")
+            val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/vulnerability-alerts")
             return when (response.status.value) {
               204 -> Response.NoContent
               404 -> Response.NotFound
@@ -25431,7 +25443,7 @@ public class Repos internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.put("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/vulnerability-alerts")
+            val response = __client.put("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/vulnerability-alerts")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
@@ -25459,7 +25471,7 @@ public class Repos internal constructor(
             private val _ref: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.get("repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/zipball/${this._ref.encodeURLParameter()}")
+              val response = __client.get("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/zipball/${checkedPathSegment(this._ref.encodeURLParameter())}")
               if (response.status.value != 302) throw ResponseException(response, "")
             }
           }
@@ -25500,7 +25512,7 @@ public class Repos internal constructor(
             includeAllBranches: Boolean? = null,
             `private`: Boolean? = null,
           ): FullRepository {
-            val response = __client.post("repos/${this._templateOwner.encodeURLParameter()}/${this._templateRepo.encodeURLParameter()}/generate") {
+            val response = __client.post("repos/${checkedPathSegment(this._templateOwner.encodeURLParameter())}/${checkedPathSegment(this._templateRepo.encodeURLParameter())}/generate") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -25528,6 +25540,11 @@ public class Repos internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }
 
 internal fun admitsRepos_OwnerPath_RepoPath_CheckRuns_Post_Body_Completed(

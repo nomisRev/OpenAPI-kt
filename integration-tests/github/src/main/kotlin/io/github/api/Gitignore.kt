@@ -60,7 +60,7 @@ public class Gitignore internal constructor(
         private val _name: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("gitignore/templates/${this._name.encodeURLParameter()}") {
+          val response = __client.get("gitignore/templates/${checkedPathSegment(this._name.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -81,4 +81,9 @@ public class Gitignore internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

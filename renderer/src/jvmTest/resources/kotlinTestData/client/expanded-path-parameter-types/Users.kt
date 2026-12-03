@@ -29,7 +29,7 @@ public class Users internal constructor(
       private val _id: String,
     ) {
       public suspend fun json(body: Body) {
-        val response = __client.post("users/${this._id.encodeURLParameter()}") {
+        val response = __client.post("users/${checkedPathSegment(this._id.encodeURLParameter())}") {
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -37,7 +37,7 @@ public class Users internal constructor(
       }
 
       public suspend fun xml(body: Body) {
-        val response = __client.post("users/${this._id.encodeURLParameter()}") {
+        val response = __client.post("users/${checkedPathSegment(this._id.encodeURLParameter())}") {
           contentType(ContentType.Application.Xml)
           setBody(body)
         }
@@ -52,4 +52,9 @@ public class Users internal constructor(
       )
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -48,7 +48,7 @@ public class Models internal constructor(
       private val _model: String,
     ) {
       public suspend operator fun invoke(): DeleteModelResponse {
-        val response = __client.delete("models/${this._model.encodeURLParameter()}") {
+        val response = __client.delete("models/${checkedPathSegment(this._model.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -62,7 +62,7 @@ public class Models internal constructor(
       private val _model: String,
     ) {
       public suspend operator fun invoke(): Model {
-        val response = __client.get("models/${this._model.encodeURLParameter()}") {
+        val response = __client.get("models/${checkedPathSegment(this._model.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -71,4 +71,9 @@ public class Models internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

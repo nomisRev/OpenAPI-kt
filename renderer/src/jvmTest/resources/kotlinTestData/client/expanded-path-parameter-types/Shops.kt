@@ -46,7 +46,7 @@ public class Shops internal constructor(
           private val _id: String,
         ) {
           public suspend fun json(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
-            val response = __client.put("shops/retail/items/${this._id.encodeURLParameter()}") {
+            val response = __client.put("shops/retail/items/${checkedPathSegment(this._id.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -57,7 +57,7 @@ public class Shops internal constructor(
           }
 
           public suspend fun xml(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
-            val response = __client.put("shops/retail/items/${this._id.encodeURLParameter()}") {
+            val response = __client.put("shops/retail/items/${checkedPathSegment(this._id.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Xml)
@@ -92,7 +92,7 @@ public class Shops internal constructor(
           private val _id: String,
         ) {
           public suspend fun json(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
-            val response = __client.put("shops/wholesale/items/${this._id.encodeURLParameter()}") {
+            val response = __client.put("shops/wholesale/items/${checkedPathSegment(this._id.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -103,7 +103,7 @@ public class Shops internal constructor(
           }
 
           public suspend fun xml(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
-            val response = __client.put("shops/wholesale/items/${this._id.encodeURLParameter()}") {
+            val response = __client.put("shops/wholesale/items/${checkedPathSegment(this._id.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Xml)
@@ -149,4 +149,9 @@ public class Shops internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

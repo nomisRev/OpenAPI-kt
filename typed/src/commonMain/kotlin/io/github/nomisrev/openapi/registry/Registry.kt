@@ -97,7 +97,10 @@ class Registry(
      * parent does not contain its children. Finding the schemas under a discriminated base takes a pass per level of
      * inheritance.
      */
-    private val contextSpecificComponents: Set<String> by lazy {
+    private val contextSpecificComponents by lazy { sensitiveComponents(checkAccess = true) { it.readOnly == true || it.writeOnly == true } }
+    private val binaryComponents by lazy { sensitiveComponents(checkAccess = false) { it.format == "binary" } }
+
+    private fun sensitiveComponents(checkAccess: Boolean, matches: (Schema) -> Boolean): Set<String> {
         val prefix = "#/components/schemas/"
         val schemas = openAPI.components.schemas
         val direct = mutableSetOf<String>()
@@ -117,7 +120,7 @@ class Registry(
             discriminated += extending
         } while (extending.isNotEmpty())
         schemas.forEach { [name, declared] ->
-            val scan = ContextScan().apply { scan(declared) }
+            val scan = ContextScan(checkAccess, matches).apply { scan(declared) }
             if (scan.direct) direct += name
             // A pointer into a component (`#/components/schemas/User/properties/address`) uses a type of that component.
             scan.refs.forEach { ref -> (componentSchemaNameOrNull(ref) ?: pointerRootOrNull(ref))?.let { use(it, name) } }
@@ -130,11 +133,11 @@ class Registry(
         while (pending.isNotEmpty()) {
             usedBy[pending.removeLast()]?.forEach { if (result.add(it)) pending.addLast(it) }
         }
-        result
+        return result
     }
 
     /** What a schema says about its context without following `$ref`s: its own flags, and the components it refers to. */
-    private class ContextScan {
+    private class ContextScan(val checkAccess: Boolean, val matches: (Schema) -> Boolean) {
         var direct = false
         val refs = mutableSetOf<String>()
 
@@ -143,7 +146,7 @@ class Registry(
                 null -> Unit
                 // Only an annotation on the reference itself counts here; what it refers to is followed through [refs].
                 is ReferenceOr.Reference -> {
-                    if (refOrSchema.readOnly == true || refOrSchema.writeOnly == true) direct = true
+                    if (checkAccess && (refOrSchema.readOnly == true || refOrSchema.writeOnly == true)) direct = true
                     if (refOrSchema.ref != "#") refs += refOrSchema.ref
                     refOrSchema.siblings?.let(::scan)
                 }
@@ -152,11 +155,12 @@ class Registry(
         }
 
         fun scan(schema: Schema) {
-            if (schema.readOnly == true || schema.writeOnly == true) direct = true
+            if (matches(schema)) direct = true
             schema.allOf?.forEach(::scan)
             schema.oneOf?.forEach(::scan)
             schema.anyOf?.forEach(::scan)
             schema.properties?.values?.forEach(::scan)
+            schema.defs?.values?.forEach(::scan)
             scan(schema.items)
             (schema.additionalProperties as? AdditionalProperties.PSchema)?.let { scan(it.value) }
         }
@@ -164,16 +168,11 @@ class Registry(
 
     /** The name of the component schema [name] as used in [context]: that context when it has two shapes, else none. */
     fun componentReference(name: String, context: SchemaContext): NamingContext.Reference =
-        NamingContext.Reference(name, if (name in contextSpecificComponents) context else SchemaContext.Null)
-
-    private fun isContextSpecific(ref: String, peeked: Schema): Boolean =
-        if (ref.startsWith("#/components/schemas/")) ref.schemaName() in contextSpecificComponents
-        else peeked.isContextSpecific()
-
-    private fun Schema.isContextSpecific(): Boolean {
-        val scan = ContextScan().apply { scan(this@isContextSpecific) }
-        return scan.direct || scan.refs.any { it.startsWith("#/components/schemas/") && it.schemaName() in contextSpecificComponents }
-    }
+        NamingContext.Reference(name, when {
+            context.isJson && name in binaryComponents -> if (name in contextSpecificComponents) context else SchemaContext.Json
+            name in contextSpecificComponents -> context.direction
+            else -> SchemaContext.Null
+        })
 
     /**
      * The name of the component schema that [ref] is a plain reference to (`#/components/schemas/<name>`), or `null`
@@ -674,9 +673,7 @@ class Registry(
                 // one shape of its parent. Whether the schema referred to has two shapes depends on its own content
                 // (and what it refers to) only, so that a use and the definition of one schema agree on its name.
                 // The context of the use flows on to what is beneath, which has one shape when this has.
-                val contextSpecific = isContextSpecific(ref, peeked)
-                val resolvedRef = if (contextSpecific) context else SchemaContext.Null
-                val reference = NamingContext.Reference(component, resolvedRef)
+                val reference = componentReference(component, context)
                 val namingContext = NamingContext(reference, emptyList())
                 val resolved = if (expanding.contains(namingContext)) {
                     ResolvedSchema.Recursive(namingContext, peeked)
@@ -714,9 +711,7 @@ class Registry(
             val name = ref.drop("#/components/schemas/".length)
             val schema = peek(ref)
             // As in the other `resolve`: an annotation next to the `$ref` does not give its target two shapes.
-            val contextSpecific = isContextSpecific(ref, schema)
-            val schemaContext = if (contextSpecific) context else SchemaContext.Null
-            val reference = NamingContext.Reference(name, schemaContext)
+            val reference = componentReference(name, context)
             val namingContext = NamingContext(reference, emptyList())
             val resolved = if (expanding.contains(namingContext)) ResolvedSchema.Recursive(namingContext, schema)
             else ResolvedSchema.Reference(reference, schema)

@@ -22,6 +22,13 @@ val literalPathSegmentSpec by testSuite {
           "openapi": "3.1.0",
           "info": { "title": "Api", "version": "0.0.1" },
           "paths": {
+            "/v3:log": {
+              "post": { "responses": { "204": { "description": "ok" } } }
+            },
+            "/{name}:cancel": {
+              "parameters": [{"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}],
+              "post": { "responses": { "204": { "description": "ok" } } }
+            },
             "/v1/entities": {
               "get": { "responses": { "204": { "description": "No Content" } } }
             },

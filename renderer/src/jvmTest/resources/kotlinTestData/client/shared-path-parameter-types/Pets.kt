@@ -43,9 +43,14 @@ public class Pets internal constructor(
       private val _petId: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.delete("pets/${this._petId.encodeURLParameter()}")
+        val response = __client.delete("pets/${checkedPathSegment(this._petId.encodeURLParameter())}")
         if (response.status.value != 204) throw ResponseException(response, "")
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

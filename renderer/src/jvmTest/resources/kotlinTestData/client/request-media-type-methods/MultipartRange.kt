@@ -1,5 +1,6 @@
 package io.github.nomisrev.render.test.client.request.media.type.methods
 
+import io.github.nomisrev.render.test.client.request.media.type.methods.multipart.FilePart
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -22,6 +23,17 @@ public class MultipartRange internal constructor(
         setBody(MultiPartFormDataContent(formData {
           if (body != null) {
             append("file", body)
+          }
+        }))
+      }
+      if (response.status.value != 204) throw ResponseException(response, "")
+    }
+
+    public suspend fun multipart2Files(body: FilePart) {
+      val response = __client.post("multipart-range") {
+        setBody(MultiPartFormDataContent(formData {
+          if (body != null) {
+            body.appendTo(this, "file")
           }
         }))
       }

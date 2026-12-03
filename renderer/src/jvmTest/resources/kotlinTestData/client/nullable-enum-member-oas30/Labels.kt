@@ -36,7 +36,7 @@ public class Labels internal constructor(
           private val _label: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.get("labels/${this._label.encodeURLParameter()}/codes/1")
+            val response = __client.get("labels/${checkedPathSegment(this._label.encodeURLParameter())}/codes/1")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
@@ -53,11 +53,16 @@ public class Labels internal constructor(
           private val _label: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.get("labels/${this._label.encodeURLParameter()}/codes/2")
+            val response = __client.get("labels/${checkedPathSegment(this._label.encodeURLParameter())}/codes/2")
             if (response.status.value != 204) throw ResponseException(response, "")
           }
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

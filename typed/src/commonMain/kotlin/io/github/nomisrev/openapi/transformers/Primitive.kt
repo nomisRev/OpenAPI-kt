@@ -11,11 +11,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import io.github.nomisrev.openapi.parser.Schema
 
 context(ctx: Registry.Scope)
-suspend fun ResolvedSchema.primitive(): Model = when (this) {
+suspend fun ResolvedSchema.primitive(json: Boolean = false): Model = when (this) {
     is ResolvedSchema.Recursive -> Model.Reference(name, description(), isNullable, schema.title)
-    is ResolvedSchema.Value -> toPrimitive()
+    is ResolvedSchema.Value -> toPrimitive(json)
     is ResolvedSchema.Reference -> {
-        val inner = toPrimitive()
+        val inner = toPrimitive(json)
         Model.Object.value(
             context = reference,
             property = inner,
@@ -27,7 +27,7 @@ suspend fun ResolvedSchema.primitive(): Model = when (this) {
 
 @Suppress("NullableToStringCall")
 context(ctx: Registry.Scope)
-private suspend fun ResolvedSchema.toPrimitive(): Model =
+private suspend fun ResolvedSchema.toPrimitive(json: Boolean): Model =
     when (schema.type) {
         is Schema.Type.Array,
         Schema.Type.Basic.Array,
@@ -79,7 +79,7 @@ private suspend fun ResolvedSchema.toPrimitive(): Model =
         }
 
         Schema.Type.Basic.String -> when (schema.format) {
-            "binary" -> Model.ByteArray(description(), isNullable, schema.title)
+            "binary" if !json -> Model.ByteArray(description(), isNullable, schema.title)
             "uuid" -> Model.Uuid(description(), isNullable, schema.title)
                 .let { it.copy(default = formatDefault(it, "uuid")) }
             "date" -> Model.Date(description(), isNullable, schema.title)

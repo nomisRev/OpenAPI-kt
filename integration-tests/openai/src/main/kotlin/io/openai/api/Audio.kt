@@ -15,6 +15,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
+import io.openai.api.multipart.FilePart
 import io.openai.model.AudioResponseFormat
 import io.openai.model.CreateSpeechRequest
 import io.openai.model.CreateSpeechResponseStreamEvent
@@ -131,7 +132,14 @@ public class Audio internal constructor(
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("file", file)
-            append("model", Json.encodeToString(model))
+            when (model) {
+              is CreateTranscriptionRequest.Model.CaseString -> {
+                append("model", model.value)
+              }
+              is CreateTranscriptionRequest.Model.CaseEnum -> {
+                append("model", model.value)
+              }
+            }
             if (language != null) {
               append("language", language)
             }
@@ -139,28 +147,121 @@ public class Audio internal constructor(
               append("prompt", prompt)
             }
             if (responseFormat != null) {
-              append("response_format", Json.encodeToString(responseFormat))
+              append("response_format", responseFormat.value)
             }
             if (temperature != null) {
               append("temperature", temperature)
             }
             if (include != null) {
-              append("include", Json.encodeToString(include))
+              include.forEach {
+                append("include", it.value)
+              }
             }
             if (timestampGranularities != null) {
-              append("timestamp_granularities", Json.encodeToString(timestampGranularities))
+              timestampGranularities.forEach {
+                append("timestamp_granularities", it.value)
+              }
             }
             if (stream != null) {
               append("stream", stream)
             }
             if (chunkingStrategy != null) {
-              append("chunking_strategy", Json.encodeToString(chunkingStrategy))
+              when (chunkingStrategy) {
+                is CreateTranscriptionRequest.ChunkingStrategy.Auto -> {
+                  append("chunking_strategy", chunkingStrategy.value)
+                }
+                else -> {
+                  append("chunking_strategy", Json.encodeToString<CreateTranscriptionRequest.ChunkingStrategy>(chunkingStrategy))
+                }
+              }
             }
             if (knownSpeakerNames != null) {
-              append("known_speaker_names", Json.encodeToString(knownSpeakerNames))
+              knownSpeakerNames.forEach {
+                append("known_speaker_names", it)
+              }
             }
             if (knownSpeakerReferences != null) {
-              append("known_speaker_references", Json.encodeToString(knownSpeakerReferences))
+              knownSpeakerReferences.forEach {
+                append("known_speaker_references", it)
+              }
+            }
+          }))
+        }
+        if (response.status.value != 200) throw ResponseException(response, "")
+        return response.body()
+      }
+
+      public suspend fun jsonFiles(
+        `file`: FilePart,
+        model: CreateTranscriptionRequest.Model,
+        language: String? = null,
+        prompt: String? = null,
+        responseFormat: AudioResponseFormat? = null,
+        temperature: Double? = null,
+        include: List<TranscriptionInclude>? = null,
+        timestampGranularities: List<CreateTranscriptionRequest.TimestampGranularities>? = null,
+        stream: Boolean? = null,
+        chunkingStrategy: CreateTranscriptionRequest.ChunkingStrategy? = null,
+        knownSpeakerNames: List<String>? = null,
+        knownSpeakerReferences: List<String>? = null,
+      ): JsonResponse {
+        val response = __client.post("audio/transcriptions") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          setBody(MultiPartFormDataContent(formData {
+            file.appendTo(this, "file")
+            when (model) {
+              is CreateTranscriptionRequest.Model.CaseString -> {
+                append("model", model.value)
+              }
+              is CreateTranscriptionRequest.Model.CaseEnum -> {
+                append("model", model.value)
+              }
+            }
+            if (language != null) {
+              append("language", language)
+            }
+            if (prompt != null) {
+              append("prompt", prompt)
+            }
+            if (responseFormat != null) {
+              append("response_format", responseFormat.value)
+            }
+            if (temperature != null) {
+              append("temperature", temperature)
+            }
+            if (include != null) {
+              include.forEach {
+                append("include", it.value)
+              }
+            }
+            if (timestampGranularities != null) {
+              timestampGranularities.forEach {
+                append("timestamp_granularities", it.value)
+              }
+            }
+            if (stream != null) {
+              append("stream", stream)
+            }
+            if (chunkingStrategy != null) {
+              when (chunkingStrategy) {
+                is CreateTranscriptionRequest.ChunkingStrategy.Auto -> {
+                  append("chunking_strategy", chunkingStrategy.value)
+                }
+                else -> {
+                  append("chunking_strategy", Json.encodeToString<CreateTranscriptionRequest.ChunkingStrategy>(chunkingStrategy))
+                }
+              }
+            }
+            if (knownSpeakerNames != null) {
+              knownSpeakerNames.forEach {
+                append("known_speaker_names", it)
+              }
+            }
+            if (knownSpeakerReferences != null) {
+              knownSpeakerReferences.forEach {
+                append("known_speaker_references", it)
+              }
             }
           }))
         }
@@ -187,7 +288,14 @@ public class Audio internal constructor(
           `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
           setBody(MultiPartFormDataContent(formData {
             append("file", file)
-            append("model", Json.encodeToString(model))
+            when (model) {
+              is CreateTranscriptionRequest.Model.CaseString -> {
+                append("model", model.value)
+              }
+              is CreateTranscriptionRequest.Model.CaseEnum -> {
+                append("model", model.value)
+              }
+            }
             if (language != null) {
               append("language", language)
             }
@@ -195,28 +303,121 @@ public class Audio internal constructor(
               append("prompt", prompt)
             }
             if (responseFormat != null) {
-              append("response_format", Json.encodeToString(responseFormat))
+              append("response_format", responseFormat.value)
             }
             if (temperature != null) {
               append("temperature", temperature)
             }
             if (include != null) {
-              append("include", Json.encodeToString(include))
+              include.forEach {
+                append("include", it.value)
+              }
             }
             if (timestampGranularities != null) {
-              append("timestamp_granularities", Json.encodeToString(timestampGranularities))
+              timestampGranularities.forEach {
+                append("timestamp_granularities", it.value)
+              }
             }
             if (stream != null) {
               append("stream", stream)
             }
             if (chunkingStrategy != null) {
-              append("chunking_strategy", Json.encodeToString(chunkingStrategy))
+              when (chunkingStrategy) {
+                is CreateTranscriptionRequest.ChunkingStrategy.Auto -> {
+                  append("chunking_strategy", chunkingStrategy.value)
+                }
+                else -> {
+                  append("chunking_strategy", Json.encodeToString<CreateTranscriptionRequest.ChunkingStrategy>(chunkingStrategy))
+                }
+              }
             }
             if (knownSpeakerNames != null) {
-              append("known_speaker_names", Json.encodeToString(knownSpeakerNames))
+              knownSpeakerNames.forEach {
+                append("known_speaker_names", it)
+              }
             }
             if (knownSpeakerReferences != null) {
-              append("known_speaker_references", Json.encodeToString(knownSpeakerReferences))
+              knownSpeakerReferences.forEach {
+                append("known_speaker_references", it)
+              }
+            }
+          }))
+        }
+        if (response.status.value != 200) throw ResponseException(response, "")
+        return response.body()
+      }
+
+      public suspend fun textEventStreamFiles(
+        `file`: FilePart,
+        model: CreateTranscriptionRequest.Model,
+        language: String? = null,
+        prompt: String? = null,
+        responseFormat: AudioResponseFormat? = null,
+        temperature: Double? = null,
+        include: List<TranscriptionInclude>? = null,
+        timestampGranularities: List<CreateTranscriptionRequest.TimestampGranularities>? = null,
+        stream: Boolean? = null,
+        chunkingStrategy: CreateTranscriptionRequest.ChunkingStrategy? = null,
+        knownSpeakerNames: List<String>? = null,
+        knownSpeakerReferences: List<String>? = null,
+      ): CreateTranscriptionResponseStreamEvent {
+        val response = __client.post("audio/transcriptions") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
+          setBody(MultiPartFormDataContent(formData {
+            file.appendTo(this, "file")
+            when (model) {
+              is CreateTranscriptionRequest.Model.CaseString -> {
+                append("model", model.value)
+              }
+              is CreateTranscriptionRequest.Model.CaseEnum -> {
+                append("model", model.value)
+              }
+            }
+            if (language != null) {
+              append("language", language)
+            }
+            if (prompt != null) {
+              append("prompt", prompt)
+            }
+            if (responseFormat != null) {
+              append("response_format", responseFormat.value)
+            }
+            if (temperature != null) {
+              append("temperature", temperature)
+            }
+            if (include != null) {
+              include.forEach {
+                append("include", it.value)
+              }
+            }
+            if (timestampGranularities != null) {
+              timestampGranularities.forEach {
+                append("timestamp_granularities", it.value)
+              }
+            }
+            if (stream != null) {
+              append("stream", stream)
+            }
+            if (chunkingStrategy != null) {
+              when (chunkingStrategy) {
+                is CreateTranscriptionRequest.ChunkingStrategy.Auto -> {
+                  append("chunking_strategy", chunkingStrategy.value)
+                }
+                else -> {
+                  append("chunking_strategy", Json.encodeToString<CreateTranscriptionRequest.ChunkingStrategy>(chunkingStrategy))
+                }
+              }
+            }
+            if (knownSpeakerNames != null) {
+              knownSpeakerNames.forEach {
+                append("known_speaker_names", it)
+              }
+            }
+            if (knownSpeakerReferences != null) {
+              knownSpeakerReferences.forEach {
+                append("known_speaker_references", it)
+              }
             }
           }))
         }
@@ -323,7 +524,49 @@ public class Audio internal constructor(
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("file", file)
-            append("model", Json.encodeToString(model))
+            when (model) {
+              is CreateTranslationRequest.Model.CaseString -> {
+                append("model", model.value)
+              }
+              is CreateTranslationRequest.Model.Whisper1 -> {
+                append("model", model.value)
+              }
+            }
+            if (prompt != null) {
+              append("prompt", prompt)
+            }
+            if (responseFormat != null) {
+              append("response_format", responseFormat.value)
+            }
+            if (temperature != null) {
+              append("temperature", temperature)
+            }
+          }))
+        }
+        if (response.status.value != 200) throw ResponseException(response, "")
+        return response.body()
+      }
+
+      public suspend fun multipartFiles(
+        `file`: FilePart,
+        model: CreateTranslationRequest.Model,
+        prompt: String? = null,
+        responseFormat: CreateTranslationRequest.ResponseFormat? = null,
+        temperature: Double? = null,
+      ): Response {
+        val response = __client.post("audio/translations") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          setBody(MultiPartFormDataContent(formData {
+            file.appendTo(this, "file")
+            when (model) {
+              is CreateTranslationRequest.Model.CaseString -> {
+                append("model", model.value)
+              }
+              is CreateTranslationRequest.Model.Whisper1 -> {
+                append("model", model.value)
+              }
+            }
             if (prompt != null) {
               append("prompt", prompt)
             }
@@ -445,6 +688,24 @@ public class Audio internal constructor(
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
+
+      public suspend fun multipartFiles(
+        name: String,
+        recording: FilePart,
+        language: String,
+      ): VoiceConsentResource {
+        val response = __client.post("audio/voice_consents") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          setBody(MultiPartFormDataContent(formData {
+            append("name", name)
+            recording.appendTo(this, "recording")
+            append("language", language)
+          }))
+        }
+        if (response.status.value != 200) throw ResponseException(response, "")
+        return response.body()
+      }
     }
 
     public class ConsentIdPath internal constructor(
@@ -462,7 +723,7 @@ public class Audio internal constructor(
         private val _consentId: String,
       ) {
         public suspend operator fun invoke(): VoiceConsentDeletedResource {
-          val response = __client.delete("audio/voice_consents/${this._consentId.encodeURLParameter()}") {
+          val response = __client.delete("audio/voice_consents/${checkedPathSegment(this._consentId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -476,7 +737,7 @@ public class Audio internal constructor(
         private val _consentId: String,
       ) {
         public suspend operator fun invoke(): VoiceConsentResource {
-          val response = __client.get("audio/voice_consents/${this._consentId.encodeURLParameter()}") {
+          val response = __client.get("audio/voice_consents/${checkedPathSegment(this._consentId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -490,7 +751,7 @@ public class Audio internal constructor(
         private val _consentId: String,
       ) {
         public suspend operator fun invoke(body: UpdateVoiceConsentRequest): VoiceConsentResource {
-          val response = __client.post("audio/voice_consents/${this._consentId.encodeURLParameter()}") {
+          val response = __client.post("audio/voice_consents/${checkedPathSegment(this._consentId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -528,6 +789,29 @@ public class Audio internal constructor(
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
+
+      public suspend fun multipartFiles(
+        name: String,
+        audioSample: FilePart,
+        consent: String,
+      ): VoiceResource {
+        val response = __client.post("audio/voices") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          setBody(MultiPartFormDataContent(formData {
+            append("name", name)
+            audioSample.appendTo(this, "audio_sample")
+            append("consent", consent)
+          }))
+        }
+        if (response.status.value != 200) throw ResponseException(response, "")
+        return response.body()
+      }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

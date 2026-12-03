@@ -31,7 +31,7 @@ public class Pets internal constructor(
       private val _petId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pets/${this._petId.encodeURLParameter()}") {
+        val response = __client.get("pets/${checkedPathSegment(this._petId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           `header`(HttpHeaders.Accept, ContentType.Application.Xml)
@@ -66,4 +66,9 @@ public class Pets internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -127,7 +127,7 @@ public class FineTuning internal constructor(
             limit: Long? = null,
             order: Order? = null,
           ): ListFineTuningCheckpointPermissionResponse {
-            val response = __client.get("fine_tuning/checkpoints/${this._fineTunedModelCheckpoint.encodeURLParameter()}/permissions") {
+            val response = __client.get("fine_tuning/checkpoints/${checkedPathSegment(this._fineTunedModelCheckpoint.encodeURLParameter())}/permissions") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (projectId != null) {
@@ -164,7 +164,7 @@ public class FineTuning internal constructor(
           private val _fineTunedModelCheckpoint: String,
         ) {
           public suspend operator fun invoke(body: CreateFineTuningCheckpointPermissionRequest): ListFineTuningCheckpointPermissionResponse {
-            val response = __client.post("fine_tuning/checkpoints/${this._fineTunedModelCheckpoint.encodeURLParameter()}/permissions") {
+            val response = __client.post("fine_tuning/checkpoints/${checkedPathSegment(this._fineTunedModelCheckpoint.encodeURLParameter())}/permissions") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -188,7 +188,7 @@ public class FineTuning internal constructor(
             private val _permissionId: String,
           ) {
             public suspend operator fun invoke(): DeleteFineTuningCheckpointPermissionResponse {
-              val response = __client.delete("fine_tuning/checkpoints/${this._fineTunedModelCheckpoint.encodeURLParameter()}/permissions/${this._permissionId.encodeURLParameter()}") {
+              val response = __client.delete("fine_tuning/checkpoints/${checkedPathSegment(this._fineTunedModelCheckpoint.encodeURLParameter())}/permissions/${checkedPathSegment(this._permissionId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -270,7 +270,7 @@ public class FineTuning internal constructor(
         private val _fineTuningJobId: String,
       ) {
         public suspend operator fun invoke(): FineTuningJob {
-          val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}") {
+          val response = __client.get("fine_tuning/jobs/${checkedPathSegment(this._fineTuningJobId.encodeURLParameter())}") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
@@ -290,7 +290,7 @@ public class FineTuning internal constructor(
           private val _fineTuningJobId: String,
         ) {
           public suspend operator fun invoke(): FineTuningJob {
-            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/cancel") {
+            val response = __client.post("fine_tuning/jobs/${checkedPathSegment(this._fineTuningJobId.encodeURLParameter())}/cancel") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -311,7 +311,7 @@ public class FineTuning internal constructor(
           private val _fineTuningJobId: String,
         ) {
           public suspend operator fun invoke(after: String? = null, limit: Long? = null): ListFineTuningJobCheckpointsResponse {
-            val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/checkpoints") {
+            val response = __client.get("fine_tuning/jobs/${checkedPathSegment(this._fineTuningJobId.encodeURLParameter())}/checkpoints") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (after != null) {
@@ -338,7 +338,7 @@ public class FineTuning internal constructor(
           private val _fineTuningJobId: String,
         ) {
           public suspend operator fun invoke(after: String? = null, limit: Long? = null): ListFineTuningJobEventsResponse {
-            val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/events") {
+            val response = __client.get("fine_tuning/jobs/${checkedPathSegment(this._fineTuningJobId.encodeURLParameter())}/events") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (after != null) {
@@ -365,7 +365,7 @@ public class FineTuning internal constructor(
           private val _fineTuningJobId: String,
         ) {
           public suspend operator fun invoke(): FineTuningJob {
-            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/pause") {
+            val response = __client.post("fine_tuning/jobs/${checkedPathSegment(this._fineTuningJobId.encodeURLParameter())}/pause") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -386,7 +386,7 @@ public class FineTuning internal constructor(
           private val _fineTuningJobId: String,
         ) {
           public suspend operator fun invoke(): FineTuningJob {
-            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/resume") {
+            val response = __client.post("fine_tuning/jobs/${checkedPathSegment(this._fineTuningJobId.encodeURLParameter())}/resume") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -397,4 +397,9 @@ public class FineTuning internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

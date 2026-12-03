@@ -6,7 +6,6 @@ import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import kotlinx.serialization.json.Json
 
 public class Uploads internal constructor(
   private val __client: HttpClient,
@@ -29,22 +28,22 @@ public class Uploads internal constructor(
       val response = __client.post("uploads") {
         setBody(MultiPartFormDataContent(formData {
           if (code != null) {
-            append("code", Json.encodeToString(code))
+            append("code", code.value.toString())
           }
           if (requiredDeclared != null) {
-            append("requiredDeclared", Json.encodeToString(requiredDeclared))
+            append("requiredDeclared", requiredDeclared.value.toString())
           }
           if (declared != null) {
-            append("declared", Json.encodeToString(declared))
+            append("declared", declared.value.toString())
           }
           if (name != null) {
-            append("name", Json.encodeToString(name))
+            append("name", name.value)
           }
           if (declaredName != null) {
-            append("declaredName", Json.encodeToString(declaredName))
+            append("declaredName", declaredName.value)
           }
           if (plainName != null) {
-            append("plainName", Json.encodeToString(plainName))
+            append("plainName", plainName.value)
           }
           if (level != null) {
             append("level", level.value.toString())

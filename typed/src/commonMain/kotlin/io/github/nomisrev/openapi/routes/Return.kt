@@ -58,7 +58,7 @@ private suspend fun Response.toReturnType(
             when {
                 schema != null -> {
                     val body = NamingContext.path(segments, method).nest(ctx.responseBodyName(path, method, status, contentType, schema))
-                    Pair(parsed, schema.toModel(body, SchemaContext.Read))
+                    Pair(parsed, schema.toModel(body, if (parsed.isJsonLike()) SchemaContext.JsonRead else SchemaContext.Read))
                 }
                 // Only `itemSchema`: the content is a stream of items, described by [Route.ReturnType.streams].
                 mediaType.itemSchema != null -> null

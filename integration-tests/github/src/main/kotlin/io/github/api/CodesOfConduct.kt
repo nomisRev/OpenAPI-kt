@@ -56,7 +56,7 @@ public class CodesOfConduct internal constructor(
       private val _key: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("codes_of_conduct/${this._key.encodeURLParameter()}") {
+        val response = __client.get("codes_of_conduct/${checkedPathSegment(this._key.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -81,4 +81,9 @@ public class CodesOfConduct internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

@@ -68,7 +68,7 @@ public class Conversations internal constructor(
       private val _conversationId: String,
     ) {
       public suspend operator fun invoke(): DeletedConversationResource {
-        val response = __client.delete("conversations/${this._conversationId.encodeURLParameter()}") {
+        val response = __client.delete("conversations/${checkedPathSegment(this._conversationId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -82,7 +82,7 @@ public class Conversations internal constructor(
       private val _conversationId: String,
     ) {
       public suspend operator fun invoke(): ConversationResource {
-        val response = __client.get("conversations/${this._conversationId.encodeURLParameter()}") {
+        val response = __client.get("conversations/${checkedPathSegment(this._conversationId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
         }
@@ -96,7 +96,7 @@ public class Conversations internal constructor(
       private val _conversationId: String,
     ) {
       public suspend operator fun invoke(body: UpdateConversationBody? = null): ConversationResource {
-        val response = __client.post("conversations/${this._conversationId.encodeURLParameter()}") {
+        val response = __client.post("conversations/${checkedPathSegment(this._conversationId.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           body?.let {
@@ -129,7 +129,7 @@ public class Conversations internal constructor(
           after: String? = null,
           include: List<IncludeEnum>? = null,
         ): ConversationItemList {
-          val response = __client.get("conversations/${this._conversationId.encodeURLParameter()}/items") {
+          val response = __client.get("conversations/${checkedPathSegment(this._conversationId.encodeURLParameter())}/items") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
@@ -164,7 +164,7 @@ public class Conversations internal constructor(
         private val _conversationId: String,
       ) {
         public suspend operator fun invoke(items: List<InputItem>, include: List<IncludeEnum>? = null): ConversationItemList {
-          val response = __client.post("conversations/${this._conversationId.encodeURLParameter()}/items") {
+          val response = __client.post("conversations/${checkedPathSegment(this._conversationId.encodeURLParameter())}/items") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             include?.forEach { this.url.encodedParameters.append("include", it.value.encodeURLParameter()) }
@@ -196,7 +196,7 @@ public class Conversations internal constructor(
           private val _itemId: String,
         ) {
           public suspend operator fun invoke(): ConversationResource {
-            val response = __client.delete("conversations/${this._conversationId.encodeURLParameter()}/items/${this._itemId.encodeURLParameter()}") {
+            val response = __client.delete("conversations/${checkedPathSegment(this._conversationId.encodeURLParameter())}/items/${checkedPathSegment(this._itemId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -211,7 +211,7 @@ public class Conversations internal constructor(
           private val _itemId: String,
         ) {
           public suspend operator fun invoke(include: List<IncludeEnum>? = null): ConversationItem {
-            val response = __client.get("conversations/${this._conversationId.encodeURLParameter()}/items/${this._itemId.encodeURLParameter()}") {
+            val response = __client.get("conversations/${checkedPathSegment(this._conversationId.encodeURLParameter())}/items/${checkedPathSegment(this._itemId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               include?.forEach { this.url.encodedParameters.append("include", it.value.encodeURLParameter()) }
@@ -223,4 +223,9 @@ public class Conversations internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

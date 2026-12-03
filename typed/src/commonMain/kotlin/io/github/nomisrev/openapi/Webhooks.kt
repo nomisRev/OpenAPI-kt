@@ -9,6 +9,8 @@ import io.github.nomisrev.openapi.parser.ReferenceOr
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.registry.Registry
 import io.github.nomisrev.openapi.routes.SchemaContext
+import io.github.nomisrev.openapi.routes.isJsonLike
+import io.ktor.http.ContentType
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -71,7 +73,12 @@ private fun Map<String, MediaType>.payloads(
     if (schema is ReferenceOr.Value && schema.value.needsAClass()) {
         registry.warn("$use ($mediaType): the inline schema is not generated, it has no name; only the schemas it refers to are.")
     }
-    schema.collectComponentNames(context, registry, names)
+    val representation = when {
+        !ContentType.parse(mediaType).isJsonLike() -> context
+        context == SchemaContext.Read -> SchemaContext.JsonRead
+        else -> SchemaContext.JsonWrite
+    }
+    schema.collectComponentNames(representation, registry, names)
 }
 
 /** Whether this inline schema is generated as a class of its own: an object with properties, an enum or a union. */

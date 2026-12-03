@@ -30,10 +30,15 @@ public class Nasa internal constructor(
         private val _format: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("nasa/${this._id.encodeURLParameter()}${this._format.encodeURLParameter()}")
+          val response = __client.get("nasa/${checkedPathSegment("${this._id.encodeURLParameter()}${this._format.encodeURLParameter()}")}")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

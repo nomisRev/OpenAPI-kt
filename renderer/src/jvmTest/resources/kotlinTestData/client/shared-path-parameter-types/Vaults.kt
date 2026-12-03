@@ -40,7 +40,7 @@ public class Vaults internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.get("vaults/${this._id.encodeURLParameter()}")
+        val response = __client.get("vaults/${checkedPathSegment(this._id.encodeURLParameter())}")
         if (response.status.value != 204) throw ResponseException(response, "")
       }
     }
@@ -162,4 +162,9 @@ public class Vaults internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

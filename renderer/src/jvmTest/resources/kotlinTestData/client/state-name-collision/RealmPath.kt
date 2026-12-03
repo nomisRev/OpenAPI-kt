@@ -29,10 +29,15 @@ public class RealmPath internal constructor(
         private val _realm: String,
       ) {
         public suspend operator fun invoke() {
-          val response = __client.get("${this._realm.encodeURLParameter()}/roles/realm")
+          val response = __client.get("${checkedPathSegment(this._realm.encodeURLParameter())}/roles/realm")
           if (response.status.value != 204) throw ResponseException(response, "")
         }
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

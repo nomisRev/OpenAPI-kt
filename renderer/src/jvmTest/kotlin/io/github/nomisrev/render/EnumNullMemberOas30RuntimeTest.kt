@@ -326,14 +326,8 @@ class EnumNullMemberOas30RuntimeTest {
         assertEquals("", sentBody())
     }
 
-    /**
-     * A multipart part of a `$ref` is its JSON text, an inline enum its wire value; a required nullable `$ref` that is
-     * `null` sends no part (`issues/multipart-field-required-nullable.md`; it was sent as the text `null`). The first
-     * is so for the enum declared nullable without a `null` member too (reported, not fixed
-     * here): the `$ref` string enum part is `"beta"` with quotes, while the inline one is `b`.
-     */
     @Test
-    fun aMultipartPartIsTheJsonOfARefAndTheWireValueOfAnInlineEnum(): Unit = runBlocking {
+    fun referencedAndInlineEnumsSendTheirWireValuesAndNullOmitsThePart(): Unit = runBlocking {
         api().uploads.post(
             code = Code.`300`,
             requiredDeclared = DeclaredCode.`600`,
@@ -346,8 +340,8 @@ class EnumNullMemberOas30RuntimeTest {
         val parts = multipartParts(sentBody())
         assertEquals(
             listOf(
-                "code" to "300", "requiredDeclared" to "600", "name" to "\"beta\"", "declaredName" to "\"beta\"",
-                "plainName" to "\"alpha\"", "level" to "2", "kind" to "b",
+                "code" to "300", "requiredDeclared" to "600", "name" to "beta", "declaredName" to "beta",
+                "plainName" to "alpha", "level" to "2", "kind" to "b",
             ),
             parts,
         )

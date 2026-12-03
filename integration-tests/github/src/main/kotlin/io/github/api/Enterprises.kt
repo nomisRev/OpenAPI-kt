@@ -102,7 +102,7 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/retention-limit") {
+              val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/actions/cache/retention-limit") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -134,7 +134,7 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
           ) {
             public suspend operator fun invoke(body: ActionsCacheRetentionLimitForEnterprise): Response {
-              val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/retention-limit") {
+              val response = __client.put("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/actions/cache/retention-limit") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -192,7 +192,7 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/storage-limit") {
+              val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/actions/cache/storage-limit") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -224,7 +224,7 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
           ) {
             public suspend operator fun invoke(body: ActionsCacheStorageLimitForEnterprise): Response {
-              val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/storage-limit") {
+              val response = __client.put("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/actions/cache/storage-limit") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -303,7 +303,7 @@ public class Enterprises internal constructor(
                 private val _enterprise: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/oidc/customization/properties/repo") {
+                  val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/actions/oidc/customization/properties/repo") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   }
@@ -335,7 +335,7 @@ public class Enterprises internal constructor(
                 private val _enterprise: String,
               ) {
                 public suspend operator fun invoke(body: OidcCustomPropertyInclusionInput): Response {
-                  val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/actions/oidc/customization/properties/repo") {
+                  val response = __client.post("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/actions/oidc/customization/properties/repo") {
                     this.exclude(ContentType.Any)
                     `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
@@ -378,7 +378,7 @@ public class Enterprises internal constructor(
                   private val _customPropertyName: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/actions/oidc/customization/properties/repo/${this._customPropertyName.encodeURLParameter()}") {
+                    val response = __client.delete("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/actions/oidc/customization/properties/repo/${checkedPathSegment(this._customPropertyName.encodeURLParameter())}") {
                       this.exclude(ContentType.Any)
                       `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     }
@@ -437,7 +437,7 @@ public class Enterprises internal constructor(
             before: String? = null,
             after: String? = null,
           ): Response {
-            val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations") {
+            val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
@@ -502,7 +502,7 @@ public class Enterprises internal constructor(
             privateVulnerabilityReporting: PrivateVulnerabilityReporting? = null,
             enforcement: Enforcement? = null,
           ): Response {
-            val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations") {
+            val response = __client.post("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
@@ -877,7 +877,7 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
           ) {
             public suspend operator fun invoke(): CodeSecurityDefaultConfigurations {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/defaults") {
+              val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations/defaults") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -911,7 +911,7 @@ public class Enterprises internal constructor(
             private val _configurationId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}") {
+              val response = __client.delete("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations/${this._configurationId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
@@ -964,7 +964,7 @@ public class Enterprises internal constructor(
             private val _configurationId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}") {
+              val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations/${this._configurationId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
@@ -1024,7 +1024,7 @@ public class Enterprises internal constructor(
               privateVulnerabilityReporting: PrivateVulnerabilityReporting? = null,
               enforcement: Enforcement? = null,
             ): Response {
-              val response = __client.patch("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}") {
+              val response = __client.patch("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations/${this._configurationId}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
@@ -1395,7 +1395,7 @@ public class Enterprises internal constructor(
               private val _configurationId: Long,
             ) {
               public suspend operator fun invoke(scope: Scope): Response {
-                val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}/attach") {
+                val response = __client.post("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations/${this._configurationId}/attach") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -1459,7 +1459,7 @@ public class Enterprises internal constructor(
               private val _configurationId: Long,
             ) {
               public suspend operator fun invoke(defaultForNewRepos: DefaultForNewRepos? = null): Response {
-                val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}/defaults") {
+                val response = __client.put("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations/${this._configurationId}/defaults") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -1551,7 +1551,7 @@ public class Enterprises internal constructor(
                 after: String? = null,
                 status: String? = null,
               ): Response {
-                val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}/repositories") {
+                val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/code-security/configurations/${this._configurationId}/repositories") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
@@ -1625,7 +1625,7 @@ public class Enterprises internal constructor(
             after: String? = null,
             perPage: Long? = null,
           ): Response {
-            val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/dependabot/alerts") {
+            val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/dependabot/alerts") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (state != null) {
@@ -1813,7 +1813,7 @@ public class Enterprises internal constructor(
         private val _enterprise: String,
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
-          val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams") {
+          val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
@@ -1852,7 +1852,7 @@ public class Enterprises internal constructor(
           organizationSelectionType: OrganizationSelectionType? = null,
           groupId: Optional<String> = Optional.Absent,
         ): EnterpriseTeam {
-          val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams") {
+          val response = __client.post("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
@@ -1933,7 +1933,7 @@ public class Enterprises internal constructor(
             private val _enterpriseTeam: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships") {
+              val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/memberships") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -1961,7 +1961,7 @@ public class Enterprises internal constructor(
               private val _enterpriseTeam: String,
             ) {
               public suspend operator fun invoke(usernames: List<String>): List<SimpleUser> {
-                val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/add") {
+                val response = __client.post("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/memberships/add") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -1991,7 +1991,7 @@ public class Enterprises internal constructor(
               private val _enterpriseTeam: String,
             ) {
               public suspend operator fun invoke(usernames: List<String>): List<SimpleUser> {
-                val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/remove") {
+                val response = __client.post("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/memberships/remove") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -2027,7 +2027,7 @@ public class Enterprises internal constructor(
               private val _username: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}") {
+                val response = __client.delete("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/memberships/${checkedPathSegment(this._username.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2054,7 +2054,7 @@ public class Enterprises internal constructor(
               private val _username: String,
             ) {
               public suspend operator fun invoke(): SimpleUser {
-                val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}") {
+                val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/memberships/${checkedPathSegment(this._username.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2070,7 +2070,7 @@ public class Enterprises internal constructor(
               private val _username: String,
             ) {
               public suspend operator fun invoke(): SimpleUser {
-                val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}") {
+                val response = __client.put("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/memberships/${checkedPathSegment(this._username.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2100,7 +2100,7 @@ public class Enterprises internal constructor(
             private val _enterpriseTeam: String,
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<OrganizationSimple> {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations") {
+              val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/organizations") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
@@ -2128,7 +2128,7 @@ public class Enterprises internal constructor(
               private val _enterpriseTeam: String,
             ) {
               public suspend operator fun invoke(organizationSlugs: List<String>): List<OrganizationSimple> {
-                val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/add") {
+                val response = __client.post("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/organizations/add") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
@@ -2159,7 +2159,7 @@ public class Enterprises internal constructor(
               private val _enterpriseTeam: String,
             ) {
               public suspend operator fun invoke(organizationSlugs: List<String>) {
-                val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/remove") {
+                val response = __client.post("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/organizations/remove") {
                   contentType(ContentType.Application.Json)
                   setBody(Body(organizationSlugs = organizationSlugs))
                 }
@@ -2193,7 +2193,7 @@ public class Enterprises internal constructor(
               private val _org: String,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/${this._org.encodeURLParameter()}")
+                val response = __client.delete("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/organizations/${checkedPathSegment(this._org.encodeURLParameter())}")
                 if (response.status.value != 204) throw ResponseException(response, "")
               }
             }
@@ -2205,7 +2205,7 @@ public class Enterprises internal constructor(
               private val _org: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/${this._org.encodeURLParameter()}") {
+                val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/organizations/${checkedPathSegment(this._org.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2232,7 +2232,7 @@ public class Enterprises internal constructor(
               private val _org: String,
             ) {
               public suspend operator fun invoke(): OrganizationSimple {
-                val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/${this._org.encodeURLParameter()}") {
+                val response = __client.put("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._enterpriseTeam.encodeURLParameter())}/organizations/${checkedPathSegment(this._org.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 }
@@ -2261,7 +2261,7 @@ public class Enterprises internal constructor(
           private val _teamSlug: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}") {
+            val response = __client.delete("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._teamSlug.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -2287,7 +2287,7 @@ public class Enterprises internal constructor(
           private val _teamSlug: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}") {
+            val response = __client.get("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._teamSlug.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
             }
@@ -2321,7 +2321,7 @@ public class Enterprises internal constructor(
             organizationSelectionType: OrganizationSelectionType? = null,
             groupId: Optional<String> = Optional.Absent,
           ): Response {
-            val response = __client.patch("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}") {
+            val response = __client.patch("enterprises/${checkedPathSegment(this._enterprise.encodeURLParameter())}/teams/${checkedPathSegment(this._teamSlug.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
@@ -2389,4 +2389,9 @@ public class Enterprises internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }

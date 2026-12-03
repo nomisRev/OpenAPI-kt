@@ -260,7 +260,7 @@ val compositePathSegmentSpec by testSuite {
         val hackathons = result.files.single { it.name == "Hackathons" }.toString()
         assertTrue("public val json: Json = Json(__client, _id)" in hackathons, hackathons)
         assertTrue("public val dotJson: DotJson = DotJson(__client, _id)" in hackathons, hackathons)
-        assertTrue("__client.get(\"hackathons/${'$'}{this._id.encodeURLParameter()}/json\")" in hackathons, hackathons)
+        assertTrue("__client.get(\"hackathons/${'$'}{checkedPathSegment(this._id.encodeURLParameter())}/json\")" in hackathons, hackathons)
         assertTrue("__client.get(\"hackathons/${'$'}{this._id.encodeURLParameter()}.json\")" in hackathons, hackathons)
 
         // The order of the spec does not matter: the segment after a slash keeps the plain name.

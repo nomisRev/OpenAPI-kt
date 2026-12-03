@@ -1,7 +1,6 @@
 package io.github.nomisrev.render.test.union.all.primitives
 
 import kotlin.Boolean
-import kotlin.ByteArray
 import kotlin.Double
 import kotlin.Float
 import kotlin.Int
@@ -17,14 +16,12 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -82,12 +79,6 @@ public sealed interface Union {
 
   @Serializable
   @JvmInline
-  public value class CaseBinary(
-    public val `value`: ByteArray,
-  ) : Union
-
-  @Serializable
-  @JvmInline
   public value class CaseUuid(
     public val `value`: Uuid,
   ) : Union
@@ -106,7 +97,6 @@ public sealed interface Union {
       element("CaseBoolean", Boolean.serializer().descriptor)
       element("CaseDate", LocalDate.serializer().descriptor)
       element("CaseDateTime", Instant.serializer().descriptor)
-      element("CaseBinary", ByteArraySerializer().descriptor)
       element("CaseUuid", Uuid.serializer().descriptor)
     }
 
@@ -125,8 +115,7 @@ public sealed interface Union {
           else -> CaseFloat(json.decodeCase("Union", "CaseFloat", Float.serializer(), value))
         }
         value is JsonPrimitive && !value.isString && value.booleanOrNull != null -> CaseBoolean(json.decodeCase("Union", "CaseBoolean", Boolean.serializer(), value))
-        value is JsonArray -> CaseBinary(json.decodeCase("Union", "CaseBinary", ByteArraySerializer(), value))
-        else -> throw UnionSerializationException(value, "expected a string, a number, a boolean or an array")
+        else -> throw UnionSerializationException(value, "expected a string, a number or a boolean")
       }
     }
 
@@ -139,7 +128,6 @@ public sealed interface Union {
         is CaseBoolean -> encoder.encodeSerializableValue(Boolean.serializer(), value.value)
         is CaseDate -> encoder.encodeSerializableValue(LocalDate.serializer(), value.value)
         is CaseDateTime -> encoder.encodeSerializableValue(Instant.serializer(), value.value)
-        is CaseBinary -> encoder.encodeSerializableValue(ByteArraySerializer(), value.value)
         is CaseUuid -> encoder.encodeSerializableValue(Uuid.serializer(), value.value)
       }
     }

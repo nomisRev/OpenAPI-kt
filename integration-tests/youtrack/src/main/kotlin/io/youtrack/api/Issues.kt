@@ -15,6 +15,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
+import io.youtrack.api.multipart.FilePart
 import io.youtrack.model.ActivityCursorPage
 import io.youtrack.model.ActivityItem
 import io.youtrack.model.BaseWorkItemRead
@@ -153,7 +154,7 @@ public class Issues internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke() {
-        val response = __client.delete("issues/${this._id.encodeURLParameter()}")
+        val response = __client.delete("issues/${checkedPathSegment(this._id.encodeURLParameter())}")
         if (response.status.value != 200) throw ResponseException(response, "")
       }
     }
@@ -163,7 +164,7 @@ public class Issues internal constructor(
       private val _id: String,
     ) {
       public suspend operator fun invoke(fields: String? = null): IssueRead {
-        val response = __client.get("issues/${this._id.encodeURLParameter()}") {
+        val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
@@ -184,7 +185,7 @@ public class Issues internal constructor(
         fields: String? = null,
         body: IssueWrite? = null,
       ): IssueRead {
-        val response = __client.post("issues/${this._id.encodeURLParameter()}") {
+        val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}") {
           this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (muteUpdateNotifications != null) {
@@ -225,7 +226,7 @@ public class Issues internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<ActivityItem> {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/activities") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/activities") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (categories != null) {
@@ -271,7 +272,7 @@ public class Issues internal constructor(
           private val _activityItemId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): ActivityItem {
-            val response = __client.get("issues/${this._id.encodeURLParameter()}/activities/${this._activityItemId.encodeURLParameter()}") {
+            val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/activities/${checkedPathSegment(this._activityItemId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -305,7 +306,7 @@ public class Issues internal constructor(
           activityId: String? = null,
           fields: String? = null,
         ): ActivityCursorPage {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/activitiesPage") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/activitiesPage") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (categories != null) {
@@ -358,7 +359,7 @@ public class Issues internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueAttachmentRead> {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/attachments") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/attachments") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -381,7 +382,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(muteUpdateNotifications: Boolean? = null, fields: String? = null): List<IssueAttachmentRead> {
-          val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments") {
+          val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/attachments") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
@@ -400,7 +401,7 @@ public class Issues internal constructor(
           fields: String? = null,
           files0: ByteArray? = null,
         ): List<IssueAttachmentRead> {
-          val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments") {
+          val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/attachments") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
@@ -412,6 +413,30 @@ public class Issues internal constructor(
             setBody(MultiPartFormDataContent(formData {
               if (files0 != null) {
                 append("files[0]", files0)
+              }
+            }))
+          }
+          if (response.status.value != 200) throw ResponseException(response, "")
+          return response.body()
+        }
+
+        public suspend fun multipartFiles(
+          muteUpdateNotifications: Boolean? = null,
+          fields: String? = null,
+          files0: FilePart? = null,
+        ): List<IssueAttachmentRead> {
+          val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/attachments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            if (muteUpdateNotifications != null) {
+              this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
+            }
+            if (fields != null) {
+              this.url.encodedParameters.append("fields", fields.encodeURLParameter())
+            }
+            setBody(MultiPartFormDataContent(formData {
+              if (files0 != null) {
+                files0.appendTo(this, "files[0]")
               }
             }))
           }
@@ -437,7 +462,7 @@ public class Issues internal constructor(
           private val _issueAttachmentId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("issues/${this._id.encodeURLParameter()}/attachments/${this._issueAttachmentId.encodeURLParameter()}")
+            val response = __client.delete("issues/${checkedPathSegment(this._id.encodeURLParameter())}/attachments/${checkedPathSegment(this._issueAttachmentId.encodeURLParameter())}")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -448,7 +473,7 @@ public class Issues internal constructor(
           private val _issueAttachmentId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueAttachmentRead {
-            val response = __client.get("issues/${this._id.encodeURLParameter()}/attachments/${this._issueAttachmentId.encodeURLParameter()}") {
+            val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/attachments/${checkedPathSegment(this._issueAttachmentId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -466,7 +491,7 @@ public class Issues internal constructor(
           private val _issueAttachmentId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null, body: IssueAttachmentWrite? = null): IssueAttachmentRead {
-            val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments/${this._issueAttachmentId.encodeURLParameter()}") {
+            val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/attachments/${checkedPathSegment(this._issueAttachmentId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -503,7 +528,7 @@ public class Issues internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueCommentRead> {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/comments") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -531,7 +556,7 @@ public class Issues internal constructor(
           fields: String? = null,
           body: IssueCommentWrite? = null,
         ): IssueCommentRead {
-          val response = __client.post("issues/${this._id.encodeURLParameter()}/comments") {
+          val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (draftId != null) {
@@ -572,7 +597,7 @@ public class Issues internal constructor(
           private val _issueCommentId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}")
+            val response = __client.delete("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments/${checkedPathSegment(this._issueCommentId.encodeURLParameter())}")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -583,7 +608,7 @@ public class Issues internal constructor(
           private val _issueCommentId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueCommentRead {
-            val response = __client.get("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}") {
+            val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments/${checkedPathSegment(this._issueCommentId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -605,7 +630,7 @@ public class Issues internal constructor(
             fields: String? = null,
             body: IssueCommentWrite? = null,
           ): IssueCommentRead {
-            val response = __client.post("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}") {
+            val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments/${checkedPathSegment(this._issueCommentId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
@@ -645,7 +670,7 @@ public class Issues internal constructor(
               skip: Int? = null,
               top: Int? = null,
             ): List<ReactionRead> {
-              val response = __client.get("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions") {
+              val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments/${checkedPathSegment(this._issueCommentId.encodeURLParameter())}/reactions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -669,7 +694,7 @@ public class Issues internal constructor(
             private val _issueCommentId: String,
           ) {
             public suspend operator fun invoke(fields: String? = null, body: ReactionWrite? = null): ReactionRead {
-              val response = __client.post("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions") {
+              val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments/${checkedPathSegment(this._issueCommentId.encodeURLParameter())}/reactions") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -702,7 +727,7 @@ public class Issues internal constructor(
               private val _reactionId: String,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions/${this._reactionId.encodeURLParameter()}")
+                val response = __client.delete("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments/${checkedPathSegment(this._issueCommentId.encodeURLParameter())}/reactions/${checkedPathSegment(this._reactionId.encodeURLParameter())}")
                 if (response.status.value != 200) throw ResponseException(response, "")
               }
             }
@@ -714,7 +739,7 @@ public class Issues internal constructor(
               private val _reactionId: String,
             ) {
               public suspend operator fun invoke(fields: String? = null): ReactionRead {
-                val response = __client.get("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions/${this._reactionId.encodeURLParameter()}") {
+                val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/comments/${checkedPathSegment(this._issueCommentId.encodeURLParameter())}/reactions/${checkedPathSegment(this._reactionId.encodeURLParameter())}") {
                   this.exclude(ContentType.Any)
                   `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
@@ -747,7 +772,7 @@ public class Issues internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueCustomFieldRead> {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/customFields") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/customFields") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -780,7 +805,7 @@ public class Issues internal constructor(
           private val _issueCustomFieldId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueCustomFieldRead {
-            val response = __client.get("issues/${this._id.encodeURLParameter()}/customFields/${this._issueCustomFieldId.encodeURLParameter()}") {
+            val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/customFields/${checkedPathSegment(this._issueCustomFieldId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -802,7 +827,7 @@ public class Issues internal constructor(
             fields: String? = null,
             body: IssueCustomFieldWrite? = null,
           ): IssueCustomFieldRead {
-            val response = __client.post("issues/${this._id.encodeURLParameter()}/customFields/${this._issueCustomFieldId.encodeURLParameter()}") {
+            val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/customFields/${checkedPathSegment(this._issueCustomFieldId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
@@ -840,7 +865,7 @@ public class Issues internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueLink> {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/links") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/links") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -873,7 +898,7 @@ public class Issues internal constructor(
           private val _issueLinkId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueLink {
-            val response = __client.get("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}") {
+            val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/links/${checkedPathSegment(this._issueLinkId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -906,7 +931,7 @@ public class Issues internal constructor(
               skip: Int? = null,
               top: Int? = null,
             ): List<IssueRead> {
-              val response = __client.get("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}/issues") {
+              val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/links/${checkedPathSegment(this._issueLinkId.encodeURLParameter())}/issues") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -934,7 +959,7 @@ public class Issues internal constructor(
               fields: String? = null,
               body: IssueWrite? = null,
             ): IssueRead {
-              val response = __client.post("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}/issues") {
+              val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/links/${checkedPathSegment(this._issueLinkId.encodeURLParameter())}/issues") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (muteUpdateNotifications != null) {
@@ -968,7 +993,7 @@ public class Issues internal constructor(
               private val _issueId: String,
             ) {
               public suspend operator fun invoke() {
-                val response = __client.delete("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}/issues/${this._issueId.encodeURLParameter()}")
+                val response = __client.delete("issues/${checkedPathSegment(this._id.encodeURLParameter())}/links/${checkedPathSegment(this._issueLinkId.encodeURLParameter())}/issues/${checkedPathSegment(this._issueId.encodeURLParameter())}")
                 if (response.status.value != 200) throw ResponseException(response, "")
               }
             }
@@ -990,7 +1015,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Project {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/project") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/project") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -1011,7 +1036,7 @@ public class Issues internal constructor(
           fields: String? = null,
           body: IssueFolderWrite.Project? = null,
         ): IssueFolderRead.Project {
-          val response = __client.post("issues/${this._id.encodeURLParameter()}/project") {
+          val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/project") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
@@ -1046,7 +1071,7 @@ public class Issues internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<SprintRead> {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/sprints") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/sprints") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -1084,7 +1109,7 @@ public class Issues internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<IssueFolderRead.Tag> {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/tags") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/tags") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -1107,7 +1132,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
-          val response = __client.post("issues/${this._id.encodeURLParameter()}/tags") {
+          val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/tags") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -1138,7 +1163,7 @@ public class Issues internal constructor(
           private val _tagId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("issues/${this._id.encodeURLParameter()}/tags/${this._tagId.encodeURLParameter()}")
+            val response = __client.delete("issues/${checkedPathSegment(this._id.encodeURLParameter())}/tags/${checkedPathSegment(this._tagId.encodeURLParameter())}")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -1149,7 +1174,7 @@ public class Issues internal constructor(
           private val _tagId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Tag {
-            val response = __client.get("issues/${this._id.encodeURLParameter()}/tags/${this._tagId.encodeURLParameter()}") {
+            val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/tags/${checkedPathSegment(this._tagId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -1176,7 +1201,7 @@ public class Issues internal constructor(
         private val _id: String,
       ) {
         public suspend operator fun invoke(fields: String? = null): IssueTimeTracker {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/timeTracking") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/timeTracking") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -1207,7 +1232,7 @@ public class Issues internal constructor(
             skip: Int? = null,
             top: Int? = null,
           ): List<BaseWorkItemRead.IssueWorkItem> {
-            val response = __client.get("issues/${this._id.encodeURLParameter()}/timeTracking/workItems") {
+            val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/timeTracking/workItems") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -1234,7 +1259,7 @@ public class Issues internal constructor(
             fields: String? = null,
             body: BaseWorkItemWrite.IssueWorkItem? = null,
           ): BaseWorkItemRead.IssueWorkItem {
-            val response = __client.post("issues/${this._id.encodeURLParameter()}/timeTracking/workItems") {
+            val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/timeTracking/workItems") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
@@ -1270,7 +1295,7 @@ public class Issues internal constructor(
             private val _issueWorkItemId: String,
           ) {
             public suspend operator fun invoke() {
-              val response = __client.delete("issues/${this._id.encodeURLParameter()}/timeTracking/workItems/${this._issueWorkItemId.encodeURLParameter()}")
+              val response = __client.delete("issues/${checkedPathSegment(this._id.encodeURLParameter())}/timeTracking/workItems/${checkedPathSegment(this._issueWorkItemId.encodeURLParameter())}")
               if (response.status.value != 200) throw ResponseException(response, "")
             }
           }
@@ -1281,7 +1306,7 @@ public class Issues internal constructor(
             private val _issueWorkItemId: String,
           ) {
             public suspend operator fun invoke(fields: String? = null): BaseWorkItemRead.IssueWorkItem {
-              val response = __client.get("issues/${this._id.encodeURLParameter()}/timeTracking/workItems/${this._issueWorkItemId.encodeURLParameter()}") {
+              val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/timeTracking/workItems/${checkedPathSegment(this._issueWorkItemId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
@@ -1303,7 +1328,7 @@ public class Issues internal constructor(
               fields: String? = null,
               body: BaseWorkItemWrite.IssueWorkItem? = null,
             ): BaseWorkItemRead.IssueWorkItem {
-              val response = __client.post("issues/${this._id.encodeURLParameter()}/timeTracking/workItems/${this._issueWorkItemId.encodeURLParameter()}") {
+              val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/timeTracking/workItems/${checkedPathSegment(this._issueWorkItemId.encodeURLParameter())}") {
                 this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (muteUpdateNotifications != null) {
@@ -1344,7 +1369,7 @@ public class Issues internal constructor(
           skip: Int? = null,
           top: Int? = null,
         ): List<VcsChangeRead> {
-          val response = __client.get("issues/${this._id.encodeURLParameter()}/vcsChanges") {
+          val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/vcsChanges") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
@@ -1371,7 +1396,7 @@ public class Issues internal constructor(
           fields: String? = null,
           body: VcsChangeWrite? = null,
         ): VcsChangeRead {
-          val response = __client.post("issues/${this._id.encodeURLParameter()}/vcsChanges") {
+          val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/vcsChanges") {
             this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
@@ -1407,7 +1432,7 @@ public class Issues internal constructor(
           private val _vcsChangeId: String,
         ) {
           public suspend operator fun invoke() {
-            val response = __client.delete("issues/${this._id.encodeURLParameter()}/vcsChanges/${this._vcsChangeId.encodeURLParameter()}")
+            val response = __client.delete("issues/${checkedPathSegment(this._id.encodeURLParameter())}/vcsChanges/${checkedPathSegment(this._vcsChangeId.encodeURLParameter())}")
             if (response.status.value != 200) throw ResponseException(response, "")
           }
         }
@@ -1418,7 +1443,7 @@ public class Issues internal constructor(
           private val _vcsChangeId: String,
         ) {
           public suspend operator fun invoke(fields: String? = null): VcsChangeRead {
-            val response = __client.get("issues/${this._id.encodeURLParameter()}/vcsChanges/${this._vcsChangeId.encodeURLParameter()}") {
+            val response = __client.get("issues/${checkedPathSegment(this._id.encodeURLParameter())}/vcsChanges/${checkedPathSegment(this._vcsChangeId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
@@ -1440,7 +1465,7 @@ public class Issues internal constructor(
             fields: String? = null,
             body: VcsChangeWrite? = null,
           ): VcsChangeRead {
-            val response = __client.post("issues/${this._id.encodeURLParameter()}/vcsChanges/${this._vcsChangeId.encodeURLParameter()}") {
+            val response = __client.post("issues/${checkedPathSegment(this._id.encodeURLParameter())}/vcsChanges/${checkedPathSegment(this._vcsChangeId.encodeURLParameter())}") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
@@ -1461,4 +1486,9 @@ public class Issues internal constructor(
       }
     }
   }
+}
+
+private fun checkedPathSegment(segment: String): String {
+  require(segment.isNotEmpty() && segment != "." && segment != "..") { "Path parameter expands to an empty or dot segment" }
+  return segment
 }
