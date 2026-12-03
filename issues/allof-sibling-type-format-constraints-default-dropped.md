@@ -1,6 +1,6 @@
 # `type`, `format`, constraints and `default` next to `allOf` are dropped without a diagnostic
 
-**Status:** fixed in `03b7a078` (`default`, also next to a bare `$ref`) and `52b93b25` (`type`, `format`, constraints, and members that only constrain or require next to a `type`), decided on 2026-12-03. Left open: constraints next to an `allOf` of a single `$ref` (`{"allOf": [{"$ref": X}], "minLength": 1}`) are still not in the model, because the schema stays the reference to X and a reference has no constraints (no generated code reads them); a `default` for a component no default is generated for (an object, a map, a class that wraps a value) is reported, not generated; the nullability question below is undecided. Found on 2026-12-03 while comparing the `allOf` merge with oasdiff (`flatten/allof`, commit `079357ff`).
+**Status:** fixed in `03b7a078` (`default`, also next to a bare `$ref`) and `52b93b25` (`type`, `format`, constraints, and members that only constrain or require next to a `type`), decided on 2026-12-03. Left open: constraints next to an `allOf` of a single `$ref` (`{"allOf": [{"$ref": X}], "minLength": 1}`) are still not in the model, because the schema stays the reference to X and a reference has no constraints (no generated code reads them); a `default` for a component no default is generated for (an object, a map, a class that wraps a value) is reported, not generated; the nullability question below was decided and fixed in `4cb1b791`. Found on 2026-12-03 while comparing the `allOf` merge with oasdiff (`flatten/allof`, commit `079357ff`).
 **Confirmed:** typed probes at `1b800531` (models printed from `toModel`, quoted below); corpus counted by a script over the raw documents of `exploration/build/census-2026-11-25`, not by running the generator.
 **Stage:** typed (`valueShape`, `resolveAllOf`)
 **Impact:** of 1,547 documents: `default` next to `allOf` in 198 schemas of 10 documents (the FastAPI spelling `{"allOf": [{"$ref": Sort}], "default": "asc"}`, mostly on parameters: openaq.local and others); `format` in 4 schemas of 2 documents (cpy.re:peertube `markdown`, shipengine.com `date-time` next to a `$ref` that already says so); `maxLength`, `minLength` or `pattern` in 4 schemas of 3 documents (cpy.re:peertube, shipengine.com, linqr.app). `type` next to `allOf` is in 2,088 schemas of 43 documents and in every one of them it only repeats what the members say: no document has a `type` that contradicts or narrows its members.
@@ -38,7 +38,7 @@ property and an optional query parameter still get `null`.
 ## Nullability
 
 Read literally, `{"type": "object", "allOf": [{"$ref": NullableObject}]}` does not accept `null`: the schema's own
-`type` rejects it. Today it is nullable, because only the members are asked. No corpus document has a non-null
+`type` rejects it. Until `4cb1b791` it was nullable, because only the members were asked. No corpus document has a non-null
 `type` next to members that all accept `null`. The 7 schemas where a `type` and nullability meet (plaid.com
 `RecurringTransferNullable`, `SimulatedTransferSweep`, `Cause`, `IncomeVerificationPrecheckEmployerAddress`,
 `NumbersIBANNullable`; docker.com:engine `Swarm`; rebilly.com `KycDocument.reviewerId`) are decided by their
@@ -49,8 +49,11 @@ oasdiff decides it by the letter (`flatten/allof` `setNullable`, `internal/nulla
 `null` when the holder says `nullable: true`, or when the holder has no `type` and every member accepts `null` with at
 least one saying so; "a holder with a type and no nullable rejects null whatever its members say". Without a `type`
 next to `allOf` the two agree (probed on 2026-12-03: one nullable `$ref` is nullable, a nullable `$ref` and a
-non-nullable object is not, two nullable members are). With a `type` they differ: the generator says nullable,
-oasdiff does not. Recommended: follow the letter, as the rest of this report does; no corpus document changes.
+non-nullable object is not, two nullable members are). With a `type` they differed: the generator said nullable,
+oasdiff does not. Decided on 2026-12-03 and fixed in `4cb1b791`: the letter. A `type` next to `allOf` that does not
+name `null` rejects it, for an inline schema and for a component where it is used (`AllOfTypeNullabilitySpec`);
+`nullable: true` or a `type` list with `"null"` next to `allOf` still makes it nullable. Regenerating the 1,548
+documents of the census after the fix changed no model file.
 
 Where the generator is knowingly more lenient than oasdiff's reading, and stays so: a `oneOf` with two branches that
 accept `null` is nullable (strictly `null` matches two branches, so none); `nullable: true` next to an `enum` without
