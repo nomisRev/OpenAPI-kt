@@ -31,6 +31,10 @@ data class ResolvedParameters(
     val ignored: List<Parameter>,
 )
 
+/** What makes a parameter one parameter: its location and name, the name of a header in any case. */
+private fun Parameter.identity(): Pair<String, Parameter.Input> =
+    (if (input == Parameter.Input.Header) name.lowercase() else name) to input
+
 context(ctx: Registry)
 suspend fun resolveParameters(
     path: String,
@@ -47,10 +51,21 @@ suspend fun resolveParameters(
     // Path-level parameters are prepended before operation-level ones (see withParams).
     // When both declare the same (name, in), the operation-level definition takes precedence.
     // We deduplicate by keeping the last occurrence (operation-level wins).
+    // A header name is case-insensitive (RFC 9110, 5.1): `X-Id` and `x-id` are one header, sent once.
     val deduplicated = parameters
         .reversed()
-        .distinctBy { it.name to it.input }
+        .distinctBy { it.identity() }
         .reversed()
+    parameters.filter { it.input == Parameter.Input.Header }.groupBy { it.identity() }.values.forEach { same ->
+        val names = same.map { it.name }.distinct()
+        if (names.size > 1) {
+            ctx.warn(
+                "${method.value} $path declares the header parameters ${names.joinToString(", ") { "'$it'" }}, which " +
+                    "are one header: header names are case-insensitive. '${same.last().name}' is generated, the " +
+                    "others are ignored."
+            )
+        }
+    }
     val [ignored, inputs] = deduplicated.partition(Parameter::isIgnoredHeader)
     return ResolvedParameters(
         inputs = inputs.mapNotNull { parameter -> parameter.toRouteInput(path, segments, method) },
