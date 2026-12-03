@@ -93,7 +93,7 @@ public class GitHubV3RESTAPI internal constructor(
 
   public val zen: Zen = Zen(__client)
 
-  public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
+  public constructor(baseUrl: String = "https://api.github.com", block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()
     // Ktor appends a relative path to the base URL only when its path ends with `/`.
@@ -101,7 +101,7 @@ public class GitHubV3RESTAPI internal constructor(
   }
   )
 
-  public constructor(baseUrl: String) : this(HttpClient {
+  public constructor(baseUrl: String = "https://api.github.com") : this(HttpClient {
     defaultRequest { url(baseUrl) }
     install(ContentNegotiation) { json() }
     // Ktor appends a relative path to the base URL only when its path ends with `/`.

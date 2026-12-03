@@ -2,6 +2,9 @@ package io.github.nomisrev.openapi
 
 import com.squareup.kotlinpoet.ClassName
 import io.github.nomisrev.openapi.parser.Server
+import java.net.MalformedURLException
+import java.net.URI
+import java.net.URISyntaxException
 
 /**
  * Describes the server configuration strategy derived from the server list:
@@ -13,7 +16,18 @@ import io.github.nomisrev.openapi.parser.Server
  */
 internal sealed interface ServerStrategy {
     data object NoServers : ServerStrategy
-    data object SingleFixed : ServerStrategy
+    data class SingleFixed(val url: String) : ServerStrategy {
+        val defaultBaseUrl: String? = try {
+            val uri = URI(url)
+            val http = uri.scheme.equals("https", true) || uri.scheme.equals("http", true)
+            // URI.host rejects underscores in registered names such as Docker service hosts.
+            url.takeIf { http && uri.rawAuthority != null && uri.toURL().host.isNotEmpty() }
+        } catch (_: MalformedURLException) {
+            null
+        } catch (_: URISyntaxException) {
+            null
+        }
+    }
     data class SingleVariable(val server: Server, val serverClassName: ClassName) : ServerStrategy
     data class Multiple(val servers: List<Server>, val serverClassName: ClassName) : ServerStrategy {
         /** The type of each of [servers] in the server interface, computed once for the whole list. */
@@ -33,7 +47,7 @@ internal fun ApiTree.serverStrategy(config: RenderConfig): ServerStrategy {
     return when {
         servers.isEmpty() -> ServerStrategy.NoServers
         servers.size == 1 && servers.first().variables.isNullOrEmpty() ->
-            ServerStrategy.SingleFixed
+            ServerStrategy.SingleFixed(servers.first().url)
 
         servers.size == 1 ->
             ServerStrategy.SingleVariable(

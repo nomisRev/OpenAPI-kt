@@ -41,17 +41,12 @@ internal fun ApiTree.generateSecondaryConstructors(config: RenderConfig): List<F
 
 private fun buildSecondaryConstructors(strategy: ServerStrategy): List<FunSpec> {
     return when (strategy) {
-        is ServerStrategy.NoServers ->
-            listOf(
-                baseUrlConstructorWithBlock(),
-                baseUrlConstructorNoBlock(),
-            )
-
-        ServerStrategy.SingleFixed ->
-            listOf(
-                baseUrlConstructorWithBlock(),
-                baseUrlConstructorNoBlock(),
-            )
+        ServerStrategy.NoServers, is ServerStrategy.SingleFixed -> {
+            val baseUrl = ParameterSpec.builder("baseUrl", String::class).apply {
+                (strategy as? ServerStrategy.SingleFixed)?.defaultBaseUrl?.let { defaultValue("%S", it) }
+            }.build()
+            listOf(baseUrlConstructorWithBlock(baseUrl), baseUrlConstructorNoBlock(baseUrl))
+        }
 
         is ServerStrategy.SingleVariable ->
             listOf(
@@ -80,7 +75,7 @@ private fun buildSecondaryConstructors(strategy: ServerStrategy): List<FunSpec> 
 // Individual constructor builders
 // ---------------------------------------------------------------------------
 
-private fun baseUrlConstructorWithBlock(): FunSpec {
+private fun baseUrlConstructorWithBlock(baseUrl: ParameterSpec): FunSpec {
     val configLambdaType = LambdaTypeName.get(
         receiver = HttpClientConfigType.parameterizedBy(STAR),
         returnType = UNIT,
@@ -93,13 +88,13 @@ private fun baseUrlConstructorWithBlock(): FunSpec {
         .endControlFlow()
         .build()
     return FunSpec.constructorBuilder()
-        .addParameter("baseUrl", String::class)
+        .addParameter(baseUrl)
         .addParameter("block", configLambdaType)
         .callThisConstructor(httpClientArg)
         .build()
 }
 
-private fun baseUrlConstructorNoBlock(): FunSpec {
+private fun baseUrlConstructorNoBlock(baseUrl: ParameterSpec): FunSpec {
     val httpClientArg = CodeBlock.builder()
         .beginControlFlow("%T", HttpClientType)
         .addStatement("%M { url(baseUrl) }", DefaultRequestMember)
@@ -108,7 +103,7 @@ private fun baseUrlConstructorNoBlock(): FunSpec {
         .endControlFlow()
         .build()
     return FunSpec.constructorBuilder()
-        .addParameter("baseUrl", String::class)
+        .addParameter(baseUrl)
         .callThisConstructor(httpClientArg)
         .build()
 }
@@ -189,7 +184,7 @@ internal fun ApiTree.generateServerType(config: RenderConfig): TypeSpec? {
     val rootName = rootClassName(config).simpleName
 
     return when (strategy) {
-        ServerStrategy.NoServers, ServerStrategy.SingleFixed -> null
+        ServerStrategy.NoServers, is ServerStrategy.SingleFixed -> null
 
         is ServerStrategy.SingleVariable -> {
             // Single server with variables → standalone data class (no sealed wrapper)

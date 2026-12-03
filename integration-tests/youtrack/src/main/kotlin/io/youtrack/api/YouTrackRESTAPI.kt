@@ -43,7 +43,7 @@ public class YouTrackRESTAPI internal constructor(
 
   public val workItems: WorkItems = WorkItems(__client)
 
-  public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
+  public constructor(baseUrl: String = "https://youtrack.jetbrains.com:443/api", block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()
     // Ktor appends a relative path to the base URL only when its path ends with `/`.
@@ -51,7 +51,7 @@ public class YouTrackRESTAPI internal constructor(
   }
   )
 
-  public constructor(baseUrl: String) : this(HttpClient {
+  public constructor(baseUrl: String = "https://youtrack.jetbrains.com:443/api") : this(HttpClient {
     defaultRequest { url(baseUrl) }
     install(ContentNegotiation) { json() }
     // Ktor appends a relative path to the base URL only when its path ends with `/`.

@@ -1603,6 +1603,7 @@ val clientSpec by testSuite {
         {
           "openapi": "3.1.0",
           "info": { "title": "Api", "version": "0.0.1" },
+          "servers": [{ "url": "https://api.example.com/v1" }],
           "paths": {
             "/": {
               "get": { "responses": { "204": { "description": "No Content" } } }
@@ -2640,6 +2641,21 @@ val clientSpec by testSuite {
         """.trimIndent(),
         "client/response-with-body"
     )
+
+    test("only an absolute HTTP or HTTPS server supplies a default base URL") {
+        val config = RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM))
+        val http = "http://pet_api:8080/v1"
+        for (url in listOf("/v1", "//api.example.com/v1", "https:/v1", "ftp://example.com/v1", http)) {
+            val api = OpenAPI.fromJson(
+                """{"openapi":"3.1.0","info":{"title":"Api","version":"1"},"servers":[{"url":"$url"}],
+                    "paths":{"/models":{"get":{"responses":{"204":{"description":"OK"}}}}}}"""
+            ).toApiTree().generateClient(config).single { it.name == "Api" }
+            val source = api.toString()
+            val parameter = if (url == http) "baseUrl: String = \"$url\"" else "baseUrl: String"
+            assertTrue("constructor($parameter)" in source, url)
+            assertTrue("constructor($parameter, block:" in source, url)
+        }
+    }
 
     // Phase 11 tests — Ktor Implementation + Server + Factory
 

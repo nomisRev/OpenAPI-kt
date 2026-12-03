@@ -61,7 +61,7 @@ public class OpenAIAPI internal constructor(
 
   public val chatkit: Chatkit = Chatkit(__client)
 
-  public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
+  public constructor(baseUrl: String = "https://api.openai.com/v1", block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()
     // Ktor appends a relative path to the base URL only when its path ends with `/`.
@@ -69,7 +69,7 @@ public class OpenAIAPI internal constructor(
   }
   )
 
-  public constructor(baseUrl: String) : this(HttpClient {
+  public constructor(baseUrl: String = "https://api.openai.com/v1") : this(HttpClient {
     defaultRequest { url(baseUrl) }
     install(ContentNegotiation) { json() }
     // Ktor appends a relative path to the base URL only when its path ends with `/`.

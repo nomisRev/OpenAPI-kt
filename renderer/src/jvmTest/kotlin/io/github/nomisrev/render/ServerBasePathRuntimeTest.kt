@@ -68,6 +68,12 @@ class ServerBasePathRuntimeTest {
     }
 
     @Test
+    fun bothConstructorsDefaultToTheDeclaredServer() = runBlocking {
+        Api().use { it.assertPaths("declared server", "https://api.example.com/v1/") }
+        Api {}.use { it.assertPaths("declared server with config", "https://api.example.com/v1/") }
+    }
+
+    @Test
     fun theDefaultClientAppendsThePathToTheBaseUrl() = runBlocking {
         for ([base, prefix] in expected) Api(base).use { it.assertPaths(base, prefix) }
     }

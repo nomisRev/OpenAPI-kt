@@ -19,7 +19,7 @@ public class Api internal constructor(
 
   public val owners: Owners = Owners(__client)
 
-  public constructor(baseUrl: String, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
+  public constructor(baseUrl: String = "https://api.example.com/v1", block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(baseUrl) }
     block()
     // Ktor appends a relative path to the base URL only when its path ends with `/`.
@@ -27,7 +27,7 @@ public class Api internal constructor(
   }
   )
 
-  public constructor(baseUrl: String) : this(HttpClient {
+  public constructor(baseUrl: String = "https://api.example.com/v1") : this(HttpClient {
     defaultRequest { url(baseUrl) }
     install(ContentNegotiation) { json() }
     // Ktor appends a relative path to the base URL only when its path ends with `/`.
