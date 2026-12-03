@@ -903,6 +903,7 @@ context(ctx: Registry.Scope)
 private suspend fun Schema.merge(other: Schema, expanding: Set<Schema>): Schema {
     val extensions = extensions + other.extensions
     if (withoutExtensions() == other.withoutExtensions()) return copy(extensions = extensions)
+    warnDifferentDefaults(other)
     val permitsNull = listOf(allOfNullability(), other.allOfNullability()).combine() == AllOfNullability.Permits
     val left = withoutNull()
     val right = other.withoutNull()
@@ -914,6 +915,20 @@ private suspend fun Schema.merge(other: Schema, expanding: Set<Schema>): Schema 
 }
 
 private fun Schema.withoutExtensions(): Schema = copy(extensions = emptyMap())
+
+/**
+ * `default` is an annotation: members that give different defaults do not contradict each other, so the `allOf` is
+ * generated, but with one default, and the other is reported instead of dropped silently.
+ */
+context(ctx: Registry.Scope)
+private fun Schema.warnDifferentDefaults(other: Schema) {
+    val first = default ?: return
+    val second = other.default ?: return
+    if (first != second) ctx.registry().warn(
+        "Members of an allOf give different defaults, `default: $first` and `default: $second`. A generated value " +
+            "has one default: the first of them that the merged schema allows."
+    )
+}
 
 @Suppress("UnsafeCallOnNullableType")
 context(ctx: Registry.Scope)
