@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.shared.error.case.`inline`.types
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.statement.HttpResponse
@@ -27,6 +28,7 @@ public class Certificate internal constructor(
   ) {
     public suspend fun json(): JsonResponse {
       val response = __client.post("certificate") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
       }
       return when (response.status.value) {
@@ -39,7 +41,9 @@ public class Certificate internal constructor(
 
     public suspend fun pdf(): PdfResponse {
       val response = __client.post("certificate") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Pdf)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json.withParameter("q", "0.9"))
       }
       return when (response.status.value) {
         200 -> PdfResponse.Ok(response)

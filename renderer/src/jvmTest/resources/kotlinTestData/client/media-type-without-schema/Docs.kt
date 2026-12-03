@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.media.type.without.schema
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.statement.HttpResponse
@@ -22,6 +23,7 @@ public class Docs internal constructor(
   ) {
     public suspend fun json(): String {
       val response = __client.get("docs") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
       }
       if (response.status.value != 200) throw ResponseException(response, "")
@@ -30,6 +32,7 @@ public class Docs internal constructor(
 
     public suspend fun pdf(): HttpResponse {
       val response = __client.get("docs") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Pdf)
       }
       if (response.status.value != 200) throw ResponseException(response, "")

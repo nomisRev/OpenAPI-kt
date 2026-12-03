@@ -8,12 +8,15 @@ import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlin.Double
 import kotlin.Long
@@ -50,6 +53,8 @@ public class Repositories internal constructor(
   ) {
     public suspend operator fun invoke(since: Long? = null): Response {
       val response = __client.get("repositories") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (since != null) {
           this.url.encodedParameters.append("since", since.toString())
         }
@@ -113,6 +118,9 @@ public class Repositories internal constructor(
           ) {
             public suspend operator fun invoke(issueFieldValues: List<IssueFieldValues>? = null): Response {
               val response = __client.post("repositories/${this._repositoryId}/issues/${this._issueNumber}/issue-field-values") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
                 contentType(ContentType.Application.Json)
                 setBody(Body(issueFieldValues = issueFieldValues))
               }
@@ -246,6 +254,9 @@ public class Repositories internal constructor(
           ) {
             public suspend operator fun invoke(issueFieldValues: List<IssueFieldValues>? = null): Response {
               val response = __client.put("repositories/${this._repositoryId}/issues/${this._issueNumber}/issue-field-values") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
                 contentType(ContentType.Application.Json)
                 setBody(Body(issueFieldValues = issueFieldValues))
               }
@@ -387,7 +398,10 @@ public class Repositories internal constructor(
               private val _issueFieldId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("repositories/${this._repositoryId}/issues/${this._issueNumber}/issue-field-values/${this._issueFieldId}")
+                val response = __client.delete("repositories/${this._repositoryId}/issues/${this._issueNumber}/issue-field-values/${this._issueFieldId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> Response.NoContent
                   403 -> Response.Forbidden(response.body())

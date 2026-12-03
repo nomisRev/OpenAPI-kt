@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.operations.body.request.type
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -23,6 +24,7 @@ public class Markdown internal constructor(
   ) {
     public suspend fun textPlain(body: String): String {
       val response = __client.post("markdown") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
         contentType(ContentType.Text.Plain)
@@ -34,6 +36,7 @@ public class Markdown internal constructor(
 
     public suspend fun textXMarkdown(body: String): String {
       val response = __client.post("markdown") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
         contentType(ContentType("text", "x-markdown"))

@@ -7,11 +7,14 @@ import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.Long
@@ -48,6 +51,8 @@ public class Applications internal constructor(
       ) {
         public suspend operator fun invoke(accessToken: String): Response {
           val response = __client.delete("applications/${this._clientId.encodeURLParameter()}/grant") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(accessToken = accessToken))
           }
@@ -92,6 +97,8 @@ public class Applications internal constructor(
       ) {
         public suspend operator fun invoke(accessToken: String): Response {
           val response = __client.delete("applications/${this._clientId.encodeURLParameter()}/token") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(accessToken = accessToken))
           }
@@ -123,6 +130,8 @@ public class Applications internal constructor(
       ) {
         public suspend operator fun invoke(accessToken: String): Response {
           val response = __client.patch("applications/${this._clientId.encodeURLParameter()}/token") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(accessToken = accessToken))
           }
@@ -156,6 +165,8 @@ public class Applications internal constructor(
       ) {
         public suspend operator fun invoke(accessToken: String): Response {
           val response = __client.post("applications/${this._clientId.encodeURLParameter()}/token") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(accessToken = accessToken))
           }
@@ -207,6 +218,8 @@ public class Applications internal constructor(
             permissions: AppPermissions? = null,
           ): Response {
             val response = __client.post("applications/${this._clientId.encodeURLParameter()}/token/scoped") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(accessToken = accessToken, target = target, targetId = targetId, repositories = repositories, repositoryIds = repositoryIds, permissions = permissions))
             }

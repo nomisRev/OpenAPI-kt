@@ -3,7 +3,11 @@ package io.youtrack.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import io.youtrack.model.ActivityCursorPage
 import kotlin.Boolean
@@ -29,6 +33,8 @@ public class ActivitiesPage internal constructor(
       fields: String? = null,
     ): ActivityCursorPage {
       val response = __client.get("activitiesPage") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (categories != null) {
           this.url.encodedParameters.append("categories", categories.encodeURLParameter())
         }

@@ -3,6 +3,7 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
@@ -52,6 +53,8 @@ public class Skills internal constructor(
       after: String? = null,
     ): SkillListResource {
       val response = __client.get("skills") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (limit != null) {
           this.url.encodedParameters.append("limit", limit.toString())
         }
@@ -71,13 +74,18 @@ public class Skills internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): SkillResource {
-      val response = __client.post("skills")
+      val response = __client.post("skills") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }
 
     public suspend fun multipart(files: CreateSkillBody.Files): SkillResource {
       val response = __client.post("skills") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         setBody(MultiPartFormDataContent(formData {
           append("files", Json.encodeToString(files))
         }))
@@ -88,6 +96,8 @@ public class Skills internal constructor(
 
     public suspend fun json(body: CreateSkillBody? = null): SkillResource {
       val response = __client.post("skills") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         body?.let {
           contentType(ContentType.Application.Json)
           setBody(it)
@@ -117,7 +127,10 @@ public class Skills internal constructor(
       private val _skillId: String,
     ) {
       public suspend operator fun invoke(): DeletedSkillResource {
-        val response = __client.delete("skills/${this._skillId.encodeURLParameter()}")
+        val response = __client.delete("skills/${this._skillId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -128,7 +141,10 @@ public class Skills internal constructor(
       private val _skillId: String,
     ) {
       public suspend operator fun invoke(): SkillResource {
-        val response = __client.get("skills/${this._skillId.encodeURLParameter()}")
+        val response = __client.get("skills/${this._skillId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -139,13 +155,18 @@ public class Skills internal constructor(
       private val _skillId: String,
     ) {
       public suspend operator fun invoke(): SkillResource {
-        val response = __client.post("skills/${this._skillId.encodeURLParameter()}")
+        val response = __client.post("skills/${this._skillId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
 
       public suspend fun json(body: SetDefaultSkillVersionBody? = null): SkillResource {
         val response = __client.post("skills/${this._skillId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           body?.let {
             contentType(ContentType.Application.Json)
             setBody(it)
@@ -157,6 +178,8 @@ public class Skills internal constructor(
 
       public suspend fun form(defaultVersion: String): SkillResource {
         val response = __client.post("skills/${this._skillId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.FormUrlEncoded)
           setBody(Parameters.build {
             append("default_version", defaultVersion)
@@ -179,6 +202,7 @@ public class Skills internal constructor(
       ) {
         public suspend fun zip(): ByteArray {
           val response = __client.get("skills/${this._skillId.encodeURLParameter()}/content") {
+            this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Zip)
           }
           if (response.status.value != 200) throw ResponseException(response, "")
@@ -187,6 +211,7 @@ public class Skills internal constructor(
 
         public suspend fun json(): String {
           val response = __client.get("skills/${this._skillId.encodeURLParameter()}/content") {
+            this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
           }
           if (response.status.value != 200) throw ResponseException(response, "")
@@ -215,6 +240,8 @@ public class Skills internal constructor(
           after: String? = null,
         ): SkillVersionListResource {
           val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
               this.url.encodedParameters.append("limit", limit.toString())
             }
@@ -235,13 +262,18 @@ public class Skills internal constructor(
         private val _skillId: String,
       ) {
         public suspend operator fun invoke(): SkillVersionResource {
-          val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions")
+          val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
 
         public suspend fun multipart(files: CreateSkillVersionBody.Files, default: Boolean? = null): SkillVersionResource {
           val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             setBody(MultiPartFormDataContent(formData {
               append("files", Json.encodeToString(files))
               if (default != null) {
@@ -255,6 +287,8 @@ public class Skills internal constructor(
 
         public suspend fun json(body: CreateSkillVersionBody? = null): SkillVersionResource {
           val response = __client.post("skills/${this._skillId.encodeURLParameter()}/versions") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             body?.let {
               contentType(ContentType.Application.Json)
               setBody(it)
@@ -282,7 +316,10 @@ public class Skills internal constructor(
           private val _version: String,
         ) {
           public suspend operator fun invoke(): DeletedSkillVersionResource {
-            val response = __client.delete("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}")
+            val response = __client.delete("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -294,7 +331,10 @@ public class Skills internal constructor(
           private val _version: String,
         ) {
           public suspend operator fun invoke(): SkillVersionResource {
-            val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}")
+            val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -314,6 +354,7 @@ public class Skills internal constructor(
           ) {
             public suspend fun zip(): ByteArray {
               val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}/content") {
+                this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Zip)
               }
               if (response.status.value != 200) throw ResponseException(response, "")
@@ -322,6 +363,7 @@ public class Skills internal constructor(
 
             public suspend fun json(): String {
               val response = __client.get("skills/${this._skillId.encodeURLParameter()}/versions/${this._version.encodeURLParameter()}/content") {
+                this.exclude(ContentType.Any)
                 `header`(HttpHeaders.Accept, ContentType.Application.Json)
               }
               if (response.status.value != 200) throw ResponseException(response, "")

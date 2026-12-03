@@ -2,10 +2,14 @@ package io.github.nomisrev.render.test.client.operations.`inline`.complex.body.r
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.JsonConvertException
@@ -39,6 +43,8 @@ public class Uploads internal constructor(
         tags: List<String>,
       ): Response {
         val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("file", file)
             append("checksum", checksum)

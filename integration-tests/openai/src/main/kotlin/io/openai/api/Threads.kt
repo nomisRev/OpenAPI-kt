@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.CreateMessageRequest
@@ -47,6 +50,8 @@ public class Threads internal constructor(
   ) {
     public suspend operator fun invoke(body: CreateThreadRequest? = null): ThreadObject {
       val response = __client.post("threads") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         body?.let {
           contentType(ContentType.Application.Json)
           setBody(it)
@@ -67,6 +72,8 @@ public class Threads internal constructor(
     ) {
       public suspend operator fun invoke(body: CreateThreadAndRunRequest): RunObject {
         val response = __client.post("threads/runs") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -95,7 +102,10 @@ public class Threads internal constructor(
       private val _threadId: String,
     ) {
       public suspend operator fun invoke(): DeleteThreadResponse {
-        val response = __client.delete("threads/${this._threadId.encodeURLParameter()}")
+        val response = __client.delete("threads/${this._threadId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -106,7 +116,10 @@ public class Threads internal constructor(
       private val _threadId: String,
     ) {
       public suspend operator fun invoke(): ThreadObject {
-        val response = __client.get("threads/${this._threadId.encodeURLParameter()}")
+        val response = __client.get("threads/${this._threadId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -118,6 +131,8 @@ public class Threads internal constructor(
     ) {
       public suspend operator fun invoke(body: ModifyThreadRequest): ThreadObject {
         val response = __client.post("threads/${this._threadId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -148,6 +163,8 @@ public class Threads internal constructor(
           runId: String? = null,
         ): ListMessagesResponse {
           val response = __client.get("threads/${this._threadId.encodeURLParameter()}/messages") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
               this.url.encodedParameters.append("limit", limit.toString())
             }
@@ -186,6 +203,8 @@ public class Threads internal constructor(
       ) {
         public suspend operator fun invoke(body: CreateMessageRequest): MessageObject {
           val response = __client.post("threads/${this._threadId.encodeURLParameter()}/messages") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -211,7 +230,10 @@ public class Threads internal constructor(
           private val _messageId: String,
         ) {
           public suspend operator fun invoke(): DeleteMessageResponse {
-            val response = __client.delete("threads/${this._threadId.encodeURLParameter()}/messages/${this._messageId.encodeURLParameter()}")
+            val response = __client.delete("threads/${this._threadId.encodeURLParameter()}/messages/${this._messageId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -223,7 +245,10 @@ public class Threads internal constructor(
           private val _messageId: String,
         ) {
           public suspend operator fun invoke(): MessageObject {
-            val response = __client.get("threads/${this._threadId.encodeURLParameter()}/messages/${this._messageId.encodeURLParameter()}")
+            val response = __client.get("threads/${this._threadId.encodeURLParameter()}/messages/${this._messageId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -236,6 +261,8 @@ public class Threads internal constructor(
         ) {
           public suspend operator fun invoke(body: ModifyMessageRequest): MessageObject {
             val response = __client.post("threads/${this._threadId.encodeURLParameter()}/messages/${this._messageId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -267,6 +294,8 @@ public class Threads internal constructor(
           before: String? = null,
         ): ListRunsResponse {
           val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
               this.url.encodedParameters.append("limit", limit.toString())
             }
@@ -302,6 +331,8 @@ public class Threads internal constructor(
       ) {
         public suspend operator fun invoke(body: CreateRunRequest, include: List<Include>? = null): RunObject {
           val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             include?.forEach { this.url.encodedParameters.append("include%5B%5D", it.value.encodeURLParameter()) }
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -342,7 +373,10 @@ public class Threads internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(): RunObject {
-            val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}")
+            val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -355,6 +389,8 @@ public class Threads internal constructor(
         ) {
           public suspend operator fun invoke(body: ModifyRunRequest): RunObject {
             val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -376,7 +412,10 @@ public class Threads internal constructor(
             private val _runId: String,
           ) {
             public suspend operator fun invoke(): RunObject {
-              val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/cancel")
+              val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/cancel") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -405,6 +444,8 @@ public class Threads internal constructor(
               include: List<Include>? = null,
             ): ListRunStepsResponse {
               val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/steps") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (limit != null) {
                   this.url.encodedParameters.append("limit", limit.toString())
                 }
@@ -460,6 +501,8 @@ public class Threads internal constructor(
             ) {
               public suspend operator fun invoke(include: List<Include>? = null): RunStepObject {
                 val response = __client.get("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/steps/${this._stepId.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   include?.forEach { this.url.encodedParameters.append("include%5B%5D", it.value.encodeURLParameter()) }
                 }
                 if (response.status.value != 200) throw ResponseException(response, "")
@@ -492,6 +535,8 @@ public class Threads internal constructor(
           ) {
             public suspend operator fun invoke(body: SubmitToolOutputsRunRequest): RunObject {
               val response = __client.post("threads/${this._threadId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/submit_tool_outputs") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }

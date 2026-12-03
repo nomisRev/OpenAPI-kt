@@ -34,6 +34,7 @@ private val JsonNullType = ClassName("kotlinx.serialization.json", "JsonNull")
 private val JsonConvertExceptionType = ClassName("io.ktor.serialization", "JsonConvertException")
 
 private val BodyMember = MemberName("io.ktor.client.call", "body")
+private val ExcludeMember = MemberName("io.ktor.client.plugins.contentnegotiation", "exclude")
 private val HeaderMember = MemberName("io.ktor.client.request", "header")
 private val SetBodyMember = MemberName("io.ktor.client.request", "setBody")
 private val ContentTypeFunMember = MemberName("io.ktor.http", "contentType")
@@ -300,7 +301,7 @@ private fun PathSegment.OverloadedParameter.enumClassNames(
 /**
  * The request and the handling of its response. The request sends the `Accept` of the media types its method reads
  * ([acceptedContentTypes]): those of the method of the response media type [contentType], or every success media
- * type of an operation that is not split and has several.
+ * type of an unsplit operation, followed by any additional error representations.
  */
 internal fun Route.buildOperationBody(
     config: RenderConfig,
@@ -564,7 +565,7 @@ private fun Route.buildDirectOperationBody(
                 model = returns.singlePreferredModelOrNull(contentType),
                 contentType = contentType ?: returns.singlePreferredContentTypeOrNull(),
                 declared = (returns.responses.values.firstOrNull() ?: returns.responseRanges.values.firstOrNull() ?: returns.default)
-                    ?.stringMediaTypes(accept.takeIf { contentType != null }),
+                    ?.stringMediaTypes(contentType?.let { returns.methodSuccessContentTypes(it) }),
             ),
         )
     }
@@ -684,7 +685,7 @@ private fun Route.addMultiContentTypeSealedResponseStatusCases(
                     "%L -> %T(%L)",
                     statusCode.value,
                     caseClassName,
-                    responseBody(model, contentType, returnTypeEntry.stringMediaTypes(returns.acceptedContentTypes(contentType))),
+                    responseBody(model, contentType, returnTypeEntry.stringMediaTypes(returns.methodSuccessContentTypes(contentType))),
                 )
             }
             continue
@@ -746,7 +747,7 @@ private fun Route.addMultiContentTypeSealedResponseRangeCases(
                         status,
                         returnType.modelForContentType(contentType),
                         contentType,
-                        declared = returnType.stringMediaTypes(returns.acceptedContentTypes(contentType)),
+                        declared = returnType.stringMediaTypes(returns.methodSuccessContentTypes(contentType)),
                     ),
                 )
             }
@@ -936,7 +937,9 @@ private fun Route.addRequestConfigCode(
 ) {
     val nonPathParams = parameters.filter { it.input != Parameter.Input.Path }
 
-    // A value of the header for each media type, in the order of the document.
+    // ContentNegotiation would otherwise append the media types of all registered converters.
+    if (accept.isNotEmpty()) code.addStatement("this.%M(%T.Any)", ExcludeMember, ContentTypeType)
+
     for (contentType in accept) {
         code.addStatement("%M(%T.Accept, %L)", HeaderMember, HttpHeadersType, contentType.toContentTypeCodeBlock())
     }

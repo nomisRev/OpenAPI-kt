@@ -3,8 +3,11 @@ package io.github.nomisrev.render.test.client.trace.operation
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.request
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.encodeURLParameter
 import kotlin.Long
@@ -32,6 +35,8 @@ public class Echoes internal constructor(
       ): Echo {
         val response = __client.request("echoes/${this._id.encodeURLParameter()}") {
           this.method = HttpMethod.Trace
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
           }

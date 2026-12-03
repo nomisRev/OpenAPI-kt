@@ -7,7 +7,11 @@ import io.github.model.ValidationErrorSimple
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import kotlin.Boolean
 import kotlin.Long
@@ -63,6 +67,8 @@ public class Advisories internal constructor(
       sort: Sort? = null,
     ): Response {
       val response = __client.get("advisories") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (ghsaId != null) {
           this.url.encodedParameters.append("ghsa_id", ghsaId.encodeURLParameter())
         }
@@ -310,7 +316,10 @@ public class Advisories internal constructor(
       private val _ghsaId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("advisories/${this._ghsaId.encodeURLParameter()}")
+        val response = __client.get("advisories/${this._ghsaId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> Response.Ok(response.body())
           404 -> Response.NotFound(response.body())

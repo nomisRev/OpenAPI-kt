@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.DeletedRoleAssignmentResource
@@ -75,6 +78,8 @@ public class Projects internal constructor(
               order: Order? = null,
             ): RoleListResource {
               val response = __client.get("projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}/roles") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (limit != null) {
                   this.url.encodedParameters.append("limit", limit.toString())
                 }
@@ -108,6 +113,8 @@ public class Projects internal constructor(
           ) {
             public suspend operator fun invoke(body: PublicAssignOrganizationGroupRoleBody): GroupRoleAssignment {
               val response = __client.post("projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}/roles") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -131,7 +138,10 @@ public class Projects internal constructor(
               private val _roleId: String,
             ) {
               public suspend operator fun invoke(): DeletedRoleAssignmentResource {
-                val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}")
+                val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
@@ -161,6 +171,8 @@ public class Projects internal constructor(
           order: Order? = null,
         ): PublicRoleListResource {
           val response = __client.get("projects/${this._projectId.encodeURLParameter()}/roles") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
               this.url.encodedParameters.append("limit", limit.toString())
             }
@@ -193,6 +205,8 @@ public class Projects internal constructor(
       ) {
         public suspend operator fun invoke(body: PublicCreateOrganizationRoleBody): Role {
           val response = __client.post("projects/${this._projectId.encodeURLParameter()}/roles") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -216,7 +230,10 @@ public class Projects internal constructor(
           private val _roleId: String,
         ) {
           public suspend operator fun invoke(): RoleDeletedResource {
-            val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}")
+            val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -229,6 +246,8 @@ public class Projects internal constructor(
         ) {
           public suspend operator fun invoke(body: PublicUpdateOrganizationRoleBody): Role {
             val response = __client.post("projects/${this._projectId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -274,6 +293,8 @@ public class Projects internal constructor(
               order: Order? = null,
             ): RoleListResource {
               val response = __client.get("projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}/roles") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (limit != null) {
                   this.url.encodedParameters.append("limit", limit.toString())
                 }
@@ -307,6 +328,8 @@ public class Projects internal constructor(
           ) {
             public suspend operator fun invoke(body: PublicAssignOrganizationGroupRoleBody): UserRoleAssignment {
               val response = __client.post("projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}/roles") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -330,7 +353,10 @@ public class Projects internal constructor(
               private val _roleId: String,
             ) {
               public suspend operator fun invoke(): DeletedRoleAssignmentResource {
-                val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}")
+                val response = __client.delete("projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }

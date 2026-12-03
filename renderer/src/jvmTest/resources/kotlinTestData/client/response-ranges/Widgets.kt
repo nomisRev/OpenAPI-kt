@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.response.ranges
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.http.ContentType
@@ -27,7 +28,9 @@ public class Widgets internal constructor(
   ) {
     public suspend fun json(): JsonResponse {
       val response = __client.get("widgets") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        `header`(HttpHeaders.Accept, ContentType.Text.Plain.withParameter("q", "0.9"))
       }
       return when (response.status.value) {
         200 -> JsonResponse.Ok(response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })
@@ -40,7 +43,10 @@ public class Widgets internal constructor(
 
     public suspend fun xml(): XmlResponse {
       val response = __client.get("widgets") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json.withParameter("q", "0.9"))
+        `header`(HttpHeaders.Accept, ContentType.Text.Plain.withParameter("q", "0.9"))
       }
       return when (response.status.value) {
         200 -> throw ResponseException(response, "")

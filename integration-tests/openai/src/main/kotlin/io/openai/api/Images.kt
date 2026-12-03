@@ -3,6 +3,7 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
@@ -61,6 +62,7 @@ public class Images internal constructor(
         quality: CreateImageEditRequest.Quality? = null,
       ): ImagesResponse {
         val response = __client.post("images/edits") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("image", Json.encodeToString(image))
@@ -112,6 +114,7 @@ public class Images internal constructor(
 
       public suspend fun json(body: EditImageBodyJsonParam): ImagesResponse {
         val response = __client.post("images/edits") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
@@ -138,6 +141,7 @@ public class Images internal constructor(
         quality: CreateImageEditRequest.Quality? = null,
       ): ImageEditStreamEvent {
         val response = __client.post("images/edits") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
           setBody(MultiPartFormDataContent(formData {
             append("image", Json.encodeToString(image))
@@ -189,6 +193,7 @@ public class Images internal constructor(
 
       public suspend fun jsonAcceptingTextEventStream(body: EditImageBodyJsonParam): ImageEditStreamEvent {
         val response = __client.post("images/edits") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
           contentType(ContentType.Application.Json)
           setBody(body)
@@ -209,6 +214,7 @@ public class Images internal constructor(
     ) {
       public suspend fun json(body: CreateImageRequest): ImagesResponse {
         val response = __client.post("images/generations") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
@@ -219,6 +225,7 @@ public class Images internal constructor(
 
       public suspend fun textEventStream(body: CreateImageRequest): ImageGenStreamEvent {
         val response = __client.post("images/generations") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
           contentType(ContentType.Application.Json)
           setBody(body)
@@ -246,6 +253,8 @@ public class Images internal constructor(
         user: String? = null,
       ): ImagesResponse {
         val response = __client.post("images/variations") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("image", image)
             if (model != null) {

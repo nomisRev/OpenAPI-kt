@@ -309,18 +309,22 @@ internal fun Route.Returns.successContentTypes(): List<ContentType> =
         .distinctBy(ContentType::normalizedForComparison)
         .toList()
 
-/**
- * The media types a method of this operation sends as `Accept`, in the order of the document: those of the method of
- * the response media type [contentType], or, for an operation that is not split, every success media type when
- * there are several. With one success media type the client's content negotiation says what it accepts, as it always
- * did, except for a response that is returned as it is ([rawResponseContentTypeOrNull]), which no converter asks for.
- */
-internal fun Route.Returns.acceptedContentTypes(contentType: ContentType?): List<ContentType> =
+/** The success representations handled by this particular generated method. */
+internal fun Route.Returns.methodSuccessContentTypes(contentType: ContentType?): List<ContentType> =
     when (val strategy = contentTypeStrategy()) {
         is ContentTypeStrategy.SeparateMethods -> contentType?.let { strategy.method(it).accepts }.orEmpty()
-        ContentTypeStrategy.SingleContentType ->
-            successContentTypes().takeIf { it.size > 1 } ?: listOfNotNull(rawResponseContentTypeOrNull())
+        ContentTypeStrategy.SingleContentType -> successContentTypes()
     }
+
+/** Prefer the selected success representations over media types used only for errors or the default response. */
+internal fun Route.Returns.acceptedContentTypes(contentType: ContentType?): List<ContentType> {
+    val success = methodSuccessContentTypes(contentType)
+    val otherResponses = responseStatuses().filterNot { it.isSuccessStatusCode }.map { it.returnType } + listOfNotNull(default)
+    val additional = otherResponses.flatMap { it.types.keys }
+        .distinctBy(ContentType::normalizedForComparison)
+        .filterNot { mediaType -> success.any { it.normalizedForComparison() == mediaType.normalizedForComparison() } }
+    return if (success.isEmpty()) additional else success + additional.map { it.withParameter("q", "0.9") }
+}
 
 /**
  * What decides the type of the result of the method that accepts the success media type [contentType]: the type each

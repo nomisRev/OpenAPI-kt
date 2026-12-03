@@ -3,7 +3,11 @@ package io.youtrack.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import io.youtrack.model.ActivityItem
 import kotlin.Boolean
@@ -33,6 +37,8 @@ public class Activities internal constructor(
       top: Int? = null,
     ): List<ActivityItem> {
       val response = __client.get("activities") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (categories != null) {
           this.url.encodedParameters.append("categories", categories.encodeURLParameter())
         }
@@ -78,6 +84,8 @@ public class Activities internal constructor(
     ) {
       public suspend operator fun invoke(fields: String? = null): ActivityItem {
         val response = __client.get("activities/${this._id.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
           }

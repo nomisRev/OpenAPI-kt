@@ -5,9 +5,12 @@ import io.github.model.ValidationErrorSimple
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlin.String
 import kotlin.collections.List
@@ -29,6 +32,8 @@ public class Credentials internal constructor(
     ) {
       public suspend operator fun invoke(credentials: List<String>): Response {
         val response = __client.post("credentials/revoke") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(credentials = credentials))
         }

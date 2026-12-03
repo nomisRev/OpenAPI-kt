@@ -3,9 +3,12 @@ package io.github.nomisrev.render.test.client.bare.ref.alias
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 
 public class Chain internal constructor(
@@ -18,6 +21,8 @@ public class Chain internal constructor(
   ) {
     public suspend operator fun invoke(body: ChainOwner): NullableChainOwner? {
       val response = __client.put("chain") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(body)
       }

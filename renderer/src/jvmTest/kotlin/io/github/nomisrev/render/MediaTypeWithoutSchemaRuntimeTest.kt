@@ -165,6 +165,7 @@ class MediaTypeWithoutSchemaRuntimeTest {
         replyWith("hello".encodeToByteArray(), "text/plain; charset=utf-8")
 
         assertEquals("hello", api.note.get())
+        assertEquals(listOf("text/plain"), request.headers.getAll(HttpHeaders.Accept))
     }
 
     @Test
@@ -174,7 +175,7 @@ class MediaTypeWithoutSchemaRuntimeTest {
         val response = api.picture.get()
 
         assertContentEquals(byteArrayOf(1, 2, 3), response.body<ByteArray>())
-        assertTrue("image/*" in request.headers.getAll(HttpHeaders.Accept).orEmpty())
+        assertEquals(listOf("image/*"), request.headers.getAll(HttpHeaders.Accept))
     }
 
     @Test

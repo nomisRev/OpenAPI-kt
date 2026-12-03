@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.CreateFineTuningCheckpointPermissionRequest
@@ -59,6 +62,8 @@ public class FineTuning internal constructor(
         ) {
           public suspend operator fun invoke(body: RunGraderRequest): RunGraderResponse {
             val response = __client.post("fine_tuning/alpha/graders/run") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -78,6 +83,8 @@ public class FineTuning internal constructor(
         ) {
           public suspend operator fun invoke(body: ValidateGraderRequest): ValidateGraderResponse {
             val response = __client.post("fine_tuning/alpha/graders/validate") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -121,6 +128,8 @@ public class FineTuning internal constructor(
             order: Order? = null,
           ): ListFineTuningCheckpointPermissionResponse {
             val response = __client.get("fine_tuning/checkpoints/${this._fineTunedModelCheckpoint.encodeURLParameter()}/permissions") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (projectId != null) {
                 this.url.encodedParameters.append("project_id", projectId.encodeURLParameter())
               }
@@ -156,6 +165,8 @@ public class FineTuning internal constructor(
         ) {
           public suspend operator fun invoke(body: CreateFineTuningCheckpointPermissionRequest): ListFineTuningCheckpointPermissionResponse {
             val response = __client.post("fine_tuning/checkpoints/${this._fineTunedModelCheckpoint.encodeURLParameter()}/permissions") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -177,7 +188,10 @@ public class FineTuning internal constructor(
             private val _permissionId: String,
           ) {
             public suspend operator fun invoke(): DeleteFineTuningCheckpointPermissionResponse {
-              val response = __client.delete("fine_tuning/checkpoints/${this._fineTunedModelCheckpoint.encodeURLParameter()}/permissions/${this._permissionId.encodeURLParameter()}")
+              val response = __client.delete("fine_tuning/checkpoints/${this._fineTunedModelCheckpoint.encodeURLParameter()}/permissions/${this._permissionId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -205,6 +219,8 @@ public class FineTuning internal constructor(
         metadata: Map<String, String>? = null,
       ): ListPaginatedFineTuningJobsResponse {
         val response = __client.get("fine_tuning/jobs") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (after != null) {
             this.url.encodedParameters.append("after", after.encodeURLParameter())
           }
@@ -223,6 +239,8 @@ public class FineTuning internal constructor(
     ) {
       public suspend operator fun invoke(body: CreateFineTuningJobRequest): FineTuningJob {
         val response = __client.post("fine_tuning/jobs") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -252,7 +270,10 @@ public class FineTuning internal constructor(
         private val _fineTuningJobId: String,
       ) {
         public suspend operator fun invoke(): FineTuningJob {
-          val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}")
+          val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -269,7 +290,10 @@ public class FineTuning internal constructor(
           private val _fineTuningJobId: String,
         ) {
           public suspend operator fun invoke(): FineTuningJob {
-            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/cancel")
+            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/cancel") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -288,6 +312,8 @@ public class FineTuning internal constructor(
         ) {
           public suspend operator fun invoke(after: String? = null, limit: Long? = null): ListFineTuningJobCheckpointsResponse {
             val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/checkpoints") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (after != null) {
                 this.url.encodedParameters.append("after", after.encodeURLParameter())
               }
@@ -313,6 +339,8 @@ public class FineTuning internal constructor(
         ) {
           public suspend operator fun invoke(after: String? = null, limit: Long? = null): ListFineTuningJobEventsResponse {
             val response = __client.get("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/events") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (after != null) {
                 this.url.encodedParameters.append("after", after.encodeURLParameter())
               }
@@ -337,7 +365,10 @@ public class FineTuning internal constructor(
           private val _fineTuningJobId: String,
         ) {
           public suspend operator fun invoke(): FineTuningJob {
-            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/pause")
+            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/pause") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -355,7 +386,10 @@ public class FineTuning internal constructor(
           private val _fineTuningJobId: String,
         ) {
           public suspend operator fun invoke(): FineTuningJob {
-            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/resume")
+            val response = __client.post("fine_tuning/jobs/${this._fineTuningJobId.encodeURLParameter()}/resume") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }

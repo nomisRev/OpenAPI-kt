@@ -3,9 +3,12 @@ package io.youtrack.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.youtrack.model.CommandListRead
@@ -29,6 +32,8 @@ public class Commands internal constructor(
       body: CommandListWrite? = null,
     ): CommandListRead {
       val response = __client.post("commands") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (muteUpdateNotifications != null) {
           this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
         }
@@ -55,6 +60,8 @@ public class Commands internal constructor(
     ) {
       public suspend operator fun invoke(fields: String? = null, body: CommandListWrite? = null): CommandListRead {
         val response = __client.post("commands/assist") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
           }

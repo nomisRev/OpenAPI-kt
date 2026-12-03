@@ -3,13 +3,16 @@ package io.youtrack.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.youtrack.model.ActivityCursorPage
@@ -59,6 +62,8 @@ public class Issues internal constructor(
       top: Int? = null,
     ): List<IssueRead> {
       val response = __client.get("issues") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (query != null) {
           this.url.encodedParameters.append("query", query.encodeURLParameter())
         }
@@ -90,6 +95,8 @@ public class Issues internal constructor(
       body: IssueWrite? = null,
     ): IssueRead {
       val response = __client.post("issues") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (draftId != null) {
           this.url.encodedParameters.append("draftId", draftId.encodeURLParameter())
         }
@@ -157,6 +164,8 @@ public class Issues internal constructor(
     ) {
       public suspend operator fun invoke(fields: String? = null): IssueRead {
         val response = __client.get("issues/${this._id.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
           }
@@ -176,6 +185,8 @@ public class Issues internal constructor(
         body: IssueWrite? = null,
       ): IssueRead {
         val response = __client.post("issues/${this._id.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (muteUpdateNotifications != null) {
             this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
           }
@@ -215,6 +226,8 @@ public class Issues internal constructor(
           top: Int? = null,
         ): List<ActivityItem> {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/activities") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (categories != null) {
               this.url.encodedParameters.append("categories", categories.encodeURLParameter())
             }
@@ -259,6 +272,8 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): ActivityItem {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/activities/${this._activityItemId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -291,6 +306,8 @@ public class Issues internal constructor(
           fields: String? = null,
         ): ActivityCursorPage {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/activitiesPage") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (categories != null) {
               this.url.encodedParameters.append("categories", categories.encodeURLParameter())
             }
@@ -342,6 +359,8 @@ public class Issues internal constructor(
           top: Int? = null,
         ): List<IssueAttachmentRead> {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/attachments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -363,6 +382,8 @@ public class Issues internal constructor(
       ) {
         public suspend operator fun invoke(muteUpdateNotifications: Boolean? = null, fields: String? = null): List<IssueAttachmentRead> {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
               this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
             }
@@ -380,6 +401,8 @@ public class Issues internal constructor(
           files0: ByteArray? = null,
         ): List<IssueAttachmentRead> {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
               this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
             }
@@ -426,6 +449,8 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueAttachmentRead {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/attachments/${this._issueAttachmentId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -442,6 +467,8 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null, body: IssueAttachmentWrite? = null): IssueAttachmentRead {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/attachments/${this._issueAttachmentId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -477,6 +504,8 @@ public class Issues internal constructor(
           top: Int? = null,
         ): List<IssueCommentRead> {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/comments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -503,6 +532,8 @@ public class Issues internal constructor(
           body: IssueCommentWrite? = null,
         ): IssueCommentRead {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/comments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (draftId != null) {
               this.url.encodedParameters.append("draftId", draftId.encodeURLParameter())
             }
@@ -553,6 +584,8 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueCommentRead {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -573,6 +606,8 @@ public class Issues internal constructor(
             body: IssueCommentWrite? = null,
           ): IssueCommentRead {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
                 this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
               }
@@ -611,6 +646,8 @@ public class Issues internal constructor(
               top: Int? = null,
             ): List<ReactionRead> {
               val response = __client.get("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
                 }
@@ -633,6 +670,8 @@ public class Issues internal constructor(
           ) {
             public suspend operator fun invoke(fields: String? = null, body: ReactionWrite? = null): ReactionRead {
               val response = __client.post("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
                 }
@@ -676,6 +715,8 @@ public class Issues internal constructor(
             ) {
               public suspend operator fun invoke(fields: String? = null): ReactionRead {
                 val response = __client.get("issues/${this._id.encodeURLParameter()}/comments/${this._issueCommentId.encodeURLParameter()}/reactions/${this._reactionId.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (fields != null) {
                     this.url.encodedParameters.append("fields", fields.encodeURLParameter())
                   }
@@ -707,6 +748,8 @@ public class Issues internal constructor(
           top: Int? = null,
         ): List<IssueCustomFieldRead> {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/customFields") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -738,6 +781,8 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueCustomFieldRead {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/customFields/${this._issueCustomFieldId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -758,6 +803,8 @@ public class Issues internal constructor(
             body: IssueCustomFieldWrite? = null,
           ): IssueCustomFieldRead {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/customFields/${this._issueCustomFieldId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
                 this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
               }
@@ -794,6 +841,8 @@ public class Issues internal constructor(
           top: Int? = null,
         ): List<IssueLink> {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/links") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -825,6 +874,8 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueLink {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -856,6 +907,8 @@ public class Issues internal constructor(
               top: Int? = null,
             ): List<IssueRead> {
               val response = __client.get("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}/issues") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
                 }
@@ -882,6 +935,8 @@ public class Issues internal constructor(
               body: IssueWrite? = null,
             ): IssueRead {
               val response = __client.post("issues/${this._id.encodeURLParameter()}/links/${this._issueLinkId.encodeURLParameter()}/issues") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (muteUpdateNotifications != null) {
                   this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
                 }
@@ -936,6 +991,8 @@ public class Issues internal constructor(
       ) {
         public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Project {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/project") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -955,6 +1012,8 @@ public class Issues internal constructor(
           body: IssueFolderWrite.Project? = null,
         ): IssueFolderRead.Project {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/project") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
               this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
             }
@@ -988,6 +1047,8 @@ public class Issues internal constructor(
           top: Int? = null,
         ): List<SprintRead> {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/sprints") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -1024,6 +1085,8 @@ public class Issues internal constructor(
           top: Int? = null,
         ): List<IssueFolderRead.Tag> {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/tags") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -1045,6 +1108,8 @@ public class Issues internal constructor(
       ) {
         public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.Tag? = null): IssueFolderRead.Tag {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/tags") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -1085,6 +1150,8 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): IssueFolderRead.Tag {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/tags/${this._tagId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -1110,6 +1177,8 @@ public class Issues internal constructor(
       ) {
         public suspend operator fun invoke(fields: String? = null): IssueTimeTracker {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/timeTracking") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -1139,6 +1208,8 @@ public class Issues internal constructor(
             top: Int? = null,
           ): List<BaseWorkItemRead.IssueWorkItem> {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/timeTracking/workItems") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -1164,6 +1235,8 @@ public class Issues internal constructor(
             body: BaseWorkItemWrite.IssueWorkItem? = null,
           ): BaseWorkItemRead.IssueWorkItem {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/timeTracking/workItems") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
                 this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
               }
@@ -1209,6 +1282,8 @@ public class Issues internal constructor(
           ) {
             public suspend operator fun invoke(fields: String? = null): BaseWorkItemRead.IssueWorkItem {
               val response = __client.get("issues/${this._id.encodeURLParameter()}/timeTracking/workItems/${this._issueWorkItemId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (fields != null) {
                   this.url.encodedParameters.append("fields", fields.encodeURLParameter())
                 }
@@ -1229,6 +1304,8 @@ public class Issues internal constructor(
               body: BaseWorkItemWrite.IssueWorkItem? = null,
             ): BaseWorkItemRead.IssueWorkItem {
               val response = __client.post("issues/${this._id.encodeURLParameter()}/timeTracking/workItems/${this._issueWorkItemId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (muteUpdateNotifications != null) {
                   this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
                 }
@@ -1268,6 +1345,8 @@ public class Issues internal constructor(
           top: Int? = null,
         ): List<VcsChangeRead> {
           val response = __client.get("issues/${this._id.encodeURLParameter()}/vcsChanges") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -1293,6 +1372,8 @@ public class Issues internal constructor(
           body: VcsChangeWrite? = null,
         ): VcsChangeRead {
           val response = __client.post("issues/${this._id.encodeURLParameter()}/vcsChanges") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (muteUpdateNotifications != null) {
               this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
             }
@@ -1338,6 +1419,8 @@ public class Issues internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): VcsChangeRead {
             val response = __client.get("issues/${this._id.encodeURLParameter()}/vcsChanges/${this._vcsChangeId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -1358,6 +1441,8 @@ public class Issues internal constructor(
             body: VcsChangeWrite? = null,
           ): VcsChangeRead {
             val response = __client.post("issues/${this._id.encodeURLParameter()}/vcsChanges/${this._vcsChangeId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (muteUpdateNotifications != null) {
                 this.url.encodedParameters.append("muteUpdateNotifications", muteUpdateNotifications.toString())
               }

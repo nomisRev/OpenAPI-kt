@@ -3,11 +3,13 @@ package io.github.nomisrev.render.test.client.json.primitive.`enum`
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.cookie
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.Boolean
@@ -49,6 +51,8 @@ public class Sends internal constructor(
         c: Mixed? = null,
       ): Mixed {
         val response = __client.post("sends/fast") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (q != null) {
             this.url.encodedParameters.append("q", q.value.content.encodeURLParameter())
           }
@@ -86,6 +90,8 @@ public class Sends internal constructor(
         c: Mixed? = null,
       ): Mixed {
         val response = __client.post("sends/1") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (q != null) {
             this.url.encodedParameters.append("q", q.value.content.encodeURLParameter())
           }

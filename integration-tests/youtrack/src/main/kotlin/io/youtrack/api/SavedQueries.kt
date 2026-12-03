@@ -3,11 +3,14 @@ package io.youtrack.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.youtrack.model.IssueFolderRead
@@ -34,6 +37,8 @@ public class SavedQueries internal constructor(
       top: Int? = null,
     ): List<IssueFolderRead.SavedQuery> {
       val response = __client.get("savedQueries") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (fields != null) {
           this.url.encodedParameters.append("fields", fields.encodeURLParameter())
         }
@@ -54,6 +59,8 @@ public class SavedQueries internal constructor(
   ) {
     public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.SavedQuery? = null): IssueFolderRead.SavedQuery {
       val response = __client.post("savedQueries") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (fields != null) {
           this.url.encodedParameters.append("fields", fields.encodeURLParameter())
         }
@@ -93,6 +100,8 @@ public class SavedQueries internal constructor(
     ) {
       public suspend operator fun invoke(fields: String? = null): IssueFolderRead.SavedQuery {
         val response = __client.get("savedQueries/${this._id.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
           }
@@ -108,6 +117,8 @@ public class SavedQueries internal constructor(
     ) {
       public suspend operator fun invoke(fields: String? = null, body: IssueFolderWrite.SavedQuery? = null): IssueFolderRead.SavedQuery {
         val response = __client.post("savedQueries/${this._id.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
           }

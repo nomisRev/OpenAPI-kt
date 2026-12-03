@@ -7,7 +7,11 @@ import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import kotlin.Long
 import kotlin.String
@@ -40,7 +44,10 @@ public class MarketplaceListing internal constructor(
         private val _accountId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("marketplace_listing/accounts/${this._accountId}")
+          val response = __client.get("marketplace_listing/accounts/${this._accountId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             401 -> Response.Unauthorized(response.body())
@@ -78,6 +85,8 @@ public class MarketplaceListing internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("marketplace_listing/plans") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -131,6 +140,8 @@ public class MarketplaceListing internal constructor(
             page: Long? = null,
           ): Response {
             val response = __client.get("marketplace_listing/plans/${this._planId}/accounts") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (sort != null) {
                 this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
               }
@@ -220,7 +231,10 @@ public class MarketplaceListing internal constructor(
           private val _accountId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("marketplace_listing/stubbed/accounts/${this._accountId}")
+            val response = __client.get("marketplace_listing/stubbed/accounts/${this._accountId}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               401 -> Response.Unauthorized(response.body())
@@ -256,6 +270,8 @@ public class MarketplaceListing internal constructor(
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("marketplace_listing/stubbed/plans") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -304,6 +320,8 @@ public class MarketplaceListing internal constructor(
               page: Long? = null,
             ): Response {
               val response = __client.get("marketplace_listing/stubbed/plans/${this._planId}/accounts") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (sort != null) {
                   this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
                 }

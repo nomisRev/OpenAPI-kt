@@ -3,7 +3,11 @@ package io.github.nomisrev.render.test.client.json.pointer.reference
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import kotlin.Boolean
 import kotlin.Long
 import kotlin.String
@@ -26,6 +30,8 @@ public class Users internal constructor(
     ) {
       public suspend operator fun invoke(verbose: Boolean? = null): Response {
         val response = __client.get("users/${this._id}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (verbose != null) {
             this.url.encodedParameters.append("verbose", verbose.toString())
           }

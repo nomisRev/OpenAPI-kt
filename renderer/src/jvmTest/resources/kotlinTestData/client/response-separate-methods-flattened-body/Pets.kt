@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.response.separate.methods.flattene
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -27,6 +28,7 @@ public class Pets internal constructor(
   ) {
     public suspend fun json(name: String, tag: String? = null): JsonResponse {
       val response = __client.post("pets") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(Body(name = name, tag = tag))
@@ -40,7 +42,9 @@ public class Pets internal constructor(
 
     public suspend fun textPlain(name: String, tag: String? = null): TextPlainResponse {
       val response = __client.post("pets") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Text.Plain)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json.withParameter("q", "0.9"))
         contentType(ContentType.Application.Json)
         setBody(Body(name = name, tag = tag))
       }

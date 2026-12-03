@@ -3,12 +3,16 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.JsonConvertException
 import io.openai.model.CreateFileRequest
@@ -43,6 +47,8 @@ public class Files internal constructor(
       after: String? = null,
     ): ListFilesResponse {
       val response = __client.get("files") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (purpose != null) {
           this.url.encodedParameters.append("purpose", purpose.encodeURLParameter())
         }
@@ -81,6 +87,8 @@ public class Files internal constructor(
       expiresAfter: FileExpirationAfter? = null,
     ): OpenAIFile {
       val response = __client.post("files") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         setBody(MultiPartFormDataContent(formData {
           append("file", file)
           append("purpose", purpose.value)
@@ -109,7 +117,10 @@ public class Files internal constructor(
       private val _fileId: String,
     ) {
       public suspend operator fun invoke(): DeleteFileResponse {
-        val response = __client.delete("files/${this._fileId.encodeURLParameter()}")
+        val response = __client.delete("files/${this._fileId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -120,7 +131,10 @@ public class Files internal constructor(
       private val _fileId: String,
     ) {
       public suspend operator fun invoke(): OpenAIFile {
-        val response = __client.get("files/${this._fileId.encodeURLParameter()}")
+        val response = __client.get("files/${this._fileId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -137,7 +151,10 @@ public class Files internal constructor(
         private val _fileId: String,
       ) {
         public suspend operator fun invoke(): String {
-          val response = __client.get("files/${this._fileId.encodeURLParameter()}/content")
+          val response = __client.get("files/${this._fileId.encodeURLParameter()}/content") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") }
         }

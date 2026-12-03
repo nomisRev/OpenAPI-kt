@@ -3,10 +3,13 @@ package io.youtrack.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.youtrack.model.GeneralUserProfileRead
@@ -39,6 +42,8 @@ public class Users internal constructor(
       top: Int? = null,
     ): List<UserRead> {
       val response = __client.get("users") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (fields != null) {
           this.url.encodedParameters.append("fields", fields.encodeURLParameter())
         }
@@ -72,6 +77,8 @@ public class Users internal constructor(
     ) {
       public suspend operator fun invoke(fields: String? = null): UserRead {
         val response = __client.get("users/${this._id.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
           }
@@ -105,6 +112,8 @@ public class Users internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): GeneralUserProfileRead {
             val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/general") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -120,6 +129,8 @@ public class Users internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null, body: GeneralUserProfileWrite? = null): GeneralUserProfileRead {
             val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/general") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -148,6 +159,8 @@ public class Users internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): NotificationsUserProfileRead {
             val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/notifications") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -163,6 +176,8 @@ public class Users internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null, body: NotificationsUserProfileWrite? = null): NotificationsUserProfileRead {
             val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/notifications") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -191,6 +206,8 @@ public class Users internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null): TimeTrackingUserProfileRead {
             val response = __client.get("users/${this._id.encodeURLParameter()}/profiles/timetracking") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -206,6 +223,8 @@ public class Users internal constructor(
         ) {
           public suspend operator fun invoke(fields: String? = null, body: TimeTrackingUserProfileWrite? = null): TimeTrackingUserProfileRead {
             val response = __client.post("users/${this._id.encodeURLParameter()}/profiles/timetracking") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (fields != null) {
                 this.url.encodedParameters.append("fields", fields.encodeURLParameter())
               }
@@ -237,6 +256,8 @@ public class Users internal constructor(
           top: Int? = null,
         ): List<IssueFolderRead.SavedQuery> {
           val response = __client.get("users/${this._id.encodeURLParameter()}/savedQueries") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -269,6 +290,8 @@ public class Users internal constructor(
           top: Int? = null,
         ): List<IssueFolderRead.Tag> {
           val response = __client.get("users/${this._id.encodeURLParameter()}/tags") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (fields != null) {
               this.url.encodedParameters.append("fields", fields.encodeURLParameter())
             }
@@ -296,6 +319,8 @@ public class Users internal constructor(
     ) {
       public suspend operator fun invoke(fields: String? = null): UserRead.Me {
         val response = __client.get("users/me") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
           }

@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.CreateEvalRequest
@@ -49,6 +52,8 @@ public class Evals internal constructor(
       orderBy: OrderBy? = null,
     ): EvalList {
       val response = __client.get("evals") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (after != null) {
           this.url.encodedParameters.append("after", after.encodeURLParameter())
         }
@@ -94,6 +99,8 @@ public class Evals internal constructor(
   ) {
     public suspend operator fun invoke(body: CreateEvalRequest): Eval {
       val response = __client.post("evals") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(body)
       }
@@ -119,7 +126,10 @@ public class Evals internal constructor(
       private val _evalId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.delete("evals/${this._evalId.encodeURLParameter()}")
+        val response = __client.delete("evals/${this._evalId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> response.body<Response.Ok>()
           404 -> Response.NotFound(response.body())
@@ -147,7 +157,10 @@ public class Evals internal constructor(
       private val _evalId: String,
     ) {
       public suspend operator fun invoke(): Eval {
-        val response = __client.get("evals/${this._evalId.encodeURLParameter()}")
+        val response = __client.get("evals/${this._evalId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -159,6 +172,8 @@ public class Evals internal constructor(
     ) {
       public suspend operator fun invoke(name: String? = null, metadata: Optional<Metadata> = Optional.Absent): Eval {
         val response = __client.post("evals/${this._evalId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(name = name, metadata = metadata))
         }
@@ -197,6 +212,8 @@ public class Evals internal constructor(
           status: Status? = null,
         ): EvalRunList {
           val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (after != null) {
               this.url.encodedParameters.append("after", after.encodeURLParameter())
             }
@@ -249,6 +266,8 @@ public class Evals internal constructor(
       ) {
         public suspend operator fun invoke(body: CreateEvalRunRequest): Response {
           val response = __client.post("evals/${this._evalId.encodeURLParameter()}/runs") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -289,7 +308,10 @@ public class Evals internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}")
+            val response = __client.delete("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> response.body<Response.Ok>()
               404 -> Response.NotFound(response.body())
@@ -322,7 +344,10 @@ public class Evals internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(): EvalRun {
-            val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}")
+            val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -334,7 +359,10 @@ public class Evals internal constructor(
           private val _runId: String,
         ) {
           public suspend operator fun invoke(): EvalRun {
-            val response = __client.post("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}")
+            val response = __client.post("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -361,6 +389,8 @@ public class Evals internal constructor(
               order: Order? = null,
             ): EvalRunOutputItemList {
               val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/output_items") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (after != null) {
                   this.url.encodedParameters.append("after", after.encodeURLParameter())
                 }
@@ -416,7 +446,10 @@ public class Evals internal constructor(
               private val _outputItemId: String,
             ) {
               public suspend operator fun invoke(): EvalRunOutputItem {
-                val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/output_items/${this._outputItemId.encodeURLParameter()}")
+                val response = __client.get("evals/${this._evalId.encodeURLParameter()}/runs/${this._runId.encodeURLParameter()}/output_items/${this._outputItemId.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }

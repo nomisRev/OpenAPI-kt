@@ -3,6 +3,7 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
@@ -49,6 +50,8 @@ public class Chat internal constructor(
         order: Order? = null,
       ): ChatCompletionList {
         val response = __client.get("chat/completions") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (model != null) {
             this.url.encodedParameters.append("model", model.encodeURLParameter())
           }
@@ -86,6 +89,7 @@ public class Chat internal constructor(
     ) {
       public suspend fun json(body: CreateChatCompletionRequest): CreateChatCompletionResponse {
         val response = __client.post("chat/completions") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
@@ -96,6 +100,7 @@ public class Chat internal constructor(
 
       public suspend fun textEventStream(body: CreateChatCompletionRequest): CreateChatCompletionStreamResponse {
         val response = __client.post("chat/completions") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
           contentType(ContentType.Application.Json)
           setBody(body)
@@ -122,7 +127,10 @@ public class Chat internal constructor(
         private val _completionId: String,
       ) {
         public suspend operator fun invoke(): ChatCompletionDeleted {
-          val response = __client.delete("chat/completions/${this._completionId.encodeURLParameter()}")
+          val response = __client.delete("chat/completions/${this._completionId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -133,7 +141,10 @@ public class Chat internal constructor(
         private val _completionId: String,
       ) {
         public suspend operator fun invoke(): CreateChatCompletionResponse {
-          val response = __client.get("chat/completions/${this._completionId.encodeURLParameter()}")
+          val response = __client.get("chat/completions/${this._completionId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -145,6 +156,8 @@ public class Chat internal constructor(
       ) {
         public suspend operator fun invoke(metadata: Metadata?): CreateChatCompletionResponse {
           val response = __client.post("chat/completions/${this._completionId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(metadata = metadata))
           }
@@ -174,6 +187,8 @@ public class Chat internal constructor(
             order: Order? = null,
           ): ChatCompletionMessageList {
             val response = __client.get("chat/completions/${this._completionId.encodeURLParameter()}/messages") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (after != null) {
                 this.url.encodedParameters.append("after", after.encodeURLParameter())
               }

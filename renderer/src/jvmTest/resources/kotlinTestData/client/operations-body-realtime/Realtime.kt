@@ -3,6 +3,8 @@ package io.github.nomisrev.render.test.client.operations.body.realtime
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
@@ -29,6 +31,8 @@ public class Realtime internal constructor(
     ) {
       public suspend fun multipart(sdp: String, session: RealtimeCallCreateRequest.Session? = null): String {
         val response = __client.post("realtime/calls") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType("application", "sdp"))
           setBody(MultiPartFormDataContent(formData {
             append("sdp", sdp, headersOf(HttpHeaders.ContentType, "application/sdp"))
             if (session != null) {
@@ -42,6 +46,8 @@ public class Realtime internal constructor(
 
       public suspend fun sdp(body: String): String {
         val response = __client.post("realtime/calls") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType("application", "sdp"))
           contentType(ContentType("application", "sdp"))
           setBody(body)
         }

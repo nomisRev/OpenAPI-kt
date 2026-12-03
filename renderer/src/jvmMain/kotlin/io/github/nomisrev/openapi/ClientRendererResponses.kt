@@ -926,18 +926,6 @@ private fun buildMultiContentTypeDefaultTypeSpec(
     )
 }
 
-/**
- * The media type of the response an operation with a single success media type returns as it is ([Model.RawResponse]),
- * or `null` when it returns anything else.
- */
-internal fun Route.Returns.rawResponseContentTypeOrNull(): ContentType? {
-    if (contentTypeStrategy() !is ContentTypeStrategy.SingleContentType) return null
-    val success = responseStatuses().filter { it.isSuccessStatusCode }.map { it.returnType } + listOfNotNull(default)
-    return success.firstNotNullOfOrNull { returnType ->
-        returnType.preferredContentType()?.takeIf { returnType.preferredModel() is Model.RawResponse }
-    }
-}
-
 internal fun Route.Returns.singlePreferredModelOrNull(): Model? =
     (responses.values.firstOrNull() ?: responseRanges.values.firstOrNull() ?: default)?.preferredModel()
 

@@ -20,13 +20,16 @@ import io.github.model.ValidationErrorSimple
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.Boolean
@@ -99,7 +102,10 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/retention-limit")
+              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/retention-limit") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 403 -> Response.Forbidden(response.body())
@@ -129,6 +135,9 @@ public class Enterprises internal constructor(
           ) {
             public suspend operator fun invoke(body: ActionsCacheRetentionLimitForEnterprise): Response {
               val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/retention-limit") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -183,7 +192,10 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/storage-limit")
+              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/storage-limit") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 403 -> Response.Forbidden(response.body())
@@ -213,6 +225,9 @@ public class Enterprises internal constructor(
           ) {
             public suspend operator fun invoke(body: ActionsCacheStorageLimitForEnterprise): Response {
               val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/actions/cache/storage-limit") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -288,7 +303,10 @@ public class Enterprises internal constructor(
                 private val _enterprise: String,
               ) {
                 public suspend operator fun invoke(): Response {
-                  val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/oidc/customization/properties/repo")
+                  val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/actions/oidc/customization/properties/repo") {
+                    this.exclude(ContentType.Any)
+                    `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  }
                   return when (response.status.value) {
                     200 -> Response.Ok(response.body())
                     403 -> Response.Forbidden(response.body())
@@ -318,6 +336,8 @@ public class Enterprises internal constructor(
               ) {
                 public suspend operator fun invoke(body: OidcCustomPropertyInclusionInput): Response {
                   val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/actions/oidc/customization/properties/repo") {
+                    this.exclude(ContentType.Any)
+                    `header`(HttpHeaders.Accept, ContentType.Application.Json)
                     contentType(ContentType.Application.Json)
                     setBody(body)
                   }
@@ -358,7 +378,10 @@ public class Enterprises internal constructor(
                   private val _customPropertyName: String,
                 ) {
                   public suspend operator fun invoke(): Response {
-                    val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/actions/oidc/customization/properties/repo/${this._customPropertyName.encodeURLParameter()}")
+                    val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/actions/oidc/customization/properties/repo/${this._customPropertyName.encodeURLParameter()}") {
+                      this.exclude(ContentType.Any)
+                      `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                    }
                     return when (response.status.value) {
                       204 -> Response.NoContent
                       400 -> Response.BadRequest
@@ -415,6 +438,8 @@ public class Enterprises internal constructor(
             after: String? = null,
           ): Response {
             val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
               }
@@ -478,6 +503,9 @@ public class Enterprises internal constructor(
             enforcement: Enforcement? = null,
           ): Response {
             val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
               contentType(ContentType.Application.Json)
               setBody(Body(name = name, description = description, advancedSecurity = advancedSecurity, codeSecurity = codeSecurity, dependencyGraph = dependencyGraph, dependencyGraphAutosubmitAction = dependencyGraphAutosubmitAction, dependencyGraphAutosubmitActionOptions = dependencyGraphAutosubmitActionOptions, dependabotAlerts = dependabotAlerts, dependabotSecurityUpdates = dependabotSecurityUpdates, codeScanningOptions = codeScanningOptions, codeScanningDefaultSetup = codeScanningDefaultSetup, codeScanningDefaultSetupOptions = codeScanningDefaultSetupOptions, codeScanningDelegatedAlertDismissal = codeScanningDelegatedAlertDismissal, secretProtection = secretProtection, secretScanning = secretScanning, secretScanningPushProtection = secretScanningPushProtection, secretScanningValidityChecks = secretScanningValidityChecks, secretScanningNonProviderPatterns = secretScanningNonProviderPatterns, secretScanningGenericSecrets = secretScanningGenericSecrets, secretScanningDelegatedAlertDismissal = secretScanningDelegatedAlertDismissal, secretScanningExtendedMetadata = secretScanningExtendedMetadata, privateVulnerabilityReporting = privateVulnerabilityReporting, enforcement = enforcement))
             }
@@ -849,7 +877,10 @@ public class Enterprises internal constructor(
             private val _enterprise: String,
           ) {
             public suspend operator fun invoke(): CodeSecurityDefaultConfigurations {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/defaults")
+              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/defaults") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -880,7 +911,11 @@ public class Enterprises internal constructor(
             private val _configurationId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}")
+              val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
+              }
               return when (response.status.value) {
                 204 -> Response.NoContent
                 400 -> run {
@@ -929,7 +964,10 @@ public class Enterprises internal constructor(
             private val _configurationId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}")
+              val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 304 -> Response.NotModified
@@ -987,6 +1025,8 @@ public class Enterprises internal constructor(
               enforcement: Enforcement? = null,
             ): Response {
               val response = __client.patch("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(Body(name = name, description = description, advancedSecurity = advancedSecurity, codeSecurity = codeSecurity, dependencyGraph = dependencyGraph, dependencyGraphAutosubmitAction = dependencyGraphAutosubmitAction, dependencyGraphAutosubmitActionOptions = dependencyGraphAutosubmitActionOptions, dependabotAlerts = dependabotAlerts, dependabotSecurityUpdates = dependabotSecurityUpdates, codeScanningDefaultSetup = codeScanningDefaultSetup, codeScanningDefaultSetupOptions = codeScanningDefaultSetupOptions, codeScanningOptions = codeScanningOptions, codeScanningDelegatedAlertDismissal = codeScanningDelegatedAlertDismissal, secretProtection = secretProtection, secretScanning = secretScanning, secretScanningPushProtection = secretScanningPushProtection, secretScanningValidityChecks = secretScanningValidityChecks, secretScanningNonProviderPatterns = secretScanningNonProviderPatterns, secretScanningGenericSecrets = secretScanningGenericSecrets, secretScanningDelegatedAlertDismissal = secretScanningDelegatedAlertDismissal, secretScanningExtendedMetadata = secretScanningExtendedMetadata, privateVulnerabilityReporting = privateVulnerabilityReporting, enforcement = enforcement))
               }
@@ -1356,6 +1396,8 @@ public class Enterprises internal constructor(
             ) {
               public suspend operator fun invoke(scope: Scope): Response {
                 val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}/attach") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
                   setBody(Body(scope = scope))
                 }
@@ -1418,6 +1460,8 @@ public class Enterprises internal constructor(
             ) {
               public suspend operator fun invoke(defaultForNewRepos: DefaultForNewRepos? = null): Response {
                 val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}/defaults") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
                   setBody(Body(defaultForNewRepos = defaultForNewRepos))
                 }
@@ -1508,6 +1552,8 @@ public class Enterprises internal constructor(
                 status: String? = null,
               ): Response {
                 val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/code-security/configurations/${this._configurationId}/repositories") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   if (perPage != null) {
                     this.url.encodedParameters.append("per_page", perPage.toString())
                   }
@@ -1580,6 +1626,8 @@ public class Enterprises internal constructor(
             perPage: Long? = null,
           ): Response {
             val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/dependabot/alerts") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (state != null) {
                 this.url.encodedParameters.append("state", state.encodeURLParameter())
               }
@@ -1766,6 +1814,8 @@ public class Enterprises internal constructor(
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -1803,6 +1853,8 @@ public class Enterprises internal constructor(
           groupId: Optional<String> = Optional.Absent,
         ): EnterpriseTeam {
           val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(name = name, description = description, syncToOrganizations = syncToOrganizations, organizationSelectionType = organizationSelectionType, groupId = groupId))
           }
@@ -1882,6 +1934,8 @@ public class Enterprises internal constructor(
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<SimpleUser> {
               val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
                 }
@@ -1908,6 +1962,8 @@ public class Enterprises internal constructor(
             ) {
               public suspend operator fun invoke(usernames: List<String>): List<SimpleUser> {
                 val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/add") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
                   setBody(Body(usernames = usernames))
                 }
@@ -1936,6 +1992,8 @@ public class Enterprises internal constructor(
             ) {
               public suspend operator fun invoke(usernames: List<String>): List<SimpleUser> {
                 val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/remove") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
                   setBody(Body(usernames = usernames))
                 }
@@ -1969,7 +2027,10 @@ public class Enterprises internal constructor(
               private val _username: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}")
+                val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> Response.NoContent
                   403 -> Response.Forbidden(response.body())
@@ -1993,7 +2054,10 @@ public class Enterprises internal constructor(
               private val _username: String,
             ) {
               public suspend operator fun invoke(): SimpleUser {
-                val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}")
+                val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
@@ -2006,7 +2070,10 @@ public class Enterprises internal constructor(
               private val _username: String,
             ) {
               public suspend operator fun invoke(): SimpleUser {
-                val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}")
+                val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/memberships/${this._username.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 201) throw ResponseException(response, "")
                 return response.body()
               }
@@ -2034,6 +2101,8 @@ public class Enterprises internal constructor(
           ) {
             public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<OrganizationSimple> {
               val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (perPage != null) {
                   this.url.encodedParameters.append("per_page", perPage.toString())
                 }
@@ -2060,6 +2129,8 @@ public class Enterprises internal constructor(
             ) {
               public suspend operator fun invoke(organizationSlugs: List<String>): List<OrganizationSimple> {
                 val response = __client.post("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/add") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
                   contentType(ContentType.Application.Json)
                   setBody(Body(organizationSlugs = organizationSlugs))
                 }
@@ -2134,7 +2205,10 @@ public class Enterprises internal constructor(
               private val _org: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/${this._org.encodeURLParameter()}")
+                val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/${this._org.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
                   404 -> Response.NotFound
@@ -2158,7 +2232,10 @@ public class Enterprises internal constructor(
               private val _org: String,
             ) {
               public suspend operator fun invoke(): OrganizationSimple {
-                val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/${this._org.encodeURLParameter()}")
+                val response = __client.put("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._enterpriseTeam.encodeURLParameter()}/organizations/${this._org.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 201) throw ResponseException(response, "")
                 return response.body()
               }
@@ -2184,7 +2261,10 @@ public class Enterprises internal constructor(
           private val _teamSlug: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}")
+            val response = __client.delete("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               403 -> Response.Forbidden(response.body())
@@ -2207,7 +2287,10 @@ public class Enterprises internal constructor(
           private val _teamSlug: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}")
+            val response = __client.get("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               403 -> Response.Forbidden(response.body())
@@ -2239,6 +2322,8 @@ public class Enterprises internal constructor(
             groupId: Optional<String> = Optional.Absent,
           ): Response {
             val response = __client.patch("enterprises/${this._enterprise.encodeURLParameter()}/teams/${this._teamSlug.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(name = name, description = description, syncToOrganizations = syncToOrganizations, organizationSelectionType = organizationSelectionType, groupId = groupId))
             }

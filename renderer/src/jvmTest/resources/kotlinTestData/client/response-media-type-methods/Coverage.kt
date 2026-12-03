@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.response.media.type.methods
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.http.ContentType
@@ -18,6 +19,7 @@ public class Coverage internal constructor(
   ) {
     public suspend fun json(): JsonResponse {
       val response = __client.get("coverage") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
       }
       return when (response.status.value) {
@@ -29,6 +31,7 @@ public class Coverage internal constructor(
 
     public suspend fun xml(): XmlResponse {
       val response = __client.get("coverage") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
       }
       return when (response.status.value) {

@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.response.media.type.methods
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -21,6 +22,7 @@ public class DifferentOneRequest internal constructor(
   ) {
     public suspend fun json(body: Pet): Pet {
       val response = __client.post("different-one-request") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -31,6 +33,7 @@ public class DifferentOneRequest internal constructor(
 
     public suspend fun pdf(body: Pet): ByteArray {
       val response = __client.post("different-one-request") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Pdf)
         contentType(ContentType.Application.Json)
         setBody(body)

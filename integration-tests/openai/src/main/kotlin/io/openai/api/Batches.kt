@@ -3,10 +3,13 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.Batch
@@ -36,6 +39,8 @@ public class Batches internal constructor(
   ) {
     public suspend operator fun invoke(after: String? = null, limit: Long? = null): ListBatchesResponse {
       val response = __client.get("batches") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (after != null) {
           this.url.encodedParameters.append("after", after.encodeURLParameter())
         }
@@ -59,6 +64,8 @@ public class Batches internal constructor(
       outputExpiresAfter: BatchFileExpirationAfter? = null,
     ): Batch {
       val response = __client.post("batches") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(Body(inputFileId = inputFileId, endpoint = endpoint, completionWindow = completionWindow, metadata = metadata, outputExpiresAfter = outputExpiresAfter))
       }
@@ -121,7 +128,10 @@ public class Batches internal constructor(
       private val _batchId: String,
     ) {
       public suspend operator fun invoke(): Batch {
-        val response = __client.get("batches/${this._batchId.encodeURLParameter()}")
+        val response = __client.get("batches/${this._batchId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -138,7 +148,10 @@ public class Batches internal constructor(
         private val _batchId: String,
       ) {
         public suspend operator fun invoke(): Batch {
-          val response = __client.post("batches/${this._batchId.encodeURLParameter()}/cancel")
+          val response = __client.post("batches/${this._batchId.encodeURLParameter()}/cancel") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }

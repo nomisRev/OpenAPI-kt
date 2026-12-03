@@ -2,7 +2,11 @@ package io.github.nomisrev.render.test.client.json.pointer.response.body
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlin.Long
 import kotlin.OptIn
@@ -23,7 +27,10 @@ public class Orders internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): Response {
-      val response = __client.get("orders")
+      val response = __client.get("orders") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       return when (response.status.value) {
         200 -> Response.Ok(response.body())
         404 -> Response.NotFound(response.body())
@@ -79,7 +86,10 @@ public class Orders internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("orders/latest")
+        val response = __client.get("orders/latest") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> Response.Ok(response.body())
           404 -> Response.NotFound(response.body())

@@ -13,12 +13,15 @@ import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.patch
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.Deprecated
@@ -66,7 +69,10 @@ public class Teams internal constructor(
     ) {
       @Deprecated("Deprecated by the API provider")
       public suspend operator fun invoke(): Response {
-        val response = __client.delete("teams/${this._teamId}")
+        val response = __client.delete("teams/${this._teamId}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           204 -> Response.NoContent
           404 -> Response.NotFound(response.body())
@@ -95,7 +101,10 @@ public class Teams internal constructor(
     ) {
       @Deprecated("Deprecated by the API provider")
       public suspend operator fun invoke(): Response {
-        val response = __client.get("teams/${this._teamId}")
+        val response = __client.get("teams/${this._teamId}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> Response.Ok(response.body())
           404 -> Response.NotFound(response.body())
@@ -129,6 +138,8 @@ public class Teams internal constructor(
         parentTeamId: Optional<Long> = Optional.Absent,
       ): Response {
         val response = __client.patch("teams/${this._teamId}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(name = name, description = description, privacy = privacy, notificationSetting = notificationSetting, permission = permission, parentTeamId = parentTeamId))
         }
@@ -233,6 +244,8 @@ public class Teams internal constructor(
         @Deprecated("Deprecated by the API provider")
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): List<OrganizationInvitation> {
           val response = __client.get("teams/${this._teamId}/invitations") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -267,6 +280,8 @@ public class Teams internal constructor(
           page: Long? = null,
         ): Response {
           val response = __client.get("teams/${this._teamId}/members") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (role != null) {
               this.url.encodedParameters.append("role", role.value.encodeURLParameter())
             }
@@ -376,7 +391,10 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.put("teams/${this._teamId}/members/${this._username.encodeURLParameter()}")
+            val response = __client.put("teams/${this._teamId}/members/${this._username.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               403 -> Response.Forbidden(response.body())
@@ -452,7 +470,10 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.get("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}")
+            val response = __client.get("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               404 -> Response.NotFound(response.body())
@@ -479,7 +500,10 @@ public class Teams internal constructor(
         ) {
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(): Response {
-            val response = __client.put("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}")
+            val response = __client.put("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               403 -> Response.Forbidden
@@ -492,6 +516,8 @@ public class Teams internal constructor(
           @Deprecated("Deprecated by the API provider")
           public suspend operator fun invoke(role: Role? = null): Response {
             val response = __client.put("teams/${this._teamId}/memberships/${this._username.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(role = role))
             }
@@ -556,6 +582,8 @@ public class Teams internal constructor(
         @Deprecated("Deprecated by the API provider")
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("teams/${this._teamId}/repos") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -626,7 +654,10 @@ public class Teams internal constructor(
           ) {
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(): Response {
-              val response = __client.get("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}")
+              val response = __client.get("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 204 -> Response.NoContent
@@ -655,7 +686,10 @@ public class Teams internal constructor(
           ) {
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(): Response {
-              val response = __client.put("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}")
+              val response = __client.put("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 204 -> Response.NoContent
                 403 -> Response.Forbidden(response.body())
@@ -667,6 +701,8 @@ public class Teams internal constructor(
             @Deprecated("Deprecated by the API provider")
             public suspend operator fun invoke(permission: Permission? = null): Response {
               val response = __client.put("teams/${this._teamId}/repos/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(Body(permission = permission))
               }
@@ -729,6 +765,8 @@ public class Teams internal constructor(
         @Deprecated("Deprecated by the API provider")
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("teams/${this._teamId}/teams") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }

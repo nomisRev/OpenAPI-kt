@@ -7,7 +7,11 @@ import io.github.model.SimpleClassroomAssignment
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import kotlin.Long
 import kotlin.collections.List
 
@@ -23,6 +27,8 @@ public class Classrooms internal constructor(
   ) {
     public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): List<SimpleClassroom> {
       val response = __client.get("classrooms") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (page != null) {
           this.url.encodedParameters.append("page", page.toString())
         }
@@ -48,7 +54,10 @@ public class Classrooms internal constructor(
       private val _classroomId: Long,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("classrooms/${this._classroomId}")
+        val response = __client.get("classrooms/${this._classroomId}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> Response.Ok(response.body())
           404 -> Response.NotFound(response.body())
@@ -79,6 +88,8 @@ public class Classrooms internal constructor(
       ) {
         public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): List<SimpleClassroomAssignment> {
           val response = __client.get("classrooms/${this._classroomId}/assignments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (page != null) {
               this.url.encodedParameters.append("page", page.toString())
             }

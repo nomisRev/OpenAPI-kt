@@ -16,12 +16,15 @@ import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.patch
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.Boolean
@@ -47,6 +50,8 @@ public class Organizations internal constructor(
   ) {
     public suspend operator fun invoke(since: Long? = null, perPage: Long? = null): Response {
       val response = __client.get("organizations") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (since != null) {
           this.url.encodedParameters.append("since", since.toString())
         }
@@ -107,7 +112,10 @@ public class Organizations internal constructor(
             private val _org: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("organizations/${this._org.encodeURLParameter()}/actions/cache/retention-limit")
+              val response = __client.get("organizations/${this._org.encodeURLParameter()}/actions/cache/retention-limit") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 403 -> Response.Forbidden(response.body())
@@ -137,6 +145,9 @@ public class Organizations internal constructor(
           ) {
             public suspend operator fun invoke(body: ActionsCacheRetentionLimitForOrganization): Response {
               val response = __client.put("organizations/${this._org.encodeURLParameter()}/actions/cache/retention-limit") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -191,7 +202,10 @@ public class Organizations internal constructor(
             private val _org: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("organizations/${this._org.encodeURLParameter()}/actions/cache/storage-limit")
+              val response = __client.get("organizations/${this._org.encodeURLParameter()}/actions/cache/storage-limit") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 403 -> Response.Forbidden(response.body())
@@ -221,6 +235,9 @@ public class Organizations internal constructor(
           ) {
             public suspend operator fun invoke(body: ActionsCacheStorageLimitForOrganization): Response {
               val response = __client.put("organizations/${this._org.encodeURLParameter()}/actions/cache/storage-limit") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json"))
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -286,6 +303,8 @@ public class Organizations internal constructor(
         ) {
           public suspend operator fun invoke(page: Long? = null, perPage: Long? = null): Response {
             val response = __client.get("organizations/${this._org.encodeURLParameter()}/dependabot/repository-access") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (page != null) {
                 this.url.encodedParameters.append("page", page.toString())
               }
@@ -322,6 +341,8 @@ public class Organizations internal constructor(
         ) {
           public suspend operator fun invoke(repositoryIdsToAdd: List<Long>? = null, repositoryIdsToRemove: List<Long>? = null): Response {
             val response = __client.patch("organizations/${this._org.encodeURLParameter()}/dependabot/repository-access") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(repositoryIdsToAdd = repositoryIdsToAdd, repositoryIdsToRemove = repositoryIdsToRemove))
             }
@@ -369,6 +390,8 @@ public class Organizations internal constructor(
           ) {
             public suspend operator fun invoke(defaultLevel: DefaultLevel): Response {
               val response = __client.put("organizations/${this._org.encodeURLParameter()}/dependabot/repository-access/default-level") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(Body(defaultLevel = defaultLevel))
               }
@@ -447,6 +470,8 @@ public class Organizations internal constructor(
               scope: Scope? = null,
             ): Response {
               val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
                 }
@@ -517,7 +542,11 @@ public class Organizations internal constructor(
               private val _budgetId: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}")
+                val response = __client.delete("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
+                }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
                   400 -> run {
@@ -581,7 +610,11 @@ public class Organizations internal constructor(
               private val _budgetId: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}")
+                val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
+                }
                 return when (response.status.value) {
                   200 -> Response.Ok(response.body())
                   400 -> run {
@@ -654,6 +687,9 @@ public class Organizations internal constructor(
                 budgetProductSku: String? = null,
               ): Response {
                 val response = __client.patch("organizations/${this._org.encodeURLParameter()}/settings/billing/budgets/${this._budgetId.encodeURLParameter()}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
                   contentType(ContentType.Application.Json)
                   setBody(Body(budgetAmount = budgetAmount, preventFurtherUsage = preventFurtherUsage, budgetAlerting = budgetAlerting, budgetScope = budgetScope, budgetEntityName = budgetEntityName, budgetType = budgetType, budgetProductSku = budgetProductSku))
                 }
@@ -858,6 +894,9 @@ public class Organizations internal constructor(
                 product: String? = null,
               ): Response {
                 val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/premium_request/usage") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
                   if (year != null) {
                     this.url.encodedParameters.append("year", year.toString())
                   }
@@ -954,6 +993,9 @@ public class Organizations internal constructor(
               day: Long? = null,
             ): Response {
               val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/usage") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
                 if (year != null) {
                   this.url.encodedParameters.append("year", year.toString())
                 }
@@ -1035,6 +1077,9 @@ public class Organizations internal constructor(
                 sku: String? = null,
               ): Response {
                 val response = __client.get("organizations/${this._org.encodeURLParameter()}/settings/billing/usage/summary") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
                   if (year != null) {
                     this.url.encodedParameters.append("year", year.toString())
                   }

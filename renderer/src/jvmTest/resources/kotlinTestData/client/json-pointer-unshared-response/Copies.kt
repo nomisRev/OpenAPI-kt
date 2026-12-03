@@ -3,10 +3,13 @@ package io.github.nomisrev.render.test.client.json.pointer.unshared.response
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlin.String
 import kotlinx.serialization.SerialName
@@ -34,7 +37,10 @@ public class Copies internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("copies/volume")
+        val response = __client.get("copies/volume") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -98,7 +104,10 @@ public class Copies internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("copies/region")
+        val response = __client.get("copies/region") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -150,7 +159,10 @@ public class Copies internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Problems.Get.Response.XmlNotFound.NotFoundXmlBody {
-        val response = __client.get("copies/detail")
+        val response = __client.get("copies/detail") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -180,7 +192,10 @@ public class Copies internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Snapshots.Get.Response {
-        val response = __client.get("copies/snapshot")
+        val response = __client.get("copies/snapshot") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }

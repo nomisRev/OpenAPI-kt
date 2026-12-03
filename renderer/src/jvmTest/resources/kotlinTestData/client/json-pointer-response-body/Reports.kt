@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.json.pointer.response.body
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.http.ContentType
@@ -22,6 +23,7 @@ public class Reports internal constructor(
   ) {
     public suspend fun json(): JsonResponse {
       val response = __client.get("reports") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
       }
       return when (response.status.value) {
@@ -33,7 +35,9 @@ public class Reports internal constructor(
 
     public suspend fun xml(): XmlResponse {
       val response = __client.get("reports") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json.withParameter("q", "0.9"))
       }
       return when (response.status.value) {
         200 -> XmlResponse.Ok(response.body())
@@ -75,7 +79,10 @@ public class Reports internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Reports.Get.JsonResponse.OkJsonBody {
-        val response = __client.get("reports/latest")
+        val response = __client.get("reports/latest") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }

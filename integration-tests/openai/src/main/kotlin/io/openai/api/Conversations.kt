@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.ConversationItem
@@ -36,6 +39,8 @@ public class Conversations internal constructor(
   ) {
     public suspend operator fun invoke(body: CreateConversationBody? = null): ConversationResource {
       val response = __client.post("conversations") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         body?.let {
           contentType(ContentType.Application.Json)
           setBody(it)
@@ -63,7 +68,10 @@ public class Conversations internal constructor(
       private val _conversationId: String,
     ) {
       public suspend operator fun invoke(): DeletedConversationResource {
-        val response = __client.delete("conversations/${this._conversationId.encodeURLParameter()}")
+        val response = __client.delete("conversations/${this._conversationId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -74,7 +82,10 @@ public class Conversations internal constructor(
       private val _conversationId: String,
     ) {
       public suspend operator fun invoke(): ConversationResource {
-        val response = __client.get("conversations/${this._conversationId.encodeURLParameter()}")
+        val response = __client.get("conversations/${this._conversationId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -86,6 +97,8 @@ public class Conversations internal constructor(
     ) {
       public suspend operator fun invoke(body: UpdateConversationBody? = null): ConversationResource {
         val response = __client.post("conversations/${this._conversationId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           body?.let {
             contentType(ContentType.Application.Json)
             setBody(it)
@@ -117,6 +130,8 @@ public class Conversations internal constructor(
           include: List<IncludeEnum>? = null,
         ): ConversationItemList {
           val response = __client.get("conversations/${this._conversationId.encodeURLParameter()}/items") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
               this.url.encodedParameters.append("limit", limit.toString())
             }
@@ -150,6 +165,8 @@ public class Conversations internal constructor(
       ) {
         public suspend operator fun invoke(items: List<InputItem>, include: List<IncludeEnum>? = null): ConversationItemList {
           val response = __client.post("conversations/${this._conversationId.encodeURLParameter()}/items") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             include?.forEach { this.url.encodedParameters.append("include", it.value.encodeURLParameter()) }
             contentType(ContentType.Application.Json)
             setBody(Body(items = items))
@@ -179,7 +196,10 @@ public class Conversations internal constructor(
           private val _itemId: String,
         ) {
           public suspend operator fun invoke(): ConversationResource {
-            val response = __client.delete("conversations/${this._conversationId.encodeURLParameter()}/items/${this._itemId.encodeURLParameter()}")
+            val response = __client.delete("conversations/${this._conversationId.encodeURLParameter()}/items/${this._itemId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -192,6 +212,8 @@ public class Conversations internal constructor(
         ) {
           public suspend operator fun invoke(include: List<IncludeEnum>? = null): ConversationItem {
             val response = __client.get("conversations/${this._conversationId.encodeURLParameter()}/items/${this._itemId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               include?.forEach { this.url.encodedParameters.append("include", it.value.encodeURLParameter()) }
             }
             if (response.status.value != 200) throw ResponseException(response, "")

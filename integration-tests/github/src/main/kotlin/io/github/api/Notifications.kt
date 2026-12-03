@@ -7,12 +7,15 @@ import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.patch
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.Boolean
@@ -47,6 +50,8 @@ public class Notifications internal constructor(
       perPage: Long? = null,
     ): Response {
       val response = __client.get("notifications") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (all != null) {
           this.url.encodedParameters.append("all", all.toString())
         }
@@ -101,7 +106,10 @@ public class Notifications internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): Response {
-      val response = __client.put("notifications")
+      val response = __client.put("notifications") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       return when (response.status.value) {
         202 -> response.body<Response.Accepted>()
         205 -> Response.ResetContent
@@ -114,6 +122,8 @@ public class Notifications internal constructor(
 
     public suspend operator fun invoke(lastReadAt: Instant? = null, read: Boolean? = null): Response {
       val response = __client.put("notifications") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(Body(lastReadAt = lastReadAt, read = read))
       }
@@ -191,7 +201,10 @@ public class Notifications internal constructor(
         private val _threadId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("notifications/threads/${this._threadId}")
+          val response = __client.get("notifications/threads/${this._threadId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             304 -> Response.NotModified
@@ -223,7 +236,10 @@ public class Notifications internal constructor(
         private val _threadId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.patch("notifications/threads/${this._threadId}")
+          val response = __client.patch("notifications/threads/${this._threadId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             205 -> Response.ResetContent
             304 -> Response.NotModified
@@ -258,7 +274,10 @@ public class Notifications internal constructor(
           private val _threadId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("notifications/threads/${this._threadId}/subscription")
+            val response = __client.delete("notifications/threads/${this._threadId}/subscription") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               304 -> Response.NotModified
@@ -288,7 +307,10 @@ public class Notifications internal constructor(
           private val _threadId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("notifications/threads/${this._threadId}/subscription")
+            val response = __client.get("notifications/threads/${this._threadId}/subscription") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               304 -> Response.NotModified
@@ -320,7 +342,10 @@ public class Notifications internal constructor(
           private val _threadId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.put("notifications/threads/${this._threadId}/subscription")
+            val response = __client.put("notifications/threads/${this._threadId}/subscription") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               304 -> Response.NotModified
@@ -332,6 +357,8 @@ public class Notifications internal constructor(
 
           public suspend operator fun invoke(ignored: Boolean? = null): Response {
             val response = __client.put("notifications/threads/${this._threadId}/subscription") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(ignored = ignored))
             }

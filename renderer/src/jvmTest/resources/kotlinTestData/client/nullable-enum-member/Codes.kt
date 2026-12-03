@@ -3,7 +3,11 @@ package io.github.nomisrev.render.test.client.nullable.`enum`.member
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import kotlin.Long
 import kotlin.collections.List
@@ -26,6 +30,8 @@ public class Codes internal constructor(
   ) {
     public suspend operator fun invoke(code: MaybeCode?, level: Level? = null): List<MaybeCode?> {
       val response = __client.get("codes") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (code != null) {
           this.url.encodedParameters.append("code", code.value.toString().encodeURLParameter())
         }

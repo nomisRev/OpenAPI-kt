@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.ChatSessionResource
@@ -39,6 +42,8 @@ public class Chatkit internal constructor(
     ) {
       public suspend operator fun invoke(body: CreateChatSessionBody? = null): ChatSessionResource {
         val response = __client.post("chatkit/sessions") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           body?.let {
             contentType(ContentType.Application.Json)
             setBody(it)
@@ -66,7 +71,10 @@ public class Chatkit internal constructor(
           private val _sessionId: String,
         ) {
           public suspend operator fun invoke(): ChatSessionResource {
-            val response = __client.post("chatkit/sessions/${this._sessionId.encodeURLParameter()}/cancel")
+            val response = __client.post("chatkit/sessions/${this._sessionId.encodeURLParameter()}/cancel") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -93,6 +101,8 @@ public class Chatkit internal constructor(
         user: String? = null,
       ): ThreadListResource {
         val response = __client.get("chatkit/threads") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
           }
@@ -129,7 +139,10 @@ public class Chatkit internal constructor(
         private val _threadId: String,
       ) {
         public suspend operator fun invoke(): DeletedThreadResource {
-          val response = __client.delete("chatkit/threads/${this._threadId.encodeURLParameter()}")
+          val response = __client.delete("chatkit/threads/${this._threadId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -140,7 +153,10 @@ public class Chatkit internal constructor(
         private val _threadId: String,
       ) {
         public suspend operator fun invoke(): ThreadResource {
-          val response = __client.get("chatkit/threads/${this._threadId.encodeURLParameter()}")
+          val response = __client.get("chatkit/threads/${this._threadId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -163,6 +179,8 @@ public class Chatkit internal constructor(
             before: String? = null,
           ): ThreadItemListResource {
             val response = __client.get("chatkit/threads/${this._threadId.encodeURLParameter()}/items") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }

@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.response.media.type.methods
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.http.ContentType
@@ -21,6 +22,7 @@ public class GroupedStatuses internal constructor(
   ) {
     public suspend fun jsonOrXml(): Response {
       val response = __client.get("grouped-statuses") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
       }
@@ -33,7 +35,9 @@ public class GroupedStatuses internal constructor(
 
     public suspend fun textCsv(): TextCsvResponse {
       val response = __client.get("grouped-statuses") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType("text", "csv"))
+        `header`(HttpHeaders.Accept, ContentType.Application.Json.withParameter("q", "0.9"))
       }
       return when (response.status.value) {
         200 -> TextCsvResponse.Ok(response.body())

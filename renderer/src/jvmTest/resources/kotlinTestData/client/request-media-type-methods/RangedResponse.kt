@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.request.media.type.methods
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -24,6 +25,7 @@ public class RangedResponse internal constructor(
   ) {
     public suspend fun json(body: Pet): ByteArray {
       val response = __client.post("ranged-response") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType("image", "*"))
         `header`(HttpHeaders.Accept, ContentType("*", "*"))
         contentType(ContentType.Application.Json)
@@ -35,6 +37,7 @@ public class RangedResponse internal constructor(
 
     public suspend fun form(name: String): ByteArray {
       val response = __client.post("ranged-response") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType("image", "*"))
         `header`(HttpHeaders.Accept, ContentType("*", "*"))
         contentType(ContentType.Application.FormUrlEncoded)

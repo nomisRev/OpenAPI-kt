@@ -18,13 +18,16 @@ import io.github.model.WebhookConfigUrl
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.Long
@@ -53,7 +56,10 @@ public class App internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): Integration? {
-      val response = __client.get("app")
+      val response = __client.get("app") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }
@@ -77,7 +83,10 @@ public class App internal constructor(
         private val __client: HttpClient,
       ) {
         public suspend operator fun invoke(): WebhookConfig {
-          val response = __client.get("app/hook/config")
+          val response = __client.get("app/hook/config") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -93,6 +102,8 @@ public class App internal constructor(
           insecureSsl: WebhookConfigInsecureSsl? = null,
         ): WebhookConfig {
           val response = __client.patch("app/hook/config") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(url = url, contentType = contentType, secret = secret, insecureSsl = insecureSsl))
           }
@@ -129,6 +140,9 @@ public class App internal constructor(
       ) {
         public suspend operator fun invoke(perPage: Long? = null, cursor: String? = null): Response {
           val response = __client.get("app/hook/deliveries") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -183,7 +197,11 @@ public class App internal constructor(
           private val _deliveryId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("app/hook/deliveries/${this._deliveryId}")
+            val response = __client.get("app/hook/deliveries/${this._deliveryId}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               400 -> run {
@@ -229,7 +247,11 @@ public class App internal constructor(
             private val _deliveryId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.post("app/hook/deliveries/${this._deliveryId}/attempts")
+              val response = __client.post("app/hook/deliveries/${this._deliveryId}/attempts") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
+              }
               return when (response.status.value) {
                 202 -> Response.Accepted(response.body())
                 400 -> run {
@@ -278,6 +300,8 @@ public class App internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("app/installation-requests") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -324,6 +348,8 @@ public class App internal constructor(
         outdated: String? = null,
       ): List<Installation> {
         val response = __client.get("app/installations") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -359,7 +385,10 @@ public class App internal constructor(
         private val _installationId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("app/installations/${this._installationId}")
+          val response = __client.delete("app/installations/${this._installationId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             404 -> Response.NotFound(response.body())
@@ -381,7 +410,10 @@ public class App internal constructor(
         private val _installationId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("app/installations/${this._installationId}")
+          val response = __client.get("app/installations/${this._installationId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             404 -> Response.NotFound(response.body())
@@ -411,7 +443,10 @@ public class App internal constructor(
           private val _installationId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("app/installations/${this._installationId}/access_tokens")
+            val response = __client.post("app/installations/${this._installationId}/access_tokens") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               201 -> Response.Created(response.body())
               401 -> Response.Unauthorized(response.body())
@@ -428,6 +463,8 @@ public class App internal constructor(
             permissions: AppPermissions? = null,
           ): Response {
             val response = __client.post("app/installations/${this._installationId}/access_tokens") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(repositories = repositories, repositoryIds = repositoryIds, permissions = permissions))
             }
@@ -490,7 +527,10 @@ public class App internal constructor(
           private val _installationId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("app/installations/${this._installationId}/suspended")
+            val response = __client.delete("app/installations/${this._installationId}/suspended") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               404 -> Response.NotFound(response.body())
@@ -512,7 +552,10 @@ public class App internal constructor(
           private val _installationId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.put("app/installations/${this._installationId}/suspended")
+            val response = __client.put("app/installations/${this._installationId}/suspended") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               404 -> Response.NotFound(response.body())

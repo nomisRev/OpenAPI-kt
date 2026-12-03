@@ -3,9 +3,12 @@ package io.github.nomisrev.render.test.client.expanded.path.parameter.types
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.OptIn
@@ -44,6 +47,8 @@ public class Shops internal constructor(
         ) {
           public suspend fun json(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
             val response = __client.put("shops/retail/items/${this._id.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -53,6 +58,8 @@ public class Shops internal constructor(
 
           public suspend fun xml(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
             val response = __client.put("shops/retail/items/${this._id.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Xml)
               setBody(body)
             }
@@ -86,6 +93,8 @@ public class Shops internal constructor(
         ) {
           public suspend fun json(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
             val response = __client.put("shops/wholesale/items/${this._id.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -95,6 +104,8 @@ public class Shops internal constructor(
 
           public suspend fun xml(body: Kind.Items.IdPath.Put.Body): Kind.Items.IdPath.Put.Response {
             val response = __client.put("shops/wholesale/items/${this._id.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Xml)
               setBody(body)
             }

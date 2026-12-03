@@ -47,6 +47,7 @@ import io.github.model.admitsUnit
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
@@ -150,7 +151,10 @@ public class User internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): Response {
-      val response = __client.get("user")
+      val response = __client.get("user") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       return when (response.status.value) {
         200 -> response.body<Response.Ok>()
         304 -> Response.NotModified
@@ -363,7 +367,10 @@ public class User internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): Response {
-      val response = __client.patch("user")
+      val response = __client.patch("user") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       return when (response.status.value) {
         200 -> Response.Ok(response.body())
         304 -> Response.NotModified
@@ -386,6 +393,8 @@ public class User internal constructor(
       bio: String? = null,
     ): Response {
       val response = __client.patch("user") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(Body(name = name, email = email, blog = blog, twitterUsername = twitterUsername, company = company, location = location, hireable = hireable, bio = bio))
       }
@@ -459,6 +468,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/blocks") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -512,7 +523,10 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/blocks/${this._username.encodeURLParameter()}")
+          val response = __client.delete("user/blocks/${this._username.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -547,7 +561,10 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/blocks/${this._username.encodeURLParameter()}")
+          val response = __client.get("user/blocks/${this._username.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -582,7 +599,10 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.put("user/blocks/${this._username.encodeURLParameter()}")
+          val response = __client.put("user/blocks/${this._username.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -639,6 +659,8 @@ public class User internal constructor(
         repositoryId: Long? = null,
       ): Response {
         val response = __client.get("user/codespaces") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -693,6 +715,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(body: One): Response {
         val response = __client.post("user/codespaces") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -709,6 +733,8 @@ public class User internal constructor(
 
       public suspend operator fun invoke(body: Two): Response {
         val response = __client.post("user/codespaces") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -849,6 +875,8 @@ public class User internal constructor(
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("user/codespaces/secrets") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -877,7 +905,10 @@ public class User internal constructor(
           private val __client: HttpClient,
         ) {
           public suspend operator fun invoke(): CodespacesUserPublicKey {
-            val response = __client.get("user/codespaces/secrets/public-key")
+            val response = __client.get("user/codespaces/secrets/public-key") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -911,7 +942,10 @@ public class User internal constructor(
           private val _secretName: String,
         ) {
           public suspend operator fun invoke(): CodespacesSecret {
-            val response = __client.get("user/codespaces/secrets/${this._secretName.encodeURLParameter()}")
+            val response = __client.get("user/codespaces/secrets/${this._secretName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -927,6 +961,8 @@ public class User internal constructor(
             selectedRepositoryIds: List<SelectedRepositoryIds>? = null,
           ): Response {
             val response = __client.put("user/codespaces/secrets/${this._secretName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(encryptedValue = encryptedValue, keyId = keyId, selectedRepositoryIds = selectedRepositoryIds))
             }
@@ -1028,7 +1064,10 @@ public class User internal constructor(
             private val _secretName: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories")
+              val response = __client.get("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> response.body<Response.Ok>()
                 401 -> Response.Unauthorized(response.body())
@@ -1071,6 +1110,8 @@ public class User internal constructor(
           ) {
             public suspend operator fun invoke(selectedRepositoryIds: List<Long>): Response {
               val response = __client.put("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(Body(selectedRepositoryIds = selectedRepositoryIds))
               }
@@ -1126,7 +1167,10 @@ public class User internal constructor(
               private val _repositoryId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories/${this._repositoryId}")
+                val response = __client.delete("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories/${this._repositoryId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> Response.NoContent
                   401 -> Response.Unauthorized(response.body())
@@ -1164,7 +1208,10 @@ public class User internal constructor(
               private val _repositoryId: Long,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.put("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories/${this._repositoryId}")
+                val response = __client.put("user/codespaces/secrets/${this._secretName.encodeURLParameter()}/repositories/${this._repositoryId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> Response.NoContent
                   401 -> Response.Unauthorized(response.body())
@@ -1225,7 +1272,10 @@ public class User internal constructor(
         private val _codespaceName: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/codespaces/${this._codespaceName.encodeURLParameter()}")
+          val response = __client.delete("user/codespaces/${this._codespaceName.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             202 -> Response.Accepted(response.body())
             304 -> Response.NotModified
@@ -1267,7 +1317,10 @@ public class User internal constructor(
         private val _codespaceName: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}")
+          val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             304 -> Response.NotModified
@@ -1309,7 +1362,10 @@ public class User internal constructor(
         private val _codespaceName: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.patch("user/codespaces/${this._codespaceName.encodeURLParameter()}")
+          val response = __client.patch("user/codespaces/${this._codespaceName.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             401 -> Response.Unauthorized(response.body())
@@ -1325,6 +1381,8 @@ public class User internal constructor(
           recentFolders: List<String>? = null,
         ): Response {
           val response = __client.patch("user/codespaces/${this._codespaceName.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(machine = machine, displayName = displayName, recentFolders = recentFolders))
           }
@@ -1382,7 +1440,10 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/exports")
+            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/exports") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               202 -> Response.Accepted(response.body())
               401 -> Response.Unauthorized(response.body())
@@ -1434,7 +1495,10 @@ public class User internal constructor(
             private val _exportId: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}/exports/${this._exportId.encodeURLParameter()}")
+              val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}/exports/${this._exportId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 404 -> Response.NotFound(response.body())
@@ -1466,7 +1530,10 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}/machines")
+            val response = __client.get("user/codespaces/${this._codespaceName.encodeURLParameter()}/machines") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> response.body<Response.Ok>()
               304 -> Response.NotModified
@@ -1519,6 +1586,8 @@ public class User internal constructor(
         ) {
           public suspend operator fun invoke(name: String? = null, `private`: Boolean? = null): Response {
             val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/publish") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(name = name, private = private))
             }
@@ -1576,7 +1645,11 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/start")
+            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/start") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               304 -> Response.NotModified
@@ -1651,7 +1724,10 @@ public class User internal constructor(
           private val _codespaceName: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/stop")
+            val response = __client.post("user/codespaces/${this._codespaceName.encodeURLParameter()}/stop") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               401 -> Response.Unauthorized(response.body())
@@ -1702,7 +1778,10 @@ public class User internal constructor(
         private val __client: HttpClient,
       ) {
         public suspend operator fun invoke(): List<Package> {
-          val response = __client.get("user/docker/conflicts")
+          val response = __client.get("user/docker/conflicts") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -1725,6 +1804,8 @@ public class User internal constructor(
       ) {
         public suspend operator fun invoke(visibility: Visibility): Response {
           val response = __client.patch("user/email/visibility") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(visibility = visibility))
           }
@@ -1795,7 +1876,10 @@ public class User internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.delete("user/emails")
+        val response = __client.delete("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           204 -> Response.NoContent
           304 -> Response.NotModified
@@ -1809,6 +1893,8 @@ public class User internal constructor(
 
       public suspend operator fun invoke(body: EmailsStrings): Response {
         val response = __client.delete("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -1825,6 +1911,8 @@ public class User internal constructor(
 
       public suspend operator fun invoke(body: List<String>): Response {
         val response = __client.delete("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -1841,6 +1929,8 @@ public class User internal constructor(
 
       public suspend operator fun invoke(body: String): Response {
         val response = __client.delete("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(JsonPrimitive(body))
         }
@@ -1891,6 +1981,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -1933,7 +2025,10 @@ public class User internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.post("user/emails")
+        val response = __client.post("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           201 -> Response.Created(response.body())
           304 -> Response.NotModified
@@ -1947,6 +2042,8 @@ public class User internal constructor(
 
       public suspend operator fun invoke(body: EmailsStrings): Response {
         val response = __client.post("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -1963,6 +2060,8 @@ public class User internal constructor(
 
       public suspend operator fun invoke(body: List<String>): Response {
         val response = __client.post("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -1979,6 +2078,8 @@ public class User internal constructor(
 
       public suspend operator fun invoke(body: String): Response {
         val response = __client.post("user/emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(JsonPrimitive(body))
         }
@@ -2034,6 +2135,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/followers") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -2080,6 +2183,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/following") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -2128,7 +2233,10 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/following/${this._username.encodeURLParameter()}")
+          val response = __client.delete("user/following/${this._username.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -2163,7 +2271,10 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/following/${this._username.encodeURLParameter()}")
+          val response = __client.get("user/following/${this._username.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -2198,7 +2309,10 @@ public class User internal constructor(
         private val _username: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.put("user/following/${this._username.encodeURLParameter()}")
+          val response = __client.put("user/following/${this._username.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -2249,6 +2363,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/gpg_keys") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -2292,6 +2408,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(name: String? = null, armoredPublicKey: String): Response {
         val response = __client.post("user/gpg_keys") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(name = name, armoredPublicKey = armoredPublicKey))
         }
@@ -2353,7 +2471,10 @@ public class User internal constructor(
         private val _gpgKeyId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/gpg_keys/${this._gpgKeyId}")
+          val response = __client.delete("user/gpg_keys/${this._gpgKeyId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -2393,7 +2514,10 @@ public class User internal constructor(
         private val _gpgKeyId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/gpg_keys/${this._gpgKeyId}")
+          val response = __client.get("user/gpg_keys/${this._gpgKeyId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             304 -> Response.NotModified
@@ -2439,6 +2563,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/installations") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -2495,6 +2621,8 @@ public class User internal constructor(
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("user/installations/${this._installationId}/repositories") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
               }
@@ -2550,7 +2678,10 @@ public class User internal constructor(
             private val _repositoryId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("user/installations/${this._installationId}/repositories/${this._repositoryId}")
+              val response = __client.delete("user/installations/${this._installationId}/repositories/${this._repositoryId}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 204 -> Response.NoContent
                 304 -> Response.NotModified
@@ -2584,7 +2715,10 @@ public class User internal constructor(
             private val _repositoryId: Long,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.put("user/installations/${this._installationId}/repositories/${this._repositoryId}")
+              val response = __client.put("user/installations/${this._installationId}/repositories/${this._repositoryId}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 204 -> Response.NoContent
                 304 -> Response.NotModified
@@ -2635,7 +2769,10 @@ public class User internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("user/interaction-limits")
+        val response = __client.get("user/interaction-limits") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> response.body<Response.Ok>()
           204 -> Response.NoContent
@@ -2706,6 +2843,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(body: InteractionLimit): Response {
         val response = __client.put("user/interaction-limits") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -2747,6 +2886,8 @@ public class User internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("user/issues") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (filter != null) {
             this.url.encodedParameters.append("filter", filter.value.encodeURLParameter())
           }
@@ -2864,6 +3005,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/keys") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -2907,6 +3050,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(title: String? = null, key: String): Response {
         val response = __client.post("user/keys") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(title = title, key = key))
         }
@@ -2967,7 +3112,10 @@ public class User internal constructor(
         private val _keyId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/keys/${this._keyId}")
+          val response = __client.delete("user/keys/${this._keyId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -3002,7 +3150,10 @@ public class User internal constructor(
         private val _keyId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/keys/${this._keyId}")
+          val response = __client.get("user/keys/${this._keyId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             304 -> Response.NotModified
@@ -3048,6 +3199,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/marketplace_purchases") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -3091,6 +3244,8 @@ public class User internal constructor(
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("user/marketplace_purchases/stubbed") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -3142,6 +3297,8 @@ public class User internal constructor(
           page: Long? = null,
         ): Response {
           val response = __client.get("user/memberships/orgs") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (state != null) {
               this.url.encodedParameters.append("state", state.value.encodeURLParameter())
             }
@@ -3207,7 +3364,10 @@ public class User internal constructor(
           private val _org: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("user/memberships/orgs/${this._org.encodeURLParameter()}")
+            val response = __client.get("user/memberships/orgs/${this._org.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               403 -> Response.Forbidden(response.body())
@@ -3237,6 +3397,8 @@ public class User internal constructor(
         ) {
           public suspend operator fun invoke(state: State): Response {
             val response = __client.patch("user/memberships/orgs/${this._org.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(state = state))
             }
@@ -3299,6 +3461,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/migrations") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -3347,6 +3511,8 @@ public class User internal constructor(
         repositories: List<String>,
       ): Response {
         val response = __client.post("user/migrations") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(lockRepositories = lockRepositories, excludeMetadata = excludeMetadata, excludeGitData = excludeGitData, excludeAttachments = excludeAttachments, excludeReleases = excludeReleases, excludeOwnerProjects = excludeOwnerProjects, orgMetadataOnly = orgMetadataOnly, exclude = exclude, repositories = repositories))
         }
@@ -3437,6 +3603,8 @@ public class User internal constructor(
       ) {
         public suspend operator fun invoke(exclude: List<String>? = null): Response {
           val response = __client.get("user/migrations/${this._migrationId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             exclude?.forEach { this.url.encodedParameters.append("exclude", it.encodeURLParameter()) }
           }
           return when (response.status.value) {
@@ -3483,7 +3651,10 @@ public class User internal constructor(
           private val _migrationId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("user/migrations/${this._migrationId}/archive")
+            val response = __client.delete("user/migrations/${this._migrationId}/archive") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               304 -> Response.NotModified
@@ -3518,7 +3689,10 @@ public class User internal constructor(
           private val _migrationId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("user/migrations/${this._migrationId}/archive")
+            val response = __client.get("user/migrations/${this._migrationId}/archive") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               302 -> Response.Found
               304 -> Response.NotModified
@@ -3570,7 +3744,10 @@ public class User internal constructor(
               private val _repoName: String,
             ) {
               public suspend operator fun invoke(): Response {
-                val response = __client.delete("user/migrations/${this._migrationId}/repos/${this._repoName.encodeURLParameter()}/lock")
+                val response = __client.delete("user/migrations/${this._migrationId}/repos/${this._repoName.encodeURLParameter()}/lock") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> Response.NoContent
                   304 -> Response.NotModified
@@ -3615,6 +3792,8 @@ public class User internal constructor(
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("user/migrations/${this._migrationId}/repositories") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
               }
@@ -3653,6 +3832,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/orgs") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -3714,6 +3895,8 @@ public class User internal constructor(
         perPage: Long? = null,
       ): Response {
         val response = __client.get("user/packages") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("package_type", packageType.value.encodeURLParameter())
           if (visibility != null) {
             this.url.encodedParameters.append("visibility", visibility.value.encodeURLParameter())
@@ -3795,7 +3978,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/npm/${this._packageName.encodeURLParameter()}")
+            val response = __client.delete("user/packages/npm/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> PackageType.PackageNamePath.Delete.Response.NoContent
               401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
@@ -3811,7 +3997,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}")
+            val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -3829,6 +4018,8 @@ public class User internal constructor(
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/npm/${this._packageName.encodeURLParameter()}/restore") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
@@ -3862,6 +4053,8 @@ public class User internal constructor(
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}/versions") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
                 }
@@ -3899,7 +4092,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.delete("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
                   401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
@@ -3916,7 +4112,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.get("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
@@ -3935,7 +4134,10 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
+                  val response = __client.post("user/packages/npm/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                    this.exclude(ContentType.Any)
+                    `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  }
                   return when (response.status.value) {
                     204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
                     401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
@@ -3973,7 +4175,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/maven/${this._packageName.encodeURLParameter()}")
+            val response = __client.delete("user/packages/maven/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> PackageType.PackageNamePath.Delete.Response.NoContent
               401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
@@ -3989,7 +4194,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}")
+            val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -4007,6 +4215,8 @@ public class User internal constructor(
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/maven/${this._packageName.encodeURLParameter()}/restore") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
@@ -4040,6 +4250,8 @@ public class User internal constructor(
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}/versions") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
                 }
@@ -4077,7 +4289,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.delete("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
                   401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
@@ -4094,7 +4309,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.get("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
@@ -4113,7 +4331,10 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
+                  val response = __client.post("user/packages/maven/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                    this.exclude(ContentType.Any)
+                    `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  }
                   return when (response.status.value) {
                     204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
                     401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
@@ -4151,7 +4372,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/rubygems/${this._packageName.encodeURLParameter()}")
+            val response = __client.delete("user/packages/rubygems/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> PackageType.PackageNamePath.Delete.Response.NoContent
               401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
@@ -4167,7 +4391,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}")
+            val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -4185,6 +4412,8 @@ public class User internal constructor(
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/rubygems/${this._packageName.encodeURLParameter()}/restore") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
@@ -4218,6 +4447,8 @@ public class User internal constructor(
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
                 }
@@ -4255,7 +4486,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.delete("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
                   401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
@@ -4272,7 +4506,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.get("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
@@ -4291,7 +4528,10 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
+                  val response = __client.post("user/packages/rubygems/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                    this.exclude(ContentType.Any)
+                    `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  }
                   return when (response.status.value) {
                     204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
                     401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
@@ -4329,7 +4569,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/docker/${this._packageName.encodeURLParameter()}")
+            val response = __client.delete("user/packages/docker/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> PackageType.PackageNamePath.Delete.Response.NoContent
               401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
@@ -4345,7 +4588,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}")
+            val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -4363,6 +4609,8 @@ public class User internal constructor(
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/docker/${this._packageName.encodeURLParameter()}/restore") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
@@ -4396,6 +4644,8 @@ public class User internal constructor(
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}/versions") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
                 }
@@ -4433,7 +4683,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.delete("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
                   401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
@@ -4450,7 +4703,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.get("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
@@ -4469,7 +4725,10 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
+                  val response = __client.post("user/packages/docker/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                    this.exclude(ContentType.Any)
+                    `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  }
                   return when (response.status.value) {
                     204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
                     401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
@@ -4507,7 +4766,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/nuget/${this._packageName.encodeURLParameter()}")
+            val response = __client.delete("user/packages/nuget/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> PackageType.PackageNamePath.Delete.Response.NoContent
               401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
@@ -4523,7 +4785,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}")
+            val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -4541,6 +4806,8 @@ public class User internal constructor(
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/nuget/${this._packageName.encodeURLParameter()}/restore") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
@@ -4574,6 +4841,8 @@ public class User internal constructor(
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
                 }
@@ -4611,7 +4880,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.delete("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
                   401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
@@ -4628,7 +4900,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.get("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
@@ -4647,7 +4922,10 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
+                  val response = __client.post("user/packages/nuget/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                    this.exclude(ContentType.Any)
+                    `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  }
                   return when (response.status.value) {
                     204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
                     401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
@@ -4685,7 +4963,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): PackageType.PackageNamePath.Delete.Response {
-            val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}")
+            val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> PackageType.PackageNamePath.Delete.Response.NoContent
               401 -> PackageType.PackageNamePath.Delete.Response.Unauthorized(response.body())
@@ -4701,7 +4982,10 @@ public class User internal constructor(
           private val _packageName: String,
         ) {
           public suspend operator fun invoke(): Package {
-            val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}")
+            val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -4719,6 +5003,8 @@ public class User internal constructor(
           ) {
             public suspend operator fun invoke(token: String? = null): PackageType.PackageNamePath.Restore.Post.Response {
               val response = __client.post("user/packages/container/${this._packageName.encodeURLParameter()}/restore") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (token != null) {
                   this.url.encodedParameters.append("token", token.encodeURLParameter())
                 }
@@ -4752,6 +5038,8 @@ public class User internal constructor(
               state: PackageType.PackageNamePath.Versions.Get.State? = null,
             ): PackageType.PackageNamePath.Versions.Get.Response {
               val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}/versions") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (page != null) {
                   this.url.encodedParameters.append("page", page.toString())
                 }
@@ -4789,7 +5077,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response {
-                val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.delete("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 return when (response.status.value) {
                   204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.NoContent
                   401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Delete.Response.Unauthorized(response.body())
@@ -4806,7 +5097,10 @@ public class User internal constructor(
               private val _packageVersionId: Long,
             ) {
               public suspend operator fun invoke(): PackageVersion {
-                val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}")
+                val response = __client.get("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}") {
+                  this.exclude(ContentType.Any)
+                  `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                }
                 if (response.status.value != 200) throw ResponseException(response, "")
                 return response.body()
               }
@@ -4825,7 +5119,10 @@ public class User internal constructor(
                 private val _packageVersionId: Long,
               ) {
                 public suspend operator fun invoke(): PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response {
-                  val response = __client.post("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore")
+                  val response = __client.post("user/packages/container/${this._packageName.encodeURLParameter()}/versions/${this._packageVersionId}/restore") {
+                    this.exclude(ContentType.Any)
+                    `header`(HttpHeaders.Accept, ContentType.Application.Json)
+                  }
                   return when (response.status.value) {
                     204 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.NoContent
                     401 -> PackageType.PackageNamePath.Versions.PackageVersionIdPath.Restore.Post.Response.Unauthorized(response.body())
@@ -4967,6 +5264,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/public_emails") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -5028,6 +5327,8 @@ public class User internal constructor(
         before: Instant? = null,
       ): Response {
         val response = __client.get("user/repos") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (visibility != null) {
             this.url.encodedParameters.append("visibility", visibility.value.encodeURLParameter())
           }
@@ -5172,6 +5473,9 @@ public class User internal constructor(
         isTemplate: Boolean? = null,
       ): Response {
         val response = __client.post("user/repos") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          `header`(HttpHeaders.Accept, ContentType("application", "scim+json").withParameter("q", "0.9"))
           contentType(ContentType.Application.Json)
           setBody(Body(name = name, description = description, homepage = homepage, private = private, hasIssues = hasIssues, hasProjects = hasProjects, hasWiki = hasWiki, hasDiscussions = hasDiscussions, teamId = teamId, autoInit = autoInit, gitignoreTemplate = gitignoreTemplate, licenseTemplate = licenseTemplate, allowSquashMerge = allowSquashMerge, allowMergeCommit = allowMergeCommit, allowRebaseMerge = allowRebaseMerge, allowAutoMerge = allowAutoMerge, deleteBranchOnMerge = deleteBranchOnMerge, squashMergeCommitTitle = squashMergeCommitTitle, squashMergeCommitMessage = squashMergeCommitMessage, mergeCommitTitle = mergeCommitTitle, mergeCommitMessage = mergeCommitMessage, hasDownloads = hasDownloads, isTemplate = isTemplate))
         }
@@ -5355,6 +5659,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/repository_invitations") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -5406,7 +5712,10 @@ public class User internal constructor(
         private val _invitationId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/repository_invitations/${this._invitationId}")
+          val response = __client.delete("user/repository_invitations/${this._invitationId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -5441,7 +5750,10 @@ public class User internal constructor(
         private val _invitationId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.patch("user/repository_invitations/${this._invitationId}")
+          val response = __client.patch("user/repository_invitations/${this._invitationId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -5487,6 +5799,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(accountUrls: List<String>): Response {
         val response = __client.delete("user/social_accounts") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(accountUrls = accountUrls))
         }
@@ -5535,6 +5849,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/social_accounts") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -5578,6 +5894,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(accountUrls: List<String>): Response {
         val response = __client.post("user/social_accounts") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(accountUrls = accountUrls))
         }
@@ -5638,6 +5956,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/ssh_signing_keys") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -5681,6 +6001,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(title: String? = null, key: String): Response {
         val response = __client.post("user/ssh_signing_keys") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(title = title, key = key))
         }
@@ -5741,7 +6063,10 @@ public class User internal constructor(
         private val _sshSigningKeyId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("user/ssh_signing_keys/${this._sshSigningKeyId}")
+          val response = __client.delete("user/ssh_signing_keys/${this._sshSigningKeyId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -5776,7 +6101,10 @@ public class User internal constructor(
         private val _sshSigningKeyId: Long,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("user/ssh_signing_keys/${this._sshSigningKeyId}")
+          val response = __client.get("user/ssh_signing_keys/${this._sshSigningKeyId}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             304 -> Response.NotModified
@@ -5827,6 +6155,7 @@ public class User internal constructor(
         page: Long? = null,
       ): JsonResponse {
         val response = __client.get("user/starred") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
@@ -5857,7 +6186,9 @@ public class User internal constructor(
         page: Long? = null,
       ): VndGithubV3StarJsonResponse {
         val response = __client.get("user/starred") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType("application", "vnd.github.v3.star+json"))
+          `header`(HttpHeaders.Accept, ContentType.Application.Json.withParameter("q", "0.9"))
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
           }
@@ -5950,7 +6281,10 @@ public class User internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}")
+            val response = __client.delete("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               304 -> Response.NotModified
@@ -5986,7 +6320,10 @@ public class User internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}")
+            val response = __client.get("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               304 -> Response.NotModified
@@ -6022,7 +6359,10 @@ public class User internal constructor(
           private val _repo: String,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.put("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}")
+            val response = __client.put("user/starred/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               304 -> Response.NotModified
@@ -6065,6 +6405,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/subscriptions") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -6109,6 +6451,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
         val response = __client.get("user/teams") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
           }
@@ -6154,7 +6498,10 @@ public class User internal constructor(
       private val _accountId: Long,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("user/${this._accountId}")
+        val response = __client.get("user/${this._accountId}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> response.body<Response.Ok>()
           404 -> Response.NotFound(response.body())
@@ -6389,6 +6736,8 @@ public class User internal constructor(
           ) {
             public suspend operator fun invoke(title: String, body: String? = null): Response {
               val response = __client.post("user/${this._userId.encodeURLParameter()}/projectsV2/${this._projectNumber}/drafts") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(Body(title = title, body = body))
               }

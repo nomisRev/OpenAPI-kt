@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.ignored.`header`.parameters
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.cookie
@@ -24,6 +25,7 @@ public class Reports internal constructor(
   ) {
     public suspend operator fun invoke(contentType: String? = null, authorization: String? = null): String {
       val response = __client.get("reports") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType("text", "csv"))
         if (contentType != null) {

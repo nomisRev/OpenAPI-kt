@@ -3,6 +3,7 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
@@ -81,6 +82,7 @@ public class Audio internal constructor(
     ) {
       public suspend fun octetStream(body: CreateSpeechRequest): ByteArray {
         val response = __client.post("audio/speech") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.OctetStream)
           contentType(ContentType.Application.Json)
           setBody(body)
@@ -91,6 +93,7 @@ public class Audio internal constructor(
 
       public suspend fun textEventStream(body: CreateSpeechRequest): CreateSpeechResponseStreamEvent {
         val response = __client.post("audio/speech") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
           contentType(ContentType.Application.Json)
           setBody(body)
@@ -124,6 +127,7 @@ public class Audio internal constructor(
         knownSpeakerReferences: List<String>? = null,
       ): JsonResponse {
         val response = __client.post("audio/transcriptions") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("file", file)
@@ -179,6 +183,7 @@ public class Audio internal constructor(
         knownSpeakerReferences: List<String>? = null,
       ): CreateTranscriptionResponseStreamEvent {
         val response = __client.post("audio/transcriptions") {
+          this.exclude(ContentType.Any)
           `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
           setBody(MultiPartFormDataContent(formData {
             append("file", file)
@@ -314,6 +319,8 @@ public class Audio internal constructor(
         temperature: Double? = null,
       ): Response {
         val response = __client.post("audio/translations") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("file", file)
             append("model", Json.encodeToString(model))
@@ -404,6 +411,8 @@ public class Audio internal constructor(
     ) {
       public suspend operator fun invoke(after: String? = null, limit: Long? = null): VoiceConsentListResource {
         val response = __client.get("audio/voice_consents") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (after != null) {
             this.url.encodedParameters.append("after", after.encodeURLParameter())
           }
@@ -425,6 +434,8 @@ public class Audio internal constructor(
         language: String,
       ): VoiceConsentResource {
         val response = __client.post("audio/voice_consents") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("name", name)
             append("recording", recording)
@@ -451,7 +462,10 @@ public class Audio internal constructor(
         private val _consentId: String,
       ) {
         public suspend operator fun invoke(): VoiceConsentDeletedResource {
-          val response = __client.delete("audio/voice_consents/${this._consentId.encodeURLParameter()}")
+          val response = __client.delete("audio/voice_consents/${this._consentId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -462,7 +476,10 @@ public class Audio internal constructor(
         private val _consentId: String,
       ) {
         public suspend operator fun invoke(): VoiceConsentResource {
-          val response = __client.get("audio/voice_consents/${this._consentId.encodeURLParameter()}")
+          val response = __client.get("audio/voice_consents/${this._consentId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -474,6 +491,8 @@ public class Audio internal constructor(
       ) {
         public suspend operator fun invoke(body: UpdateVoiceConsentRequest): VoiceConsentResource {
           val response = __client.post("audio/voice_consents/${this._consentId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -498,6 +517,8 @@ public class Audio internal constructor(
         consent: String,
       ): VoiceResource {
         val response = __client.post("audio/voices") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           setBody(MultiPartFormDataContent(formData {
             append("name", name)
             append("audio_sample", audioSample)

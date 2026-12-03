@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.AssistantObject
@@ -44,6 +47,8 @@ public class Assistants internal constructor(
       before: String? = null,
     ): ListAssistantsResponse {
       val response = __client.get("assistants") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (limit != null) {
           this.url.encodedParameters.append("limit", limit.toString())
         }
@@ -80,6 +85,8 @@ public class Assistants internal constructor(
     @Deprecated("Deprecated by the API provider")
     public suspend operator fun invoke(body: CreateAssistantRequest): AssistantObject {
       val response = __client.post("assistants") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(body)
       }
@@ -108,7 +115,10 @@ public class Assistants internal constructor(
     ) {
       @Deprecated("Deprecated by the API provider")
       public suspend operator fun invoke(): DeleteAssistantResponse {
-        val response = __client.delete("assistants/${this._assistantId.encodeURLParameter()}")
+        val response = __client.delete("assistants/${this._assistantId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -121,7 +131,10 @@ public class Assistants internal constructor(
     ) {
       @Deprecated("Deprecated by the API provider")
       public suspend operator fun invoke(): AssistantObject {
-        val response = __client.get("assistants/${this._assistantId.encodeURLParameter()}")
+        val response = __client.get("assistants/${this._assistantId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -135,6 +148,8 @@ public class Assistants internal constructor(
       @Deprecated("Deprecated by the API provider")
       public suspend operator fun invoke(body: ModifyAssistantRequest): AssistantObject {
         val response = __client.post("assistants/${this._assistantId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }

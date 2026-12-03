@@ -5,7 +5,11 @@ import io.github.model.Event
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import kotlin.Long
 import kotlin.String
@@ -43,6 +47,8 @@ public class Networks internal constructor(
         ) {
           public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
             val response = __client.get("networks/${this._owner.encodeURLParameter()}/${this._repo.encodeURLParameter()}/events") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (perPage != null) {
                 this.url.encodedParameters.append("per_page", perPage.toString())
               }

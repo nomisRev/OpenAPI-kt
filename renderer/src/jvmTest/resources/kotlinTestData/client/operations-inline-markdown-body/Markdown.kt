@@ -3,9 +3,12 @@ package io.github.nomisrev.render.test.client.operations.`inline`.markdown.body
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlin.OptIn
 import kotlin.String
@@ -28,6 +31,8 @@ public class Markdown internal constructor(
       context: String? = null,
     ): String {
       val response = __client.post("markdown") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Text.Html)
         contentType(ContentType.Application.Json)
         setBody(Body(text = text, mode = mode, context = context))
       }

@@ -3,10 +3,13 @@ package io.github.nomisrev.render.test.client.json.pointer.path.holder
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 
 public class Copies internal constructor(
@@ -31,7 +34,10 @@ public class Copies internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): V1.Service.Post.Body {
-        val response = __client.get("copies/body")
+        val response = __client.get("copies/body") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -61,7 +67,10 @@ public class Copies internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): V1.Service.Post.Sort {
-        val response = __client.get("copies/sort")
+        val response = __client.get("copies/sort") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -91,7 +100,10 @@ public class Copies internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): V1.Service.Post.Response.OkBody {
-        val response = __client.get("copies/receipt")
+        val response = __client.get("copies/receipt") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -121,7 +133,10 @@ public class Copies internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): V1.Service.Post.Response.OkBody.Owner {
-        val response = __client.get("copies/owner")
+        val response = __client.get("copies/owner") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }

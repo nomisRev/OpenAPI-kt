@@ -3,7 +3,11 @@ package io.github.nomisrev.render.test.client.json.pointer.response.body
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import kotlin.collections.List
 
 public class Lines internal constructor(
@@ -15,7 +19,10 @@ public class Lines internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): List<Orders.Get.Response.OkBody.Lines> {
-      val response = __client.get("lines")
+      val response = __client.get("lines") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }

@@ -6,8 +6,12 @@ import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodedPath
 import io.ktor.serialization.kotlinx.json.json
 import kotlin.AutoCloseable
@@ -113,7 +117,10 @@ public class GitHubV3RESTAPI internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): Root {
-      val response = __client.get("")
+      val response = __client.get("") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }

@@ -3,7 +3,11 @@ package io.github.nomisrev.render.test.client.union.decision
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 
 public class Twins internal constructor(
   private val __client: HttpClient,
@@ -14,7 +18,10 @@ public class Twins internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): Twin {
-      val response = __client.get("twins")
+      val response = __client.get("twins") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }

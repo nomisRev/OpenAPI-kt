@@ -10,13 +10,16 @@ import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.Boolean
@@ -66,6 +69,8 @@ public class Gists internal constructor(
       page: Long? = null,
     ): Response {
       val response = __client.get("gists") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (since != null) {
           this.url.encodedParameters.append("since", since.toString().encodeURLParameter())
         }
@@ -106,6 +111,8 @@ public class Gists internal constructor(
       `public`: Public? = null,
     ): Response {
       val response = __client.post("gists") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(Body(description = description, files = files, public = public))
       }
@@ -218,6 +225,8 @@ public class Gists internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("gists/public") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (since != null) {
             this.url.encodedParameters.append("since", since.toString().encodeURLParameter())
           }
@@ -269,6 +278,8 @@ public class Gists internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("gists/starred") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (since != null) {
             this.url.encodedParameters.append("since", since.toString().encodeURLParameter())
           }
@@ -331,7 +342,10 @@ public class Gists internal constructor(
       private val _gistId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.delete("gists/${this._gistId.encodeURLParameter()}")
+        val response = __client.delete("gists/${this._gistId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           204 -> Response.NoContent
           304 -> Response.NotModified
@@ -361,7 +375,10 @@ public class Gists internal constructor(
       private val _gistId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("gists/${this._gistId.encodeURLParameter()}")
+        val response = __client.get("gists/${this._gistId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> Response.Ok(response.body())
           304 -> Response.NotModified
@@ -415,6 +432,8 @@ public class Gists internal constructor(
     ) {
       public suspend operator fun invoke(description: String? = null, files: Map<String, Files?>? = null): Response {
         val response = __client.patch("gists/${this._gistId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(description = description, files = files))
         }
@@ -475,6 +494,8 @@ public class Gists internal constructor(
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("gists/${this._gistId.encodeURLParameter()}/comments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -514,6 +535,8 @@ public class Gists internal constructor(
       ) {
         public suspend operator fun invoke(body: String): Response {
           val response = __client.post("gists/${this._gistId.encodeURLParameter()}/comments") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(body = body))
           }
@@ -565,7 +588,10 @@ public class Gists internal constructor(
           private val _commentId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.delete("gists/${this._gistId.encodeURLParameter()}/comments/${this._commentId}")
+            val response = __client.delete("gists/${this._gistId.encodeURLParameter()}/comments/${this._commentId}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               204 -> Response.NoContent
               304 -> Response.NotModified
@@ -596,7 +622,10 @@ public class Gists internal constructor(
           private val _commentId: Long,
         ) {
           public suspend operator fun invoke(): Response {
-            val response = __client.get("gists/${this._gistId.encodeURLParameter()}/comments/${this._commentId}")
+            val response = __client.get("gists/${this._gistId.encodeURLParameter()}/comments/${this._commentId}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             return when (response.status.value) {
               200 -> Response.Ok(response.body())
               304 -> Response.NotModified
@@ -651,6 +680,8 @@ public class Gists internal constructor(
         ) {
           public suspend operator fun invoke(body: String): Response {
             val response = __client.patch("gists/${this._gistId.encodeURLParameter()}/comments/${this._commentId}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(Body(body = body))
             }
@@ -691,6 +722,8 @@ public class Gists internal constructor(
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("gists/${this._gistId.encodeURLParameter()}/commits") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -739,6 +772,8 @@ public class Gists internal constructor(
       ) {
         public suspend operator fun invoke(perPage: Long? = null, page: Long? = null): Response {
           val response = __client.get("gists/${this._gistId.encodeURLParameter()}/forks") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (perPage != null) {
               this.url.encodedParameters.append("per_page", perPage.toString())
             }
@@ -777,7 +812,10 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.post("gists/${this._gistId.encodeURLParameter()}/forks")
+          val response = __client.post("gists/${this._gistId.encodeURLParameter()}/forks") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             201 -> Response.Created(response.body())
             304 -> Response.NotModified
@@ -825,7 +863,10 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("gists/${this._gistId.encodeURLParameter()}/star")
+          val response = __client.delete("gists/${this._gistId.encodeURLParameter()}/star") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -855,7 +896,10 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/star")
+          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/star") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -883,7 +927,10 @@ public class Gists internal constructor(
         private val _gistId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.put("gists/${this._gistId.encodeURLParameter()}/star")
+          val response = __client.put("gists/${this._gistId.encodeURLParameter()}/star") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             204 -> Response.NoContent
             304 -> Response.NotModified
@@ -922,7 +969,10 @@ public class Gists internal constructor(
         private val _sha: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/${this._sha.encodeURLParameter()}")
+          val response = __client.get("gists/${this._gistId.encodeURLParameter()}/${this._sha.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             403 -> Response.Forbidden(response.body())

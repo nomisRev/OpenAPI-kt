@@ -3,9 +3,12 @@ package io.github.nomisrev.render.test.client.`inline`.oneof.request.body.nested
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.serialization.JsonConvertException
 import kotlin.Boolean
@@ -36,6 +39,8 @@ public class User internal constructor(
     ) {
       public suspend operator fun invoke(body: RepositoryIdAndRef): String {
         val response = __client.post("user/codespaces") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -45,6 +50,8 @@ public class User internal constructor(
 
       public suspend operator fun invoke(body: PullRequest): String {
         val response = __client.post("user/codespaces") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }

@@ -3,10 +3,13 @@ package io.github.nomisrev.render.test.client.shared.path.parameter.types
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlin.OptIn
@@ -102,6 +105,8 @@ public class Vaults internal constructor(
           owner: Owner? = null,
         ): Response {
           val response = __client.put("vaults/${this._id}/files") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(Body(name = name, kind = kind, owner = owner))
           }

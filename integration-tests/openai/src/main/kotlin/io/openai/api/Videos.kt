@@ -3,6 +3,7 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
@@ -50,6 +51,8 @@ public class Videos internal constructor(
       after: String? = null,
     ): VideoListResource {
       val response = __client.get("videos") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (limit != null) {
           this.url.encodedParameters.append("limit", limit.toString())
         }
@@ -69,7 +72,10 @@ public class Videos internal constructor(
     private val __client: HttpClient,
   ) {
     public suspend operator fun invoke(): VideoResource {
-      val response = __client.post("videos")
+      val response = __client.post("videos") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
+      }
       if (response.status.value != 200) throw ResponseException(response, "")
       return response.body()
     }
@@ -83,6 +89,8 @@ public class Videos internal constructor(
       size: VideoSize? = null,
     ): VideoResource {
       val response = __client.post("videos") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         setBody(MultiPartFormDataContent(formData {
           if (model != null) {
             append("model", Json.encodeToString(model))
@@ -108,6 +116,8 @@ public class Videos internal constructor(
 
     public suspend fun json(body: CreateVideoBody? = null): VideoResource {
       val response = __client.post("videos") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         body?.let {
           contentType(ContentType.Application.Json)
           setBody(it)
@@ -135,7 +145,10 @@ public class Videos internal constructor(
       private val _videoId: String,
     ) {
       public suspend operator fun invoke(): DeletedVideoResource {
-        val response = __client.delete("videos/${this._videoId.encodeURLParameter()}")
+        val response = __client.delete("videos/${this._videoId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -146,7 +159,10 @@ public class Videos internal constructor(
       private val _videoId: String,
     ) {
       public suspend operator fun invoke(): VideoResource {
-        val response = __client.get("videos/${this._videoId.encodeURLParameter()}")
+        val response = __client.get("videos/${this._videoId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -164,6 +180,7 @@ public class Videos internal constructor(
       ) {
         public suspend fun videoMp4OrImageWebp(variant: VideoContentVariant? = null): ByteArray {
           val response = __client.get("videos/${this._videoId.encodeURLParameter()}/content") {
+            this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType("video", "mp4"))
             `header`(HttpHeaders.Accept, ContentType("image", "webp"))
             if (variant != null) {
@@ -176,6 +193,7 @@ public class Videos internal constructor(
 
         public suspend fun json(variant: VideoContentVariant? = null): String {
           val response = __client.get("videos/${this._videoId.encodeURLParameter()}/content") {
+            this.exclude(ContentType.Any)
             `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (variant != null) {
               this.url.encodedParameters.append("variant", variant.value.encodeURLParameter())
@@ -198,13 +216,18 @@ public class Videos internal constructor(
         private val _videoId: String,
       ) {
         public suspend operator fun invoke(): VideoResource {
-          val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix")
+          val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
 
         public suspend fun multipart(prompt: String): VideoResource {
           val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             setBody(MultiPartFormDataContent(formData {
               append("prompt", prompt)
             }))
@@ -215,6 +238,8 @@ public class Videos internal constructor(
 
         public suspend fun json(body: CreateVideoRemixBody? = null): VideoResource {
           val response = __client.post("videos/${this._videoId.encodeURLParameter()}/remix") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             body?.let {
               contentType(ContentType.Application.Json)
               setBody(it)

@@ -6,7 +6,11 @@ import io.github.model.LicenseSimple
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import kotlin.Boolean
 import kotlin.Long
@@ -29,6 +33,8 @@ public class Licenses internal constructor(
       page: Long? = null,
     ): Response {
       val response = __client.get("licenses") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (featured != null) {
           this.url.encodedParameters.append("featured", featured.toString())
         }
@@ -66,7 +72,10 @@ public class Licenses internal constructor(
       private val _license: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("licenses/${this._license.encodeURLParameter()}")
+        val response = __client.get("licenses/${this._license.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> Response.Ok(response.body())
           304 -> Response.NotModified

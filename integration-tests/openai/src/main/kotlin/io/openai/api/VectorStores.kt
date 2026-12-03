@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.CreateVectorStoreFileBatchRequest
@@ -49,6 +52,8 @@ public class VectorStores internal constructor(
       before: String? = null,
     ): ListVectorStoresResponse {
       val response = __client.get("vector_stores") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (limit != null) {
           this.url.encodedParameters.append("limit", limit.toString())
         }
@@ -83,6 +88,8 @@ public class VectorStores internal constructor(
   ) {
     public suspend operator fun invoke(body: CreateVectorStoreRequest): VectorStoreObject {
       val response = __client.post("vector_stores") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(body)
       }
@@ -112,7 +119,10 @@ public class VectorStores internal constructor(
       private val _vectorStoreId: String,
     ) {
       public suspend operator fun invoke(): DeleteVectorStoreResponse {
-        val response = __client.delete("vector_stores/${this._vectorStoreId.encodeURLParameter()}")
+        val response = __client.delete("vector_stores/${this._vectorStoreId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -123,7 +133,10 @@ public class VectorStores internal constructor(
       private val _vectorStoreId: String,
     ) {
       public suspend operator fun invoke(): VectorStoreObject {
-        val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}")
+        val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -135,6 +148,8 @@ public class VectorStores internal constructor(
     ) {
       public suspend operator fun invoke(body: UpdateVectorStoreRequest): VectorStoreObject {
         val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -157,6 +172,8 @@ public class VectorStores internal constructor(
       ) {
         public suspend operator fun invoke(body: CreateVectorStoreFileBatchRequest): VectorStoreFileBatchObject {
           val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -182,7 +199,10 @@ public class VectorStores internal constructor(
           private val _batchId: String,
         ) {
           public suspend operator fun invoke(): VectorStoreFileBatchObject {
-            val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches/${this._batchId.encodeURLParameter()}")
+            val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches/${this._batchId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -201,7 +221,10 @@ public class VectorStores internal constructor(
             private val _batchId: String,
           ) {
             public suspend operator fun invoke(): VectorStoreFileBatchObject {
-              val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches/${this._batchId.encodeURLParameter()}/cancel")
+              val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches/${this._batchId.encodeURLParameter()}/cancel") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -228,6 +251,8 @@ public class VectorStores internal constructor(
               filter: Filter? = null,
             ): ListVectorStoreFilesResponse {
               val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/file_batches/${this._batchId.encodeURLParameter()}/files") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 if (limit != null) {
                   this.url.encodedParameters.append("limit", limit.toString())
                 }
@@ -300,6 +325,8 @@ public class VectorStores internal constructor(
           filter: Filter? = null,
         ): ListVectorStoreFilesResponse {
           val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
               this.url.encodedParameters.append("limit", limit.toString())
             }
@@ -353,6 +380,8 @@ public class VectorStores internal constructor(
       ) {
         public suspend operator fun invoke(body: CreateVectorStoreFileRequest): VectorStoreFileObject {
           val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -380,7 +409,10 @@ public class VectorStores internal constructor(
           private val _fileId: String,
         ) {
           public suspend operator fun invoke(): DeleteVectorStoreFileResponse {
-            val response = __client.delete("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}")
+            val response = __client.delete("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -392,7 +424,10 @@ public class VectorStores internal constructor(
           private val _fileId: String,
         ) {
           public suspend operator fun invoke(): VectorStoreFileObject {
-            val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}")
+            val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -405,6 +440,8 @@ public class VectorStores internal constructor(
         ) {
           public suspend operator fun invoke(body: UpdateVectorStoreFileAttributesRequest): VectorStoreFileObject {
             val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -426,7 +463,10 @@ public class VectorStores internal constructor(
             private val _fileId: String,
           ) {
             public suspend operator fun invoke(): VectorStoreFileContentResponse {
-              val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}/content")
+              val response = __client.get("vector_stores/${this._vectorStoreId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}/content") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -447,6 +487,8 @@ public class VectorStores internal constructor(
       ) {
         public suspend operator fun invoke(body: VectorStoreSearchRequest): VectorStoreSearchResultsPage {
           val response = __client.post("vector_stores/${this._vectorStoreId.encodeURLParameter()}/search") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }

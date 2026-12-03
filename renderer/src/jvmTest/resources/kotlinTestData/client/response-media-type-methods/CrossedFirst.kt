@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.response.media.type.methods
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`header`
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -24,6 +25,7 @@ public class CrossedFirst internal constructor(
   ) {
     public suspend fun xml(body: Pet): ByteArray {
       val response = __client.post("crossed-first") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Pdf)
         contentType(ContentType.Application.Xml)
         setBody(body)
@@ -34,6 +36,7 @@ public class CrossedFirst internal constructor(
 
     public suspend fun form(name: String): ByteArray {
       val response = __client.post("crossed-first") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Pdf)
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {
@@ -46,6 +49,7 @@ public class CrossedFirst internal constructor(
 
     public suspend fun xmlAcceptingJson(body: Pet): Pet {
       val response = __client.post("crossed-first") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Xml)
         setBody(body)
@@ -56,6 +60,7 @@ public class CrossedFirst internal constructor(
 
     public suspend fun formAcceptingJson(name: String): Pet {
       val response = __client.post("crossed-first") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.FormUrlEncoded)
         setBody(Parameters.build {

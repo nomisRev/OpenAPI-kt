@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.AdminApiKey
@@ -125,6 +128,8 @@ public class Organization internal constructor(
         limit: Long? = null,
       ): ApiKeyList {
         val response = __client.get("organization/admin_api_keys") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (after != null) {
             this.url.encodedParameters.append("after", after.encodeURLParameter())
           }
@@ -156,6 +161,8 @@ public class Organization internal constructor(
     ) {
       public suspend operator fun invoke(name: String): AdminApiKey {
         val response = __client.post("organization/admin_api_keys") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(Body(name = name))
         }
@@ -182,7 +189,10 @@ public class Organization internal constructor(
         private val _keyId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.delete("organization/admin_api_keys/${this._keyId.encodeURLParameter()}")
+          val response = __client.delete("organization/admin_api_keys/${this._keyId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -204,7 +214,10 @@ public class Organization internal constructor(
         private val _keyId: String,
       ) {
         public suspend operator fun invoke(): AdminApiKey {
-          val response = __client.get("organization/admin_api_keys/${this._keyId.encodeURLParameter()}")
+          val response = __client.get("organization/admin_api_keys/${this._keyId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -232,6 +245,8 @@ public class Organization internal constructor(
         before: String? = null,
       ): ListAuditLogsResponse {
         val response = __client.get("organization/audit_logs") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (effectiveAt != null) {
             if (effectiveAt.gt != null) {
               this.url.encodedParameters.append("gt", effectiveAt.gt.toString())
@@ -302,6 +317,8 @@ public class Organization internal constructor(
         order: Order? = null,
       ): ListCertificatesResponse {
         val response = __client.get("organization/certificates") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
           }
@@ -333,6 +350,8 @@ public class Organization internal constructor(
     ) {
       public suspend operator fun invoke(body: UploadCertificateRequest): Certificate {
         val response = __client.post("organization/certificates") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -351,6 +370,8 @@ public class Organization internal constructor(
       ) {
         public suspend operator fun invoke(body: ToggleCertificatesRequest): ListCertificatesResponse {
           val response = __client.post("organization/certificates/activate") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -370,6 +391,8 @@ public class Organization internal constructor(
       ) {
         public suspend operator fun invoke(body: ToggleCertificatesRequest): ListCertificatesResponse {
           val response = __client.post("organization/certificates/deactivate") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -394,7 +417,10 @@ public class Organization internal constructor(
         private val _certificateId: String,
       ) {
         public suspend operator fun invoke(): DeleteCertificateResponse {
-          val response = __client.delete("organization/certificates/${this._certificateId.encodeURLParameter()}")
+          val response = __client.delete("organization/certificates/${this._certificateId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -406,6 +432,8 @@ public class Organization internal constructor(
       ) {
         public suspend operator fun invoke(include: List<Include>? = null): Certificate {
           val response = __client.get("organization/certificates/${this._certificateId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             include?.forEach { this.url.encodedParameters.append("include", it.value.encodeURLParameter()) }
           }
           if (response.status.value != 200) throw ResponseException(response, "")
@@ -428,6 +456,8 @@ public class Organization internal constructor(
       ) {
         public suspend operator fun invoke(body: ModifyCertificateRequest): Certificate {
           val response = __client.post("organization/certificates/${this._certificateId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -456,6 +486,8 @@ public class Organization internal constructor(
         page: String? = null,
       ): UsageResponse {
         val response = __client.get("organization/costs") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("start_time", startTime.toString())
           if (endTime != null) {
             this.url.encodedParameters.append("end_time", endTime.toString())
@@ -512,6 +544,8 @@ public class Organization internal constructor(
         order: Order? = null,
       ): GroupListResource {
         val response = __client.get("organization/groups") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
           }
@@ -543,6 +577,8 @@ public class Organization internal constructor(
     ) {
       public suspend operator fun invoke(body: CreateGroupBody): GroupResponse {
         val response = __client.post("organization/groups") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -568,7 +604,10 @@ public class Organization internal constructor(
         private val _groupId: String,
       ) {
         public suspend operator fun invoke(): GroupDeletedResource {
-          val response = __client.delete("organization/groups/${this._groupId.encodeURLParameter()}")
+          val response = __client.delete("organization/groups/${this._groupId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -580,6 +619,8 @@ public class Organization internal constructor(
       ) {
         public suspend operator fun invoke(body: UpdateGroupBody): GroupResourceWithSuccess {
           val response = __client.post("organization/groups/${this._groupId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -608,6 +649,8 @@ public class Organization internal constructor(
             order: Order? = null,
           ): RoleListResource {
             val response = __client.get("organization/groups/${this._groupId.encodeURLParameter()}/roles") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -640,6 +683,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(body: PublicAssignOrganizationGroupRoleBody): GroupRoleAssignment {
             val response = __client.post("organization/groups/${this._groupId.encodeURLParameter()}/roles") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -661,7 +706,10 @@ public class Organization internal constructor(
             private val _roleId: String,
           ) {
             public suspend operator fun invoke(): DeletedRoleAssignmentResource {
-              val response = __client.delete("organization/groups/${this._groupId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}")
+              val response = __client.delete("organization/groups/${this._groupId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -689,6 +737,8 @@ public class Organization internal constructor(
             order: Order? = null,
           ): UserListResource {
             val response = __client.get("organization/groups/${this._groupId.encodeURLParameter()}/users") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -721,6 +771,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(body: CreateGroupUserBody): GroupUserAssignment {
             val response = __client.post("organization/groups/${this._groupId.encodeURLParameter()}/users") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -742,7 +794,10 @@ public class Organization internal constructor(
             private val _userId: String,
           ) {
             public suspend operator fun invoke(): GroupUserDeletedResource {
-              val response = __client.delete("organization/groups/${this._groupId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}")
+              val response = __client.delete("organization/groups/${this._groupId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -766,6 +821,8 @@ public class Organization internal constructor(
     ) {
       public suspend operator fun invoke(limit: Long? = null, after: String? = null): InviteListResponse {
         val response = __client.get("organization/invites") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
           }
@@ -783,6 +840,8 @@ public class Organization internal constructor(
     ) {
       public suspend operator fun invoke(body: InviteRequest): Invite {
         val response = __client.post("organization/invites") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -804,7 +863,10 @@ public class Organization internal constructor(
         private val _inviteId: String,
       ) {
         public suspend operator fun invoke(): InviteDeleteResponse {
-          val response = __client.delete("organization/invites/${this._inviteId.encodeURLParameter()}")
+          val response = __client.delete("organization/invites/${this._inviteId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -815,7 +877,10 @@ public class Organization internal constructor(
         private val _inviteId: String,
       ) {
         public suspend operator fun invoke(): Invite {
-          val response = __client.get("organization/invites/${this._inviteId.encodeURLParameter()}")
+          val response = __client.get("organization/invites/${this._inviteId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -841,6 +906,8 @@ public class Organization internal constructor(
         includeArchived: Boolean? = null,
       ): ProjectListResponse {
         val response = __client.get("organization/projects") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
           }
@@ -861,6 +928,8 @@ public class Organization internal constructor(
     ) {
       public suspend operator fun invoke(body: ProjectCreateRequest): Project {
         val response = __client.post("organization/projects") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -896,7 +965,10 @@ public class Organization internal constructor(
         private val _projectId: String,
       ) {
         public suspend operator fun invoke(): Project {
-          val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}")
+          val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -908,6 +980,8 @@ public class Organization internal constructor(
       ) {
         public suspend operator fun invoke(body: ProjectUpdateRequest): Response {
           val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -943,6 +1017,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(limit: Long? = null, after: String? = null): ProjectApiKeyListResponse {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/api_keys") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -970,7 +1046,10 @@ public class Organization internal constructor(
             private val _keyId: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("organization/projects/${this._projectId.encodeURLParameter()}/api_keys/${this._keyId.encodeURLParameter()}")
+              val response = __client.delete("organization/projects/${this._projectId.encodeURLParameter()}/api_keys/${this._keyId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 400 -> Response.BadRequest(response.body())
@@ -995,7 +1074,10 @@ public class Organization internal constructor(
             private val _keyId: String,
           ) {
             public suspend operator fun invoke(): ProjectApiKey {
-              val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/api_keys/${this._keyId.encodeURLParameter()}")
+              val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/api_keys/${this._keyId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -1014,7 +1096,10 @@ public class Organization internal constructor(
           private val _projectId: String,
         ) {
           public suspend operator fun invoke(): Project {
-            val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/archive")
+            val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/archive") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }
@@ -1041,6 +1126,8 @@ public class Organization internal constructor(
             order: Order? = null,
           ): ListCertificatesResponse {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/certificates") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -1079,6 +1166,8 @@ public class Organization internal constructor(
           ) {
             public suspend operator fun invoke(body: ToggleCertificatesRequest): ListCertificatesResponse {
               val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/certificates/activate") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -1100,6 +1189,8 @@ public class Organization internal constructor(
           ) {
             public suspend operator fun invoke(body: ToggleCertificatesRequest): ListCertificatesResponse {
               val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/certificates/deactivate") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -1130,6 +1221,8 @@ public class Organization internal constructor(
             order: Order? = null,
           ): ProjectGroupListResource {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/groups") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -1162,6 +1255,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(body: InviteProjectGroupBody): ProjectGroup {
             val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/groups") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -1183,7 +1278,10 @@ public class Organization internal constructor(
             private val _groupId: String,
           ) {
             public suspend operator fun invoke(): ProjectGroupDeletedResource {
-              val response = __client.delete("organization/projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}")
+              val response = __client.delete("organization/projects/${this._projectId.encodeURLParameter()}/groups/${this._groupId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -1209,6 +1307,8 @@ public class Organization internal constructor(
             before: String? = null,
           ): ProjectRateLimitListResponse {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/rate_limits") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -1238,6 +1338,8 @@ public class Organization internal constructor(
           ) {
             public suspend operator fun invoke(body: ProjectRateLimitUpdateRequest): Response {
               val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/rate_limits/${this._rateLimitId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -1277,6 +1379,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(limit: Long? = null, after: String? = null): Response {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/service_accounts") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -1308,6 +1412,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(body: ProjectServiceAccountCreateRequest): Response {
             val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/service_accounts") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -1344,7 +1450,10 @@ public class Organization internal constructor(
             private val _serviceAccountId: String,
           ) {
             public suspend operator fun invoke(): ProjectServiceAccountDeleteResponse {
-              val response = __client.delete("organization/projects/${this._projectId.encodeURLParameter()}/service_accounts/${this._serviceAccountId.encodeURLParameter()}")
+              val response = __client.delete("organization/projects/${this._projectId.encodeURLParameter()}/service_accounts/${this._serviceAccountId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -1356,7 +1465,10 @@ public class Organization internal constructor(
             private val _serviceAccountId: String,
           ) {
             public suspend operator fun invoke(): ProjectServiceAccount {
-              val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/service_accounts/${this._serviceAccountId.encodeURLParameter()}")
+              val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/service_accounts/${this._serviceAccountId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -1380,6 +1492,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(limit: Long? = null, after: String? = null): Response {
             val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/users") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -1411,6 +1525,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(body: ProjectUserCreateRequest): Response {
             val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/users") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -1449,7 +1565,10 @@ public class Organization internal constructor(
             private val _userId: String,
           ) {
             public suspend operator fun invoke(): Response {
-              val response = __client.delete("organization/projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}")
+              val response = __client.delete("organization/projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               return when (response.status.value) {
                 200 -> Response.Ok(response.body())
                 400 -> Response.BadRequest(response.body())
@@ -1474,7 +1593,10 @@ public class Organization internal constructor(
             private val _userId: String,
           ) {
             public suspend operator fun invoke(): ProjectUser {
-              val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}")
+              val response = __client.get("organization/projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }
@@ -1487,6 +1609,8 @@ public class Organization internal constructor(
           ) {
             public suspend operator fun invoke(body: ProjectUserUpdateRequest): Response {
               val response = __client.post("organization/projects/${this._projectId.encodeURLParameter()}/users/${this._userId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
                 contentType(ContentType.Application.Json)
                 setBody(body)
               }
@@ -1530,6 +1654,8 @@ public class Organization internal constructor(
         order: Order? = null,
       ): PublicRoleListResource {
         val response = __client.get("organization/roles") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
           }
@@ -1561,6 +1687,8 @@ public class Organization internal constructor(
     ) {
       public suspend operator fun invoke(body: PublicCreateOrganizationRoleBody): Role {
         val response = __client.post("organization/roles") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           contentType(ContentType.Application.Json)
           setBody(body)
         }
@@ -1582,7 +1710,10 @@ public class Organization internal constructor(
         private val _roleId: String,
       ) {
         public suspend operator fun invoke(): RoleDeletedResource {
-          val response = __client.delete("organization/roles/${this._roleId.encodeURLParameter()}")
+          val response = __client.delete("organization/roles/${this._roleId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -1594,6 +1725,8 @@ public class Organization internal constructor(
       ) {
         public suspend operator fun invoke(body: PublicUpdateOrganizationRoleBody): Role {
           val response = __client.post("organization/roles/${this._roleId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -1644,6 +1777,8 @@ public class Organization internal constructor(
           page: String? = null,
         ): UsageResponse {
           val response = __client.get("organization/usage/audio_speeches") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             this.url.encodedParameters.append("start_time", startTime.toString())
             if (endTime != null) {
               this.url.encodedParameters.append("end_time", endTime.toString())
@@ -1712,6 +1847,8 @@ public class Organization internal constructor(
           page: String? = null,
         ): UsageResponse {
           val response = __client.get("organization/usage/audio_transcriptions") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             this.url.encodedParameters.append("start_time", startTime.toString())
             if (endTime != null) {
               this.url.encodedParameters.append("end_time", endTime.toString())
@@ -1777,6 +1914,8 @@ public class Organization internal constructor(
           page: String? = null,
         ): UsageResponse {
           val response = __client.get("organization/usage/code_interpreter_sessions") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             this.url.encodedParameters.append("start_time", startTime.toString())
             if (endTime != null) {
               this.url.encodedParameters.append("end_time", endTime.toString())
@@ -1837,6 +1976,8 @@ public class Organization internal constructor(
           page: String? = null,
         ): UsageResponse {
           val response = __client.get("organization/usage/completions") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             this.url.encodedParameters.append("start_time", startTime.toString())
             if (endTime != null) {
               this.url.encodedParameters.append("end_time", endTime.toString())
@@ -1912,6 +2053,8 @@ public class Organization internal constructor(
           page: String? = null,
         ): UsageResponse {
           val response = __client.get("organization/usage/embeddings") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             this.url.encodedParameters.append("start_time", startTime.toString())
             if (endTime != null) {
               this.url.encodedParameters.append("end_time", endTime.toString())
@@ -1982,6 +2125,8 @@ public class Organization internal constructor(
           page: String? = null,
         ): UsageResponse {
           val response = __client.get("organization/usage/images") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             this.url.encodedParameters.append("start_time", startTime.toString())
             if (endTime != null) {
               this.url.encodedParameters.append("end_time", endTime.toString())
@@ -2078,6 +2223,8 @@ public class Organization internal constructor(
           page: String? = null,
         ): UsageResponse {
           val response = __client.get("organization/usage/moderations") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             this.url.encodedParameters.append("start_time", startTime.toString())
             if (endTime != null) {
               this.url.encodedParameters.append("end_time", endTime.toString())
@@ -2143,6 +2290,8 @@ public class Organization internal constructor(
           page: String? = null,
         ): UsageResponse {
           val response = __client.get("organization/usage/vector_stores") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             this.url.encodedParameters.append("start_time", startTime.toString())
             if (endTime != null) {
               this.url.encodedParameters.append("end_time", endTime.toString())
@@ -2198,6 +2347,8 @@ public class Organization internal constructor(
         emails: List<String>? = null,
       ): UserListResponse {
         val response = __client.get("organization/users") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (limit != null) {
             this.url.encodedParameters.append("limit", limit.toString())
           }
@@ -2228,7 +2379,10 @@ public class Organization internal constructor(
         private val _userId: String,
       ) {
         public suspend operator fun invoke(): UserDeleteResponse {
-          val response = __client.delete("organization/users/${this._userId.encodeURLParameter()}")
+          val response = __client.delete("organization/users/${this._userId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -2239,7 +2393,10 @@ public class Organization internal constructor(
         private val _userId: String,
       ) {
         public suspend operator fun invoke(): User {
-          val response = __client.get("organization/users/${this._userId.encodeURLParameter()}")
+          val response = __client.get("organization/users/${this._userId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -2251,6 +2408,8 @@ public class Organization internal constructor(
       ) {
         public suspend operator fun invoke(body: UserRoleUpdateRequest): User {
           val response = __client.post("organization/users/${this._userId.encodeURLParameter()}") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -2279,6 +2438,8 @@ public class Organization internal constructor(
             order: Order? = null,
           ): RoleListResource {
             val response = __client.get("organization/users/${this._userId.encodeURLParameter()}/roles") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               if (limit != null) {
                 this.url.encodedParameters.append("limit", limit.toString())
               }
@@ -2311,6 +2472,8 @@ public class Organization internal constructor(
         ) {
           public suspend operator fun invoke(body: PublicAssignOrganizationGroupRoleBody): UserRoleAssignment {
             val response = __client.post("organization/users/${this._userId.encodeURLParameter()}/roles") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
               contentType(ContentType.Application.Json)
               setBody(body)
             }
@@ -2332,7 +2495,10 @@ public class Organization internal constructor(
             private val _roleId: String,
           ) {
             public suspend operator fun invoke(): DeletedRoleAssignmentResource {
-              val response = __client.delete("organization/users/${this._userId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}")
+              val response = __client.delete("organization/users/${this._userId.encodeURLParameter()}/roles/${this._roleId.encodeURLParameter()}") {
+                this.exclude(ContentType.Any)
+                `header`(HttpHeaders.Accept, ContentType.Application.Json)
+              }
               if (response.status.value != 200) throw ResponseException(response, "")
               return response.body()
             }

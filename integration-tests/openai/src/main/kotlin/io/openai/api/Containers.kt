@@ -3,13 +3,16 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.ContainerFileListResource
@@ -43,6 +46,8 @@ public class Containers internal constructor(
       name: String? = null,
     ): ContainerListResource {
       val response = __client.get("containers") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (limit != null) {
           this.url.encodedParameters.append("limit", limit.toString())
         }
@@ -77,6 +82,8 @@ public class Containers internal constructor(
   ) {
     public suspend operator fun invoke(body: CreateContainerBody? = null): ContainerResource {
       val response = __client.post("containers") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         body?.let {
           contentType(ContentType.Application.Json)
           setBody(it)
@@ -112,7 +119,10 @@ public class Containers internal constructor(
       private val _containerId: String,
     ) {
       public suspend operator fun invoke(): ContainerResource {
-        val response = __client.get("containers/${this._containerId.encodeURLParameter()}")
+        val response = __client.get("containers/${this._containerId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -138,6 +148,8 @@ public class Containers internal constructor(
           after: String? = null,
         ): ContainerFileListResource {
           val response = __client.get("containers/${this._containerId.encodeURLParameter()}/files") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
               this.url.encodedParameters.append("limit", limit.toString())
             }
@@ -170,6 +182,8 @@ public class Containers internal constructor(
       ) {
         public suspend fun json(body: CreateContainerFileBody): ContainerFileResource {
           val response = __client.post("containers/${this._containerId.encodeURLParameter()}/files") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -179,6 +193,8 @@ public class Containers internal constructor(
 
         public suspend fun multipart(fileId: String? = null, `file`: ByteArray? = null): ContainerFileResource {
           val response = __client.post("containers/${this._containerId.encodeURLParameter()}/files") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             setBody(MultiPartFormDataContent(formData {
               if (fileId != null) {
                 append("file_id", fileId)
@@ -221,7 +237,10 @@ public class Containers internal constructor(
           private val _fileId: String,
         ) {
           public suspend operator fun invoke(): ContainerFileResource {
-            val response = __client.get("containers/${this._containerId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}")
+            val response = __client.get("containers/${this._containerId.encodeURLParameter()}/files/${this._fileId.encodeURLParameter()}") {
+              this.exclude(ContentType.Any)
+              `header`(HttpHeaders.Accept, ContentType.Application.Json)
+            }
             if (response.status.value != 200) throw ResponseException(response, "")
             return response.body()
           }

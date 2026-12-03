@@ -50,7 +50,6 @@ class ResponseMediaTypeMethodsRuntimeTest {
         body: String,
         status: HttpStatusCode = HttpStatusCode.OK,
         sent: MutableList<Sent> = mutableListOf(),
-        negotiating: Boolean = true,
     ): Api =
         Api(HttpClient(MockEngine { request ->
             sent += Sent(
@@ -60,24 +59,18 @@ class ResponseMediaTypeMethodsRuntimeTest {
             )
             respond(body, status, headersOf(HttpHeaders.ContentType, contentType))
         }) {
-            if (negotiating) {
-                install(ContentNegotiation) {
-                    json()
-                    for (subtype in listOf("xml", "yaml", "cbor")) {
-                        register(ContentType("application", subtype), KotlinxSerializationConverter(Json))
-                    }
+            install(ContentNegotiation) {
+                json()
+                for (subtype in listOf("xml", "yaml", "cbor")) {
+                    register(ContentType("application", subtype), KotlinxSerializationConverter(Json))
                 }
             }
         })
 
-    /**
-     * What [call] sends through a client without content negotiation, which adds the media types of its converters
-     * to `Accept`: the header is then what the method itself sends. Bytes and text are read without a converter;
-     * a model is not, so the result of [call] is not looked at.
-     */
+    /** Capture the full header after the configured converters have processed the request. */
     private fun sent(call: suspend Api.() -> Unit): Sent = runBlocking {
         val sent = mutableListOf<Sent>()
-        runCatching { api(pdf, "%PDF", sent = sent, negotiating = false).call() }
+        runCatching { api(pdf, "%PDF", sent = sent).call() }
         sent.single()
     }
 
@@ -89,7 +82,7 @@ class ResponseMediaTypeMethodsRuntimeTest {
     }
 
     private fun assertSent(accepted: List<String>, contentType: String?, body: String?, sent: Sent) {
-        assertEquals(accepted, sent.accepted.take(accepted.size), "Accept")
+        assertEquals(accepted, sent.accepted, "Accept")
         assertEquals(contentType, sent.contentType, "Content-Type")
         assertEquals(body, sent.body, "body")
     }
@@ -220,7 +213,7 @@ class ResponseMediaTypeMethodsRuntimeTest {
     @Test
     fun theSealedResponsesOfTwoMethodsShareTheCaseOfAnotherStatus(): Unit = runBlocking {
         assertEquals(listOf(json, xml), sent { groupedStatuses.get.jsonOrXml() }.accepted)
-        assertEquals(listOf("text/csv"), sent { groupedStatuses.get.textCsv() }.accepted)
+        assertEquals(listOf("text/csv", "$json; q=0.9"), sent { groupedStatuses.get.textCsv() }.accepted)
         assertEquals(GroupedStatuses.Get.Response.Ok(Pet("Rex")), api(xml, rex).groupedStatuses.get.jsonOrXml())
         assertEquals(GroupedStatuses.Get.TextCsvResponse.Ok("a,b"), api("text/csv", "a,b").groupedStatuses.get.textCsv())
         val notFound = GroupedStatuses.Get.NotFound("gone")

@@ -3,11 +3,14 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.`header`
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.openai.model.CompleteUploadRequest
@@ -29,6 +32,8 @@ public class Uploads internal constructor(
   ) {
     public suspend operator fun invoke(body: CreateUploadRequest): Upload {
       val response = __client.post("uploads") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(body)
       }
@@ -58,7 +63,10 @@ public class Uploads internal constructor(
         private val _uploadId: String,
       ) {
         public suspend operator fun invoke(): Upload {
-          val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}/cancel")
+          val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}/cancel") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           if (response.status.value != 200) throw ResponseException(response, "")
           return response.body()
         }
@@ -77,6 +85,8 @@ public class Uploads internal constructor(
       ) {
         public suspend operator fun invoke(body: CompleteUploadRequest): Upload {
           val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}/complete") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             contentType(ContentType.Application.Json)
             setBody(body)
           }
@@ -98,6 +108,8 @@ public class Uploads internal constructor(
       ) {
         public suspend operator fun invoke(`data`: ByteArray): UploadPart {
           val response = __client.post("uploads/${this._uploadId.encodeURLParameter()}/parts") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             setBody(MultiPartFormDataContent(formData {
               append("data", data)
             }))

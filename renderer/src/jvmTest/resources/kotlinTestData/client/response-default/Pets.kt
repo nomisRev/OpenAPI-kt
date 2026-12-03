@@ -2,7 +2,11 @@ package io.github.nomisrev.render.test.client.response.default
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.JsonConvertException
@@ -25,7 +29,10 @@ public class Pets internal constructor(
       private val _petId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pets/${this._petId.encodeURLParameter()}")
+        val response = __client.get("pets/${this._petId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> Response.Ok(response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })
           else -> Response.Default(response.status, response.body<JsonPrimitive>().let { if (it.isString) it.content else throw JsonConvertException("Illegal input: expected a JSON string but was $it") })

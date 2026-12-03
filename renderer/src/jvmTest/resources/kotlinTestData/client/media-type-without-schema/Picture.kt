@@ -2,6 +2,7 @@ package io.github.nomisrev.render.test.client.media.type.without.schema
 
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.statement.HttpResponse
@@ -18,6 +19,7 @@ public class Picture internal constructor(
   ) {
     public suspend operator fun invoke(): HttpResponse {
       val response = __client.get("picture") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType("image", "*"))
       }
       if (response.status.value != 200) throw ResponseException(response, "")

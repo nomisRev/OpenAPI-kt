@@ -3,7 +3,11 @@ package io.youtrack.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import io.youtrack.model.UserGroupRead
 import kotlin.Int
@@ -26,6 +30,8 @@ public class Groups internal constructor(
       top: Int? = null,
     ): List<UserGroupRead> {
       val response = __client.get("groups") {
+        this.exclude(ContentType.Any)
+        `header`(HttpHeaders.Accept, ContentType.Application.Json)
         if (fields != null) {
           this.url.encodedParameters.append("fields", fields.encodeURLParameter())
         }
@@ -53,6 +59,8 @@ public class Groups internal constructor(
     ) {
       public suspend operator fun invoke(fields: String? = null): UserGroupRead {
         val response = __client.get("groups/${this._id.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           if (fields != null) {
             this.url.encodedParameters.append("fields", fields.encodeURLParameter())
           }

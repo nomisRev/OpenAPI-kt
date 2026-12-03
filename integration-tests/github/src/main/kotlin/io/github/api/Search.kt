@@ -12,7 +12,11 @@ import io.github.model.ValidationError
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLParameter
 import kotlin.Boolean
 import kotlin.Long
@@ -57,6 +61,8 @@ public class Search internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("search/code") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("q", q.encodeURLParameter())
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
@@ -152,6 +158,8 @@ public class Search internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("search/commits") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("q", q.encodeURLParameter())
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
@@ -227,6 +235,8 @@ public class Search internal constructor(
         advancedSearch: String? = null,
       ): Response {
         val response = __client.get("search/issues") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("q", q.encodeURLParameter())
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
@@ -346,6 +356,8 @@ public class Search internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("search/labels") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("repository_id", repositoryId.toString())
           this.url.encodedParameters.append("q", q.encodeURLParameter())
           if (sort != null) {
@@ -436,6 +448,8 @@ public class Search internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("search/repositories") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("q", q.encodeURLParameter())
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())
@@ -530,6 +544,8 @@ public class Search internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("search/topics") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("q", q.encodeURLParameter())
           if (perPage != null) {
             this.url.encodedParameters.append("per_page", perPage.toString())
@@ -576,6 +592,8 @@ public class Search internal constructor(
         page: Long? = null,
       ): Response {
         val response = __client.get("search/users") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           this.url.encodedParameters.append("q", q.encodeURLParameter())
           if (sort != null) {
             this.url.encodedParameters.append("sort", sort.value.encodeURLParameter())

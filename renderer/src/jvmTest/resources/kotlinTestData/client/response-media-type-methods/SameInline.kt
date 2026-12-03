@@ -3,6 +3,7 @@ package io.github.nomisrev.render.test.client.response.media.type.methods
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.http.ContentType
@@ -23,6 +24,7 @@ public class SameInline internal constructor(
   ) {
     public suspend operator fun invoke(): Response {
       val response = __client.get("same-inline") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         `header`(HttpHeaders.Accept, ContentType.Application.Xml)
       }

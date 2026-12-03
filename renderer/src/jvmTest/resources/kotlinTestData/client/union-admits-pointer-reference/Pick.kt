@@ -3,7 +3,11 @@ package io.github.nomisrev.render.test.client.union.admits.pointer.reference
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
+import io.ktor.client.request.`header`
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import kotlin.Boolean
 import kotlin.OptIn
 import kotlin.String
@@ -51,7 +55,10 @@ public class Pick internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pick/component")
+        val response = __client.get("pick/component") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -143,7 +150,10 @@ public class Pick internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pick/definition")
+        val response = __client.get("pick/definition") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -235,7 +245,10 @@ public class Pick internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pick/single")
+        val response = __client.get("pick/single") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -327,7 +340,10 @@ public class Pick internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pick/response")
+        val response = __client.get("pick/response") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -419,7 +435,10 @@ public class Pick internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pick/part")
+        val response = __client.get("pick/part") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -511,7 +530,10 @@ public class Pick internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pick/item")
+        val response = __client.get("pick/item") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -603,7 +625,10 @@ public class Pick internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pick/argument")
+        val response = __client.get("pick/argument") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }
@@ -695,7 +720,10 @@ public class Pick internal constructor(
       private val __client: HttpClient,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.get("pick/copy")
+        val response = __client.get("pick/copy") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         if (response.status.value != 200) throw ResponseException(response, "")
         return response.body()
       }

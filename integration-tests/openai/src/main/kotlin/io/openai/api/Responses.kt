@@ -3,6 +3,7 @@ package io.openai.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.contentnegotiation.exclude
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.delete
@@ -45,6 +46,7 @@ public class Responses internal constructor(
   ) {
     public suspend fun json(body: CreateResponse): Response {
       val response = __client.post("responses") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType.Application.Json)
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -55,6 +57,7 @@ public class Responses internal constructor(
 
     public suspend fun textEventStream(body: CreateResponse): ResponseStreamEvent {
       val response = __client.post("responses") {
+        this.exclude(ContentType.Any)
         `header`(HttpHeaders.Accept, ContentType("text", "event-stream"))
         contentType(ContentType.Application.Json)
         setBody(body)
@@ -81,7 +84,10 @@ public class Responses internal constructor(
       private val _responseId: String,
     ) {
       public suspend operator fun invoke(): Response {
-        val response = __client.delete("responses/${this._responseId.encodeURLParameter()}")
+        val response = __client.delete("responses/${this._responseId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
+        }
         return when (response.status.value) {
           200 -> Response.Ok
           404 -> Response.NotFound(response.body())
@@ -109,6 +115,8 @@ public class Responses internal constructor(
         includeObfuscation: Boolean? = null,
       ): Response {
         val response = __client.get("responses/${this._responseId.encodeURLParameter()}") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           include?.forEach { this.url.encodedParameters.append("include", it.value.encodeURLParameter()) }
           if (stream != null) {
             this.url.encodedParameters.append("stream", stream.toString())
@@ -136,7 +144,10 @@ public class Responses internal constructor(
         private val _responseId: String,
       ) {
         public suspend operator fun invoke(): Response {
-          val response = __client.post("responses/${this._responseId.encodeURLParameter()}/cancel")
+          val response = __client.post("responses/${this._responseId.encodeURLParameter()}/cancel") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
+          }
           return when (response.status.value) {
             200 -> Response.Ok(response.body())
             404 -> Response.NotFound(response.body())
@@ -173,6 +184,8 @@ public class Responses internal constructor(
           include: List<IncludeEnum>? = null,
         ): ResponseItemList {
           val response = __client.get("responses/${this._responseId.encodeURLParameter()}/input_items") {
+            this.exclude(ContentType.Any)
+            `header`(HttpHeaders.Accept, ContentType.Application.Json)
             if (limit != null) {
               this.url.encodedParameters.append("limit", limit.toString())
             }
@@ -212,6 +225,8 @@ public class Responses internal constructor(
     ) {
       public suspend operator fun invoke(body: TokenCountsBody? = null): TokenCountsResource {
         val response = __client.post("responses/input_tokens") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           body?.let {
             contentType(ContentType.Application.Json)
             setBody(it)
@@ -233,6 +248,8 @@ public class Responses internal constructor(
     ) {
       public suspend operator fun invoke(body: CompactResponseMethodPublicBody? = null): CompactResource {
         val response = __client.post("responses/compact") {
+          this.exclude(ContentType.Any)
+          `header`(HttpHeaders.Accept, ContentType.Application.Json)
           body?.let {
             contentType(ContentType.Application.Json)
             setBody(it)
