@@ -1,6 +1,6 @@
 # `type`, `format`, constraints and `default` next to `allOf` are dropped without a diagnostic
 
-**Status:** open. Found on 2026-12-03 while comparing the `allOf` merge with oasdiff (`flatten/allof`, commit `079357ff`).
+**Status:** fixed in `03b7a078` (`default`, also next to a bare `$ref`) and `52b93b25` (`type`, `format`, constraints, and members that only constrain or require next to a `type`), decided on 2026-12-03. Left open: constraints next to an `allOf` of a single `$ref` (`{"allOf": [{"$ref": X}], "minLength": 1}`) are still not in the model, because the schema stays the reference to X and a reference has no constraints (no generated code reads them); a `default` for a component no default is generated for (an object, a map, a class that wraps a value) is reported, not generated; the nullability question below is undecided. Found on 2026-12-03 while comparing the `allOf` merge with oasdiff (`flatten/allof`, commit `079357ff`).
 **Confirmed:** typed probes at `1b800531` (models printed from `toModel`, quoted below); corpus counted by a script over the raw documents of `exploration/build/census-2026-11-25`, not by running the generator.
 **Stage:** typed (`valueShape`, `resolveAllOf`)
 **Impact:** of 1,547 documents: `default` next to `allOf` in 198 schemas of 10 documents (the FastAPI spelling `{"allOf": [{"$ref": Sort}], "default": "asc"}`, mostly on parameters: openaq.local and others); `format` in 4 schemas of 2 documents (cpy.re:peertube `markdown`, shipengine.com `date-time` next to a `$ref` that already says so); `maxLength`, `minLength` or `pattern` in 4 schemas of 3 documents (cpy.re:peertube, shipengine.com, linqr.app). `type` next to `allOf` is in 2,088 schemas of 43 documents and in every one of them it only repeats what the members say: no document has a `type` that contradicts or narrows its members.
@@ -25,8 +25,15 @@ not read, and nothing is reported. Each line is the property `v` of an object, O
 | `{"type": "string", "allOf": [{"maxLength": 5}]}` | `String`, no constraint | `maxLength = 5`: here the member's constraint is lost, the `allOf` is not merged at all |
 | `{"type": "object", "allOf": [{"$ref": NullableObject}]}` | nullable | see "Nullability" |
 
-A `default` next to `allOf: [{"$ref": X}]` cannot be kept at all today: the property is a `Model.Reference`, which
-has no default.
+One more row was found while fixing: `{"type": "object", "properties": {"a": …, "b": …}, "allOf": [{"required":
+["a"]}]}` left `a` optional. With a `type` next to it, an `allOf` whose members only constrain or require was not
+read at all (`compositeTakesPrecedence`).
+
+A `default` next to `allOf: [{"$ref": X}]`, or next to `$ref: X`, is the default of that use of X: the property or
+parameter is modelled as X with that default (`ResolvedSchema.Reference.ownDefault`), typed as X, so
+`{"allOf": [{"$ref": Sort}], "default": "desc"}` on a required property is `val sorted: Sort = Sort.Desc`
+(`ReferenceDefaultSpec` in the renderer). Where it lands follows the two open questions on defaults: an optional
+property and an optional query parameter still get `null`.
 
 ## Nullability
 
