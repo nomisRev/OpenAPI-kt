@@ -762,6 +762,10 @@ Counts are documents affected; see each report for how they were counted.
 [parameter-name-empty-or-not-an-identifier](parameter-name-empty-or-not-an-identifier.md) (2),
 [enum-default-not-in-enum](enum-default-not-in-enum.md) (1).
 
+### Deferred
+
+- Declared redirects remain open at low priority. Callers can set `followRedirects = false` to let the generated operation handle the redirect status. How a caller should retrieve `Location` from a bodyless response remains an open API question. [Redirect issue](declared-redirect-responses-unreachable.md)
+
 ## Checked and not an issue
 
 - Response-code ranges (`4XX`, `5XX`) generate correct dispatch and are covered by tests. The note in
