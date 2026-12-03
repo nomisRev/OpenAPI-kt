@@ -15,7 +15,7 @@ public class Api internal constructor(
 ) : AutoCloseable {
   public val items: Items = Items(__client)
 
-  public constructor(server: ApiServer, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
+  public constructor(server: ApiServer = ApiServer(), block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(server.url) }
     block()
     // Ktor appends a relative path to the base URL only when its path ends with `/`.
@@ -23,7 +23,7 @@ public class Api internal constructor(
   }
   )
 
-  public constructor(server: ApiServer) : this(HttpClient {
+  public constructor(server: ApiServer = ApiServer()) : this(HttpClient {
     defaultRequest { url(server.url) }
     install(ContentNegotiation) { json() }
     // Ktor appends a relative path to the base URL only when its path ends with `/`.

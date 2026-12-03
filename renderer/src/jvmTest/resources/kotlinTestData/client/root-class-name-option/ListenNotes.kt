@@ -15,7 +15,7 @@ public class ListenNotes internal constructor(
 ) : AutoCloseable {
   public val scores: Scores = Scores(__client)
 
-  public constructor(server: ListenNotesServer, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
+  public constructor(server: ListenNotesServer = ListenNotesServer(), block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(server.url) }
     block()
     // Ktor appends a relative path to the base URL only when its path ends with `/`.
@@ -23,7 +23,7 @@ public class ListenNotes internal constructor(
   }
   )
 
-  public constructor(server: ListenNotesServer) : this(HttpClient {
+  public constructor(server: ListenNotesServer = ListenNotesServer()) : this(HttpClient {
     defaultRequest { url(server.url) }
     install(ContentNegotiation) { json() }
     // Ktor appends a relative path to the base URL only when its path ends with `/`.

@@ -15,7 +15,7 @@ public class FilesApi internal constructor(
 ) : AutoCloseable {
   public val files: Files = Files(__client)
 
-  public constructor(server: FilesApiServer, block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
+  public constructor(server: FilesApiServer = FilesApiServer(), block: HttpClientConfig<*>.() -> Unit) : this(HttpClient {
     defaultRequest { url(server.url) }
     block()
     // Ktor appends a relative path to the base URL only when its path ends with `/`.
@@ -23,7 +23,7 @@ public class FilesApi internal constructor(
   }
   )
 
-  public constructor(server: FilesApiServer) : this(HttpClient {
+  public constructor(server: FilesApiServer = FilesApiServer()) : this(HttpClient {
     defaultRequest { url(server.url) }
     install(ContentNegotiation) { json() }
     // Ktor appends a relative path to the base URL only when its path ends with `/`.

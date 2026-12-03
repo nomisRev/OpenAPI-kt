@@ -14,7 +14,7 @@ public class Pets internal constructor(
   ) {
     public suspend operator fun invoke() {
       val response = __client.get("pets")
-      if (response.status.value != 200) throw ResponseException(response, "")
+      if (response.status.value != 204) throw ResponseException(response, "")
     }
   }
 }

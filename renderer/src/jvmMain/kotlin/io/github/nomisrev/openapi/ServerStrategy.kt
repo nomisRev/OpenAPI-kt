@@ -17,18 +17,21 @@ import java.net.URISyntaxException
 internal sealed interface ServerStrategy {
     data object NoServers : ServerStrategy
     data class SingleFixed(val url: String) : ServerStrategy {
-        val defaultBaseUrl: String? = try {
-            val uri = URI(url)
-            val http = uri.scheme.equals("https", true) || uri.scheme.equals("http", true)
-            // URI.host rejects underscores in registered names such as Docker service hosts.
-            url.takeIf { http && uri.rawAuthority != null && uri.toURL().host.isNotEmpty() }
-        } catch (_: MalformedURLException) {
-            null
-        } catch (_: URISyntaxException) {
-            null
-        }
+        val defaultBaseUrl: String? = url.takeIf { it.isAbsoluteHttpUrl() }
     }
-    data class SingleVariable(val server: Server, val serverClassName: ClassName) : ServerStrategy
+
+    data class SingleVariable(val server: Server, val serverClassName: ClassName) : ServerStrategy {
+        val hasDefaultServer: Boolean
+            get() {
+                val variables = server.variables.orEmpty()
+                if (variables.values.any { !it.hasUsableDefault() }) return false
+                val url = serverVariablePlaceholder.replace(server.url) { match ->
+                    variables[match.groupValues[1]]?.default ?: match.value
+                }
+                return url.isAbsoluteHttpUrl()
+            }
+    }
+
     data class Multiple(val servers: List<Server>, val serverClassName: ClassName) : ServerStrategy {
         /** The type of each of [servers] in the server interface, computed once for the whole list. */
         val names: ServerNames = servers.serverNames()
@@ -37,6 +40,19 @@ internal sealed interface ServerStrategy {
         fun className(index: Int): ClassName =
             names.names[index].path.fold(serverClassName) { parent, name -> parent.nestedClass(name) }
     }
+}
+
+private val serverVariablePlaceholder = Regex("\\{([^{}]+)}")
+
+private fun String.isAbsoluteHttpUrl(): Boolean = try {
+    val uri = URI(this)
+    val http = uri.scheme.equals("https", true) || uri.scheme.equals("http", true)
+    // URI.host rejects underscores in registered names such as Docker service hosts.
+    http && uri.rawAuthority != null && uri.toURL().host.isNotEmpty()
+} catch (_: MalformedURLException) {
+    false
+} catch (_: URISyntaxException) {
+    false
 }
 
 /** Determine the [ServerStrategy] for this [ApiTree]. */

@@ -1,5 +1,7 @@
 package io.github.nomisrev.render
 
+import io.github.nomisrev.render.test.client.factory.server.variables.ApiServer
+import io.github.nomisrev.render.test.client.factory.server.variables.Api as TemplatedApi
 import io.github.nomisrev.render.test.client.server.base.path.Api
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientEngineContainer
@@ -71,6 +73,16 @@ class ServerBasePathRuntimeTest {
     fun bothConstructorsDefaultToTheDeclaredServer() = runBlocking {
         Api().use { it.assertPaths("declared server", "https://api.example.com/v1/") }
         Api {}.use { it.assertPaths("declared server with config", "https://api.example.com/v1/") }
+    }
+
+    @Test
+    fun singleTemplatedServerUsesDefaultsAndAcceptsOverrides() = runBlocking {
+        TemplatedApi().use { it.pets.get() }
+        assertEquals("https://prod.api.example.com/v1/pets", requests.last())
+        TemplatedApi {}.use { it.pets.get() }
+        assertEquals("https://prod.api.example.com/v1/pets", requests.last())
+        TemplatedApi(ApiServer(ApiServer.Environment.Staging, "v2")).use { it.pets.get() }
+        assertEquals("https://staging.api.example.com/v2/pets", requests.last())
     }
 
     @Test

@@ -48,11 +48,13 @@ private fun buildSecondaryConstructors(strategy: ServerStrategy): List<FunSpec> 
             listOf(baseUrlConstructorWithBlock(baseUrl), baseUrlConstructorNoBlock(baseUrl))
         }
 
-        is ServerStrategy.SingleVariable ->
+        is ServerStrategy.SingleVariable -> {
+            val defaultExpr = if (strategy.hasDefaultServer) CodeBlock.of("%T()", strategy.serverClassName) else null
             listOf(
-                serverConstructorWithBlock(strategy.serverClassName),
-                serverConstructorNoBlock(strategy.serverClassName),
+                serverConstructorWithBlock(strategy.serverClassName, defaultExpr),
+                serverConstructorNoBlock(strategy.serverClassName, defaultExpr),
             )
+        }
 
         is ServerStrategy.Multiple -> {
             // The first server is the default one, unless a variable of it has no default ([hasUsableDefault]): the

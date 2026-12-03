@@ -2657,6 +2657,29 @@ val clientSpec by testSuite {
         }
     }
 
+    test("a templated server defaults only when all variables are usable and its expanded URL is absolute HTTP") {
+        val config = RenderConfig(modelPackage = "test.model", apiPackage = "test.api", targets = setOf(KmpTarget.JVM))
+        val host = """{"default":"https://example.com"}"""
+        val cases = listOf(
+            Triple("{base}/v1", host, true),
+            Triple("/{base}", """{"default":"api"}""", false),
+            Triple("{base}/v1", """{"default":"//example.com"}""", false),
+            Triple("{base}/v1", """{"default":"ftp://example.com"}""", false),
+            Triple("https://example.com/{base}", """{"default":"bad","enum":["v1"]}""", false),
+            Triple("{base}/{missing}", host, false),
+        )
+        for ([url, variable, hasDefault] in cases) {
+            val api = OpenAPI.fromJson(
+                """{"openapi":"3.1.0","info":{"title":"Api","version":"1"},
+                    "servers":[{"url":"$url","variables":{"base":$variable}}],
+                    "paths":{"/pets":{"get":{"responses":{"204":{"description":"OK"}}}}}}"""
+            ).toApiTree().generateClient(config).single { it.name == "Api" }
+            val parameter = if (hasDefault) "server: ApiServer = ApiServer()" else "server: ApiServer"
+            assertTrue("constructor($parameter)" in api.toString(), "$url with $variable")
+            assertTrue("constructor($parameter, block:" in api.toString(), "$url with $variable")
+        }
+    }
+
     // Phase 11 tests — Ktor Implementation + Server + Factory
 
     clientTest(
@@ -2709,7 +2732,7 @@ val clientSpec by testSuite {
           "paths": {
             "/pets": {
               "get": {
-                "responses": { "200": { "description": "OK" } }
+                "responses": { "204": { "description": "No Content" } }
               }
             }
           }
