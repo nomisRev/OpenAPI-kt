@@ -28,7 +28,16 @@ sealed interface ResolvedSchema {
         override val schema: Schema,
         val pointer: PointerUse? = null,
     ) : ResolvedSchema
-    data class Reference(val reference: NamingContext.Reference, override val schema: Schema) : ResolvedSchema {
+    /**
+     * @property ownDefault whether the `default` of [schema] is one this use of the component gives it, next to its
+     * `$ref` ([ReferenceSiblings.default]): the use is then modelled as the component with that default, not as a
+     * bare reference to it, which has no default.
+     */
+    data class Reference(
+        val reference: NamingContext.Reference,
+        override val schema: Schema,
+        val ownDefault: Boolean = false,
+    ) : ResolvedSchema {
         override val name: NamingContext = NamingContext(reference, emptyList())
     }
     data class Recursive(override val name: NamingContext, override val schema: Schema) : ResolvedSchema

@@ -483,7 +483,7 @@ class Registry(
     }
 
     /** A use of a referenced schema: [schema] as it is used there, and whether keywords next to the `$ref` [shaped] it. */
-    private class Use(val schema: Schema, val shaped: Boolean)
+    private class Use(val schema: Schema, val shaped: Boolean, val ownDefault: Boolean = false)
 
     // Layer of indirection to keep `Registry.Scope` construction private
     private inner class ScopeImpl(
@@ -539,13 +539,14 @@ class Registry(
                     null
                 }
             }
-            val schema = shaped ?: target
+            val schema = (shaped ?: target).let { if (siblings.default != null) it.copy(default = siblings.default) else it }
             return Use(
                 if (siblings.nullable && schema.nullable != true) {
                     if (reportUse) warn("$use: `nullable` next to `\$ref: $ref` is read as making this use of it nullable$ignoredIn30.")
                     schema.copy(nullable = true)
                 } else schema,
                 shaped = shaped != null,
+                ownDefault = siblings.default != null,
             )
         }
 
@@ -680,7 +681,7 @@ class Registry(
                 val resolved = if (expanding.contains(namingContext)) {
                     ResolvedSchema.Recursive(namingContext, peeked)
                 } else {
-                    ResolvedSchema.Reference(reference, peeked)
+                    ResolvedSchema.Reference(reference, peeked, use.ownDefault)
                 }
                 val nextAnchor = if (peeked.recursiveAnchor == true) Pair(namingContext, peeked) else currentAnchor
                 block(next(nextAnchor, expanding + namingContext, merging), resolved)

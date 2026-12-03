@@ -2,6 +2,7 @@ package io.github.nomisrev.openapi.registry
 
 import io.github.nomisrev.openapi.parser.Schema
 import io.github.nomisrev.openapi.parser.Schema.Type
+import kotlinx.serialization.json.JsonElement
 
 /**
  * What the keywords next to a schema `$ref` ([io.github.nomisrev.openapi.parser.ReferenceOr.Reference.siblings]) say
@@ -13,7 +14,9 @@ import io.github.nomisrev.openapi.parser.Schema.Type
  * - [nullable]: `nullable: true` or a `type` listing `"null"` makes that use nullable. Strictly that is an `allOf` of a
  *   non-null schema, which is non-null, but nobody writes it to mean that;
  * - [type]: the other types listed, which can only repeat the referenced schema's type;
- * - annotations (`description`, `deprecated`, `default`, ...) and constraints are not used yet.
+ * - [default]: the default of that use of the referenced schema, over the schema's own. FastAPI writes the default of a
+ *   parameter or property whose type is a component as `{allOf: [{$ref: Sort}], default: "asc"}`;
+ * - the other annotations (`description`, `deprecated`, ...) and constraints are not used yet.
  */
 internal class ReferenceSiblings(siblings: Schema) {
     val shape: Schema? = (siblings.valueShape() ?: Schema()).copy(
@@ -26,6 +29,8 @@ internal class ReferenceSiblings(siblings: Schema) {
         siblings.nullable == true || (siblings.type as? Type.Array)?.types?.contains(Type.Basic.Null) == true
 
     val type: Set<Type.Basic> = siblings.type.nonNullTypes()
+
+    val default: JsonElement? = siblings.default
 
     /** The keywords that [shape] holds, for messages. */
     val shapeKeywords: List<String> = listOfNotNull(

@@ -134,6 +134,7 @@ class SchemaTransformerEngine internal constructor(
         // The null type declares no class either: a `$ref` to it is the null model.
         val isNullType = schema.schema.type == Schema.Type.Basic.Null
         if (schema is ResolvedSchema.Reference && !resolveReference && !schema.schema.isOnlyNullEnum() && !isNullType) {
+            if (schema.ownDefault) useWithOwnDefault(ctx, registry, schema, context)?.let { return it }
             val name = with(ctx) {
                 schema.schema.discriminatedSubtypeOrNull(context, schema.reference.name)
             } ?: schema.name
@@ -166,6 +167,28 @@ class SchemaTransformerEngine internal constructor(
                     intercept(acc, context)
                 }
             }
+        }
+    }
+
+    /**
+     * A use of a component that gives it a default of its own, next to its `$ref`: the model of the component with
+     * that default, which names the component's type as a reference does. `null` for a component no default is
+     * generated for (an object, a map, a class that wraps a value), which stays a reference; the default is reported.
+     */
+    private suspend fun useWithOwnDefault(
+        ctx: Registry.Scope,
+        registry: Registry,
+        schema: ResolvedSchema.Reference,
+        context: SchemaContext,
+    ): Model? = when (val model = transformNormalized(ctx, registry, schema, context, resolveReference = true)) {
+        is Model.Primitive, is Model.Enum, is Model.Collection, is Model.Date, is Model.DateTime, is Model.Uuid -> model
+        else -> {
+            // A model with a kind that has no default was reported where it was built.
+            if (model.kindWithoutDefault() == null) ctx.registry().warn(
+                "Default value ${schema.schema.default} next to a reference to ${schema.name.describe()} is ignored: " +
+                    "no default is generated for a reference to another schema."
+            )
+            null
         }
     }
 

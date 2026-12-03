@@ -19,6 +19,7 @@ import io.github.nomisrev.openapi.registry.schemaName
 import io.github.nomisrev.openapi.registry.toModel
 import io.github.nomisrev.openapi.registry.valueShape
 import io.github.nomisrev.openapi.pipeline.plugins.composite.AllOfNullableFlattenPlugin
+import kotlinx.serialization.json.JsonElement
 
 /**
  * Models this schema's `allOf` of [allOf], its members (without the `null` ones [AllOfNullableFlattenPlugin] takes
@@ -75,7 +76,7 @@ private suspend fun ResolvedSchema.resolveAllOf(
             if (restated != null) {
                 // `allOf: [{$ref: X}, {description: ...}]` is X with an annotation: resolved as the `$ref`, so a way
                 // back to a schema being expanded is a reference to it, and X is not generated again where it is used.
-                restated.toModel(name, context)
+                restated.withDefault(schema.default).toModel(name, context)
             } else {
                 resolveMerged(mergeMembers(allOf), context)
             }
@@ -107,6 +108,8 @@ private suspend fun ResolvedSchema.mergeMembers(allOf: List<ReferenceOr<Schema>>
 context(scope: Registry.Scope)
 private suspend fun ResolvedSchema.resolveMerged(merged: Schema, context: SchemaContext): Model {
     val registry = scope.registry()
+    // A `default` next to `allOf` is the schema's own: it is generated over one of a member.
+    val merged = merged.copy(default = schema.default ?: merged.default)
     return when (val resolved = this@resolveMerged) {
         is ResolvedSchema.Reference -> {
             // The component documents itself: its own description and title, not those of the schema it extends.
@@ -129,6 +132,10 @@ private suspend fun ResolvedSchema.resolveMerged(merged: Schema, context: Schema
         }
     }
 }
+
+/** This reference with [default], the `default` next to the `allOf` it is the only member of, next to it. */
+private fun ReferenceOr.Reference.withDefault(default: JsonElement?): ReferenceOr.Reference =
+    if (default == null) this else copy(siblings = (siblings ?: Schema()).copy(default = default))
 
 /** The schema this naming context names, such as `Pet` or `Pet.owner`, for error messages. */
 internal fun NamingContext.describe(): String {
