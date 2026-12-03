@@ -1,0 +1,65 @@
+# `type`, `format`, constraints and `default` next to `allOf` are dropped without a diagnostic
+
+**Status:** open. Found on 2026-12-03 while comparing the `allOf` merge with oasdiff (`flatten/allof`, commit `079357ff`).
+**Confirmed:** typed probes at `1b800531` (models printed from `toModel`, quoted below); corpus counted by a script over the raw documents of `exploration/build/census-2026-11-25`, not by running the generator.
+**Stage:** typed (`valueShape`, `resolveAllOf`)
+**Impact:** of 1,547 documents: `default` next to `allOf` in 198 schemas of 10 documents (the FastAPI spelling `{"allOf": [{"$ref": Sort}], "default": "asc"}`, mostly on parameters: openaq.local and others); `format` in 4 schemas of 2 documents (cpy.re:peertube `markdown`, shipengine.com `date-time` next to a `$ref` that already says so); `maxLength`, `minLength` or `pattern` in 4 schemas of 3 documents (cpy.re:peertube, shipengine.com, linqr.app). `type` next to `allOf` is in 2,088 schemas of 43 documents and in every one of them it only repeats what the members say: no document has a `type` that contradicts or narrows its members.
+**Source spec valid:** yes. Keywords next to `allOf` apply to the same instance as the members (JSON Schema 2020-12 Core §10.2.1.1, from memory, not re-read).
+
+## Symptom
+
+Of the keywords next to `allOf`, `valueShape` (`registry/ReferenceSiblings.kt`) reads `required`, `properties`,
+`items`, `additionalProperties` and `enum`; `nullable`, `description` and `title` are read elsewhere. The others are
+not read, and nothing is reported. Each line is the property `v` of an object, OpenAPI 3.0.3:
+
+| Schema of `v` | Model today | Correct |
+| --- | --- | --- |
+| `{"allOf": [{"type": "string"}, {"maxLength": 9}], "default": "own"}` | `String(default = null)` | `default = "own"` |
+| `{"allOf": [{"type": "string", "enum": ["asc", "desc"]}], "default": "asc"}` | `Enum(default = null)` | `default = asc` |
+| `{"allOf": [{"type": "string", "default": "m"}, {"maxLength": 9}], "default": "own"}` | `default = "m"` | `default = "own"`: the schema's own annotation, not a member's |
+| `{"type": "integer", "allOf": [{"type": "number", "minimum": 1}]}` | `Double` | `Long`: only integers are both |
+| `{"type": "string", "allOf": [{"type": "integer"}]}` | `Long`, no warning | `Long` with a warning that `type` next to `allOf` is ignored (as `type` next to a `$ref` is, `Registry.useOf`) |
+| `{"type": "string", "allOf": [{"type": "object", "properties": {…}}]}` | the object, no warning | the object, with that warning |
+| `{"format": "date-time", "allOf": [{"type": "string"}, {"maxLength": 40}]}` | `String` | `DateTime` |
+| `{"maxLength": 3, "allOf": [{"type": "string", "maxLength": 40}, {"minLength": 1}]}` | `maxLength = 40` | `maxLength = 3` |
+| `{"type": "string", "allOf": [{"maxLength": 5}]}` | `String`, no constraint | `maxLength = 5`: here the member's constraint is lost, the `allOf` is not merged at all |
+| `{"type": "object", "allOf": [{"$ref": NullableObject}]}` | nullable | see "Nullability" |
+
+A `default` next to `allOf: [{"$ref": X}]` cannot be kept at all today: the property is a `Model.Reference`, which
+has no default.
+
+## Nullability
+
+Read literally, `{"type": "object", "allOf": [{"$ref": NullableObject}]}` does not accept `null`: the schema's own
+`type` rejects it. Today it is nullable, because only the members are asked. No corpus document has a non-null
+`type` next to members that all accept `null`. The 7 schemas where a `type` and nullability meet (plaid.com
+`RecurringTransferNullable`, `SimulatedTransferSweep`, `Cause`, `IncomeVerificationPrecheckEmployerAddress`,
+`NumbersIBANNullable`; docker.com:engine `Swarm`; rebilly.com `KycDocument.reviewerId`) are decided by their
+members or by `nullable: true` next to `allOf`, which is unchanged by this report. For `nullable: true` next to a
+`$ref` the generator already reads the intent over the letter (`ReferenceSiblings.nullable`).
+
+## Correct final API
+
+The keywords next to `allOf` are one more member of it, the last one:
+
+- `type`, `format` and the constraints merge like a member's. A `type` no member's type has anything in common with
+  is ignored with a warning, which keeps such documents generating as they do now.
+- `default` is the schema's own and is generated over a member's, without a warning (it overrides, as `description`
+  and `title` already do in `resolveMerged`).
+- Whether a non-null `type` next to members that all accept `null` makes the schema non-null: undecided. Literal says
+  yes; no document depends on it.
+
+## Fix slice
+
+- `valueShape()` is shared with the keywords next to a `$ref` and with `restatesRef`/`onlyRestates`, which decide
+  whether an `allOf` stays an alias of its `$ref`. 2,088 corpus schemas write `type` next to `allOf` only to repeat
+  it: they have to stay aliases, so a `type` (and `format`, constraints) equal to or wider than the target's has to
+  count as restating.
+- `default` on a reference needs a place in the model (`Model.Reference` has none). It meets the two open questions
+  on defaults: [optional-property-default-dropped](optional-property-default-dropped.md) and
+  [parameter-default-sent-on-every-request](parameter-default-sent-on-every-request.md).
+
+## Proof
+
+Typed tests for each row of the table, first failing; a full census before and after, expecting no change in the
+generated files of the 43 documents with a `type` next to `allOf` other than the 10 with a `default`.
