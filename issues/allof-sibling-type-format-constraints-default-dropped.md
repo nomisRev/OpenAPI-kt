@@ -45,6 +45,17 @@ Read literally, `{"type": "object", "allOf": [{"$ref": NullableObject}]}` does n
 members or by `nullable: true` next to `allOf`, which is unchanged by this report. For `nullable: true` next to a
 `$ref` the generator already reads the intent over the letter (`ReferenceSiblings.nullable`).
 
+oasdiff decides it by the letter (`flatten/allof` `setNullable`, `internal/nullability`): the merged schema accepts
+`null` when the holder says `nullable: true`, or when the holder has no `type` and every member accepts `null` with at
+least one saying so; "a holder with a type and no nullable rejects null whatever its members say". Without a `type`
+next to `allOf` the two agree (probed on 2026-12-03: one nullable `$ref` is nullable, a nullable `$ref` and a
+non-nullable object is not, two nullable members are). With a `type` they differ: the generator says nullable,
+oasdiff does not. Recommended: follow the letter, as the rest of this report does; no corpus document changes.
+
+Where the generator is knowingly more lenient than oasdiff's reading, and stays so: a `oneOf` with two branches that
+accept `null` is nullable (strictly `null` matches two branches, so none); `nullable: true` next to an `enum` without
+`null` is nullable (strictly the `enum` excludes it). Both are how documents write "or null".
+
 ## Correct final API
 
 The keywords next to `allOf` are one more member of it, the last one:
