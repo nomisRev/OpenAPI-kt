@@ -70,6 +70,18 @@ class OptionalPropertyEncodingTest {
         assertEquals(json.parseToJsonElement("""{"kind":"a"}"""), encoded["choice"], name)
     }
 
+    @Test
+    fun requiredNullableDefaultAppliesToConstructionOnly() = jsonConfigs.forEach { [name, json] ->
+        val value = OptionalEncoding(requiredNotNullable = "x", requiredNullable = null)
+        val field = "requiredNullableWithDefault"
+        val encoded = json.encode(value)
+        assertEquals(JsonPrimitive("hello"), encoded[field], name)
+        assertEquals(JsonNull, json.encode(value.copy(requiredNullableWithDefault = null))[field], name)
+        assertFailsWith<SerializationException>(name) {
+            json.decodeFromJsonElement(OptionalEncoding.serializer(), JsonObject(encoded - field))
+        }
+    }
+
     /** Required and nullable: the key must always be present, `null` included. */
     @Test
     fun requiredNullablePropertyIsAlwaysEncoded() = jsonConfigs.forEach { [name, json] ->

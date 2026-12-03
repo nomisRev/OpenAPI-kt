@@ -34,7 +34,7 @@ public data class OptionalEncoding(
   public val optionalNullable: Optional<String> = Optional.Absent,
   public val requiredNullable: String?,
   @Required
-  public val requiredNullableWithDefault: String? = null,
+  public val requiredNullableWithDefault: String? = "hello",
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val nested: Nested? = null,
   @EncodeDefault(EncodeDefault.Mode.NEVER)

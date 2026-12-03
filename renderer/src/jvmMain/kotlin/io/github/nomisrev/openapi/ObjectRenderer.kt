@@ -383,8 +383,6 @@ private fun renderProperty(
             when {
                 isOptionalNullable -> defaultValue(config.optionalAbsent(packageName))
                 !property.isRequired -> defaultValue(CodeBlock.of("null"))
-                property.model.isNullable && literalDefault != null && property.model.unionForDefault(config) == null ->
-                    defaultValue(CodeBlock.of("null"))
                 literalDefault != null ->
                     defaultValue(
                         literalDefault.checkedForType(typeName) {

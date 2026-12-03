@@ -15,5 +15,5 @@ public data class Nullability(
   public val optionalNotNullable: String? = null,
   public val requiredNullableNoDefault: String?,
   @Required
-  public val requiredNullableWithDefault: String? = null,
+  public val requiredNullableWithDefault: String? = "hello",
 )

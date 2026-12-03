@@ -34,10 +34,10 @@ public data class Response(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val topLogprobs: Optional<Long> = Optional.Absent,
   @Required
-  public val temperature: Double? = null,
+  public val temperature: Double? = 1.0,
   @SerialName("top_p")
   @Required
-  public val topP: Double? = null,
+  public val topP: Double? = 1.0,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val user: String? = null,
   @SerialName("safety_identifier")
