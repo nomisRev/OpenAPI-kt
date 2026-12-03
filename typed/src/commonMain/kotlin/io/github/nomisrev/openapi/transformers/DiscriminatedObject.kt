@@ -1044,6 +1044,7 @@ private fun Type.commonWith(other: Type): Type? {
         when {
             type in others -> type
             type == Type.Basic.Number && Type.Basic.Integer in others -> Type.Basic.Integer
+            type == Type.Basic.Integer && Type.Basic.Number in others -> Type.Basic.Integer
             else -> null
         }
     }.distinct()

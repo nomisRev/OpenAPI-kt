@@ -46,6 +46,11 @@ val allOfTypeArraySpec by testSuite {
         assertIs<Model.Primitive.Long>(property("""[{ "type": ["number", "string"] }, { "type": "integer" }]"""))
     }
 
+    test("integer next to a list with number is integer") {
+        assertIs<Model.Primitive.Long>(property("""[{ "type": "integer" }, { "type": ["number", "string"] }]"""))
+        assertIs<Model.Primitive.Long>(property("""[{ "type": ["integer", "null"] }, { "type": ["number", "null"] }]"""))
+    }
+
     test("two lists with several types in common are the union of those") {
         val model = property("""[{ "type": ["string", "integer", "boolean"] }, { "type": ["integer", "string"] }]""")
         val cases = assertIs<Model.Union>(model).cases.map { it.model }
