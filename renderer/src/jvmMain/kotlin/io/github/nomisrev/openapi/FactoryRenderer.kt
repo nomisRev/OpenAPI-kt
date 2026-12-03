@@ -356,13 +356,16 @@ private fun buildVariableEnum(name: String, variable: Server.Variable): TypeSpec
 private fun buildServerUrlTemplate(
     urlTemplate: String,
     variables: Map<String, Server.Variable>,
-): String {
-    var result = urlTemplate
-    for ([varName, variable] in variables) {
-        val paramName = varName.toCamelCase()
-        val hasEnum = !variable.enum.isNullOrEmpty()
-        val replacement = if (hasEnum) "\${$paramName.value}" else "\$$paramName"
-        result = result.replace("{$varName}", replacement)
+): CodeBlock {
+    val code = CodeBlock.builder().add("\"")
+    var start = 0
+    for (match in serverVariablePlaceholder.findAll(urlTemplate)) {
+        val name = match.groupValues[1]
+        val variable = variables[name] ?: continue
+        code.add("%L", templateText(urlTemplate.substring(start, match.range.first)))
+        val expression = if (variable.enum.isNullOrEmpty()) "\${%N}" else "\${%N.value}"
+        code.add(expression, name.toCamelCase())
+        start = match.range.last + 1
     }
-    return "\"$result\""
+    return code.add("%L\"", templateText(urlTemplate.substring(start))).build()
 }

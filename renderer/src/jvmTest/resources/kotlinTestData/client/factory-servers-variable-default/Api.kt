@@ -41,10 +41,11 @@ public sealed interface ApiServer {
 
   public data class Production(
     public val environment: Environment = Environment.Prod,
+    public val `object`: String = "items",
     public val version: String = "v1",
   ) : ApiServer {
     override val url: String
-      get() = "https://${environment.value}.api.example.com/$version"
+      get() = "https://${environment.value}api.example.com/${version}_x/\$metadata/${`object`}/${version}"
 
     public enum class Environment(
       public val `value`: String,

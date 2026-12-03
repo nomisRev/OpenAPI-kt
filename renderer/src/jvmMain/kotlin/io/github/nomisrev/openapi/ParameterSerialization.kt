@@ -634,7 +634,7 @@ private fun CodeBlock.interpolated(): CodeBlock {
 }
 
 /** [text] as the literal text of a Kotlin string template. */
-private fun templateText(text: String): String =
+internal fun templateText(text: String): String =
     text.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")
 
 /** The name of the lambda parameter that holds the value of the optional and nullable property [propertyExpr]. */

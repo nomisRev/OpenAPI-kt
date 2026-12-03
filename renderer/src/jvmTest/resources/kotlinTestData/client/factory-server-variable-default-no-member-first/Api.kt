@@ -45,7 +45,7 @@ public sealed interface ApiServer {
     public val region: Region = Region.Eu,
   ) : ApiServer {
     override val url: String
-      get() = "https://$account.${environment.value}.${region.value}.example.com"
+      get() = "https://${account}.${environment.value}.${region.value}.example.com"
 
     public enum class Environment(
       public val `value`: String,

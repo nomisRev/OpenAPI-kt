@@ -42,7 +42,7 @@ internal sealed interface ServerStrategy {
     }
 }
 
-private val serverVariablePlaceholder = Regex("\\{([^{}]+)}")
+internal val serverVariablePlaceholder = Regex("\\{([^{}]+)}")
 
 private fun String.isAbsoluteHttpUrl(): Boolean = try {
     val uri = URI(this)

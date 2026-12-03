@@ -2,6 +2,8 @@ package io.github.nomisrev.render
 
 import io.github.nomisrev.render.test.client.factory.server.variables.ApiServer
 import io.github.nomisrev.render.test.client.factory.server.variables.Api as TemplatedApi
+import io.github.nomisrev.render.test.client.factory.servers.variable.default.Api as MultiServerApi
+import io.github.nomisrev.render.test.client.factory.servers.variable.default.ApiServer.Production
 import io.github.nomisrev.render.test.client.server.base.path.Api
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientEngineContainer
@@ -83,6 +85,16 @@ class ServerBasePathRuntimeTest {
         assertEquals("https://prod.api.example.com/v1/pets", requests.last())
         TemplatedApi(ApiServer(ApiServer.Environment.Staging, "v2")).use { it.pets.get() }
         assertEquals("https://staging.api.example.com/v2/pets", requests.last())
+    }
+
+    @Test
+    fun serverVariablesLeaveAdjacentAndLiteralUrlTextIntact() = runBlocking {
+        MultiServerApi().use { it.pets.get() }
+        assertEquals("https://prodapi.example.com/v1_x/\$metadata/items/v1/pets", requests.last())
+
+        val server = Production(environment = Production.Environment.Staging, `object` = "orders", version = "v2")
+        MultiServerApi(server).use { it.pets.get() }
+        assertEquals("https://stagingapi.example.com/v2_x/\$metadata/orders/v2/pets", requests.last())
     }
 
     @Test

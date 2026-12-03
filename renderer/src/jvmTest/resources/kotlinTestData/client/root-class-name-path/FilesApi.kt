@@ -40,5 +40,5 @@ public data class FilesApiServer(
   public val region: String = "eu",
 ) {
   public val url: String
-    get() = "https://$region.example.com"
+    get() = "https://${region}.example.com"
 }

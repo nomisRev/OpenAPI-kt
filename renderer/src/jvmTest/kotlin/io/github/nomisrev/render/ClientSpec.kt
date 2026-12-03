@@ -2748,13 +2748,14 @@ val clientSpec by testSuite {
           "info": { "title": "Api", "version": "0.0.1" },
           "servers": [
             {
-              "url": "https://{environment}.api.example.com/{version}",
+              "url": "https://{environment}api.example.com/{version}_x/${'$'}metadata/{object}/{version}",
               "description": "Production server",
               "variables": {
                 "environment": {
                   "default": "prod",
                   "enum": ["prod", "staging", "dev"]
                 },
+                "object": { "default": "items" },
                 "version": {
                   "default": "v1"
                 }
@@ -2768,7 +2769,7 @@ val clientSpec by testSuite {
           "paths": {
             "/pets": {
               "get": {
-                "responses": { "200": { "description": "OK" } }
+                "responses": { "204": { "description": "No Content" } }
               }
             }
           }

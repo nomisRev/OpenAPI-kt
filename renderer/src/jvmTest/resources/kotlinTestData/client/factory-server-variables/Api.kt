@@ -41,7 +41,7 @@ public data class ApiServer(
   public val version: String = "v1",
 ) {
   public val url: String
-    get() = "https://${environment.value}.api.example.com/$version"
+    get() = "https://${environment.value}.api.example.com/${version}"
 
   public enum class Environment(
     public val `value`: String,
