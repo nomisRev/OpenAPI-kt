@@ -17,7 +17,6 @@ import io.github.nomisrev.openapi.registry.peek
 import io.github.nomisrev.openapi.registry.resolve
 import io.github.nomisrev.openapi.registry.schemaName
 import io.github.nomisrev.openapi.registry.toModel
-import io.github.nomisrev.openapi.registry.valueShape
 import io.github.nomisrev.openapi.pipeline.plugins.composite.AllOfNullableFlattenPlugin
 import kotlinx.serialization.json.JsonElement
 
@@ -60,10 +59,14 @@ private suspend fun ResolvedSchema.resolveAllOf(
     allOf: List<ReferenceOr<Schema>>,
     context: SchemaContext
 ): Model {
-    val merged = schema.valueShape()
+    val merged = schema.declaredNextToAllOf()
         ?.takeUnless { own -> restatesRef(allOf, own) }
-        // Null when the keywords next to `allOf` cannot be merged: they are ignored, with a warning.
-        ?.let { own -> mergeMembers(allOf).mergeDeclaredNextTo(own, name.describe()) }
+        ?.let { own ->
+            val members = mergeMembers(allOf)
+            members.withoutRestatedType(own, name.describe()).takeUnless { it == Schema() }
+                // Null when the keywords next to `allOf` cannot be merged: they are ignored, with a warning.
+                ?.let { declared -> members.mergeDeclaredNextTo(declared, name.describe()) }
+        }
     if (merged != null) return resolveMerged(merged, context)
     return when (val single = allOf.singleOrNull()) {
         is ReferenceOr.Reference if this is ResolvedSchema.Reference -> {
@@ -108,17 +111,15 @@ private suspend fun ResolvedSchema.mergeMembers(allOf: List<ReferenceOr<Schema>>
 context(scope: Registry.Scope)
 private suspend fun ResolvedSchema.resolveMerged(merged: Schema, context: SchemaContext): Model {
     val registry = scope.registry()
-    // A `default` next to `allOf` is the schema's own: it is generated over one of a member.
-    val merged = merged.copy(default = schema.default ?: merged.default)
+    // The schema documents itself: its own `default`, description and title, not those of the schemas it extends.
+    val merged = merged.copy(
+        default = schema.default ?: merged.default,
+        description = schema.description ?: merged.description,
+        title = schema.title ?: merged.title,
+    )
     return when (val resolved = this@resolveMerged) {
-        is ResolvedSchema.Reference -> {
-            // The component documents itself: its own description and title, not those of the schema it extends.
-            val named = merged.copy(
-                description = resolved.schema.description ?: merged.description,
-                title = resolved.schema.title ?: merged.title,
-            )
-            registry.engine.transform(scope, registry, ResolvedSchema.Reference(resolved.reference, named), context, true)
-        }
+        is ResolvedSchema.Reference ->
+            registry.engine.transform(scope, registry, ResolvedSchema.Reference(resolved.reference, merged), context, true)
 
         else -> {
             // The merged object is the type the inline `allOf` is: where its members lead back to this same

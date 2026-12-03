@@ -675,9 +675,81 @@ internal suspend fun Schema.mergeDeclaredNextTo(own: Schema, owner: String): Sch
             .merge(own)
     }
 } catch (e: IllegalArgumentException) {
-    val keywords = ReferenceSiblings(own).shapeKeywords.joinToString { "`$it`" }
+    val keywords = own.keywordsNextToAllOf().joinToString { "`$it`" }
     ctx.registry().warn("'$owner': $keywords next to allOf is ignored: ${e.message}")
     null
+}
+
+/**
+ * The keywords next to `allOf` that are one more member of it: what says what a value looks like ([valueShape]), and
+ * `type`, `format` and the constraints. `null` when there are none. `null` in a list of types is nullability, which
+ * is read where the schema is modelled.
+ */
+internal fun Schema.declaredNextToAllOf(): Schema? = (valueShape() ?: Schema()).copy(
+    type = nonNullType()?.takeUnless { it == Type.Array(emptyList()) },
+    format = format,
+    minimum = minimum,
+    maximum = maximum,
+    exclusiveMinimum = exclusiveMinimum,
+    exclusiveMaximum = exclusiveMaximum,
+    multipleOf = multipleOf,
+    minLength = minLength,
+    maxLength = maxLength,
+    pattern = pattern,
+    minItems = minItems,
+    maxItems = maxItems,
+    uniqueItems = uniqueItems,
+    minProperties = minProperties,
+    maxProperties = maxProperties,
+).takeUnless { it == Schema() }
+
+private fun Schema.keywordsNextToAllOf(): List<String> = ReferenceSiblings(this).shapeKeywords + listOfNotNull(
+    "type".takeIf { type != null },
+    "format".takeIf { format != null },
+    "minimum".takeIf { minimum != null },
+    "maximum".takeIf { maximum != null },
+    "exclusiveMinimum".takeIf { exclusiveMinimum != null },
+    "exclusiveMaximum".takeIf { exclusiveMaximum != null },
+    "multipleOf".takeIf { multipleOf != null },
+    "minLength".takeIf { minLength != null },
+    "maxLength".takeIf { maxLength != null },
+    "pattern".takeIf { pattern != null },
+    "minItems".takeIf { minItems != null },
+    "maxItems".takeIf { maxItems != null },
+    "uniqueItems".takeIf { uniqueItems != null },
+    "minProperties".takeIf { minProperties != null },
+    "maxProperties".takeIf { maxProperties != null },
+)
+
+/**
+ * [own], the keywords next to the `allOf` this schema is the merge of ([declaredNextToAllOf]), without a `type` that
+ * says nothing the members do not: most documents repeat the type of the members there (`type: object`). A `type`
+ * that narrows theirs (`integer` next to `number`), or that they do not give, stays. A `type` no value of the members
+ * has is ignored with a warning, as `type` next to a `$ref` is, and its `format` with it: such a document is
+ * generated as its members say. [owner] names the schema in the warning.
+ */
+context(ctx: Registry.Scope)
+internal suspend fun Schema.withoutRestatedType(own: Schema, owner: String): Schema {
+    val declared = own.type ?: return own
+    val members = expandAllOf()
+    val type = members.nonNullType() ?: when {
+        members.isImplicitCollection() -> Type.Basic.Array
+        members.isObjectLike() -> Type.Basic.Object
+        // A union says its types branch by branch, which the merge reads.
+        members.compositeUnionOrNull() != null -> return own.copy(type = null)
+        else -> return own
+    }
+    return when (declared.commonWith(type)) {
+        null -> {
+            ctx.registry().warn(
+                "'$owner': `type` next to allOf is ignored: no value is of type ${declared.describe()} and of the " +
+                    "type of the allOf members, ${type.describe()}."
+            )
+            own.copy(type = null, format = null)
+        }
+        type -> own.copy(type = null)
+        else -> own
+    }
 }
 
 /**
