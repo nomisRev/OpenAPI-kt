@@ -309,7 +309,7 @@ data class Route(
              * has no encoding as any of its media types and is not sendable.
              */
             val callerContentTypeRange: ContentType?
-                get() = contentType.takeIf { type is Model.ByteArray && it.isWildcard() }
+                get() = contentType.takeIf { (type is Model.ByteArray && it.isWildcard()) || it.isSuffixRange() }
         }
 
         /**

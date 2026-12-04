@@ -11,6 +11,7 @@ import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.joinToCode
 import io.github.nomisrev.openapi.routes.Route
+import io.github.nomisrev.openapi.routes.isSuffixRange
 import io.github.nomisrev.openapi.routes.isWildcard
 import io.github.nomisrev.openapi.transformers.nestedOrNull
 import io.ktor.http.ContentType
@@ -77,11 +78,11 @@ internal data class CallerContentTypeArgument(
 
     /** `require(…) { … }` rejecting a missing media type, one outside [range], or a range, before the request is sent. */
     fun requireCode(): CodeBlock {
-        val matches = CodeBlock.of("%N.match(%L)", name, range.toContentTypeCodeBlock())
+        val matches = range.matchesConcreteType(name)
         val conditions = listOfNotNull(
             CodeBlock.of("%N·!=·null", name).takeIf { nullable },
             matches,
-            CodeBlock.of("%N.contentSubtype·!=·%S", name, "*"),
+            CodeBlock.of("%N.contentSubtype·!=·%S", name, "*").takeUnless { range.isSuffixRange() },
         ).joinToCode(separator = "·&&·")
         // A string template naming the argument, with `·` so that KotlinPoet never wraps the line inside the literal.
         val rangeText = range.toString()
@@ -205,7 +206,7 @@ internal fun Route.flattenedBodyRendering(
 
 /** The inline object an operation with a single request body takes the properties of as arguments. */
 private fun Route.Bodies.flattenableModelOrNull(): Model.Object? {
-    if (types.size != 1) return null
+    if (types.size != 1 || types.keys.single().isSuffixRange()) return null
     val body = defaultOrNull() as? Route.Body.SetBody ?: return null
     // The body itself, not the item of a body that is an array or a map of objects: that one is sent as the array.
     val model = (body.type as? Model.Object)?.nestedOrNull() as? Model.Object ?: return null

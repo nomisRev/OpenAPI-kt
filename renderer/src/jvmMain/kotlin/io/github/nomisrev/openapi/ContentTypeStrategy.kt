@@ -5,6 +5,7 @@ import io.github.nomisrev.openapi.parser.StatusCodeOrRange
 import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.Route.Bodies
 import io.github.nomisrev.openapi.routes.identifierName
+import io.github.nomisrev.openapi.routes.isSuffixRange
 import io.github.nomisrev.openapi.routes.isWildcard
 import io.github.nomisrev.openapi.routes.requestMediaTypeNames
 import io.github.nomisrev.openapi.routes.withoutDocumentation
@@ -316,11 +317,20 @@ internal fun Route.Returns.methodSuccessContentTypes(contentType: ContentType?):
         ContentTypeStrategy.SingleContentType -> successContentTypes()
     }
 
+private fun List<ContentType>.forAcceptHeader(): List<ContentType> =
+    if (none { it.isSuffixRange() }) this else mapNotNull { type ->
+        when {
+            !type.isSuffixRange() -> type
+            any { !it.isWildcard() } -> null
+            else -> ContentType(type.contentType, "*")
+        }
+    }.sortedBy { it.isWildcard() }.distinct()
+
 /** Prefer the selected success representations over media types used only for errors or the default response. */
 internal fun Route.Returns.acceptedContentTypes(contentType: ContentType?): List<ContentType> {
-    val success = methodSuccessContentTypes(contentType)
+    val success = methodSuccessContentTypes(contentType).forAcceptHeader()
     val otherResponses = responseStatuses().filterNot { it.isSuccessStatusCode }.map { it.returnType } + listOfNotNull(default)
-    val additional = otherResponses.flatMap { it.types.keys }
+    val additional = otherResponses.flatMap { it.types.keys }.forAcceptHeader()
         .distinctBy(ContentType::normalizedForComparison)
         .filterNot { mediaType -> success.any { it.normalizedForComparison() == mediaType.normalizedForComparison() } }
     return if (success.isEmpty()) additional else success + additional.map { it.withParameter("q", "0.9") }

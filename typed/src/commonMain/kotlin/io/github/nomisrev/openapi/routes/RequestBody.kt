@@ -232,7 +232,7 @@ private suspend fun RequestBody.toBody(
         model is Model.Union &&
                 model.context.head is NamingContext.Path &&
                 model.dispatch is UnionDispatch.Structural
-    val body = if (isStructuralPathUnion && !hasExplicitDiscriminator) {
+    val body = if (isStructuralPathUnion && !hasExplicitDiscriminator && !contentType.isSuffixRange()) {
         Route.Body.OverloadedBody(
             contentType = contentType,
             type = model,

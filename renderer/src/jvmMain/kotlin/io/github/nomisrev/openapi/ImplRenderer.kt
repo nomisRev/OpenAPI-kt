@@ -17,6 +17,7 @@ import io.github.nomisrev.openapi.routes.Route
 import io.github.nomisrev.openapi.routes.admitsJson
 import io.github.nomisrev.openapi.routes.isJsonLike
 import io.github.nomisrev.openapi.transformers.isTopLevel
+import io.github.nomisrev.openapi.routes.isSuffixRange
 import io.github.nomisrev.openapi.routes.isWildcard
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
@@ -830,7 +831,8 @@ private fun buildMediaTypeCaseDispatch(
     code.addStatement("val ct = response.%M()", ContentTypeFunMember)
     code.beginControlFlow("when")
     for ([mediaType, case] in cases.byMediaType()) {
-        code.addStatement("ct?.match(%L) == true -> %L", mediaType.toResponseMatchCodeBlock(), caseExpression(case, mediaType))
+        if (mediaType.isSuffixRange()) code.addStatement("ct != null && %L -> %L", mediaType.matchesConcreteType("ct"), caseExpression(case, mediaType))
+        else code.addStatement("ct?.match(%L) == true -> %L", mediaType.toResponseMatchCodeBlock(), caseExpression(case, mediaType))
     }
     val preferred = cases.preferred()
     val preferredMediaType = preferred.mediaTypes.firstOrNull { it.match(ContentType.Application.Json) } ?: preferred.contentType
@@ -950,8 +952,10 @@ private fun Route.addRequestConfigCode(
         code.addStatement("%M(%T.Accept, %L)", HeaderMember, HttpHeadersType, contentType.toContentTypeCodeBlock())
     }
 
+    val queryNames = mutableSetOf<String>()
     for (param in nonPathParams.filter { it.input == Parameter.Input.Query }) {
-        code.addParameterPairsCode(config, PairTarget.Query, param, arguments.parameter(param))
+        val target = if (queryNames.add(param.name.lowercase())) PairTarget.Query else PairTarget.CaseDistinctQuery
+        code.addParameterPairsCode(config, target, param, arguments.parameter(param))
     }
 
     for (param in nonPathParams.filter { it.input == Parameter.Input.Header && it.isSupported }) {
@@ -1033,6 +1037,12 @@ internal fun ContentType.toContentTypeCodeBlock(): CodeBlock {
  * that declares `application/json; charset=utf-8` may still send a bare `application/json` (or another charset, which
  * Ktor decodes); the variants a dispatch tells apart already differ in their media type.
  */
+internal fun ContentType.matchesConcreteType(name: String): CodeBlock =
+    if (isSuffixRange()) CodeBlock.of(
+        "%N.match(%L) && %N.contentSubtype.endsWith(%S, ignoreCase = true) && '*' !in %N.contentSubtype",
+        name, ContentType(contentType, "*").toContentTypeCodeBlock(), name, contentSubtype.drop(1), name,
+    ) else CodeBlock.of("%N.match(%L)", name, withoutParameters().toContentTypeCodeBlock())
+
 private fun ContentType.toResponseMatchCodeBlock(): CodeBlock = withoutParameters().toContentTypeCodeBlock()
 
 @Suppress("CyclomaticComplexMethod")
@@ -1104,7 +1114,7 @@ private fun addBodyCode(
             arguments,
         )
         is Route.Body.Multipart.Value -> code.addMultipartValueBodyCode(config, body, arguments)
-        is Route.Body.Multipart.Ref -> code.addMultipartRefBodyCode(body, bodyMayBeNull, arguments)
+        is Route.Body.Multipart.Ref -> code.addMultipartRefBodyCode(config, body, bodyMayBeNull, arguments)
     }
 }
 
@@ -1229,7 +1239,7 @@ private fun CodeBlock.Builder.addMultipartValueBodyCode(
         val fileShape = if (arguments.withFiles) formData.fileShape(config) else null
         if (fileShape != null) {
             addFilePart(field = formData.name, expr = paramName, shape = fileShape, accepted = formData.acceptedContentTypes)
-        } else if (formData.contentType?.isJsonLike() == true) {
+        } else if (formData.contentType?.isJsonLike() == true && formData.fileShape(config) == null) {
             val json = CodeBlock.of("%T.encodeToString(%L, %L)", JsonType, formData.type.serializerCode(config), paramName)
             appendStatement(headers, formData, json)
         } else {
@@ -1254,6 +1264,7 @@ private fun CodeBlock.Builder.appendStatement(
 }
 
 private fun CodeBlock.Builder.addMultipartRefBodyCode(
+    config: RenderConfig,
     body: Route.Body.Multipart.Ref,
     bodyMayBeNull: Boolean,
     arguments: OperationArguments,
@@ -1267,7 +1278,7 @@ private fun CodeBlock.Builder.addMultipartRefBodyCode(
     val nullablePart = body.value.isNullable && !bodyMayBeNull
     if (nullablePart) beginControlFlow("if (%L != null)", value)
     if (arguments.withFiles) addFilePart("file", value, MultipartFileShape.Single, emptyList())
-    else addStatement("append(%S, %L)", "file", value)
+    else addStatement("%T(%L).appendTo(this, %S)", config.filePartType, value, "file")
     if (nullablePart) endControlFlow()
     unindent()
     add("}))\n")
@@ -1291,6 +1302,11 @@ private fun CodeBlock.Builder.addMultipartField(
     repeatArray: Boolean = true,
 ) {
     when (val resolved = model.formModel(config)) {
+        is Model.ByteArray if field.fileShape(config) != null -> {
+            val accepted = field.acceptedContentTypes.map { it.toContentTypeCodeBlock() }
+            val args = (listOf(CodeBlock.of("this"), CodeBlock.of("%S", field.name)) + accepted).joinToCode(", ")
+            addStatement("%T(%L).appendTo(%L)", config.filePartType, expr, args)
+        }
         is Model.Collection if repeatArray -> {
             beginControlFlow("%L.forEach", expr)
             if (resolved.inner.isNullable) beginControlFlow("if (it != null)")
@@ -1368,6 +1384,16 @@ private fun responseBody(model: Model?, contentType: ContentType?, declared: Col
     // The response itself, as the call produced it: the body is not read, so the caller chooses how to.
     if (model is Model.RawResponse) return CodeBlock.of("response")
     val mediaTypes = declared?.takeIf { it.isNotEmpty() } ?: listOfNotNull(contentType)
+    val decoded = decodedResponseBody(model, contentType, mediaTypes)
+    if (mediaTypes.none { it.isSuffixRange() }) return decoded
+    val matches = mediaTypes.map { it.matchesConcreteType("it") }.joinToCode(" || ")
+    return CodeBlock.of(
+        "if (response.%M()?.let { %L } == true) %L else throw %T(response, %S)",
+        ContentTypeFunMember, matches, decoded, ResponseExceptionType, "Expected response Content-Type matching ${mediaTypes.joinToString()}",
+    )
+}
+
+private fun decodedResponseBody(model: Model?, contentType: ContentType?, mediaTypes: Collection<ContentType>): CodeBlock {
     val mayBeJson = mediaTypes.any { it.isJsonLike() || (it.isWildcard() && it.admitsJson()) }
     val mayBeOther = mediaTypes.any { !it.isJsonLike() }
     if (model !is Model.Primitive.String || !mayBeJson || !mayBeOther) {
@@ -1390,7 +1416,7 @@ private fun responseBody(model: Model?, contentType: ContentType?, declared: Col
  */
 private fun Route.ReturnType.stringMediaTypes(accepted: List<ContentType>? = null): List<ContentType> =
     types.filter { [mediaType, model] ->
-        model is Model.Primitive.String &&
+        (model is Model.Primitive.String || types.keys.any { it.isSuffixRange() }) &&
             (accepted == null || accepted.any { it.withoutParameters().match(mediaType.withoutParameters()) && mediaType.withoutParameters().match(it.withoutParameters()) })
     }.keys.toList()
 

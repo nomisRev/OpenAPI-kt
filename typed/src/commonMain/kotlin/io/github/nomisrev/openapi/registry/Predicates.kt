@@ -16,17 +16,21 @@ import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 
 context(ctx: Registry.Scope)
-suspend fun ReferenceOr<Schema>.readOnly(): Boolean? = when (this) {
-    is ReferenceOr.Reference if ref == "#" -> readOnly
-    is ReferenceOr.Reference -> readOnly ?: with(ctx) { peek().readOnly }
-    is ReferenceOr.Value -> value.readOnly
-}
+suspend fun ReferenceOr<Schema>.readOnly(): Boolean? = accessAnnotation(true, emptySet())
 
 context(ctx: Registry.Scope)
-suspend fun ReferenceOr<Schema>.writeOnly(): Boolean? = when (this) {
-    is ReferenceOr.Reference if ref == "#" -> writeOnly
-    is ReferenceOr.Reference -> writeOnly ?: with(ctx) { peek().writeOnly }
-    is ReferenceOr.Value -> value.writeOnly
+suspend fun ReferenceOr<Schema>.writeOnly(): Boolean? = accessAnnotation(false, emptySet())
+
+context(ctx: Registry.Scope)
+private suspend fun ReferenceOr<Schema>.accessAnnotation(read: Boolean, visited: Set<String>): Boolean? {
+    if (this is ReferenceOr.Reference) {
+        (if (read) readOnly else writeOnly)?.let { return it }
+        if (ref == "#" || ref in visited) return null
+    }
+    val schema = peek()
+    val own = if (read) schema.readOnly else schema.writeOnly
+    val next = if (this is ReferenceOr.Reference) visited + ref else visited
+    return if (schema.allOf.orEmpty().any { it.accessAnnotation(read, next) == true }) true else own
 }
 
 context(ctx: Registry.Scope)

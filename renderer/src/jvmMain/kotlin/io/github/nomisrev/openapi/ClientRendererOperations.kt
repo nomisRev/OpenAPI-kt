@@ -750,7 +750,7 @@ private fun Route.Input.toParameterSpec(
 
     val typeName = if (!isRequired) baseTypeName.copy(nullable = true) else baseTypeName
 
-    // Omission lets the server apply its query default. An explicit value still goes through the encoder.
+    // Omission lets the server apply its parameter default. An explicit value still goes through the encoder.
     if (input == Parameter.Input.Query && !isRequired) {
         return ParameterSpec.builder(argumentName, typeName).defaultValue("null").build()
     }
@@ -775,6 +775,13 @@ private fun Route.Input.toParameterSpec(
 
     return ParameterSpec.builder(argumentName, typeName).apply {
         when {
+            !isRequired && input != Parameter.Input.Path -> {
+                defaultValue(CodeBlock.of("null"))
+                literalDefault?.let {
+                    val documented = it.toString().replace("/*", "/&#42;").replace("*/", "&#42;/")
+                    addKdoc("Omitted from the request by default. Declared default: `%L`.", documented)
+                }
+            }
             literalDefault != null ->
                 defaultValue(literalDefault.checkedForType(typeName) { "parameter '$name' ($argumentName)" })
             !isRequired -> defaultValue(CodeBlock.of("null"))

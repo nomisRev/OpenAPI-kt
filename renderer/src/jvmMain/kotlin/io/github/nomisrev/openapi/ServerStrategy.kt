@@ -22,14 +22,7 @@ internal sealed interface ServerStrategy {
 
     data class SingleVariable(val server: Server, val serverClassName: ClassName) : ServerStrategy {
         val hasDefaultServer: Boolean
-            get() {
-                val variables = server.variables.orEmpty()
-                if (variables.values.any { !it.hasUsableDefault() }) return false
-                val url = serverVariablePlaceholder.replace(server.url) { match ->
-                    variables[match.groupValues[1]]?.default ?: match.value
-                }
-                return url.isAbsoluteHttpUrl()
-            }
+            get() = server.hasUsableDefaultUrl()
     }
 
     data class Multiple(val servers: List<Server>, val serverClassName: ClassName) : ServerStrategy {
@@ -43,6 +36,15 @@ internal sealed interface ServerStrategy {
 }
 
 internal val serverVariablePlaceholder = Regex("\\{([^{}]+)}")
+
+internal fun Server.hasUsableDefaultUrl(): Boolean {
+    val variables = this.variables.orEmpty()
+    if (variables.values.any { !it.hasUsableDefault() }) return false
+    val url = serverVariablePlaceholder.replace(url) { match ->
+        variables[match.groupValues[1]]?.default ?: match.value
+    }
+    return url.isAbsoluteHttpUrl()
+}
 
 private fun String.isAbsoluteHttpUrl(): Boolean = try {
     val uri = URI(this)

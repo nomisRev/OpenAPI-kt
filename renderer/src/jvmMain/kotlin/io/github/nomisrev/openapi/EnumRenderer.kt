@@ -79,6 +79,9 @@ internal fun Model.Enum.typedKind(): TypedEnumKind? {
     return kind.takeIf { matches }
 }
 
+private val TypedEnumKind?.needsWireText: Boolean
+    get() = this == TypedEnumKind.Float || this == TypedEnumKind.Double
+
 private fun Model.EnumValue.typedLiteral(): CodeBlock = when (this) {
     is Model.EnumValue.Int -> CodeBlock.of("%L", value)
     is Model.EnumValue.Long -> value.kotlinLiteral()
@@ -95,6 +98,7 @@ private fun Model.EnumValue.typedLiteral(): CodeBlock = when (this) {
 internal fun Model.Enum.wireTextExpr(expr: String): String = when {
     // The content of the JSON value: `a`, `1`, `true`.
     isJsonPrimitiveEnum -> "$expr.value.content"
+    typedKind().needsWireText -> "$expr.wireText"
     typedKind() != null -> "$expr.value.toString()"
     needsValueProperty() -> "$expr.value"
     else -> "$expr.toString()"
@@ -287,6 +291,7 @@ fun Model.Enum.toTypeSpec(
         return toJsonPrimitiveEnumTypeSpec(config, nameOverride ?: className.simpleName, parentInterface, serialName)
     }
     val typed = typedKind().takeIf { !overrideValueProperty }
+    val withWireText = typed.needsWireText
     val enumName = nameOverride ?: className.simpleName
     val withValue = typed != null || needsValueProperty() || overrideValueProperty
     val valueType = typed?.kotlinType ?: STRING
@@ -303,6 +308,7 @@ fun Model.Enum.toTypeSpec(
                 primaryConstructor(
                     FunSpec.constructorBuilder()
                         .addParameter(ParameterSpec.builder("value", valueType).build())
+                        .apply { if (withWireText) addParameter("wireText", STRING) }
                         .build()
                 )
                 addProperty(
@@ -340,6 +346,7 @@ fun Model.Enum.toTypeSpec(
                 // even those whose rawValue matches their Kotlin entry name.
                 if (typed != null) {
                     entry.addSuperclassConstructorParameter(enumValue.typedLiteral())
+                    if (withWireText) entry.addSuperclassConstructorParameter("%S", rawValue)
                 } else if (withValue) {
                     entry.addSuperclassConstructorParameter("%S", rawValue)
                 }
@@ -355,6 +362,7 @@ fun Model.Enum.toTypeSpec(
                 addEnumConstant(entryName, entry.build())
             }
 
+            if (withWireText) addProperty(PropertySpec.builder("wireText", STRING, KModifier.INTERNAL).initializer("wireText").build())
             if (typed != null) addType(typedEnumSerializer(enumName, typed))
         }
         .admits(config, context) { rendered -> enumAdmits(config, rendered, plainString = overrideValueProperty) }

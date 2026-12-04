@@ -72,15 +72,22 @@ internal fun RenderConfig.filePartFile(): FileSpec {
         .addParameter("form", ClassName("io.ktor.client.request.forms", "FormBuilder"))
         .addParameter("name", STRING)
         .addParameter("accepted", mime, KModifier.VARARG)
-        .addStatement("val mediaType = contentType ?: accepted.firstOrNull { it.contentType != %S && it.contentSubtype != %S } ?: %T.Application.OctetStream", "*", "*", mime)
-        .addStatement("require(mediaType.contentType != %S && mediaType.contentSubtype != %S) { %S }", "*", "*", "A file part needs a concrete content type")
-        .addStatement("require(accepted.isEmpty() || accepted.any { mediaType.match(it) }) { %P }", "Content type \$mediaType is not accepted for multipart field \$name")
-        .beginControlFlow("if (filename == null)")
-        .addStatement("form.append(name, bytes, %M(%T.ContentType, mediaType.toString()))", MemberName("io.ktor.http", "headersOf"), ClassName("io.ktor.http", "HttpHeaders"))
-        .nextControlFlow("else")
-        .addStatement("require(filename.none { it.isISOControl() }) { %S }", "A multipart filename cannot contain control characters")
-        .addStatement("form.%M(name, filename, mediaType, bytes.size.toLong()) { write(bytes) }", MemberName("io.ktor.client.request.forms", "append"))
-        .endControlFlow().build()
+        .addStatement("val mediaType = contentType ?: accepted.firstOrNull { '*' !in it.contentType && '*' !in it.contentSubtype } ?: %T.Application.OctetStream", mime)
+        .addStatement("require('*' !in mediaType.contentType && '*' !in mediaType.contentSubtype) { %S }", "A file part needs a concrete content type")
+        .addCode(
+            """require(accepted.isEmpty() || accepted.any { range ->
+                |  if (range.contentSubtype.startsWith(%S)) {
+                |    mediaType.match(%T(range.contentType, %S, range.parameters)) &&
+                |      mediaType.contentSubtype.endsWith(range.contentSubtype.drop(1), ignoreCase = true)
+                |  } else mediaType.match(range)
+                |}) { %P }
+                |""".trimMargin(),
+            "*+", mime, "*", "Content type \$mediaType is not accepted for multipart field \$name",
+        )
+        .addStatement("val partFilename = filename ?: name")
+        .addStatement("require(partFilename.none { it.isISOControl() }) { %S }", "A multipart filename cannot contain control characters")
+        .addStatement("form.%M(name, partFilename, mediaType, bytes.size.toLong()) { write(bytes) }", MemberName("io.ktor.client.request.forms", "append"))
+        .build()
     val part = TypeSpec.classBuilder(type)
         .addKdoc("One binary multipart field, with optional per-file HTTP metadata.")
         .primaryConstructor(FunSpec.constructorBuilder().addParameters(metadata).build())

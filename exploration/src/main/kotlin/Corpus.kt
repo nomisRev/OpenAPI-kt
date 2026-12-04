@@ -143,7 +143,9 @@ internal fun runProcess(command: List<String>, directory: File, label: String, t
         .redirectOutput(directory.resolve("$label.log")).start()
     try {
         if (!process.waitFor(timeout, TimeUnit.SECONDS)) return "timeout"
-        return if (process.exitValue() == 0) "pass" else "fail"
+        val exitCode = process.exitValue()
+        if (exitCode != 0) directory.resolve("$label.log").appendText("\nProcess exited with code $exitCode\n")
+        return if (exitCode == 0) "pass" else "fail"
     } finally {
         if (process.isAlive) {
             process.destroyForcibly()
@@ -170,6 +172,7 @@ private fun runJava(
     if (!exhausted || heap == null) return first
     retried += label
     return synchronized(retryLock) {
+        log.copyTo(directory.resolve("$label.first.log"), overwrite = true)
         prepare()
         runProcess(listOf("java", "-Xmx$heap") + arguments, directory, label, options.retryTimeout)
     }

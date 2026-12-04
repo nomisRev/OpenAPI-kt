@@ -62,7 +62,7 @@ private fun buildSecondaryConstructors(strategy: ServerStrategy): List<FunSpec> 
             val first = strategy.servers.first()
             val hasVariables = !first.variables.isNullOrEmpty()
             val defaultExpr =
-                if (first.variables.orEmpty().values.all { it.hasUsableDefault() }) {
+                if (first.hasUsableDefaultUrl()) {
                     CodeBlock.of("%T%L", strategy.className(0), if (hasVariables) "()" else "")
                 } else null
             listOf(

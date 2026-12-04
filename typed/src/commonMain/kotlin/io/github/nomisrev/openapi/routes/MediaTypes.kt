@@ -24,7 +24,9 @@ fun ContentType.isJsonLike(): Boolean =
  * Whether this is a media type range, with `*` as its type (any media type) or as its subtype (any subtype of `text`,
  * of `application`, ...), rather than one concrete media type.
  */
-fun ContentType.isWildcard(): Boolean = contentType == "*" || contentSubtype == "*"
+fun ContentType.isWildcard(): Boolean = contentType == "*" || contentSubtype == "*" || isSuffixRange()
+
+fun ContentType.isSuffixRange(): Boolean = contentSubtype.startsWith("*+") && contentSubtype.length > 2
 
 /** Whether this media type, or media type range, admits `application/json`. */
 fun ContentType.admitsJson(): Boolean = ContentType.Application.Json.match(withoutParameters())
@@ -76,6 +78,7 @@ enum class MediaTypeKind {
  * only the range of every `text` subtype is [MediaTypeKind.Text]. Shared by responses and request bodies.
  */
 fun ContentType.mediaTypeKind(): MediaTypeKind = when {
+    isSuffixRange() && isJsonLike() -> MediaTypeKind.Json
     isWildcard() && !contentType.equals("text", ignoreCase = true) -> MediaTypeKind.Other
     isJsonLike() -> MediaTypeKind.Json
     contentType.equals("text", ignoreCase = true) -> MediaTypeKind.Text
@@ -110,6 +113,7 @@ fun ContentType.identifierName(): String {
     val typeName = type.toIdentifierPart()
     val subtypeName = normalized.substringAfter('/', "").toIdentifierPart()
     return when {
+        isSuffixRange() -> "Suffix$subtypeName"
         subtypeName.isEmpty() -> typeName.ifEmpty { "Any" }
         typeName.isEmpty() -> "Any$subtypeName"
         type == "application" -> subtypeName

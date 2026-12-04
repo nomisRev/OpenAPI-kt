@@ -27,8 +27,13 @@ suspend fun ResolvedSchema.primitive(json: Boolean = false): Model = when (this)
 
 @Suppress("NullableToStringCall")
 context(ctx: Registry.Scope)
-private suspend fun ResolvedSchema.toPrimitive(json: Boolean): Model =
-    when (schema.type) {
+private suspend fun ResolvedSchema.toPrimitive(json: Boolean): Model {
+    val type = when {
+        schema.type == Schema.Type.Basic.Number && (schema.format == "int32" || schema.format == "int64") ->
+            Schema.Type.Basic.Integer
+        else -> schema.type
+    }
+    return when (type) {
         is Schema.Type.Array,
         Schema.Type.Basic.Array,
         Schema.Type.Basic.Object,
@@ -95,6 +100,7 @@ private suspend fun ResolvedSchema.toPrimitive(json: Boolean): Model =
             )
         }
     }
+}
 
 /**
  * The `default` of this schema of a string format that has a Kotlin type of its own, [model] (a date, a date-time, a

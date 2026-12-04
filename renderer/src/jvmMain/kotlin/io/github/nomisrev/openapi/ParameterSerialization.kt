@@ -27,7 +27,10 @@ private val EncodeURLParameterMember = MemberName("io.ktor.http", "encodeURLPara
 internal enum class PairTarget {
     FormBody,
     Query,
-    Cookie,
+    CaseDistinctQuery,
+    Cookie;
+
+    val isQuery get() = this == Query || this == CaseDistinctQuery
 }
 
 /**
@@ -76,7 +79,7 @@ internal fun CodeBlock.Builder.addPairsCode(
                         if (mayBeNull) endControlFlow()
                     }
 
-                    PairTarget.Query, PairTarget.Cookie -> {
+                    PairTarget.Query, PairTarget.CaseDistinctQuery, PairTarget.Cookie -> {
                         val [items, itemsMayBeNull] =
                             if (item.isNullable) nonNullItems(expr, mayBeNull) to false else expr to mayBeNull
                         addStatement(
@@ -109,7 +112,7 @@ internal fun CodeBlock.Builder.addPairsCode(
 
         is Model.Dictionary -> {
             val entry = resolved.inner.pairValueCode(config, target, "it.value")
-            val key = if (target == PairTarget.Query) CodeBlock.of("it.key.%M()", EncodeURLParameterMember)
+            val key = if (target.isQuery) CodeBlock.of("it.key.%M()", EncodeURLParameterMember)
             else CodeBlock.of("it.key")
             when (style) {
                 Route.Body.FormStyle.FormExploded, Route.Body.FormStyle.DeepObject -> {
@@ -181,7 +184,7 @@ internal fun CodeBlock.Builder.addPairsCode(
                         expr = expr,
                         keySeparator = delimiter,
                         separator = delimiter,
-                        key = { if (target == PairTarget.Query) it.encodeURLParameter() else it },
+                        key = { if (target.isQuery) it.encodeURLParameter() else it },
                         value = { it.encodedFor(target) },
                     ).expression()
                     addStatement("%L", target.pairCode(name, value))
@@ -221,12 +224,18 @@ private fun PairTarget.pairCode(name: String, value: CodeBlock): CodeBlock =
 private fun PairTarget.pairCode(name: CodeBlock, value: CodeBlock): CodeBlock = when (this) {
     PairTarget.FormBody -> CodeBlock.of("append(%L, %L)", name, value)
     // `this.url`: a parameter named `url` is closer than the receiver of the request lambda and would shadow `url`.
-    PairTarget.Query -> CodeBlock.of("this.url.encodedParameters.append(%L, %L)", name, value)
+    PairTarget.Query, PairTarget.CaseDistinctQuery -> CodeBlock.of("this.url.encodedParameters.append(%L, %L)", name, value)
     PairTarget.Cookie -> CodeBlock.of("%M(%L, %L)", CookieMember, name, value)
 }
 
 /** The literal [name] as this target writes it: percent-encoded for [PairTarget.Query]. */
-private fun PairTarget.nameOf(name: String): String = if (this == PairTarget.Query) name.encodeURLParameter() else name
+private fun PairTarget.nameOf(name: String): String = when (this) {
+    // Ktor copies encoded parameters through a case-insensitive map. Escaping each byte keeps distinct
+    // names distinct through those copies and restores the original spelling on normal query decoding.
+    PairTarget.CaseDistinctQuery -> name.encodeToByteArray().joinToString("") { "%%%02X".format(it) }
+    PairTarget.Query -> name.encodeURLParameter()
+    else -> name
+}
 
 /** A wrapper the typed layer gives a named array or map schema: a value class around the array or map. */
 private val Model.Object.isWrapperOfNonScalar: Boolean
@@ -235,8 +244,8 @@ private val Model.Object.isWrapperOfNonScalar: Boolean
 /** The delimiter that joins the items of an array or object of [style] in this target, encoded as it is written. */
 private fun PairTarget.delimiterOf(style: Route.Body.FormStyle): String = when (style) {
     Route.Body.FormStyle.Form -> ","
-    Route.Body.FormStyle.SpaceDelimited -> if (this == PairTarget.Query) "%20" else " "
-    Route.Body.FormStyle.PipeDelimited -> if (this == PairTarget.Query) "%7C" else "|"
+    Route.Body.FormStyle.SpaceDelimited -> if (isQuery) "%20" else " "
+    Route.Body.FormStyle.PipeDelimited -> if (isQuery) "%7C" else "|"
     Route.Body.FormStyle.FormExploded, Route.Body.FormStyle.DeepObject -> error("A $style value is not joined.")
 }
 
@@ -263,7 +272,7 @@ private fun Model.pairValueCode(config: RenderConfig, target: PairTarget, expr: 
 
 /** A scalar's `String` form [expr], and whether it can hold a character a query must percent-encode. */
 private data class ScalarValue(val expr: String, val needsEncoding: Boolean) {
-    fun encodedFor(target: PairTarget): CodeBlock = code(encode = target == PairTarget.Query)
+    fun encodedFor(target: PairTarget): CodeBlock = code(encode = target.isQuery)
 
     /** This value, percent-encoded with `encodeURLParameter` if [encode] and it can hold a character to encode. */
     fun code(encode: Boolean): CodeBlock =
