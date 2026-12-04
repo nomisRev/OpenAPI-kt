@@ -67,7 +67,10 @@ val freeFormObjectUnionBranchSpec by testSuite {
     }
 
     test("a free-form object branch with additionalProperties: true admits any object") {
-        assertObjectOrString("""{ "type": "object", "additionalProperties": true }""")
+        val schema = """{ "oneOf": [{ "type": "object", "additionalProperties": true }, { "type": "string" }] }"""
+        val union = assertIs<Model.Union>(tree(mapOf("U" to schema)).top())
+        assertIs<Model.Dictionary>(union.cases.first().model)
+        assertEquals(objectOrString, union.decision)
     }
 
     test("a free-form object branch with empty properties admits any object") {

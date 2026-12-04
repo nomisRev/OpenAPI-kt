@@ -8,6 +8,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalUuidApi::class)
 @Serializable
@@ -17,5 +18,5 @@ public data class PrimitiveImports(
   public val uuid: Uuid,
   public val json: JsonElement,
   public val jsonArray: JsonArray,
-  public val jsonObject: JsonElement,
+  public val jsonObject: JsonObject,
 )

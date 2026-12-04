@@ -10,7 +10,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Minimal Repository
@@ -226,7 +226,7 @@ public data class MinimalRepository(
   public val securityAndAnalysis: Optional<SecurityAndAnalysis> = Optional.Absent,
   @SerialName("custom_properties")
   @EncodeDefault(EncodeDefault.Mode.NEVER)
-  public val customProperties: JsonElement? = null,
+  public val customProperties: JsonObject? = null,
 ) {
   @OptIn(ExperimentalSerializationApi::class)
   @Serializable

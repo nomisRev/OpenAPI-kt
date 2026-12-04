@@ -369,7 +369,7 @@ val allOfSpec by testSuite {
             ).toModel(NamingContext.path("test"), SchemaContext.Write)
         }
 
-        assertEq(Model.FreeFormJson(null, null, false, null), actual)
+        assertEq(Model.Dictionary(Model.FreeFormJson(null, null, false, null), null, null, false, null), actual)
     }
 
     test("allOf object merge preserves right additionalProperties") {

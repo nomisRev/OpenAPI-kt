@@ -11,7 +11,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -44,7 +44,7 @@ public data class CreateEvalRequest(
     @Serializable
     public data class Custom(
       @SerialName("item_schema")
-      public val itemSchema: JsonElement,
+      public val itemSchema: JsonObject,
       @SerialName("include_sample_schema")
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val includeSampleSchema: Boolean? = null,
@@ -60,7 +60,7 @@ public data class CreateEvalRequest(
     @Serializable
     public data class Logs(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
-      public val metadata: JsonElement? = null,
+      public val metadata: JsonObject? = null,
     ) : DataSourceConfig
 
     /**
@@ -72,7 +72,7 @@ public data class CreateEvalRequest(
     @Serializable
     public data class StoredCompletions(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
-      public val metadata: JsonElement? = null,
+      public val metadata: JsonObject? = null,
     ) : DataSourceConfig
   }
 

@@ -6,7 +6,7 @@ import kotlin.String
 import kotlin.collections.List
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Detailed information about a role assignment entry returned when listing assignments.
@@ -28,6 +28,6 @@ public data class AssignedRoleDetails(
   @SerialName("created_by")
   public val createdBy: String?,
   @SerialName("created_by_user_obj")
-  public val createdByUserObj: JsonElement?,
-  public val metadata: JsonElement?,
+  public val createdByUserObj: JsonObject?,
+  public val metadata: JsonObject?,
 )

@@ -83,7 +83,7 @@ val objectSpec by testSuite {
             additionalProperties = Allowed(true),
             description = description.actual,
             nullable = isNullable
-        ) expect Model.FreeFormJson(description.expected, null, isNullable ?: false, null)
+        ) expect Model.Dictionary(Model.FreeFormJson(null, null, false, null), description.expected, null, isNullable ?: false, null)
     } + description.product(listOf(true, false, null)) { description, isNullable ->
         Schema(
             type = Type.Basic.Object,
@@ -102,7 +102,8 @@ val objectSpec by testSuite {
     verifyAll("Additional Properties", aProps)
 
     fun List<Expect<Schema, Model>>.removeType() = map { [schema, model] ->
-        schema.copy(type = null) expect model
+        schema.copy(type = null) expect if (schema.properties.isNullOrEmpty() && schema.additionalProperties == Allowed(true))
+            Model.FreeFormJson(model.description, null, model.isNullable, model.title) else model
     }
 
     verifyAll("Additional Properties without type: Object", aProps.removeType())

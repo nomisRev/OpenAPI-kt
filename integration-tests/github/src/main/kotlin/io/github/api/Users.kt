@@ -578,9 +578,9 @@ public class Users internal constructor(
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
                 public val mediaType: String? = null,
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val verificationMaterial: JsonElement? = null,
+                public val verificationMaterial: JsonObject? = null,
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val dsseEnvelope: JsonElement? = null,
+                public val dsseEnvelope: JsonObject? = null,
               )
             }
 
@@ -825,9 +825,9 @@ public class Users internal constructor(
                   @EncodeDefault(EncodeDefault.Mode.NEVER)
                   public val mediaType: String? = null,
                   @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val verificationMaterial: JsonElement? = null,
+                  public val verificationMaterial: JsonObject? = null,
                   @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val dsseEnvelope: JsonElement? = null,
+                  public val dsseEnvelope: JsonObject? = null,
                 )
               }
             }

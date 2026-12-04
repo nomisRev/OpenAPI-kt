@@ -32,7 +32,7 @@ public data class EvalRunOutputItemResult(
   public val score: Double,
   public val passed: Boolean,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
-  public val sample: Optional<JsonElement> = Optional.Absent,
+  public val sample: Optional<JsonObject> = Optional.Absent,
   public val additional: JsonObject? = null,
 ) {
   public object Serializer : KSerializer<EvalRunOutputItemResult> {

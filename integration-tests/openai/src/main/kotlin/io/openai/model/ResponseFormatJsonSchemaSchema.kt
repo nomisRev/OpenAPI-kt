@@ -2,7 +2,7 @@ package io.openai.model
 
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The schema for the response format, described as a JSON Schema object.
@@ -12,5 +12,5 @@ import kotlinx.serialization.json.JsonElement
 @JvmInline
 @Serializable
 public value class ResponseFormatJsonSchemaSchema(
-  public val `value`: JsonElement,
+  public val `value`: JsonObject,
 )

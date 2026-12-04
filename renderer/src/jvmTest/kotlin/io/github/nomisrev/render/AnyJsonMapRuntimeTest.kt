@@ -97,6 +97,17 @@ class AnyJsonMapRuntimeTest {
     }
 
     @Test
+    fun bothOpenObjectSpellingsRequireObjects() {
+        for (field in listOf("maybe", "nullables")) {
+            for (invalid in listOf("42", "[]")) {
+                assertFailsWith<SerializationException> {
+                    Json.decodeFromString<Holder>("""{"anything":{},"$field":$invalid}""")
+                }
+            }
+        }
+    }
+
+    @Test
     fun theAdditionalPropertiesOfAnyJsonAreAJsonObjectAndRoundTrip(): Unit = runBlocking {
         val json = """{"name":"n","a":1,"b":[true,null],"c":{"d":"e"}}"""
         val expected = Extended(name = "n", additional = nested)

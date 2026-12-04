@@ -10,7 +10,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A schema representing an evaluation run output item.
@@ -31,7 +31,7 @@ public data class EvalRunOutputItem(
   @SerialName("datasource_item_id")
   public val datasourceItemId: Long,
   @SerialName("datasource_item")
-  public val datasourceItem: JsonElement,
+  public val datasourceItem: JsonObject,
   public val results: List<EvalRunOutputItemResult>,
   public val sample: Sample,
 ) {

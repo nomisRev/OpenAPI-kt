@@ -33,9 +33,9 @@ val anyJsonMapSpec by testSuite {
                 "type": "object",
                 "required": ["anything"],
                 "properties": {
-                  "anything": { "type": "object", "additionalProperties": {} },
+                  "anything": { "type": "object", "additionalProperties": true },
                   "labels": { "type": "object", "additionalProperties": { "type": "string" } },
-                  "maybe": { "type": "object", "additionalProperties": {}, "nullable": true },
+                  "maybe": { "type": "object", "additionalProperties": true, "nullable": true },
                   "nullables": { "type": "object", "additionalProperties": { "nullable": true } },
                   "items": { "type": "array", "items": { "type": "object", "additionalProperties": {} } }
                 }

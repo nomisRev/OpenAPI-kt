@@ -4144,9 +4144,9 @@ public class Orgs internal constructor(
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
                 public val mediaType: String? = null,
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val verificationMaterial: JsonElement? = null,
+                public val verificationMaterial: JsonObject? = null,
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val dsseEnvelope: JsonElement? = null,
+                public val dsseEnvelope: JsonObject? = null,
               )
             }
 
@@ -4432,9 +4432,9 @@ public class Orgs internal constructor(
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
                 public val mediaType: String? = null,
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val verificationMaterial: JsonElement? = null,
+                public val verificationMaterial: JsonObject? = null,
                 @EncodeDefault(EncodeDefault.Mode.NEVER)
-                public val dsseEnvelope: JsonElement? = null,
+                public val dsseEnvelope: JsonObject? = null,
               )
             }
           }
@@ -16171,7 +16171,7 @@ public class Orgs internal constructor(
           squashMergeCommitMessage: SquashMergeCommitMessage? = null,
           mergeCommitTitle: MergeCommitTitle? = null,
           mergeCommitMessage: MergeCommitMessage? = null,
-          customProperties: JsonElement? = null,
+          customProperties: JsonObject? = null,
         ): Response {
           val response = __client.post("orgs/${checkedPathSegment(this._org.encodeURLParameter())}/repos") {
             this.exclude(ContentType.Any)
@@ -16315,7 +16315,7 @@ public class Orgs internal constructor(
           public val mergeCommitMessage: MergeCommitMessage? = null,
           @SerialName("custom_properties")
           @EncodeDefault(EncodeDefault.Mode.NEVER)
-          public val customProperties: JsonElement? = null,
+          public val customProperties: JsonObject? = null,
         )
 
         public sealed interface Response {

@@ -94,7 +94,12 @@ suspend fun ResolvedSchema.objectWithoutProperties(context: SchemaContext): Mode
     when (val ap = schema.additionalProperties.withoutBooleanSchema()) {
         null -> null
         is PSchema -> buildTypedAdditionalPropertiesModel(context, ap)
-        is Allowed -> if (ap.value) null else buildAllowedAdditionalPropertiesModel()
+        is Allowed -> when {
+            !ap.value -> buildAllowedAdditionalPropertiesModel()
+            schema.type == Schema.Type.Basic.Object ->
+                buildTypedAdditionalPropertiesModel(context, PSchema(ReferenceOr.value(Schema())), wrapperProperty = "value")
+            else -> null
+        }
     }
 
 /**
@@ -112,6 +117,7 @@ context(ctx: Registry.Scope)
 internal suspend fun ResolvedSchema.buildTypedAdditionalPropertiesModel(
     context: SchemaContext,
     ap: PSchema,
+    wrapperProperty: String = "values",
 ): Model =
     when (this) {
         is ResolvedSchema.Recursive, is ResolvedSchema.Reference ->
@@ -120,7 +126,7 @@ internal suspend fun ResolvedSchema.buildTypedAdditionalPropertiesModel(
                 description(),
                 schema.title,
                 mapOf(
-                    "values" to Model.Object.Property(
+                    wrapperProperty to Model.Object.Property(
                         Model.Dictionary(
                             inner = ap.value.toModel(name.nest(NamingContext.AdditionalProperties), context),
                             description = null,

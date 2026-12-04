@@ -10,7 +10,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Delivery made by a webhook.
@@ -43,13 +43,13 @@ public data class HookDelivery(
 ) {
   @Serializable
   public data class Request(
-    public val headers: JsonElement?,
-    public val payload: JsonElement?,
+    public val headers: JsonObject?,
+    public val payload: JsonObject?,
   )
 
   @Serializable
   public data class Response(
-    public val headers: JsonElement?,
+    public val headers: JsonObject?,
     public val payload: String?,
   )
 }

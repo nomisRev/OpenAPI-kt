@@ -1,9 +1,10 @@
 package io.openai.model
 
 import kotlin.String
+import kotlin.collections.List
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Constrains the tools available to the model to a pre-defined set.
@@ -13,7 +14,7 @@ import kotlinx.serialization.json.JsonArray
 public data class ToolChoiceAllowed(
   public val type: Type,
   public val mode: Mode,
-  public val tools: JsonArray,
+  public val tools: List<JsonObject>,
 ) {
   @Serializable
   public enum class Mode(

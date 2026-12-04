@@ -11,7 +11,7 @@ import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * An Eval object with a data source config and testing criteria.
@@ -53,7 +53,7 @@ public data class Eval(
     @SerialName("custom")
     @Serializable
     public data class Custom(
-      public val schema: JsonElement,
+      public val schema: JsonObject,
     ) : DataSourceConfig
 
     /**
@@ -69,7 +69,7 @@ public data class Eval(
     public data class Logs(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val metadata: Optional<Metadata> = Optional.Absent,
-      public val schema: JsonElement,
+      public val schema: JsonObject,
     ) : DataSourceConfig
 
     /**
@@ -82,7 +82,7 @@ public data class Eval(
     public data class StoredCompletions(
       @EncodeDefault(EncodeDefault.Mode.NEVER)
       public val metadata: Optional<Metadata> = Optional.Absent,
-      public val schema: JsonElement,
+      public val schema: JsonObject,
     ) : DataSourceConfig
   }
 

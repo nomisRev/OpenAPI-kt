@@ -512,7 +512,7 @@ combined `anyOf` shape; `@Required` properties with a default under `encodeDefau
 | [serialization-helpers-public-and-emitted-per-package](serialization-helpers-public-and-emitted-per-package.md) | read | `UnionSerializationException` exists in `model` and in `api`, both public |
 | [named-primitive-is-a-value-class-in-models-and-bare-in-parameters](named-primitive-is-a-value-class-in-models-and-bare-in-parameters.md) | read | `alert.number` is `AlertNumber`, `alertNumber(...)` takes `Long` |
 | [discriminator-tag-has-three-shapes](discriminator-tag-has-three-shapes.md) | read | the tag of a case is absent, a free `String`, or an enum of one member |
-| [free-form-additional-properties-true-and-empty-schema-differ](free-form-additional-properties-true-and-empty-schema-differ.md) | read | `additionalProperties: true` is `JsonElement`, `{}` is `JsonObject`; an inline closed empty object is `Unit` |
+| [free-form-additional-properties-true-and-empty-schema-differ](free-form-additional-properties-true-and-empty-schema-differ.md) | partial | Both explicit open-object spellings generate `JsonObject`. The inline closed empty object remains open. |
 | [string-and-integer-formats-fall-back-to-string-and-long](string-and-integer-formats-fall-back-to-string-and-long.md) | read | `byte`, `time`, `duration`, `decimal` are `String`, `uint64` is `Long`; GitHub issue #60 |
 | [optional-property-default-dropped](optional-property-default-dropped.md) | read | the `default` of an optional property appears nowhere in the model |
 | [bodies-always-buffered](bodies-always-buffered.md) | read | binary bodies are `ByteArray` in both directions; the "unread" `HttpResponse` is already read |

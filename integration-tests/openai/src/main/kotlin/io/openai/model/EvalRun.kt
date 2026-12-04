@@ -89,9 +89,9 @@ public data class EvalRun(
           @OptIn(ExperimentalSerializationApi::class)
           @Serializable
           public data class Content(
-            public val item: JsonElement,
+            public val item: JsonObject,
             @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val sample: JsonElement? = null,
+            public val sample: JsonObject? = null,
           )
         }
 
@@ -404,9 +404,9 @@ public data class EvalRun(
           @OptIn(ExperimentalSerializationApi::class)
           @Serializable
           public data class Content(
-            public val item: JsonElement,
+            public val item: JsonObject,
             @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val sample: JsonElement? = null,
+            public val sample: JsonObject? = null,
           )
         }
 
@@ -601,9 +601,9 @@ public data class EvalRun(
           @OptIn(ExperimentalSerializationApi::class)
           @Serializable
           public data class Content(
-            public val item: JsonElement,
+            public val item: JsonObject,
             @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val sample: JsonElement? = null,
+            public val sample: JsonObject? = null,
           )
         }
 

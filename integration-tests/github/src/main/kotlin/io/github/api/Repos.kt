@@ -3822,7 +3822,7 @@ public class Repos internal constructor(
               ) {
                 public suspend operator fun invoke(
                   ref: String,
-                  inputs: JsonElement? = null,
+                  inputs: JsonObject? = null,
                   returnRunDetails: Boolean? = null,
                 ): Response {
                   val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/actions/workflows/${checkedPathSegment(this._workflowId.encodeURLParameter())}/dispatches") {
@@ -3843,7 +3843,7 @@ public class Repos internal constructor(
                 internal data class Body(
                   public val ref: String,
                   @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val inputs: JsonElement? = null,
+                  public val inputs: JsonObject? = null,
                   @SerialName("return_run_details")
                   @EncodeDefault(EncodeDefault.Mode.NEVER)
                   public val returnRunDetails: Boolean? = null,
@@ -4252,9 +4252,9 @@ public class Repos internal constructor(
             @EncodeDefault(EncodeDefault.Mode.NEVER)
             public val mediaType: String? = null,
             @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val verificationMaterial: JsonElement? = null,
+            public val verificationMaterial: JsonObject? = null,
             @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val dsseEnvelope: JsonElement? = null,
+            public val dsseEnvelope: JsonObject? = null,
           )
 
           @Serializable
@@ -4350,9 +4350,9 @@ public class Repos internal constructor(
                   @EncodeDefault(EncodeDefault.Mode.NEVER)
                   public val mediaType: String? = null,
                   @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val verificationMaterial: JsonElement? = null,
+                  public val verificationMaterial: JsonObject? = null,
                   @EncodeDefault(EncodeDefault.Mode.NEVER)
-                  public val dsseEnvelope: JsonElement? = null,
+                  public val dsseEnvelope: JsonObject? = null,
                 )
               }
             }
@@ -7934,7 +7934,7 @@ public class Repos internal constructor(
 
               public sealed interface SarifJsonResponse {
                 public data class Ok(
-                  public val `value`: JsonElement,
+                  public val `value`: JsonObject,
                 ) : SarifJsonResponse
               }
 
@@ -11847,7 +11847,7 @@ public class Repos internal constructor(
           public sealed interface Payload {
             @Serializable
             @JvmInline
-            public value class CaseJsonObject(
+            public value class CaseJsonElementsMap(
               public val `value`: JsonObject,
             ) : Payload
 
@@ -11864,7 +11864,7 @@ public class Repos internal constructor(
               )
               override val descriptor: SerialDescriptor =
                   buildSerialDescriptor("io.github.api.Repos.OwnerPath.RepoPath.Deployments.Post.Payload", PolymorphicKind.SEALED) {
-                element("CaseJsonObject", JsonObject.serializer().descriptor)
+                element("CaseJsonElementsMap", JsonObject.serializer().descriptor)
                 element("CaseString", String.serializer().descriptor)
               }
 
@@ -11873,14 +11873,14 @@ public class Repos internal constructor(
                 val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
                 return when {
                   value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Repos.OwnerPath.RepoPath.Deployments.Post.Payload", "CaseString", String.serializer(), value))
-                  value is JsonObject -> CaseJsonObject(json.decodeCase("Repos.OwnerPath.RepoPath.Deployments.Post.Payload", "CaseJsonObject", JsonObject.serializer(), value))
+                  value is JsonObject -> CaseJsonElementsMap(json.decodeCase("Repos.OwnerPath.RepoPath.Deployments.Post.Payload", "CaseJsonElementsMap", JsonObject.serializer(), value))
                   else -> throw UnionSerializationException(value, "expected a string or an object")
                 }
               }
 
               override fun serialize(encoder: Encoder, `value`: Payload) {
                 when(value) {
-                  is CaseJsonObject -> encoder.encodeSerializableValue(JsonObject.serializer(), value.value)
+                  is CaseJsonElementsMap -> encoder.encodeSerializableValue(JsonObject.serializer(), value.value)
                   is CaseString -> encoder.encodeSerializableValue(String.serializer(), value.value)
                 }
               }
@@ -12190,7 +12190,7 @@ public class Repos internal constructor(
           private val _owner: String,
           private val _repo: String,
         ) {
-          public suspend operator fun invoke(eventType: String, clientPayload: JsonElement? = null): Response {
+          public suspend operator fun invoke(eventType: String, clientPayload: JsonObject? = null): Response {
             val response = __client.post("repos/${checkedPathSegment(this._owner.encodeURLParameter())}/${checkedPathSegment(this._repo.encodeURLParameter())}/dispatches") {
               this.exclude(ContentType.Any)
               `header`(HttpHeaders.Accept, ContentType.Application.Json)
@@ -12212,7 +12212,7 @@ public class Repos internal constructor(
             public val eventType: String,
             @SerialName("client_payload")
             @EncodeDefault(EncodeDefault.Mode.NEVER)
-            public val clientPayload: JsonElement? = null,
+            public val clientPayload: JsonObject? = null,
           )
 
           public sealed interface Response {

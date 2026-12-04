@@ -3,13 +3,13 @@ package io.github.model
 import kotlin.Double
 import kotlin.OptIn
 import kotlin.String
+import kotlin.collections.List
 import kotlin.time.Instant
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * An item belonging to a project
@@ -27,7 +27,7 @@ public data class ProjectsV2ItemWithContent(
   @SerialName("content_type")
   public val contentType: ProjectsV2ItemContentType,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
-  public val content: Optional<JsonElement> = Optional.Absent,
+  public val content: Optional<JsonObject> = Optional.Absent,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val creator: SimpleUser? = null,
   @SerialName("created_at")
@@ -40,5 +40,5 @@ public data class ProjectsV2ItemWithContent(
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   public val itemUrl: Optional<String> = Optional.Absent,
   @EncodeDefault(EncodeDefault.Mode.NEVER)
-  public val fields: JsonArray? = null,
+  public val fields: List<JsonObject>? = null,
 )

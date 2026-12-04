@@ -65,7 +65,7 @@ public data class Deployment(
   public sealed interface Payload {
     @Serializable
     @JvmInline
-    public value class CaseJsonObject(
+    public value class CaseJsonElementsMap(
       public val `value`: JsonObject,
     ) : Payload
 
@@ -82,7 +82,7 @@ public data class Deployment(
       )
       override val descriptor: SerialDescriptor =
           buildSerialDescriptor("io.github.model.Deployment.Payload", PolymorphicKind.SEALED) {
-        element("CaseJsonObject", JsonObject.serializer().descriptor)
+        element("CaseJsonElementsMap", JsonObject.serializer().descriptor)
         element("CaseString", String.serializer().descriptor)
       }
 
@@ -91,14 +91,14 @@ public data class Deployment(
         val json = requireNotNull(decoder as? JsonDecoder) { "Complex unions currently only supported for Json" }.json
         return when {
           value is JsonPrimitive && value.isString -> CaseString(json.decodeCase("Deployment.Payload", "CaseString", String.serializer(), value))
-          value is JsonObject -> CaseJsonObject(json.decodeCase("Deployment.Payload", "CaseJsonObject", JsonObject.serializer(), value))
+          value is JsonObject -> CaseJsonElementsMap(json.decodeCase("Deployment.Payload", "CaseJsonElementsMap", JsonObject.serializer(), value))
           else -> throw UnionSerializationException(value, "expected a string or an object")
         }
       }
 
       override fun serialize(encoder: Encoder, `value`: Payload) {
         when(value) {
-          is CaseJsonObject -> encoder.encodeSerializableValue(JsonObject.serializer(), value.value)
+          is CaseJsonElementsMap -> encoder.encodeSerializableValue(JsonObject.serializer(), value.value)
           is CaseString -> encoder.encodeSerializableValue(String.serializer(), value.value)
         }
       }
