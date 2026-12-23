@@ -20,7 +20,7 @@ compile-testing = { module = "dev.zacsweers.kctfork:core", version.ref = "test-c
 gradle = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 power-assert = { module = "org.jetbrains.kotlin:kotlin-power-assert", version.ref = "kotlin" }
 stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
-kotlinpoet = { module = "com.squareup:kotlinpoet", version="2.4.0" }
+kotlinpoet = { module = "com.squareup:kotlinpoet", version="2.5.0" }
 test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 datetime =  { module="org.jetbrains.kotlinx:kotlinx-datetime", version="0.9.0" }
